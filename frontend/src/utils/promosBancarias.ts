@@ -8,7 +8,8 @@
   sale del bolsillo ese dia. El tope se toma entero (no sabemos cuanto usaste)
   y se aclara.
 */
-import type { PromoBancaria } from "../types";
+import type { PromoBancaria, TotalCadenaLista } from "../types";
+import { nombreCadena } from "./nombres";
 
 export const DIAS_SEMANA = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"] as const;
 export type DiaSemana = (typeof DIAS_SEMANA)[number];
@@ -142,4 +143,84 @@ export function condicionesDePromo(promo: PromoBancaria, formatear: (n: number) 
 export function fechaCorta(iso: string): string {
   const [, m, d] = iso.split("-");
   return `${Number(d)}/${Number(m)}`;
+}
+
+/* ---------------------------------------------------------------------------
+   Con tu tarjeta (openspec diseno-v2): una sola regla para la portada, Mi
+   compra y Mis gastos. El costo final (lo que pagas en caja menos lo que te
+   devuelven) sirve SOLO para ordenar las opciones: en pantalla el reintegro se
+   sigue mostrando aparte.
+--------------------------------------------------------------------------- */
+
+/** Las promos con las cadenas escritas como en pantalla (como los totales de la lista). */
+export function conCadenasDePantalla(promos: PromoBancaria[]): PromoBancaria[] {
+  return promos.map((p) => ({ ...p, cadenas: p.cadenas.map(nombreCadena) }));
+}
+
+type PagoOk = Extract<Pago, { estado: "ok" }>;
+
+export function costoFinal(pago: PagoOk): number {
+  return pago.pagaEnCaja - pago.teDevuelven;
+}
+
+export type OpcionCadena = { cadena: TotalCadenaLista; promo: PromoBancaria | null; pago: PagoOk | null; final: number };
+
+/**
+ * Cada cadena con la lista completa, con su mejor promo del dia (las promos ya
+ * filtradas por dia, zona y tarjetas, con nombres de pantalla), ordenadas por
+ * costo final.
+ */
+export function opcionesDelDia(completas: TotalCadenaLista[], promosDeHoy: PromoBancaria[], tarjetas: Tarjetas | null): OpcionCadena[] {
+  return completas
+    .map((cadena) => {
+      const { mejor } = opcionesDeCadena(cadena.total, cadena.cadena, promosDeHoy, tarjetas);
+      const pago = mejor && mejor.pago.estado === "ok" ? (mejor.pago as PagoOk) : null;
+      return { cadena, promo: pago ? mejor!.promo : null, pago, final: pago ? costoFinal(pago) : cadena.total };
+    })
+    .sort((a, b) => a.final - b.final || a.cadena.total - b.cadena.total);
+}
+
+export type CifraConTarjeta = {
+  /** La opcion mas barata, con la promo de tus tarjetas si hay. */
+  mejor: OpcionCadena;
+  /** La cadena mas barata sin ninguna promo bancaria. */
+  sinPromo: TotalCadenaLista;
+  /** La mejor opcion usa una promo de tus tarjetas. */
+  conTarjeta: boolean;
+};
+
+/**
+ * La cifra de Mi compra con tus tarjetas. Sin tarjetas marcadas no se aplica
+ * ninguna promo: queda la cadena mas barata, como cifraDeLista.
+ */
+export function cifraConTarjeta(
+  completas: TotalCadenaLista[],
+  promosDeHoy: PromoBancaria[],
+  tarjetas: Tarjetas | null
+): CifraConTarjeta | null {
+  if (completas.length === 0) return null;
+  const sinPromo = [...completas].sort((a, b) => a.total - b.total || a.cadena.localeCompare(b.cadena))[0];
+  const conTarjetas = !!tarjetas && tarjetas.entidades.length > 0;
+  const mias = conTarjetas ? promosDeHoy.filter((p) => tarjetas!.entidades.includes(p.entidad)) : [];
+  const [mejor] = opcionesDelDia(completas, mias, tarjetas);
+  return { mejor, sinPromo, conTarjeta: !!mejor.pago };
+}
+
+/** El dia de la semana en que una cadena sale mas barata con tus tarjetas, o null. */
+export function mejorDiaDeCadena(
+  total: number,
+  cadena: string,
+  promos: PromoBancaria[],
+  tarjetas: Tarjetas | null
+): { dia: DiaSemana; promo: PromoBancaria; pago: PagoOk } | null {
+  if (!tarjetas || tarjetas.entidades.length === 0) return null;
+  let mejor: { dia: DiaSemana; promo: PromoBancaria; pago: PagoOk } | null = null;
+  for (const dia of DIAS_SEMANA) {
+    const delDia = promos.filter((p) => p.dias.includes(dia) && tarjetas.entidades.includes(p.entidad));
+    const { mejor: opcion } = opcionesDeCadena(total, cadena, delDia, tarjetas);
+    if (opcion && opcion.pago.estado === "ok" && (!mejor || opcion.pago.ahorro > mejor.pago.ahorro)) {
+      mejor = { dia, promo: opcion.promo, pago: opcion.pago as PagoOk };
+    }
+  }
+  return mejor;
 }

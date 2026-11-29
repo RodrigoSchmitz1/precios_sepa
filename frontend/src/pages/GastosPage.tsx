@@ -10,6 +10,12 @@ import ElMesEnTuZona from "../components/gastos/ElMesEnTuZona";
 import ParaTuProximaCompra from "../components/gastos/ParaTuProximaCompra";
 import PresupuestoDelMes from "../components/gastos/PresupuestoDelMes";
 import EnQueGastaste from "../components/gastos/EnQueGastaste";
+import { usePromosBancarias } from "../contexto/usePromosBancarias";
+import { useTarjetas } from "../utils/tarjetas";
+import { ahorroDelMes, pagoDelGasto, podiasAhorrar } from "../utils/ahorroDelMes";
+import { conCadenasDePantalla } from "../utils/promosBancarias";
+import LoQueAhorraste from "../components/gastos/LoQueAhorraste";
+import LoQueMasCompraste from "../components/gastos/LoQueMasCompraste";
 import TarjetaTuInflacion from "../components/gastos/TarjetaTuInflacion";
 import { compararConPrecios } from "../utils/comparacionTicket";
 import { MAXIMO_PRODUCTOS } from "../utils/lista";
@@ -27,6 +33,7 @@ import {
   mesDe,
   mesesConGastos,
   porDia,
+  productosDelMes,
   rachaDeSemanas,
   resumirMes,
   semanasDelMes,
@@ -147,13 +154,28 @@ function GastosPage() {
   }, [claveCotizacion]);
   const preciosVigentes = preciosMes?.clave === claveCotizacion ? preciosMes.precios : null;
   const zonaVisible = zona ? cadenasVisibles(zona) : null;
+  const estadoPromos = usePromosBancarias();
+  const tarjetas = useTarjetas();
+  // Lo que ahorraste y cuanto mas podias (diseno-v2).
+  const ahorro = ahorroDelMes(resumen.gastos);
+  const comparaciones =
+    preciosVigentes && zonaVisible && coberturaMinima != null
+      ? resumen.gastos
+          .filter((g) => g.origen === "foto")
+          .map((g) => ({ gasto: g, comparacion: compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima) }))
+      : [];
+  const promosPantallaGastos = estadoPromos && estadoPromos !== "error" ? conCadenasDePantalla(estadoPromos.promos) : [];
+  const podias = podiasAhorrar(comparaciones, promosPantallaGastos, tarjetas);
 
   const actualizar = (nuevos: Gasto[]) => {
     setGastos(nuevos);
     setSinGuardar(!guardarGastos(nuevos));
   };
 
-  const guardar = (gasto: Gasto) => {
+  const guardar = (sinPago: Gasto, entidad?: string) => {
+    // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
+    const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas) : undefined;
+    const gasto = pago ? { ...sinPago, pago } : sinPago;
     const nuevos = agregarGasto(gastos, gasto);
     if (!nuevos) {
       setLleno(true);
@@ -279,6 +301,13 @@ function GastosPage() {
 
       {mostrados.length > 0 && (
         <>
+          <LoQueAhorraste
+            gondola={ahorro.gondola}
+            banco={ahorro.banco}
+            conPago={ahorro.conPago}
+            podias={podias}
+          />
+
           <EnQueGastaste
             gastos={resumen.gastos}
             porCategoria={resumen.porCategoria}
@@ -287,20 +316,14 @@ function GastosPage() {
             rubros={rubros}
           />
 
+          <LoQueMasCompraste productos={productosDelMes(resumen.gastos, rubros ?? {})} />
+
           <TarjetaTuInflacion gastos={mostrados} mes={mes} />
 
-          <section className="tarjeta p-5 sm:p-6 mb-4" aria-labelledby="titulo-ahorro">
-            <h2 id="titulo-ahorro" className="text-base font-bold text-tinta mb-3">Tu ahorro del mes</h2>
-            <div className="rounded-2xl bg-ahorro-tenue p-3">
-              <p className="text-xl font-extrabold text-ahorro numero">{formatearPesos(resumen.ahorroPromos)}</p>
-              <p className="text-xs text-tinta-media">
-                {resumen.ahorroPromos > 0
-                  ? `Ahorraste ${formatearPesos(resumen.ahorroPromos)} en promos`
-                  : "en promos este mes: sale de los tickets con foto"}
-              </p>
-            </div>
+          {/* El detalle del mes en la cadena mas barata de la zona (mis-gastos-para-volver). */}
+          <div className="mb-4">
             <ElMesEnTuZona gastos={mostrados} mes={mes} coberturaMinima={coberturaMinima} />
-          </section>
+          </div>
 
           <ParaTuProximaCompra habitual={habitual} />
 

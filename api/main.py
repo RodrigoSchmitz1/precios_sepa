@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from google.api_core.exceptions import GoogleAPICallError
@@ -22,6 +22,7 @@ from interpretar_canasta import CATEGORIAS, interpretar_descripcion
 from calcular_canasta import calcular_costo_canasta
 import compartir
 import mapa_promos
+import fotos
 import mismo_producto
 import promos_bancarias
 import precios_por_sucursal
@@ -453,6 +454,26 @@ def _promos_bancarias_del_archivo() -> list[dict]:
     if "promos" not in _promos_bancarias:
         _promos_bancarias["promos"] = promos_bancarias.leer()
     return _promos_bancarias["promos"]
+
+
+@api.get("/fotos/{id_producto}")
+def obtener_foto(id_producto: str):
+    """La foto chica de un producto, de Open Food Facts, pedida por la API y
+    guardada (openspec diseno-v2). El celular no habla con terceros. No consulta
+    BigQuery."""
+    if not fotos.CODIGO.match(id_producto):
+        return JSONResponse(status_code=422, content={"detail": "Codigo de barras invalido."})
+    try:
+        contenido = fotos.foto(id_producto)
+    except fotos.SinRed:
+        return JSONResponse(status_code=503, content={"detail": "No se pudo traer la foto ahora."})
+    if contenido == fotos.SIN_FOTO:
+        return Response(status_code=404, headers={"Cache-Control": "public, max-age=86400"})
+    return Response(
+        content=contenido,
+        media_type=fotos.tipo_de_imagen(contenido),
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
 
 
 @api.get("/promos-bancarias")
@@ -1581,6 +1602,20 @@ def obtener_ahorro_por_categoria():
     """Cuanto conviene comparar en cada categoria, quien tiene el precio mas bajo
     y las reglas de precio que lo explican. Ver ahorro_por_categoria."""
     return _ahorro_por_categoria()
+
+
+# El producto de cada categoria para la vidriera de Mas barato (diseno-v2), una vez por indice.
+_ejemplos_armados: dict = {}
+
+
+@api.get("/mismo-producto/ejemplos-por-categoria")
+def obtener_ejemplos_por_categoria():
+    """{categoria: id_producto} para la foto de cada tarjeta de Mas barato. Sale del
+    indice en memoria: no consulta BigQuery."""
+    indice = _indice_mismo_producto()
+    if _ejemplos_armados.get("indice") is not indice:
+        _ejemplos_armados.update(indice=indice, ejemplos=mismo_producto.ejemplos_por_categoria(indice))
+    return _ejemplos_armados["ejemplos"]
 
 
 @api.get("/mismo-producto/{id_producto}")

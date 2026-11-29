@@ -14,7 +14,7 @@ import {
   type MapaRubros,
   type ProductoDelMes,
 } from "../../utils/resumenGastos";
-import { DonaCategorias, PorSuper } from "./GraficosDelMes";
+import { BarrasRubros, PorSuper } from "./GraficosDelMes";
 
 /*
   "En que gastaste" (openspec app-para-el-usuario): la dona por rubro, con un
@@ -117,7 +117,7 @@ export default function EnQueGastaste({
 
       {vista === "rubros" && (
         <>
-          <DonaCategorias filas={filas} total={total} elegido={conRubros ? elegido : null} onElegir={conRubros ? elegir : undefined} />
+          <BarrasRubros filas={filas} elegido={conRubros ? elegido : null} onElegir={conRubros ? elegir : undefined} />
           {conRubros && !elegido && productos.length > 0 && (
             <p className="mt-3 text-xs text-tinta-suave">Tocá un rubro para ver sus productos.</p>
           )}

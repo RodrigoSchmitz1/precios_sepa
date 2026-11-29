@@ -8,7 +8,8 @@ import { ContextoZona, type EstadoZona } from "../contexto/zona";
 import { reiniciarPromosBancariasParaTests } from "../contexto/usePromosBancarias";
 import type { PromoBancaria, TotalCadenaLista } from "../types";
 import type { Zona } from "../utils/zona";
-import ConQuePagar from "./ConQuePagar";
+import OtrasOpcionesHoy from "./OtrasOpcionesHoy";
+import { conCadenasDePantalla, opcionesDelDia } from "../utils/promosBancarias";
 import PromosBancariasHoy from "./PromosBancariasHoy";
 
 /* Promos bancarias en la portada y en Mi compra (openspec promos-bancarias). */
@@ -74,7 +75,7 @@ const boton = (t: string) => [...contenedor.querySelectorAll("button")].find((b)
 describe("Promos bancarias de hoy", () => {
   it("un jueves en Palermo: las de las cadenas de la zona, con su fuente", async () => {
     const t = await mostrar(<PromosBancariasHoy />);
-    expect(t).toContain("Promos bancarias de hoy");
+    expect(t).toContain("Con qué pagar esta semana");
     expect(t).toContain("Banco Ciudad");
     expect(t).toContain("MODO");
     expect(t).not.toContain("Galicia");
@@ -110,17 +111,45 @@ describe("Promos bancarias de hoy", () => {
   });
 });
 
-describe("Con qué pagar hoy", () => {
-  const fila = (cadena: string, total: number): TotalCadenaLista => ({ cadena, total, productos_con_precio: 12, completa: true, faltan: [] });
-
-  it("reintegro con tope y descuento en caja, en dos cifras", async () => {
-    const t = await mostrar(<ConQuePagar completas={[fila("Día", 54619), fila("Coto", 57212)]} />);
-    expect(t).toContain("Con MODO (20%): pagás $ 54.619 en caja y te devuelven $ 10.000 en 10 a 30 días.");
-    expect(t).toContain("Llega al tope");
-    expect(t).toContain("Con Banco Ciudad (25%): pagás $ 42.909 en caja.");
+describe("Con qué pagar esta semana (diseno-v2)", () => {
+  it("chips por día: el lunes muestra las promos de ese día", async () => {
+    await mostrar(<PromosBancariasHoy />);
+    expect([...contenedor.querySelectorAll('[aria-label="Día"] button')].map((b) => b.textContent)).toEqual([
+      "Jue · hoy", "Mañana", "Sáb", "Dom", "Lun", "Mar", "Mié",
+    ]);
+    await act(async () => boton("Mañana").click());
+    expect(texto()).toContain("Promos de mañana");
   });
 
-  it("sin zona no se muestra", async () => {
-    expect(await mostrar(<ConQuePagar completas={[fila("Día", 54619)]} />, null)).toBe("");
+  it("una promo de un segmento que no marcaste se ve atenuada", async () => {
+    vi.mocked(obtenerPromosBancarias).mockResolvedValue({
+      promos: [promo({ id: "seg", entidad: "Banco Patagonia", segmento: "Plan Sueldo" })],
+      revisadas_hasta: "2026-11-27",
+    });
+    await mostrar(<PromosBancariasHoy />);
+    expect(contenedor.querySelector("li.opacity-60")?.textContent).toContain("solo Plan Sueldo");
+  });
+});
+
+describe("Otras opciones hoy (diseno-v2)", () => {
+  const fila = (cadena: string, total: number): TotalCadenaLista => ({ cadena, total, productos_con_precio: 12, completa: true, faltan: [] });
+  const pantalla = conCadenasDePantalla(PROMOS);
+
+  it("la promo de hoy de cada cadena, con el reintegro aparte", async () => {
+    const tarjetas = { entidades: ["MODO", "Banco Ciudad"], segmentos: [] };
+    const deHoy = pantalla.filter((p) => p.dias.includes("jueves"));
+    const opciones = opcionesDelDia([fila("Día", 54619), fila("Coto", 57212)], deHoy, tarjetas);
+    const t = await mostrar(<OtrasOpcionesHoy opciones={opciones} promosDeLaZona={pantalla} tarjetas={tarjetas} />);
+    expect(t).toContain("Hoy 25% con Banco Ciudad");
+    expect(t).toContain("$ 42.909");
+    expect(t).toContain("Hoy 20% con MODO");
+    expect(t).toContain("te devuelven $ 10.000");
+  });
+
+  it("sin promo hoy, el día que más conviene con tus tarjetas", async () => {
+    const tarjetas = { entidades: ["Banco Nación"], segmentos: [] };
+    const opciones = opcionesDelDia([fila("Día", 54619)], [], tarjetas);
+    const t = await mostrar(<OtrasOpcionesHoy opciones={opciones} promosDeLaZona={pantalla} tarjetas={tarjetas} />);
+    expect(t).toContain("Los viernes con Banco Nación: $ 54.619 y te devuelven $ 8.193");
   });
 });

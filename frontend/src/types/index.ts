@@ -532,6 +532,9 @@ export type Gasto = {
   descuentos: DescuentoGasto[];
   /** Cuando se guardo (ms desde 1970), para ordenar los del mismo dia. */
   creado: number;
+  /** Con que se pago y cuanto ahorro el banco (openspec diseno-v2): se calcula al
+   *  guardar y queda congelado. Opcional: los gastos viejos no lo tienen. */
+  pago?: { entidad: string; tipo: "descuento" | "reintegro"; porcentaje: number; ahorro: number };
 };
 
 /* Mi compra: donde comprar la lista cerca (openspec mi-compra). */

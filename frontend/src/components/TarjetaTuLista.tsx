@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router";
-import { cotizarLista } from "../api/client";
 import { useLista } from "../contexto/lista";
+import { useCotizacionLista } from "../contexto/useCotizacionLista";
 import { useZona } from "../contexto/zona";
-import type { ResultadoLista } from "../types";
 import { formatearPesos } from "../utils/formato";
 import { hoyEnArgentina } from "../utils/gastos";
 import { cifraDeLista, vistaDeLista } from "../utils/listaEnZona";
@@ -25,24 +24,8 @@ function TarjetaTuLista() {
   const cadenasZona = zona?.cadenas ?? [];
   // Hasta saber si hay zona guardada no se cotiza: la cifra del pais pasaria a la de la zona delante de los ojos.
   const clave = lista.length > 0 && zonaLista ? JSON.stringify([lista.map((i) => [i.id_producto, i.cantidad]), cadenasZona]) : "";
-  const [estado, setEstado] = useState<{ clave: string; resultado: ResultadoLista | null } | null>(null);
-
-  useEffect(() => {
-    if (!clave) return;
-    let cancelado = false;
-    const [pares, cadenas] = JSON.parse(clave) as [[string, number][], string[]];
-    cotizarLista(
-      pares.map(([id_producto, cantidad]) => ({ id_producto, cantidad })),
-      cadenas
-    )
-      .then((resultado) => !cancelado && setEstado({ clave, resultado }))
-      .catch(() => !cancelado && setEstado({ clave, resultado: null }));
-    return () => {
-      cancelado = true;
-    };
-  }, [clave]);
-
-  const r = clave && estado?.clave === clave ? estado.resultado : null;
+  // La misma cotizacion que Con que pagar esta semana: un solo pedido (diseno-v2).
+  const r = useCotizacionLista(clave);
   const cifra = r ? cifraDeLista(vistaDeLista(r, zona ? cadenasVisibles(zona) : null).completas) : null;
   // La semana se compara solo con la lista propia: el ejemplo no es "tu lista".
   const actual =

@@ -62,11 +62,17 @@ export default function TicketGuardado({
             {gasto.origen === "mano"
               ? "a mano"
               : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ticket`}
+            {gasto.pago && ` · 💳 ${gasto.pago.entidad}`}
           </span>
         </span>
         <span className="text-right shrink-0">
           <span className="block text-base font-bold text-tinta numero">{formatearPesos(gasto.total)}</span>
           {ahorro > 0 && <span className="block text-xs font-semibold text-ahorro numero">−{formatearPesos(ahorro)} en promos</span>}
+          {gasto.pago && gasto.pago.ahorro > 0 && (
+            <span className="block text-xs font-semibold text-marca numero">
+              −{formatearPesos(gasto.pago.ahorro)} con tu banco{gasto.pago.tipo === "reintegro" ? " (reintegro)" : ""}
+            </span>
+          )}
           {comparacionDelMes?.estado === "ok" && !comparacionDelMes.esLaMisma && comparacionDelMes.diferencia >= 1 && (
             <span className="block text-xs font-semibold text-marca numero">
               en {comparacionDelMes.cadena}: −{formatearPesos(comparacionDelMes.diferencia)}

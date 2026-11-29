@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import type { Gasto, PromoBancaria } from "../types";
+import { ahorroDelMes, pagoDelGasto, podiasAhorrar } from "./ahorroDelMes";
+
+/* Lo que ahorraste y con qué pagaste (openspec diseno-v2). */
+
+const promo = (c: Partial<PromoBancaria>): PromoBancaria => ({
+  id: "cd", cadenas: ["Carrefour", "Market (Carrefour)"], entidad: "Carrefour Banco (Cuenta Digital)", medio: "debito", segmento: null,
+  dias: ["viernes"], porcentaje: 15, tipo: "descuento", canal: "sucursal", tope: null, tope_periodo: null, compra_minima: null, rubros: null,
+  acumula: "si", vigente_desde: "2026-11-01", vigente_hasta: "2026-11-30", fuente: "https://www.carrefour.com.ar/descuentos-bancarios", revisada: "2026-11-27",
+  ...c,
+});
+const gasto = (c: Partial<Gasto>): Gasto => ({
+  id: "g", origen: "mano", cadena: "Carrefour", cadenas_sepa: [], sucursal: null, fecha: "2026-11-27", comprobante: null,
+  total: 15902, lineas: [], descuentos: [], creado: 0, ...c,
+});
+
+describe("pagoDelGasto", () => {
+  it("Cuenta Digital un viernes en Carrefour: 15 % de $ 15.902 son $ 2.385", () => {
+    expect(pagoDelGasto(gasto({}), "Carrefour Banco (Cuenta Digital)", [promo({})], null)).toEqual({
+      entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385,
+    });
+  });
+
+  it("otro día, otra cadena o fuera de vigencia no hay ahorro", () => {
+    expect(pagoDelGasto(gasto({ fecha: "2026-11-26" }), "Carrefour Banco (Cuenta Digital)", [promo({})], null)).toBeUndefined();
+    expect(pagoDelGasto(gasto({ cadena: "Coto" }), "Carrefour Banco (Cuenta Digital)", [promo({})], null)).toBeUndefined();
+    expect(pagoDelGasto(gasto({ fecha: "2026-12-04" }), "Carrefour Banco (Cuenta Digital)", [promo({})], null)).toBeUndefined();
+  });
+
+  it("el tope y la compra mínima se respetan", () => {
+    expect(pagoDelGasto(gasto({}), "Carrefour Banco (Cuenta Digital)", [promo({ tope: 1000 })], null)?.ahorro).toBe(1000);
+    expect(pagoDelGasto(gasto({}), "Carrefour Banco (Cuenta Digital)", [promo({ compra_minima: 20000 })], null)).toBeUndefined();
+  });
+
+  it("reconoce la cadena por el nombre de SEPA del ticket", () => {
+    const g = gasto({ cadena: "CARREFOUR MARKET", cadenas_sepa: ["Market (Carrefour)"] });
+    expect(pagoDelGasto(g, "Carrefour Banco (Cuenta Digital)", [promo({})], null)?.ahorro).toBe(2385);
+  });
+});
+
+describe("ahorroDelMes", () => {
+  it("suma los descuentos de los tickets y el ahorro del banco guardado", () => {
+    const r = ahorroDelMes([
+      gasto({ origen: "foto", descuentos: [{ descripcion: "promo", importe: 2994 }] }),
+      gasto({ pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 4310 } }),
+    ]);
+    expect(r).toEqual({ gondola: 2994, banco: 4310, total: 7304, conPago: 1 });
+  });
+});
+
+describe("podiasAhorrar", () => {
+  it("la diferencia con la cadena más barata y la mejor promo de ese día", () => {
+    const g = gasto({ origen: "foto", fecha: "2026-11-27" });
+    const comparacion = { estado: "ok" as const, pagado: 20000, cadena: "Market (Carrefour)", total: 18000, diferencia: 2000, esLaMisma: false };
+    const tarjetas = { entidades: ["Carrefour Banco (Cuenta Digital)"], segmentos: [] };
+    // En Market eran $ 18.000 y con 15 % en caja, $ 15.300: podías ahorrar $ 4.700.
+    expect(podiasAhorrar([{ gasto: g, comparacion }], [promo({})], tarjetas)).toBe(4700);
+    expect(podiasAhorrar([{ gasto: g, comparacion }], [promo({})], null)).toBe(2000);
+  });
+
+  it("sin tickets comparables no hay número", () => {
+    expect(podiasAhorrar([], [], null)).toBeNull();
+  });
+});

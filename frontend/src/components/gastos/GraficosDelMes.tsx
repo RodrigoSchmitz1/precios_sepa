@@ -1,107 +1,81 @@
 import type { TramoSemana, FilaResumen } from "../../utils/resumenGastos";
 import { colorDeCadena, inicialDeCadena } from "../../utils/colorDeCadena";
 import { formatearPesos, porcentajeEntero } from "../../utils/formato";
+import { iconoDeRubro } from "../../utils/iconosRubro";
 
 /*
   Los graficos de Mis gastos (openspec mis-gastos-como-app), en SVG y CSS
   propios: una dona por categoria, barras por semana y el gasto por super.
 */
 
-const COLORES_DONA = [
+const COLORES_BARRA = [
   "var(--color-marca)",
   "var(--color-celeste)",
-  "var(--color-dato-verde)",
   "var(--color-dato-ocre)",
+  "var(--color-dato-verde)",
   "var(--color-dato-ciruela)",
   "var(--color-alerta)",
   "var(--color-dato-azul)",
 ];
 const COLOR_OTRAS = "var(--color-linea-fuerte)";
-/** Con mas filas que esto (categorias de SEPA, sin rubros) se juntan en "Otras". */
-const PORCIONES_MAXIMAS = 9;
-const PORCIONES_SIN_RUBROS = 5;
 const SIN_COLOR = new Set(["Otros", "Otras", "Sin detalle"]);
 
 /**
- * La dona del mes. Con rubros (app-para-el-usuario) llegan ya agrupados, hasta 7
- * mas "Otros" y "Sin detalle", y cada fila se puede tocar para ver sus
- * productos. Sin rubros, las categorias: las 5 primeras y el resto en "Otras".
+ * Lo gastado por rubro como barras con icono (openspec diseno-v2; antes una
+ * dona). Se leen mejor en el celular y no hay porciones chiquitas. Cada fila se
+ * puede tocar para ver sus productos.
  */
-export function DonaCategorias({
+export function BarrasRubros({
   filas,
-  total,
   elegido = null,
   onElegir,
 }: {
   filas: FilaResumen[];
-  total: number;
   elegido?: string | null;
   onElegir?: (nombre: string) => void;
 }) {
-  if (total <= 0 || filas.length === 0) return null;
-  const cuantas = filas.length <= PORCIONES_MAXIMAS ? filas.length : PORCIONES_SIN_RUBROS;
-  const primeras = filas.slice(0, cuantas);
-  const resto = filas.slice(cuantas).reduce((s, f) => s + f.total, 0);
+  if (filas.length === 0) return null;
+  const maximo = Math.max(...filas.map((f) => f.total), 1);
   let color = 0;
-  const porciones = [
-    ...primeras.map((f) => ({ ...f, color: SIN_COLOR.has(f.nombre) ? COLOR_OTRAS : COLORES_DONA[color++ % COLORES_DONA.length] })),
-    ...(resto > 0 ? [{ nombre: "Otras", total: resto, color: COLOR_OTRAS }] : []),
-  ];
-  // Circunferencia 100: cada porcion ocupa su porcentaje del trazo.
-  let acumulado = 0;
   return (
-    <div className="flex items-center gap-4">
-      <svg viewBox="0 0 42 42" className="w-28 h-28 shrink-0 -rotate-90" role="img" aria-label="Gasto por rubro">
-        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--color-papel-hundido)" strokeWidth="7" />
-        {porciones.map((p) => {
-          const largo = (p.total / total) * 100;
-          const circulo = (
-            <circle
-              key={p.nombre}
-              cx="21"
-              cy="21"
-              r="15.9155"
-              fill="none"
-              stroke={p.color}
-              strokeWidth={elegido === p.nombre ? 9 : 7}
-              opacity={elegido && elegido !== p.nombre ? 0.35 : 1}
-              strokeDasharray={`${largo} ${100 - largo}`}
-              strokeDashoffset={-acumulado}
-            />
-          );
-          acumulado += largo;
-          return circulo;
-        })}
-      </svg>
-      <ul className="flex-1 min-w-0 grid gap-0.5 text-sm">
-        {porciones.map((p) => {
-          const contenido = (
-            <>
-              <span aria-hidden="true" className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: p.color }} />
-              <span className="flex-1 min-w-0 truncate text-left text-tinta-media">{p.nombre}</span>
-              <span className="font-bold text-tinta numero">{porcentajeEntero(p.total / total)}</span>
-            </>
-          );
-          const tocable = onElegir && p.nombre !== "Sin detalle";
-          return (
-            <li key={p.nombre}>
-              {tocable ? (
-                <button
-                  type="button"
-                  aria-pressed={elegido === p.nombre}
-                  onClick={() => onElegir(p.nombre)}
-                  className={`w-full flex items-center gap-2 min-h-8 rounded-lg px-1.5 -mx-1.5 ${elegido === p.nombre ? "bg-marca-tenue" : ""}`}
-                >
-                  {contenido}
-                </button>
-              ) : (
-                <span className="flex items-center gap-2 min-h-8">{contenido}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <ul className="grid gap-1" aria-label="Gasto por rubro">
+      {filas.map((f) => {
+        const fondo = SIN_COLOR.has(f.nombre) ? COLOR_OTRAS : COLORES_BARRA[color++ % COLORES_BARRA.length];
+        const contenido = (
+          <>
+            <span aria-hidden="true" className="w-9 h-9 rounded-xl grid place-items-center bg-papel-hundido text-lg shrink-0">
+              {iconoDeRubro(f.nombre)}
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="font-semibold text-tinta truncate">{f.nombre}</span>
+                <span className="font-bold text-tinta numero shrink-0">{formatearPesos(Math.round(f.total))}</span>
+              </span>
+              <span className="block h-2 bg-papel-hundido rounded-full mt-1.5 overflow-hidden">
+                <span className="block h-full rounded-full" style={{ width: `${(f.total / maximo) * 100}%`, background: fondo }} />
+              </span>
+            </span>
+          </>
+        );
+        const tocable = onElegir && f.nombre !== "Sin detalle";
+        return (
+          <li key={f.nombre}>
+            {tocable ? (
+              <button
+                type="button"
+                aria-pressed={elegido === f.nombre}
+                onClick={() => onElegir(f.nombre)}
+                className={`w-full flex items-center gap-3 py-1.5 px-1.5 -mx-1.5 rounded-xl text-left ${elegido === f.nombre ? "bg-marca-tenue" : ""}`}
+              >
+                {contenido}
+              </button>
+            ) : (
+              <span className="flex items-center gap-3 py-1.5">{contenido}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

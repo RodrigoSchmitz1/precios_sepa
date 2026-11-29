@@ -21,6 +21,15 @@ vi.mock("../api/client", () => ({
   obtenerPromosDeProductos: vi.fn(() => Promise.resolve({})),
   obtenerBasicos: vi.fn(() => Promise.resolve([])),
   obtenerInflacionResumen: vi.fn(() => Promise.resolve([{ categoria: "Yerba", variacion_pct: 2 }])),
+  obtenerPromosBancarias: vi.fn(() =>
+    Promise.resolve({
+      promos: [{
+        id: "cd", cadenas: ["Carrefour"], entidad: "Carrefour Banco (Cuenta Digital)", medio: "debito", segmento: null, dias: ["viernes"],
+        porcentaje: 15, tipo: "descuento", canal: "sucursal", tope: null, tope_periodo: null, compra_minima: null, rubros: null, acumula: "si",
+        vigente_desde: "2026-11-01", vigente_hasta: "2026-11-30", fuente: "https://www.carrefour.com.ar/descuentos-bancarios", revisada: "2026-11-27",
+      }],
+      revisadas_hasta: "2026-11-27",
+    })),
 }));
 vi.mock("../utils/fotos", () => ({ achicarFoto: vi.fn() }));
 
@@ -534,6 +543,51 @@ describe("Mis gastos", () => {
         );
       });
       expect(texto(contenedor)).toContain("Anotar un gasto");
+    });
+  });
+
+  describe("lo que ahorraste y con qué pagaste (diseno-v2)", () => {
+    const aMano = (id: string, fecha: string, total: number, pago?: Gasto["pago"]): Gasto => ({
+      id, origen: "mano", cadena: "Carrefour", cadenas_sepa: [], sucursal: null, fecha, comprobante: null, total,
+      lineas: [], descuentos: [], creado: Number(id), ...(pago ? { pago } : {}),
+    });
+
+    it("muestra el ahorro del banco guardado con cada gasto", async () => {
+      guardarGastos([aMano("1", "2026-11-20", 30000, { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 4310 })]);
+      await mostrar();
+      const t = texto(contenedor);
+      expect(t).toContain("Lo que ahorraste");
+      expect(t).toContain("Promos de tu banco o billetera$ 4.310");
+      expect(t).toContain("−$ 4.310 con tu banco (reintegro)");
+      expect(t).not.toContain("decí con qué pagaste");
+    });
+
+    it("sin gastos con medio de pago, invita a decirlo", async () => {
+      guardarGastos([aMano("1", "2026-11-20", 30000)]);
+      await mostrar();
+      expect(texto(contenedor)).toContain("decí con qué pagaste");
+    });
+
+    it("al anotar un gasto con la Cuenta Digital un viernes guarda el ahorro del banco", async () => {
+      window.localStorage.setItem("changuito.tarjetas.v1", JSON.stringify({ entidades: ["Carrefour Banco (Cuenta Digital)"], segmentos: [] }));
+      guardarGastos([aMano("1", "2026-11-20", 1000)]);
+      await mostrar();
+      await tocar("Anotar un monto");
+      const campos = contenedor.querySelectorAll<HTMLInputElement>("form input");
+      const poner = (el: HTMLInputElement | HTMLSelectElement, valor: string) => {
+        const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, valor);
+        el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+      };
+      await act(async () => {
+        poner(campos[0], "Carrefour");
+        poner(campos[1], "2026-11-27");
+        poner(campos[2], "15902");
+        poner(contenedor.querySelector("form select")!, "Carrefour Banco (Cuenta Digital)");
+      });
+      await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
+      const guardado = leerGastos().find((g) => g.total === 15902)!;
+      expect(guardado.pago).toEqual({ entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385 });
     });
   });
 });

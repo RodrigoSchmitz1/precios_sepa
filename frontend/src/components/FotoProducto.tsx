@@ -1,0 +1,33 @@
+import { useState } from "react";
+import { urlFoto } from "../utils/urlFoto";
+
+/*
+  La foto de un producto por su codigo de barras (openspec diseno-v2). La sirve
+  la API desde Open Food Facts; se carga cuando entra en pantalla y tiene el
+  tamano reservado, asi la fila no salta. Si no hay foto, un icono en el mismo
+  lugar.
+*/
+export default function FotoProducto({ idProducto, tam = 48, icono = "🛒" }: { idProducto: string | null; tam?: number; icono?: string }) {
+  const [fallo, setFallo] = useState<string | null>(null);
+  const estilo = { width: tam, height: tam };
+  if (!idProducto || fallo === idProducto) {
+    return (
+      <span aria-hidden="true" className="shrink-0 grid place-items-center rounded-xl bg-papel-hundido text-xl" style={estilo}>
+        {icono}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={urlFoto(idProducto)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      width={tam}
+      height={tam}
+      onError={() => setFallo(idProducto)}
+      className="shrink-0 rounded-xl border border-linea bg-white object-contain"
+      style={estilo}
+    />
+  );
+}

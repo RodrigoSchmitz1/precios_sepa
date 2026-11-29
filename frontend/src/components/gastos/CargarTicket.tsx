@@ -6,6 +6,7 @@ import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, buscarDuplicado, diferenciaConTotal, gastoDeTicket, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
 import { nombreCategoria } from "../../utils/nombres";
 import { leerMonto } from "./monto";
+import ConQuePagaste from "./ConQuePagaste";
 
 export const MAXIMO_FOTOS = 3;
 
@@ -41,7 +42,7 @@ export default function CargarTicket({
   onAnotarAMano,
 }: {
   gastos: Gasto[];
-  onGuardar: (gasto: Gasto) => void;
+  onGuardar: (gasto: Gasto, entidad?: string) => void;
   onAnotarAMano: () => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
@@ -195,8 +196,8 @@ export default function CargarTicket({
         <RevisarTicket
           ticket={estado.ticket}
           gastos={gastos}
-          onGuardar={(g) => {
-            onGuardar(g);
+          onGuardar={(g, entidad) => {
+            onGuardar(g, entidad);
             setEstado({ paso: "inicio" });
           }}
           onOtraFoto={elegirFotos}
@@ -216,7 +217,7 @@ export function RevisarTicket({
 }: {
   ticket: TicketLeido;
   gastos: Gasto[];
-  onGuardar: (gasto: Gasto) => void;
+  onGuardar: (gasto: Gasto, entidad?: string) => void;
   onOtraFoto: () => void;
   onCancelar: () => void;
 }) {
@@ -225,6 +226,7 @@ export function RevisarTicket({
   const [totalTexto, setTotalTexto] = useState(ticket.total != null ? String(ticket.total).replace(".", ",") : "");
   const [lineas, setLineas] = useState<LineaGasto[]>(ticket.lineas);
   const [confirmarDuplicado, setConfirmarDuplicado] = useState(false);
+  const [entidad, setEntidad] = useState("");
 
   const total = leerMonto(totalTexto);
   const diferencia = total != null ? diferenciaConTotal(lineas, ticket.descuentos, total) : 0;
@@ -237,7 +239,7 @@ export function RevisarTicket({
       setConfirmarDuplicado(true);
       return;
     }
-    onGuardar(gastoDeTicket(ticket, { cadena: cadena.trim(), fecha, total: total!, lineas }));
+    onGuardar(gastoDeTicket(ticket, { cadena: cadena.trim(), fecha, total: total!, lineas }), entidad || undefined);
   };
 
   return (
@@ -256,6 +258,7 @@ export function RevisarTicket({
           Total
           <input inputMode="decimal" value={totalTexto} onChange={(e) => setTotalTexto(e.target.value)} className="campo numero" />
         </label>
+        <ConQuePagaste valor={entidad} onCambiar={setEntidad} />
       </div>
 
       {total != null && Math.abs(diferencia) >= 1 && (

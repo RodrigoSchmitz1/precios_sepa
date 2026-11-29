@@ -1759,6 +1759,41 @@ Verificado contra el repo real: con `384f539` (el código que aplicó la corrida
 las 12:35) como commit registrado, detecta el cambio de `ef2d7a1`; con `403ec6b`
 (la corrida del 28-11), no hay nada que aplicar.
 
+## Diseño v2: fotos de producto, la cifra con tu tarjeta y Mis gastos por lo que ahorraste
+
+Openspec `diseno-v2` (2026-11-29), a partir de las maquetas `docs/maquetas/diseno-v2.html`.
+
+**Las fotos pasan por la API.** Las da Open Food Facts, una base abierta
+(licencia CC BY-SA). El 27-11 tenía foto para 22 de 30 básicos, de unos 7 KB.
+`/api/fotos/{codigo}` la pide una sola vez por producto e instancia, guarda
+también el "no tiene", limita los pedidos simultáneos y responde con caché de
+una semana. Que el celular le pidiera directo a Open Food Facts le diría a un
+tercero qué productos mira cada persona. En el recorrido del 29-11, de 30
+fotos cargaron 17, no existían 7 y 6 tardaron más de 5 segundos en Open Food
+Facts: esas muestran el ícono y se vuelven a pedir la próxima vez. El archivo
+principal subió de 505 a 515 KB (de 148 a 151 KB comprimido).
+
+**La cifra de Mi compra incluye tu tarjeta.** Un domingo con la Cuenta Digital
+(10 % en caja en Carrefour), Market queda en $ 51.419 y le gana a Día
+($ 54.984 sin promo bancaria). Las dos opciones se ven lado a lado. Para
+ordenar se usa el costo final (lo que pagás en caja menos lo que te devuelven),
+pero en pantalla el reintegro sigue aparte. Sin tarjetas marcadas no se aplica
+ninguna promo: la cifra queda como antes. La regla vive en
+`utils/promosBancarias.ts` y la leen la portada y Mi compra.
+
+**El ahorro del banco queda congelado en cada gasto.** Al cargar un gasto se
+puede decir con qué se pagó. Si ese día había promo de esa entidad en esa
+cadena, se guarda el ahorro con el gasto. Las promos cambian cada mes, y un
+gasto viejo no tiene que recalcularse con las nuevas. El ahorro es el % sobre
+el total anotado: con un descuento en caja, el total del ticket puede ser el ya
+descontado y el ahorro real es algo mayor, pero se prefiere quedarse corto
+antes que exagerar.
+
+**Más barato como vidriera.** Una tarjeta por categoría, con la foto del
+producto que venden más empresas (`/api/mismo-producto/ejemplos-por-categoria`,
+del índice en memoria) y la cadena que gana con su color, filtradas por rubro.
+La portada y Mi compra comparten la cotización de la lista: un solo pedido.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

@@ -1,19 +1,34 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useZona } from "../contexto/zona";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import type { PromoBancaria } from "../types";
 import { formatearPesos } from "../utils/formato";
 import { hoyEnArgentina } from "../utils/gastos";
 import { nombreCadena } from "../utils/nombres";
-import { condicionesDePromo, diaDeLaSemana, fechaCorta, nombreDia, promosDelDia, proximoDiaConPromos } from "../utils/promosBancarias";
+import {
+  cifraConTarjeta,
+  condicionesDePromo,
+  conCadenasDePantalla,
+  diaDeLaSemana,
+  fechaCorta,
+  nombreDia,
+  promosDelDia,
+  proximoDiaConPromos,
+  type Tarjetas,
+} from "../utils/promosBancarias";
 import { useTarjetas } from "../utils/tarjetas";
+import { ContextoLista } from "../contexto/lista";
+import { claveDeCotizacion, useCotizacionLista } from "../contexto/useCotizacionLista";
+import { vistaDeLista } from "../utils/listaEnZona";
+import { cadenasVisibles } from "../utils/zona";
 import MisTarjetas from "./MisTarjetas";
 
 /*
-  "Promos bancarias de hoy" en la portada (openspec promos-bancarias): las de
-  las cadenas de tu zona, con chips Hoy y Mañana. Cada una dice de que pagina
-  sale y cuando se reviso. Va debajo de las promos del dia, para no sacar su
-  titulo de la primera pantalla.
+  "Con que pagar esta semana" en la portada (openspec diseno-v2; antes
+  "Promos bancarias de hoy"): chips por dia, tu mejor opcion de ese dia (super,
+  tarjeta y total de tu lista) y las promos de las cadenas de tu zona. Las que
+  no podes usar por segmento van atenuadas. Cada una dice de que pagina sale y
+  cuando se reviso. Va debajo de las promos del dia.
 */
 
 function nombreFuente(url: string): string {
@@ -25,10 +40,12 @@ function nombreFuente(url: string): string {
   }
 }
 
-function TarjetaPromoBancaria({ promo, cadenasZona }: { promo: PromoBancaria; cadenasZona: string[] | null }) {
+function TarjetaPromoBancaria({ promo, cadenasZona, tarjetas }: { promo: PromoBancaria; cadenasZona: string[] | null; tarjetas: Tarjetas }) {
   const cadenas = cadenasZona ? promo.cadenas.filter((c) => cadenasZona.includes(c)) : promo.cadenas;
+  // Una promo de un segmento que no marcaste: se ve, pero atenuada.
+  const otroSegmento = !!promo.segmento && !tarjetas.segmentos.includes(promo.segmento);
   return (
-    <li className="rounded-2xl border border-linea bg-papel p-3 flex flex-col gap-1 min-w-0">
+    <li className={`rounded-2xl border border-linea bg-papel p-3 flex flex-col gap-1 min-w-0 ${otroSegmento ? "opacity-60" : ""}`}>
       <p className="text-xs font-bold text-tinta-media truncate">{cadenas.map(nombreCadena).join(", ")}</p>
       <p className="flex items-baseline gap-2">
         <span className="text-2xl font-extrabold text-ahorro numero">{promo.porcentaje}%</span>
@@ -47,51 +64,75 @@ function TarjetaPromoBancaria({ promo, cadenasZona }: { promo: PromoBancaria; ca
   );
 }
 
+const DIAS_CORTOS: Record<string, string> = {
+  domingo: "Dom", lunes: "Lun", martes: "Mar", miercoles: "Mié", jueves: "Jue", viernes: "Vie", sabado: "Sáb",
+};
+
 export default function PromosBancariasHoy() {
   const estado = usePromosBancarias();
-  // Hasta saber si hay zona guardada no se muestra: si no, aparecian un instante
-  // las promos de todas las cadenas y "Elegi tu zona".
   const { zona, lista: zonaLista } = useZona();
   const tarjetas = useTarjetas();
-  const [manana, setManana] = useState(false);
+  // Sin lista (o fuera del proveedor de la lista) no hay mejor opcion: solo las promos.
+  const lista = useContext(ContextoLista)?.lista ?? [];
+  const [desplazamiento, setDesplazamiento] = useState(0);
   const [verTodas, setVerTodas] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
+  // La misma cotizacion que la tarjeta de tu compra: un solo pedido (diseno-v2).
+  const clave = zona && zonaLista ? claveDeCotizacion(lista, zona.cadenas) : "";
+  const cotizacion = useCotizacionLista(clave);
   if (!zonaLista || !estado || estado === "error" || estado.promos.length === 0) return null;
 
   const hoy = hoyEnArgentina();
-  const dia = diaDeLaSemana(hoy, manana ? 1 : 0);
+  const dia = diaDeLaSemana(hoy, desplazamiento);
   const cadenasZona = zona ? zona.cadenas : null;
   const conTarjetas = tarjetas.entidades.length > 0;
-  const lista = promosDelDia(estado.promos, dia, cadenasZona, tarjetas, !verTodas);
-  const proximo = lista.length === 0 ? proximoDiaConPromos(estado.promos, hoy, cadenasZona, verTodas ? null : tarjetas) : null;
+  const promosDelDiaElegido = promosDelDia(estado.promos, dia, cadenasZona, tarjetas, !verTodas);
+  const proximo = promosDelDiaElegido.length === 0 ? proximoDiaConPromos(estado.promos, hoy, cadenasZona, verTodas ? null : tarjetas) : null;
+  // Tu mejor opcion de ese dia: tu lista en la cadena y con la tarjeta que mas conviene.
+  const completas = cotizacion && zona ? vistaDeLista(cotizacion, cadenasVisibles(zona)).completas : [];
+  const mejor = conTarjetas && completas.length > 0
+    ? cifraConTarjeta(completas, conCadenasDePantalla(promosDelDia(estado.promos, dia, cadenasZona, null)), tarjetas)
+    : null;
+  const etiquetaDia = desplazamiento === 0 ? "hoy" : desplazamiento === 1 ? "mañana" : `el ${nombreDia(dia)}`;
 
   return (
     <section aria-labelledby="titulo-promos-bancarias" className="mt-10">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-3">
-        <h2 id="titulo-promos-bancarias" className="font-display text-2xl text-tinta">
-          Promos bancarias {manana ? "de mañana" : "de hoy"}
-        </h2>
-        <div className="flex gap-2" role="group" aria-label="Día">
-          {[
-            [false, "Hoy"],
-            [true, "Mañana"],
-          ].map(([valor, texto]) => (
+      <h2 id="titulo-promos-bancarias" className="font-display text-2xl text-tinta mb-3">
+        Con qué pagar esta semana
+      </h2>
+      <div className="flex gap-2 overflow-x-auto pb-1 mb-3" role="group" aria-label="Día">
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = diaDeLaSemana(hoy, i);
+          return (
             <button
-              key={String(texto)}
+              key={i}
               type="button"
-              aria-pressed={manana === valor}
-              onClick={() => setManana(valor as boolean)}
-              className={`rounded-full min-h-10 px-4 text-sm font-semibold border ${
-                manana === valor ? "bg-tinta text-white border-tinta" : "bg-papel text-tinta-media border-linea"
+              aria-pressed={desplazamiento === i}
+              onClick={() => setDesplazamiento(i)}
+              className={`shrink-0 rounded-full min-h-10 px-4 text-sm font-semibold border ${
+                desplazamiento === i ? "bg-tinta text-white border-tinta" : "bg-papel text-tinta-media border-linea"
               }`}
             >
-              {texto}
+              {i === 0 ? `${DIAS_CORTOS[d]} · hoy` : i === 1 ? "Mañana" : DIAS_CORTOS[d]}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
+      {mejor?.conTarjeta && mejor.mejor.promo && mejor.mejor.pago && (
+        <div className="rounded-2xl bg-ahorro-tenue p-4 mb-4">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-ahorro">Tu mejor opción {etiquetaDia}</p>
+          <p className="text-base text-tinta mt-1">
+            Tu compra en <strong>{mejor.mejor.cadena.cadena}</strong> con <strong>{mejor.mejor.promo.entidad}</strong>:{" "}
+            <strong className="text-ahorro numero">{formatearPesos(mejor.mejor.pago.pagaEnCaja)}</strong>
+            {mejor.mejor.pago.teDevuelven > 0 && <> y te devuelven <strong className="numero">{formatearPesos(mejor.mejor.pago.teDevuelven)}</strong></>}
+          </p>
+          <p className="text-sm text-tinta-media">
+            Ahorrás {formatearPesos(mejor.mejor.pago.ahorro)} contra pagar sin promo en {mejor.mejor.cadena.cadena}.
+          </p>
+        </div>
+      )}
       <p className="text-sm text-tinta-media mb-3">
-        {zona ? `En los súper cerca de tu zona, el ${nombreDia(dia)}.` : "Elegí tu zona arriba para ver las de los súper que tenés cerca."}{" "}
+        {zona ? `Promos de ${etiquetaDia} en los súper cerca de tu zona.` : "Elegí tu zona arriba para ver las de los súper que tenés cerca."}{" "}
         {conTarjetas ? (
           <button type="button" onClick={() => setVerTodas((v) => !v)} className="font-semibold text-marca underline underline-offset-2">
             {verTodas ? "Ver solo las de mis tarjetas" : "Ver todas"}
@@ -106,10 +147,10 @@ export default function PromosBancariasHoy() {
           <MisTarjetas promos={estado.promos} onListo={() => setEligiendo(false)} />
         </div>
       )}
-      {lista.length > 0 ? (
+      {promosDelDiaElegido.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {lista.map((p) => (
-            <TarjetaPromoBancaria key={p.id} promo={p} cadenasZona={cadenasZona} />
+          {promosDelDiaElegido.map((p) => (
+            <TarjetaPromoBancaria key={p.id} promo={p} cadenasZona={cadenasZona} tarjetas={tarjetas} />
           ))}
         </ul>
       ) : (

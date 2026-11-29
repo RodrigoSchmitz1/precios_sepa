@@ -1109,3 +1109,18 @@ def rubros_por_categoria(indice: dict, nombrar) -> dict[str, str]:
         categoria: nombrar(max(rubros, key=lambda r: (rubros[r], r)))
         for categoria, rubros in sorted(conteo.items())
     }
+
+
+def ejemplos_por_categoria(indice: dict) -> dict[str, str]:
+    """{categoria: id_producto} con el producto mas conocido de cada categoria: el
+    que venden mas empresas (y despues mas cadenas). Es la foto de la tarjeta de
+    cada categoria en Mas barato (openspec diseno-v2)."""
+    mejores: dict[str, tuple] = {}
+    for clave, producto in indice.items():
+        categoria = producto.get("categoria")
+        if not categoria:
+            continue
+        orden = (producto.get("empresas") or 0, producto.get("cadenas") or 0, clave)
+        if categoria not in mejores or orden > mejores[categoria]:
+            mejores[categoria] = orden
+    return {categoria: orden[2] for categoria, orden in sorted(mejores.items())}

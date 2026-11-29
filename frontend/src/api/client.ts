@@ -418,6 +418,13 @@ export function enviarSenales(cuerpo: unknown): void {
   }
 }
 
+/** El producto de cada categoria para la foto de Mas barato (openspec diseno-v2). */
+export async function obtenerEjemplosPorCategoria(): Promise<Record<string, string>> {
+  const respuesta = await fetch(`${API_BASE}/mismo-producto/ejemplos-por-categoria`);
+  if (!respuesta.ok) await fallar(respuesta, "No se pudieron traer los ejemplos");
+  return respuesta.json();
+}
+
 /** Las promos de bancos y billeteras vigentes hoy (openspec promos-bancarias). */
 export async function obtenerPromosBancarias(): Promise<{ promos: PromoBancaria[]; revisadas_hasta: string | null }> {
   const respuesta = await fetch(`${API_BASE}/promos-bancarias`);
