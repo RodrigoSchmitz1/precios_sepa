@@ -39,7 +39,7 @@ Los tests SHALL rechazar el archivo si a una promo le falta un campo obligatorio
 - **THEN** esa promo no viene en la respuesta
 
 ### Requirement: Promos bancarias de hoy en la portada
-Con una zona elegida, la portada SHALL mostrar las promos bancarias de hoy de las cadenas de la zona, con chips "Hoy" y "Mañana". SHALL ir debajo de las promos del día, sin sacar su título de la primera pantalla. Cada promo SHALL mostrar la cadena, el porcentaje, la entidad y, en una línea, si es en caja o reintegro, el canal y el tope.
+Con una zona elegida, la portada SHALL mostrar "Con qué pagar esta semana" debajo de las promos del día, sin sacarlas de la primera pantalla. SHALL tener chips por día de la semana, con hoy elegido. Con lista, SHALL arrancar por la mejor opción del día: súper, tarjeta y total. Debajo SHALL ir las promos de ese día en las cadenas de la zona, con cadena, porcentaje, entidad y, en una línea, si es en caja o reintegro, canal y tope.
 
 #### Scenario: Un jueves en Palermo
 - **GIVEN** la zona es Palermo y hoy es jueves
@@ -47,8 +47,21 @@ Con una zona elegida, la portada SHALL mostrar las promos bancarias de hoy de la
 - **THEN** ve las promos bancarias de los jueves de las cadenas con sucursal cerca de Palermo, y no las de cadenas que no están en su zona
 
 #### Scenario: Mañana
-- **WHEN** el usuario toca "Mañana"
-- **THEN** ve las promos del día siguiente
+- **WHEN** el usuario toca el chip del día siguiente
+- **THEN** ve las promos de ese día y la mejor opción recalculada
+
+#### Scenario: Tu mejor opción hoy
+- **GIVEN** es viernes, el usuario marcó la Cuenta Digital y su lista sale $ 56.767 en Market
+- **WHEN** abre la portada
+- **THEN** lee "Tu compra en Market con Cuenta Digital: $ 48.252" y cuánto ahorra contra pagar sin promo
+
+### Requirement: Promos de otro segmento atenuadas
+En "Con qué pagar esta semana", una promo de un segmento que el usuario no marcó en Mis tarjetas SHALL verse atenuada, sin esconderla.
+
+#### Scenario: Una promo para jubilados
+- **GIVEN** hay una promo del día para el segmento jubilados y el usuario no marcó ese segmento
+- **WHEN** abre la portada
+- **THEN** ve esa promo atenuada junto a las demás
 
 ### Requirement: Cada promo dice de dónde sale
 Cada promo bancaria que se muestra SHALL decir de qué página sale, con un enlace, y la fecha en que se revisó ("revisada el 27/11"). SHALL aclarar que conviene confirmar en la app del banco antes de pagar.
@@ -70,7 +83,7 @@ El usuario SHALL poder marcar los bancos y billeteras que tiene, entre las entid
 - **THEN** ve todas las promos e invita a marcar sus tarjetas
 
 ### Requirement: Con qué pagar tu compra
-Con lista y zona, Mi compra SHALL decir, para las cadenas de la zona con la lista completa, la mejor promo bancaria del día que el usuario puede usar. SHALL mostrar dos cifras: cuánto paga en caja y cuánto le devuelven después, con el tope aplicado. El canal SHALL ser sucursal por defecto.
+Con lista y zona, Mi compra SHALL usar la mejor promo bancaria del día que el usuario puede usar en la cifra principal y en "Otras opciones hoy". SHALL mostrar dos cifras cuando es reintegro: cuánto paga en caja y cuánto le devuelven después, con el tope aplicado. El canal SHALL ser sucursal por defecto.
 
 #### Scenario: Reintegro con tope
 - **GIVEN** la lista sale $ 54.619 en Día y hoy hay 20 % de reintegro con MODO en Día, con tope de $ 10.000
