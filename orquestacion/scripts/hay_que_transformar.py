@@ -14,9 +14,9 @@ LA REGLA. Hay que transformar si pasa cualquiera de estas tres cosas:
      datos nuevos y tambien una corrida que murio a mitad o que proceso solo
      algunas fechas (ver maximo_fechas_por_corrida): lo que no llego a los
      historicos sigue pendiente y la corrida siguiente lo retoma.
-  2. Hubo commits en modelos, seeds, macros o la categorizacion despues del
-     ultimo rebuild. Un cambio de metodologia tiene que llegar a los marts
-     aunque no haya datos nuevos.
+  2. El codigo de dbt de main (modelos, seeds, macros, la categorizacion)
+     difiere del que aplico el ultimo dbt run exitoso. Un cambio de
+     metodologia tiene que llegar a los marts aunque no haya datos nuevos.
   3. La corrida no es la programada (workflow_dispatch): quien la dispara a
      mano quiere que corra.
 
@@ -28,8 +28,21 @@ octubre SEPA no publico, la corrida corrio igual todos los dias, y el 7 rearmo
 la canasta y Mas barato sin filas. Comparar fechas presentes contra fechas
 procesadas mide lo que importa.
 
-Todo sale de metadata de tablas (lista de particiones y tables.get), que no
-consume cuota.
+EL CODIGO SE COMPARA POR COMMIT APLICADO, NO POR FECHA (2026-11-29). Antes la
+regla 2 buscaba commits con fecha posterior al ultimo rebuild. Pero la fecha de
+un commit es cuando se escribio, no cuando llego a main. El 27-11, ef2d7a1 se
+commiteo a las 12:29 UTC en una rama, una corrida manual rearmo los modelos a
+las 12:35 con el codigo viejo, el commit llego a main despues por fast-forward
+y la programada de las 20:14 lo salteo: lo vio "anterior" al rebuild. Ahora,
+despues de cada dbt run exitoso, registrar_commit_aplicado.py guarda el SHA en
+la etiqueta commit_aplicado del dataset dbt_precios, y aca se compara el
+contenido de RUTAS_DE_CODIGO entre ese commit y HEAD (git diff, no git log:
+asi un revert al codigo aplicado no corre, y una corrida manual desde otra rama
+no confunde). Sin etiqueta, o con un commit que ya no esta en la historia,
+corre: ante la duda, el error barato.
+
+Todo sale de metadata (lista de particiones, tables.get y la etiqueta del
+dataset), que no consume cuota.
 
 EL AVISO DE ATRASO NO SE PIERDE. Antes, un dia sin datos hacia fallar el test
 crudo_al_dia y GitHub mandaba el mail. Si la corrida se saltea, ese test no
@@ -42,6 +55,7 @@ con el crudo atrasado.
 """
 
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -69,6 +83,13 @@ HISTORICOS = [
 # Lo que, si cambia en git, cambia lo que calcula dbt.
 RUTAS_DE_CODIGO = ["models", "seeds", "macros", "dbt_project.yml", "packages.yml",
                    "orquestacion/scripts/categorizar.py"]
+
+# Donde queda el commit que aplico el ultimo dbt run exitoso (lo escribe
+# registrar_commit_aplicado.py). Una etiqueta del dataset: leerla y escribirla
+# es metadata, y un CREATE OR REPLACE de dbt no la borra como a la de una tabla.
+DATASET = f"{PROYECTO}.dbt_precios"
+ETIQUETA_COMMIT = "commit_aplicado"
+SHA_VALIDO = re.compile(r"^[0-9a-f]{40}$")
 
 
 def decidir(pendientes, modelos_modificados, hay_commits, manual):
@@ -130,12 +151,29 @@ def modificaciones(cliente, tablas):
     return fechas
 
 
-def hay_commits_desde(momento):
-    salida = subprocess.run(
-        ["git", "log", f"--since={momento.isoformat()}", "--format=%h", "--", *RUTAS_DE_CODIGO],
-        cwd=RAIZ, capture_output=True, text=True, check=True,
-    ).stdout.strip()
-    return bool(salida)
+def commit_aplicado(cliente):
+    """El SHA que aplico el ultimo dbt run exitoso, o None si no hay registro."""
+    try:
+        return cliente.get_dataset(DATASET).labels.get(ETIQUETA_COMMIT)
+    except NotFound:
+        return None
+
+
+def hay_cambios_desde(sha, raiz=RAIZ):
+    """True si el codigo de dbt de HEAD difiere del de sha.
+
+    Compara contenido (git diff), no historia: un revert al codigo aplicado da
+    False. Sin sha, con uno mal formado o que git no conoce (un rebase lo
+    borro), da True: ante la duda, corre.
+    """
+    if not sha or not SHA_VALIDO.match(sha):
+        return True
+    resultado = subprocess.run(
+        ["git", "diff", "--quiet", sha, "HEAD", "--", *RUTAS_DE_CODIGO],
+        cwd=raiz, capture_output=True, text=True,
+    )
+    # 0: sin diferencias. 1: hay diferencias. Otro (128): git no pudo comparar.
+    return resultado.returncode != 0
 
 
 def main():
@@ -145,7 +183,9 @@ def main():
 
     pendientes = fechas_pendientes(cliente)
     modelos = modificaciones(cliente, [f"{PROYECTO}.dbt_precios.{n}" for n in nombres_de_modelos()])
-    commits = bool(modelos) and hay_commits_desde(min(modelos.values()))
+    aplicado = commit_aplicado(cliente)
+    print(f"Commit aplicado por el ultimo dbt run: {aplicado or 'sin registro'}")
+    commits = bool(modelos) and hay_cambios_desde(aplicado)
 
     correr, motivo = decidir(pendientes, modelos, commits, manual)
     print(f"{'Correr' if correr else 'Saltear'}: {motivo}")

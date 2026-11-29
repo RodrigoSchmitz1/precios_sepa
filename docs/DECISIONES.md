@@ -46,7 +46,8 @@ momento (`disparar_pipeline.py`). El cron diario queda de respaldo: GitHub no
 garantiza el horario de los cron, y hasta septiembre de 2026 arrancaba entre 3 y
 6 horas tarde. El pipeline no corre si no hay nada nuevo, porque un día sin
 datos rearmaba los mismos marts por ~12 GiB: decide con metadata de las tablas
-(`hay_que_transformar.py`) y corre igual si cambió el código de dbt. Si el dato
+(`hay_que_transformar.py`) y corre igual si el código de dbt de `main` no es el
+que aplicó la última corrida. Si el dato
 no llega en 3 días, falla y GitHub avisa por mail.
 
 ---
@@ -1715,6 +1716,48 @@ sin la zona ni las tarjetas del usuario.
 **Queda para después.** Los lectores automáticos, y "cuánto tope te queda": si
 Mis gastos sabe con qué pagaste cada ticket, Changuito puede descontar el
 reintegro ya usado, algo que Convi no puede hacer.
+
+## Un cambio de dbt mergeado llega aunque no haya datos nuevos
+
+OpenSpec `corrida-por-commit-aplicado` (2026-11-29).
+
+La corrida programada se saltea si no hay fechas nuevas ni código de dbt sin
+aplicar. Hasta ahora, "código sin aplicar" quería decir commits con fecha
+posterior al último rebuild. Pero la fecha de un commit es cuándo se escribió,
+no cuándo llegó a `main`. Pasó el 27-11:
+
+| Hora (UTC) | Qué pasó |
+|---|---|
+| 12:29 | Se commitea `ef2d7a1` (precios por cadena deterministas) en una rama |
+| 12:35 | Una corrida manual reconstruye los modelos, todavía con el código anterior |
+| después | `ef2d7a1` llega a `main` por fast-forward |
+| 20:14 | La corrida programada ve el commit como "anterior" al rebuild y saltea dbt |
+
+El cambio entró igual al día siguiente, porque llegaron datos. Pero un cambio solo
+de metodología, mergeado un día sin SEPA, no habría llegado nunca a los marts, y en
+este proyecto lo habitual es commitear en una rama y mergear horas después.
+
+**Qué cambió.** Después de cada `dbt run` exitoso, el pipeline guarda el SHA que
+aplicó en la etiqueta `commit_aplicado` del dataset `dbt_precios`. La corrida
+programada compara con `git diff` el código de dbt de `main` contra ese commit.
+
+- **Por qué una etiqueta del dataset.** Leerla y escribirla es metadata y no gasta
+  cuota. Una etiqueta en una tabla la borra el `CREATE OR REPLACE` de dbt. La API de
+  GitHub depende de la red y de un token, y el dato quedaría lejos del warehouse que
+  describe.
+- **Por qué comparar contenido y no historia.** Un revert al código aplicado no
+  dispara una corrida de más. Una corrida manual lanzada desde otra rama tampoco
+  confunde: si `main` difiere de lo que esa rama aplicó, la programada corre.
+- **Ante la duda, corre.** Si no hay registro, o el commit registrado ya no está en la
+  historia, la corrida corre: un "saltear" falso pierde un cambio, un "correr" falso
+  solo gasta cuota.
+- **El registro va antes de `dbt test`.** Si un test falla, el código igual quedó
+  aplicado, y volver a correr no lo arregla y gasta ~12 GiB. La falla de tests ya
+  avisa por mail.
+
+Verificado contra el repo real: con `384f539` (el código que aplicó la corrida de
+las 12:35) como commit registrado, detecta el cambio de `ef2d7a1`; con `403ec6b`
+(la corrida del 28-11), no hay nada que aplicar.
 
 ## Tests
 
