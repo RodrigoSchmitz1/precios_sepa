@@ -1794,6 +1794,26 @@ producto que venden más empresas (`/api/mismo-producto/ejemplos-por-categoria`,
 del índice en memoria) y la cadena que gana con su color, filtradas por rubro.
 La portada y Mi compra comparten la cotización de la lista: un solo pedido.
 
+## Las fotos salen de los catálogos de los súper
+
+Openspec `fotos-de-los-supers` (2026-11-29). Open Food Facts tenía foto para 26
+de los 70 ejemplos de Más barato y 14 de los 40 básicos, con fotos sacadas por
+usuarios y a veces más de 5 segundos de espera. Los catálogos públicos de
+Carrefour, Jumbo, Vea y Día (VTEX, búsqueda por EAN sin clave) tenían 69, 65, 65
+y 47 de 70; Carrefour, 39 de 40 básicos. Por eso los súper van primero y Open
+Food Facts queda como último recurso.
+
+Se baja la miniatura de 160 px (unos 7 KB contra 368 KB del original), solo de
+hosts de VTEX y solo si el EAN del catálogo es el pedido. Los códigos de 13
+dígitos que empiezan con 2 son internos de cada cadena (lo que se pesa): no se
+buscan, el mismo número puede ser otro producto. Una fuente que no responde, o
+que devuelve algo que no es JSON (una página de bloqueo), no cuenta como "no
+tiene": si ninguna dio foto, no se guarda nada y se reintenta.
+
+Las fotos de catálogo no tienen licencia abierta: se usan en miniatura, solo
+para reconocer el producto y con la fuente nombrada. Si una cadena lo pide, se
+saca de `CATALOGOS` en `api/fotos.py`.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

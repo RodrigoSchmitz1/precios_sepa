@@ -3,7 +3,7 @@ import { urlFoto } from "../utils/urlFoto";
 
 /*
   La foto de un producto por su codigo de barras (openspec diseno-v2). La sirve
-  la API desde Open Food Facts; se carga cuando entra en pantalla y tiene el
+  la API desde los catálogos de los súper u Open Food Facts; se carga cuando entra en pantalla y tiene el
   tamano reservado, asi la fila no salta. Si no hay foto, un icono en el mismo
   lugar.
 */

@@ -458,9 +458,9 @@ def _promos_bancarias_del_archivo() -> list[dict]:
 
 @api.get("/fotos/{id_producto}")
 def obtener_foto(id_producto: str):
-    """La foto chica de un producto, de Open Food Facts, pedida por la API y
-    guardada (openspec diseno-v2). El celular no habla con terceros. No consulta
-    BigQuery."""
+    """La foto chica de un producto, de los catalogos de los super o de Open Food
+    Facts, pedida por la API y guardada (openspec diseno-v2, fotos-de-los-supers).
+    El celular no habla con terceros. No consulta BigQuery."""
     if not fotos.CODIGO.match(id_producto):
         return JSONResponse(status_code=422, content={"detail": "Codigo de barras invalido."})
     try:

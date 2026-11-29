@@ -1,8 +1,8 @@
-/* La atribucion que pide la licencia de las fotos (CC BY-SA, openspec diseno-v2). */
+/* Las fuentes de las fotos: los catalogos de los super y Open Food Facts, cuya licencia (CC BY-SA) pide nombrarla (openspec diseno-v2, fotos-de-los-supers). */
 export default function AtribucionFotos() {
   return (
     <p className="text-[11px] text-tinta-suave mt-2">
-      Fotos de productos:{" "}
+      Fotos de productos: catálogos de los supermercados y{" "}
       <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer" className="underline underline-offset-2">
         Open Food Facts
       </a>{" "}
