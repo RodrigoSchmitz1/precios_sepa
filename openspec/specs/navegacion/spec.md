@@ -8,7 +8,7 @@ sin pesar en la primera carga.
 ## Requirements
 
 ### Requirement: Barra del celular con botón de ticket
-En el celular, la barra de abajo SHALL tener, en este orden: "Promos" (la portada), "Buscar" (Mismo producto), un botón central "Ticket", "Mi compra" (`/lista`, con la cantidad de productos de la lista) y "Mis gastos" (`/gastos`). El botón central SHALL destacarse del resto y llevar a cargar un gasto en Mis gastos. Mientras la lectura de fotos esté apagada, SHALL abrir directamente la carga del monto a mano.
+En el celular, la barra de abajo SHALL tener, en este orden: "Promos" (la portada), "Buscar" (Mismo producto), un botón central, "Mi compra" (`/lista`, con la cantidad de productos de la lista) y "Mis gastos" (`/gastos`). El botón central SHALL destacarse del resto y llevar a cargar un gasto en Mis gastos. Mientras la lectura de fotos esté apagada, SHALL abrir directamente la carga del monto a mano.
 
 #### Scenario: Ir a la lista desde cualquier página
 - **GIVEN** el usuario tiene 5 productos en su lista y está en Buscar, en el celular
@@ -17,8 +17,16 @@ En el celular, la barra de abajo SHALL tener, en este orden: "Promos" (la portad
 
 #### Scenario: Cargar un gasto con la lectura de fotos apagada
 - **GIVEN** la lectura de fotos está apagada
-- **WHEN** el usuario toca el botón central "Ticket"
-- **THEN** llega a Mis gastos con la carga del monto a mano abierta
+- **WHEN** el usuario mira la barra y toca el botón central
+- **THEN** el botón dice "Anotar", sin cámara, y lo lleva a Mis gastos con la carga del monto a mano abierta
+
+### Requirement: El botón central dice lo que hace
+Mientras la lectura de fotos esté apagada, el botón central SHALL llamarse "Anotar", con un ícono de anotar y no de cámara. Con la lectura prendida, SHALL llamarse "Ticket" con el ícono de cámara.
+
+#### Scenario: Con la lectura de fotos prendida
+- **GIVEN** la lectura de fotos está prendida
+- **WHEN** el usuario mira la barra
+- **THEN** el botón central dice "Ticket" con el ícono de cámara
 
 ### Requirement: Menú Más arriba a la derecha
 En el celular, el encabezado SHALL tener arriba a la derecha un botón "Más" que abre un menú con Más barato, Inflación, Cómo se calcula y Privacidad. Ese botón SHALL reemplazar al acceso del carrito, porque la lista ya está en la barra. Estas secciones SHALL seguir accesibles desde el menú de la computadora y por su dirección.
