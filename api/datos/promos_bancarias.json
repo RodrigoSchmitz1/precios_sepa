@@ -217,6 +217,1145 @@
       ],
       "porcentaje": 15,
       "tipo": "descuento"
+    },
+    {
+      "id": "carrefour-cuenta-digital-viernes-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)"
+      ],
+      "entidad": "Carrefour Banco (Cuenta Digital)",
+      "medio": "debito",
+      "dias": [
+        "viernes"
+      ],
+      "porcentaje": 15,
+      "tipo": "descuento",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "con algunas exclusiones"
+    },
+    {
+      "id": "carrefour-cuenta-digital-finde-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)",
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Carrefour Banco (Cuenta Digital)",
+      "medio": "debito",
+      "dias": [
+        "sabado",
+        "domingo"
+      ],
+      "porcentaje": 10,
+      "tipo": "descuento",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "con algunas exclusiones"
+    },
+    {
+      "id": "carrefour-credito-carrefour-martes-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)"
+      ],
+      "entidad": "Carrefour Banco (Tarjeta de Crédito)",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 20,
+      "tipo": "descuento",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "no incluye carnicería, huevos ni electro"
+    },
+    {
+      "id": "carrefour-patagonia-sueldo-miercoles-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)",
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Banco Patagonia",
+      "medio": "debito",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 15,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 10000,
+      "tope_periodo": "mes",
+      "compra_minima": null,
+      "segmento": "Plan Sueldo",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "también crédito en un pago"
+    },
+    {
+      "id": "carrefour-patagonia-sueldo-plus-miercoles-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)",
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Banco Patagonia",
+      "medio": "debito",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 15000,
+      "tope_periodo": "mes",
+      "compra_minima": null,
+      "segmento": "Plan Sueldo Plus",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "también crédito en un pago"
+    },
+    {
+      "id": "carrefour-patagonia-singular-miercoles-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)",
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Banco Patagonia",
+      "medio": "debito",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 20000,
+      "tope_periodo": "mes",
+      "compra_minima": null,
+      "segmento": "Plan Sueldo Singular",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "también crédito en un pago"
+    },
+    {
+      "id": "carrefour-cuenta-dni-miercoles-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)",
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Cuenta DNI",
+      "medio": "billetera",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 10,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": 20000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "carrefour-cuenta-dni-jubilados-miercoles-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)",
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Cuenta DNI",
+      "medio": "billetera",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 5,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 5000,
+      "tope_periodo": "semana",
+      "compra_minima": 20000,
+      "segmento": "jubilados",
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "adicional al 10 %"
+    },
+    {
+      "id": "carrefour-mercado-pago-jueves-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)"
+      ],
+      "entidad": "Mercado Pago",
+      "medio": "qr",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 15,
+      "tipo": "descuento",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": 20000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-01",
+      "nota": "con dinero en cuenta"
+    },
+    {
+      "id": "coto-modo-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "MODO",
+      "medio": "qr",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "en productos sin oferta"
+    },
+    {
+      "id": "coto-credicoop-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Credicoop",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "Cabal; en sucursal, con MODO desde la app del banco"
+    },
+    {
+      "id": "coto-columbia-modo-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Columbia",
+      "medio": "qr",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "con MODO desde la app del banco; productos sin oferta"
+    },
+    {
+      "id": "coto-comafi-modo-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Comafi",
+      "medio": "qr",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 35,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "con MODO desde la app del banco; productos sin oferta"
+    },
+    {
+      "id": "coto-comafi-online-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Comafi",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 35,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": 15000,
+      "tope_periodo": "compra",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "Visa crédito y débito; Segmento Único, tope $ 25.000"
+    },
+    {
+      "id": "coto-naranja-epico-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 12000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan Épico",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "coto-naranja-turbo-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 9500,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan Turbo",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "coto-naranja-inicial-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 3000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan inicial",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "coto-personal-pay-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Personal Pay",
+      "medio": "prepaga",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "coto-tci-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Tarjeta TCI (Coto)",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "coto-supervielle-identite-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Supervielle",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": "Identité",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "coto-supervielle-martes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Supervielle",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa"
+    },
+    {
+      "id": "coto-columbia-jueves-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Columbia",
+      "medio": "credito",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "coto-icbc-debito-jueves-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "ICBC",
+      "medio": "debito",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "coto-patagonia-jueves-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Patagonia",
+      "medio": "credito",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": 25000,
+      "tope_periodo": "compra",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa"
+    },
+    {
+      "id": "coto-mercado-pago-viernes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Mercado Pago",
+      "medio": "billetera",
+      "dias": [
+        "viernes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "coto-ciudad-lunes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Banco Ciudad",
+      "medio": "credito",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 30000,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "en sucursal, con MODO desde la app del banco"
+    },
+    {
+      "id": "coto-icbc-sueldo-lunes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "ICBC",
+      "medio": "credito",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": 20000,
+      "tope_periodo": "compra",
+      "compra_minima": null,
+      "segmento": "Plan Sueldo",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa"
+    },
+    {
+      "id": "coto-icbc-lunes-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "ICBC",
+      "medio": "credito",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": 15000,
+      "tope_periodo": "compra",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa"
+    },
+    {
+      "id": "cenco-cencopay-lunes-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Cencopay",
+      "medio": "billetera",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 15000,
+      "tope_periodo": "dia",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=1",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "cenco-modo-martes-jueves-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "MODO",
+      "medio": "qr",
+      "dias": [
+        "martes",
+        "jueves"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": 100000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=2",
+      "revisada": "2026-12-01",
+      "nota": "tope mensual compartido entre canales"
+    },
+    {
+      "id": "cenco-naranja-epico-martes-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 12000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan Épico",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=2",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "cenco-naranja-turbo-martes-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 9500,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan Turbo",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=2",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "cenco-naranja-inicial-martes-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 3000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan inicial",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=2",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "cenco-cencopay-galletitas-jueves-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Cencopay",
+      "medio": "credito",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": [
+        "Galletitas",
+        "Bebidas sin alcohol"
+      ],
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=4",
+      "revisada": "2026-12-01",
+      "nota": "y otros productos seleccionados"
+    },
+    {
+      "id": "cenco-cencopay-galletitas-viernes-sabado-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Cencopay",
+      "medio": "billetera",
+      "dias": [
+        "viernes",
+        "sabado"
+      ],
+      "porcentaje": 39,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 15000,
+      "tope_periodo": "dia",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": [
+        "Galletitas",
+        "Cervezas"
+      ],
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=5",
+      "revisada": "2026-12-01",
+      "nota": "y otros productos seleccionados"
+    },
+    {
+      "id": "dia-personal-pay-jueves-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Personal Pay",
+      "medio": "prepaga",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 15,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": 20000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01",
+      "nota": "Visa Personal Pay, con NFC o QR"
+    },
+    {
+      "id": "dia-modo-viernes-sabado-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "MODO",
+      "medio": "qr",
+      "dias": [
+        "viernes",
+        "sabado"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 20000,
+      "tope_periodo": "mes",
+      "compra_minima": 35000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01",
+      "nota": "tope por banco"
+    },
+    {
+      "id": "dia-mercado-pago-miercoles-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Mercado Pago",
+      "medio": "billetera",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 10,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": 20000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01",
+      "nota": "solo los miércoles 2, 9 y 30; con dinero en cuenta"
+    },
+    {
+      "id": "dia-columbia-lunes-viernes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Banco Columbia",
+      "medio": "credito",
+      "dias": [
+        "lunes",
+        "viernes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 10000,
+      "tope_periodo": "compra",
+      "compra_minima": null,
+      "segmento": "Beneficiarios",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2027-03-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "dia-banco-del-sol-martes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Banco del Sol",
+      "medio": "debito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 10000,
+      "tope_periodo": "mes",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01"
+    },
+    {
+      "id": "dia-naranja-epico-martes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 12000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan Épico",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "dia-naranja-turbo-martes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 9500,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan Turbo",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "dia-naranja-inicial-martes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 3000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan inicial",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01",
+      "nota": "también débito Visa Naranja X"
+    },
+    {
+      "id": "dia-cuenta-dni-visa-lunes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Cuenta DNI",
+      "medio": "credito",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-01",
+      "nota": "con Visa crédito vinculada, pagando con NFC"
     }
   ]
 }
