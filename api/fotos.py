@@ -93,32 +93,48 @@ def miniatura_vtex(url: str) -> str | None:
     return urllib.parse.urlunsplit(("https", partes.hostname, ruta, "", ""))
 
 
-def _url_en_catalogo(datos, codigo: str) -> str | None:
-    """La URL de la primera imagen del item cuyo EAN es el pedido."""
+def _item_de(datos, codigo: str) -> dict | None:
+    """El item del catalogo cuyo EAN es el pedido, o None. Solo coincidencia exacta."""
     if not isinstance(datos, list):
         return None
     for producto in datos:
         for item in (producto or {}).get("items") or []:
-            if str(item.get("ean") or "") != codigo:
-                continue
-            for imagen in item.get("images") or []:
-                url = imagen.get("imageUrl")
-                if isinstance(url, str):
-                    return url
+            if str(item.get("ean") or "") == codigo:
+                return item
     return None
+
+
+def _url_en_catalogo(datos, codigo: str) -> str | None:
+    """La URL de la primera imagen del item cuyo EAN es el pedido."""
+    item = _item_de(datos, codigo)
+    for imagen in (item or {}).get("images") or []:
+        url = imagen.get("imageUrl")
+        if isinstance(url, str):
+            return url
+    return None
+
+
+def item_en_catalogo(base: str, codigo: str, leer=_leer) -> dict | None:
+    """El item de un catalogo VTEX por codigo de barras (lo usan las fotos y el
+    carrito, openspec carrito-del-super). None si no esta; SinRed si falla la red
+    o la respuesta no es JSON."""
+    cuerpo = _pedir(URL_CATALOGO.format(base=base, codigo=codigo), leer)
+    if not cuerpo:
+        return None
+    try:
+        datos = json.loads(cuerpo)
+    except ValueError as error:
+        # Una pagina de bloqueo o de error no es "no tiene": no se guarda.
+        raise SinRed() from error
+    return _item_de(datos, codigo)
 
 
 def fuente_catalogo(base: str) -> Callable[[str, Callable], bytes]:
     def buscar(codigo: str, leer=_leer) -> bytes:
-        cuerpo = _pedir(URL_CATALOGO.format(base=base, codigo=codigo), leer)
-        if not cuerpo:
+        item = item_en_catalogo(base, codigo, leer)
+        if item is None:
             return SIN_FOTO
-        try:
-            datos = json.loads(cuerpo)
-        except ValueError as error:
-            # Una pagina de bloqueo o de error no es "no tiene": no se guarda.
-            raise SinRed() from error
-        url = _url_en_catalogo(datos, codigo)
+        url = _url_en_catalogo([{"items": [item]}], codigo)
         chica = miniatura_vtex(url) if url else None
         if not chica:
             return SIN_FOTO

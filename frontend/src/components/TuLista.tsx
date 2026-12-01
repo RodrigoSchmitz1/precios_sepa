@@ -18,6 +18,7 @@ import AtribucionFotos from "./AtribucionFotos";
 import MisTarjetas from "./MisTarjetas";
 import OtrasOpcionesHoy from "./OtrasOpcionesHoy";
 import PreguntaZona from "./PreguntaZona";
+import LlevarAlSuper from "./LlevarAlSuper";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import { useTarjetas } from "../utils/tarjetas";
 import { hoyEnArgentina } from "../utils/gastos";
@@ -441,6 +442,9 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           )}
         </details>
       )}
+
+      {/* Llevar la compra al sitio del super (carrito-del-super): con zona y una cifra. */}
+      {zona && enZona && elegida && <LlevarAlSuper cadenasZona={zona.cadenas} cadenaCifra={elegida.cadena} lista={lista} />}
 
       {/* Las otras cadenas con su promo de hoy y su mejor dia (diseno-v2). */}
       <OtrasOpcionesHoy

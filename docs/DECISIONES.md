@@ -1843,6 +1843,34 @@ Flash-Lite 2.5, 3.1 y 3.5 estables; se fijó el más nuevo.
 (`orquestacion/RESPALDO_SEPA.md`). El ZIP pesa unos 305 MB: se guardan 60 días
 (~19 GB) y no se copia con menos de 10 GB libres.
 
+## Tu compra al carrito del súper
+
+Openspec `carrito-del-super` (2026-12-01). Changuito deja la compra armada en el
+sitio del súper; la compra y el pago siguen siendo del súper. Medido el 01-12
+con un navegador sin sesión:
+
+| Súper | Cómo | Resultado |
+|---|---|---|
+| Día | Su link de carrito (`/checkout/cart/add?sku=..&qty=..&seller=..&sc=1`) | Carga todo con las cantidades exactas |
+| Carrefour (Hiper, Market, Express) | La API arma un carrito anónimo con la API pública de checkout de VTEX (`orderForm`) y devuelve `/checkout/?orderFormId=..` | Abre con las cantidades exactas |
+| Jumbo, Disco, Vea | Un link de búsqueda por código de barras por producto | Su link de carrito vuelve a la portada vacío; el carrito armado en la API (con `sc=32`) no lo abre su checkout |
+| Coto | Un link de búsqueda por código de barras por producto | No hay link de carrito; "Agregar" pide sesión |
+
+**Por qué Carrefour no usa su link.** Con cantidades distintas las mezcla
+(ordena las cantidades de menor a mayor y las asigna a los códigos ordenados como
+texto): pedir arroz 3, yerba 1 y aceite 2 dejaba arroz 1, yerba 2 y aceite 3. Un
+carrito distinto del de Changuito se lee como un error de Changuito. El carrito
+armado en la API no usa ninguna cuenta. Si el checkout falla, se cae al link de a
+1 y se dice qué cantidades poner.
+
+**Jumbo, Disco, Vea y Coto, producto por producto.** Hacerlo "por dentro" pediría
+entrar a la cuenta de la persona: no corresponde. Las cantidades las pone ella, y
+los tildes quedan en el teléfono por cadena y lista.
+
+El código interno de cada producto sale del catálogo del súper con la misma
+consulta que las fotos (`fotos.item_en_catalogo`), con caché por producto. La
+lista va por POST y no se guarda.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

@@ -22,6 +22,7 @@ from interpretar_canasta import CATEGORIAS, interpretar_descripcion
 from calcular_canasta import calcular_costo_canasta
 import compartir
 import mapa_promos
+import carrito
 import fotos
 import mismo_producto
 import promos_bancarias
@@ -547,6 +548,32 @@ def obtener_promos_de_productos_post(req: PromosDeProductosRequest):
             "radio_km": mapa_promos.RADIO_PROMOS_KM,
         }
     )
+
+
+class CarritoRequest(BaseModel):
+    cadena: str = Field(..., max_length=60)
+    items: list = Field(..., min_length=1)
+
+
+@api.post("/carrito")
+def llevar_al_super(req: CarritoRequest):
+    """Llevar la compra al sitio del super (openspec carrito-del-super): carrito
+    armado en Carrefour, link de carrito en Dia y un link por producto en Jumbo,
+    Disco, Vea y Coto. No guarda la lista ni consulta BigQuery."""
+    if req.cadena not in carrito.CADENAS:
+        raise HTTPException(status_code=422, detail="Esa cadena no tiene tienda online soportada")
+    if len(req.items) > carrito.MAXIMO_PRODUCTOS:
+        raise HTTPException(status_code=422, detail=f"Hasta {carrito.MAXIMO_PRODUCTOS} productos")
+    items = []
+    for item in req.items:
+        if not isinstance(item, dict):
+            raise HTTPException(status_code=422, detail="Producto invalido")
+        id_producto = str(item.get("id_producto") or "").strip()
+        cantidad = item.get("cantidad")
+        if not fotos.CODIGO.match(id_producto) or not isinstance(cantidad, int) or not 1 <= cantidad <= carrito.MAXIMO_CANTIDAD:
+            raise HTTPException(status_code=422, detail="Producto o cantidad invalidos")
+        items.append({"id_producto": id_producto, "cantidad": cantidad})
+    return JSONResponse(carrito.llevar(req.cadena, items))
 
 
 class PromosDeListaRequest(BaseModel):

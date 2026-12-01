@@ -176,6 +176,8 @@ describe("Tu lista con promos cerca", () => {
     // arreglos-del-consejo: sin zona no hay cifra que nombre una cadena del pais.
     expect(contenedor.querySelector('[aria-label="Dónde te conviene"]')).toBeNull();
     expect(texto).toContain("Todas las cadenas del país");
+    // carrito-del-super: sin zona no se ofrece llevar la compra.
+    expect(texto).not.toContain("Llevá tu compra");
   });
 });
 

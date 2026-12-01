@@ -454,3 +454,25 @@ export async function dondeComprarLista(
   if (!respuesta.ok) await fallar(respuesta, "No se pudo calcular dónde comprarla");
   return leerJson(respuesta);
 }
+
+/** Llevar la compra al sitio del super (openspec carrito-del-super). La cadena va con su nombre de SEPA. */
+export type CarritoDelSuper = {
+  cadena: string;
+  sitio: string;
+  modo: "carrito" | "link" | "lista";
+  url?: string | null;
+  items?: { id_producto: string; cantidad: number; url: string }[];
+  faltan: string[];
+  sin_respuesta: string[];
+  corregir?: string[];
+};
+
+export async function llevarAlSuper(cadena: string, items: { id_producto: string; cantidad: number }[]): Promise<CarritoDelSuper> {
+  const respuesta = await fetch(`${API_BASE}/carrito`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cadena, items }),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "No se pudo armar el carrito");
+  return respuesta.json();
+}
