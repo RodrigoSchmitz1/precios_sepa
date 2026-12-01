@@ -130,7 +130,10 @@ describe("Mis gastos", () => {
     await mostrar();
     const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     await tocar("Sacar foto del ticket");
-    expect(texto(contenedor)).toContain("no se guarda");
+    // arreglos-del-consejo: exacto, sin "no se guarda en ningún lado".
+    expect(texto(contenedor)).toContain("Changuito no la guarda");
+    expect(texto(contenedor)).toContain("detectar abusos");
+    expect(texto(contenedor)).not.toContain("en ningún lado");
     expect(texto(contenedor)).toContain("Google Gemini");
     expect(texto(contenedor)).toContain("Estados Unidos");
     expect(click).not.toHaveBeenCalled();

@@ -129,7 +129,10 @@ describe("Promos como vidriera", () => {
   it("sin zona: todo el país y la invitación a elegirla", async () => {
     await mostrar("/", null);
     expect(obtenerVidriera).toHaveBeenCalledWith(null);
-    expect(texto(contenedor)).toContain("Estás viendo promos de todo el país");
+    // arreglos-del-consejo: la pregunta de la zona arriba y sin el conteo del pais.
+    expect(texto(contenedor)).toContain("¿Dónde comprás?");
+    expect(texto(contenedor)).toContain("Elegir barrio o localidad");
+    expect(texto(contenedor)).not.toContain("promos vigentes");
   });
 
   it("el mapa se abre con ?mapa=1", async () => {

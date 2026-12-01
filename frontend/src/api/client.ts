@@ -290,12 +290,12 @@ export async function obtenerPromosDeProductos(
   ids: string[],
   zona: Pick<Zona, "latitud" | "longitud">,
 ): Promise<Record<string, PromoCerca[]>> {
-  const parametros = new URLSearchParams({
-    ids: ids.join(","),
-    latitud: String(zona.latitud),
-    longitud: String(zona.longitud),
+  // POST: la lista y la zona en el cuerpo, no en la URL que queda en los registros (arreglos-del-consejo).
+  const respuesta = await fetch(`${API_BASE}/promos/productos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, latitud: zona.latitud, longitud: zona.longitud }),
   });
-  const respuesta = await fetch(`${API_BASE}/promos/productos?${parametros}`);
   if (!respuesta.ok) await fallar(respuesta, "Error al traer las promos");
   return (await leerJson(respuesta)).promos;
 }

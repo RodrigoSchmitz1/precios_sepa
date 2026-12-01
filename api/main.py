@@ -524,6 +524,31 @@ def obtener_promos_de_productos(
     )
 
 
+class PromosDeProductosRequest(BaseModel):
+    ids: list[str] = Field(..., min_length=1)
+    latitud: float = Field(..., ge=-90, le=90)
+    longitud: float = Field(..., ge=-180, le=180)
+
+
+@api.post("/promos/productos")
+def obtener_promos_de_productos_post(req: PromosDeProductosRequest):
+    """Lo mismo que el GET, con los productos y la zona en el cuerpo (openspec
+    arreglos-del-consejo): en la URL quedaban en los registros de Cloud Run junto
+    con la IP. El GET sigue para las versiones de la app ya abiertas."""
+    lista = [str(i).strip()[:40] for i in req.ids if str(i).strip()]
+    if not lista:
+        raise HTTPException(status_code=422, detail="Faltan productos")
+    if len(lista) > mapa_promos.MAXIMO_PRODUCTOS:
+        raise HTTPException(status_code=422, detail=f"Hasta {mapa_promos.MAXIMO_PRODUCTOS} productos por pedido")
+    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d")
+    return JSONResponse(
+        {
+            "promos": mapa_promos.promos_de_productos(_indice_mapa(), lista, req.latitud, req.longitud, hoy),
+            "radio_km": mapa_promos.RADIO_PROMOS_KM,
+        }
+    )
+
+
 class PromosDeListaRequest(BaseModel):
     items: list
     cadenas: list

@@ -26,6 +26,7 @@ from collections import deque
 from datetime import date, datetime, timedelta, timezone
 
 from mismo_producto import normalizar, palabras
+from modelos import MODELO_GEMINI
 
 # ---------------------------------------------------------------------------
 # Reglas: la API y la pagina leen estos mismos numeros (la respuesta los manda).
@@ -40,7 +41,7 @@ TICKETS_POR_HORA_POR_IP = 20
 TICKETS_POR_DIA = 2_000
 MAXIMO_LINEAS = 150
 
-MODELO_TICKETS = "gemini-flash-lite-latest"
+MODELO_TICKETS = MODELO_GEMINI
 CATEGORIA_SIN_PRODUCTO = "Otros"
 
 CONSTANTES_PARA_LA_PAGINA = {

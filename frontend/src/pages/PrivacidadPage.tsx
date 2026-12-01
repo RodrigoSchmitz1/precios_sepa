@@ -37,7 +37,7 @@ const SECCIONES: { titulo: string; parrafos: ReactNode[] }[] = [
   {
     titulo: "Fotos de tickets",
     parrafos: [
-      "Si sacás una foto de un ticket, se manda a leer a Google Gemini, en servidores de Estados Unidos, y no se guarda en ningún lado. De lo leído se descartan el DNI, la tarjeta, el nombre y el número de cliente; lo demás vuelve a tu teléfono y queda ahí. Antes de la primera foto te lo pedimos con \"Acepto y saco la foto\".",
+      "Si sacás una foto de un ticket, se manda a leer a Google Gemini, en servidores de Estados Unidos. Changuito no la guarda; Google puede conservarla un tiempo limitado solo para detectar abusos. De lo leído se descartan el DNI, la tarjeta, el nombre y el número de cliente; lo demás vuelve a tu teléfono y queda ahí. Antes de la primera foto te lo pedimos con \"Acepto y saco la foto\".",
       "La lectura de fotos todavía no está activa: por ahora podés anotar el monto a mano.",
     ],
   },

@@ -89,7 +89,10 @@ class TestEndpoint(unittest.TestCase):
     def setUp(self):
         self.mapa_original = main._indice_mapa
         self.mp_original = main._indice_mismo_producto
-        indice = armar_indice(SUCURSALES, PROMOS)
+        # El endpoint usa la fecha de hoy: las vigentes, con vigencia lejana para que no venzan.
+        lejos = "Vigencia desde el 10/11/2026 al 31/12/2099"
+        promos = [p if "10/11/2026" in p["leyenda"] and "hasta" in p["leyenda"] else {**p, "leyenda": lejos} for p in PROMOS]
+        indice = armar_indice(SUCURSALES, promos)
         main._indice_mapa = lambda: indice
         mp = {i: {"id_producto": i, "precios": [{"cadena": c, "precio_mediano": v, "precio_creible": True} for c, v in pr.items()]} for i, pr in PRECIOS.items()}
         main._indice_mismo_producto = lambda: mp

@@ -1814,6 +1814,35 @@ Las fotos de catálogo no tienen licencia abierta: se usan en miniatura, solo
 para reconocer el producto y con la fuente nombrada. Si una cadena lo pide, se
 saca de `CATALOGOS` en `api/fotos.py`.
 
+## Arreglos del consejo: sin zona no hay cadena ganadora
+
+Openspec `arreglos-del-consejo` (2026-12-01), a partir del consejo del 29-11
+(`docs/consejo-de-negocio/`). Todo sin costo.
+
+**Sin zona, la app pregunta dónde comprás.** La cifra de la compra sin zona
+nombraba la cadena más barata del país, que suele ser Maxi: un súper que la
+mayoría no tiene cerca. No se saca a Maxi del ranking (el 20-10 se decidió que
+compita igual); el problema es que sin zona cualquier cadena puede no estar
+cerca. La portada y Mi compra piden la zona, y los totales del país quedan
+plegados. La vidriera sin zona deja afuera "No alimentario" y "Otros" y pone
+primero las promos con tamaño en el nombre: SEPA corta descripciones
+("LECHE CHOCO").
+
+**El botón central dice "Anotar" mientras no se lean fotos.** Mostraba una
+cámara que abría un monto a mano.
+
+**Las promos de tu lista se piden por POST.** En la URL, los productos y la zona
+quedaban en los registros de Cloud Run junto con la IP. El GET sigue un tiempo
+para versiones abiertas de la app.
+
+**Modelo de Gemini fijo: `gemini-3.5-flash-lite`** (`api/modelos.py`). El alias
+`-latest` puede cambiar solo de modelo y de precio. El 01-12 la clave listaba
+Flash-Lite 2.5, 3.1 y 3.5 estables; se fijó el más nuevo.
+
+**Copia del ZIP de SEPA de cada día** en la PC de ingesta
+(`orquestacion/RESPALDO_SEPA.md`). El ZIP pesa unos 305 MB: se guardan 60 días
+(~19 GB) y no se copia con menos de 10 GB libres.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

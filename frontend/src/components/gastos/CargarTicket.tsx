@@ -15,7 +15,8 @@ export function TextoAviso() {
     <ul className="grid gap-2 text-sm text-tinta-media leading-relaxed list-disc pl-5">
       <li>
         La foto la lee <strong className="text-tinta">Google Gemini</strong>, en servidores de{" "}
-        <strong className="text-tinta">Estados Unidos</strong>, y <strong className="text-tinta">no se guarda</strong> en ningún lado.
+        <strong className="text-tinta">Estados Unidos</strong>. <strong className="text-tinta">Changuito no la guarda</strong>; Google puede
+        conservarla un tiempo limitado solo para detectar abusos.
       </li>
       <li>El DNI, la tarjeta y el nombre que figuren en el ticket se descartan.</li>
       <li>Tus gastos quedan <strong className="text-tinta">solo en este teléfono</strong>: no hace falta cuenta.</li>

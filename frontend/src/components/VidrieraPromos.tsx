@@ -10,6 +10,7 @@ import { nombreRubro } from "../utils/nombres";
 import { textoPocoInforman } from "../utils/promosDeLista";
 import { senal } from "../utils/senales";
 import { AvisoDatosAnonimos } from "./DatosAnonimos";
+import PreguntaZona from "./PreguntaZona";
 import { rotuloZona } from "../utils/zona";
 
 /** Cuantas categorias se ven de entrada; el resto, detras de "Ver todas las categorias". */
@@ -24,7 +25,7 @@ const CATEGORIAS_A_LA_VISTA = 6;
   que queda detras de "Ver en el mapa".
 */
 export function PromosDelDia({ vidriera, error }: EstadoVidriera) {
-  const { zona, lista } = useZona();
+  const { zona } = useZona();
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState("");
 
@@ -42,13 +43,17 @@ export function PromosDelDia({ vidriera, error }: EstadoVidriera) {
     <div>
       <BloqueAvisos zona={zona} />
 
+      {/* Sin zona, primero la pregunta (arreglos-del-consejo). */}
+      <PreguntaZona className="mb-6" texto="Elegí tu zona y te mostramos las promos y los precios de los súper que tenés cerca." />
+
       <section aria-labelledby="titulo-fuertes">
         <h2 id="titulo-fuertes" className="font-display text-2xl text-tinta">Las promos del día</h2>
         <p className="text-sm text-tinta-suave mb-3">
           {/* Corto a proposito: que las tarjetas asomen en la primera pantalla del celular. Las reglas de una
               promo fuerte estan en docs/DECISIONES.md. */}
           {donde.charAt(0).toUpperCase() + donde.slice(1)}
-          {vidriera && (
+          {/* Sin zona, el conteo del pais no le dice nada a nadie (arreglos-del-consejo). */}
+          {vidriera && zona && (
             <>
               {" · "}
               <span className="numero">{formatearNumero(vidriera.total)}</span> promos vigentes
@@ -56,11 +61,6 @@ export function PromosDelDia({ vidriera, error }: EstadoVidriera) {
           )}
         </p>
 
-        {!zona && lista && (
-          <p className="mb-4 text-sm text-tinta-media bg-papel-hundido rounded-xl px-4 py-3">
-            Estás viendo promos de todo el país. Elegí tu zona arriba para ver las de los súper que tenés cerca.
-          </p>
-        )}
         {error && (
           <p className="mb-4 text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2">
             No se pudieron cargar las promos: {error}

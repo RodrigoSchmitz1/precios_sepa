@@ -120,7 +120,10 @@ class TestEndpoint(unittest.TestCase):
     def setUp(self):
         self.cliente = TestClient(main.app)
         self.original = main._indice_mapa
-        indice = armar_indice(SUCURSALES, PROMOS)
+        # El endpoint usa la fecha de hoy: las de Levité, con vigencia lejana para que no venzan.
+        lejos = "Vigencia desde el 10/11/2026 al 31/12/2099"
+        promos = [{**p, "leyenda": lejos} if p["id_producto"] == "levite" else p for p in PROMOS]
+        indice = armar_indice(SUCURSALES, promos)
         main._indice_mapa = lambda: indice
 
     def tearDown(self):
@@ -139,6 +142,21 @@ class TestEndpoint(unittest.TestCase):
         self.assertEqual(self.pedir(ids=",".join(str(n) for n in range(MAXIMO_PRODUCTOS + 1))).status_code, 422)
         self.assertEqual(self.cliente.get("/api/promos/productos", params={"ids": "levite"}).status_code, 422)
         self.assertEqual(self.pedir(ids="levite", latitud=200).status_code, 422)
+
+    # arreglos-del-consejo: la lista y la zona van en el cuerpo, no en la URL.
+    def test_post_responde_igual_que_el_get(self):
+        r = self.cliente.post("/api/promos/productos", json={"ids": ["levite", "galletitas", "nada"], "latitud": CENTRO[0], "longitud": CENTRO[1]})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), self.pedir(ids="levite,galletitas,nada").json())
+
+    def test_post_parametros_invalidos(self):
+        def post(**cuerpo):
+            return self.cliente.post("/api/promos/productos", json={"latitud": CENTRO[0], "longitud": CENTRO[1], **cuerpo}).status_code
+        self.assertEqual(post(ids=[str(n) for n in range(MAXIMO_PRODUCTOS + 1)]), 422)
+        self.assertEqual(post(ids=[]), 422)
+        self.assertEqual(post(ids=["  "]), 422)
+        self.assertEqual(post(ids=["levite"], latitud=200), 422)
+        self.assertEqual(self.cliente.post("/api/promos/productos", json={"ids": ["levite"]}).status_code, 422)
 
 
 if __name__ == "__main__":

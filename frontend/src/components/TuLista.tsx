@@ -17,6 +17,7 @@ import FotoProducto from "./FotoProducto";
 import AtribucionFotos from "./AtribucionFotos";
 import MisTarjetas from "./MisTarjetas";
 import OtrasOpcionesHoy from "./OtrasOpcionesHoy";
+import PreguntaZona from "./PreguntaZona";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import { useTarjetas } from "../utils/tarjetas";
 import { hoyEnArgentina } from "../utils/gastos";
@@ -173,8 +174,11 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
     };
   }, [claveConPromos]);
   const nombrar = (ids: string[]) => listarConY(ids.map((id) => nombres.get(id) ?? id));
+  // Sin zona no se nombra una cadena ganadora del pais: suele ser una que no
+  // tenes cerca (arreglos-del-consejo). Los totales del pais quedan plegados.
+  const sinZona = zonaLista && !zona;
   // La cifra: la mas barata contra la siguiente (app-para-el-usuario).
-  const cifra = cifraDeLista(completas);
+  const cifra = sinZona ? null : cifraDeLista(completas);
   const barata = cifra?.barata;
   const siguiente = cifra?.siguiente;
   const diferencia = cifra?.diferencia ?? 0;
@@ -276,6 +280,12 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
         </div>
       )}
 
+      {sinZona && r && (
+        <PreguntaZona
+          className="mb-5"
+          texto={`Elegí tu zona y te decimos en qué súper cerca te conviene comprar ${lista.length === 1 ? "tu producto" : `tus ${lista.length} productos`} y qué está en promo cerca tuyo.`}
+        />
+      )}
       {barata && conTarjeta?.conTarjeta && conTarjeta.mejor.pago && conTarjeta.mejor.promo ? (
         <div className="mb-3 rounded-2xl fondo-marca text-white p-4 sm:p-5 shadow-flotante" aria-label="Dónde te conviene">
           <p className="text-sm font-semibold text-white/85">
@@ -333,18 +343,13 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           )}
         </div>
       )}
-      {r && !barata && r.productos.length > 0 && (
+      {r && !barata && !sinZona && r.productos.length > 0 && (
         <p className="text-sm text-tinta-media mb-5">
           Ninguna cadena {enZona && "de tu zona "}tiene todos los productos de tu lista, así que los totales no se comparan entre sí. Abajo,
           cuántos tiene cada una.
         </p>
       )}
       {estado?.error && <p className="text-sm text-alerta mb-4">{estado.error}</p>}
-      {!zona && zonaLista && r && (
-        <p className="text-sm text-tinta-media mb-4">
-          Elegí tu zona arriba y te mostramos qué productos de tu lista están en promo cerca tuyo.
-        </p>
-      )}
 
       <ul className="divide-y divide-linea border-y border-linea mb-5">
         {lista.map((item) => (
@@ -446,9 +451,9 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
       />
 
       {(completas.length > 0 || incompletas.length > 0) && (
-        <details className="mb-5 border-b border-linea pb-3 group" open={!barata}>
+        <details className="mb-5 border-b border-linea pb-3 group" open={!barata && !sinZona}>
           <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
-            {enZona ? "Todas las cadenas, a precio de lista" : "Otras cadenas"}
+            {enZona ? "Todas las cadenas, a precio de lista" : sinZona ? "Todas las cadenas del país, a precio de lista" : "Otras cadenas"}
             <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
           </summary>
           <div className="mt-2">

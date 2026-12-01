@@ -403,6 +403,19 @@ PROMOS_FUERTES = 8
 MAXIMO_POR_CADENA_FUERTES = 3
 PROMOS_POR_FILA = 4
 
+# Sin zona, la vidriera muestra solo la compra semanal (openspec
+# arreglos-del-consejo): un panel de mica o un aire acondicionado del otro lado
+# del pais no le sirve a nadie que todavia no dijo donde compra.
+RUBROS_FUERA_SIN_ZONA = frozenset({"No alimentario", SIN_RUBRO})
+# SEPA corta las descripciones ("LECHE CHOCO"). Con tamaño ("X 500 GRS",
+# "1,5 L") el nombre se entiende; sin zona, esas van primero entre las fuertes.
+_TAMANO = re.compile(r"(\bX\s*\d)|(\d+([.,]\d+)?\s*(GRS?|G|KGS?|ML|CC|LTS?|L|UN|UNID|U)\b)", re.IGNORECASE)
+
+
+def nombre_completo(descripcion: str | None) -> bool:
+    """Si la descripcion de SEPA trae el tamaño, señal de que no esta cortada."""
+    return bool(descripcion and _TAMANO.search(descripcion))
+
 
 def _vigente(indice: IndiceMapa, pos: int, hoy: str) -> bool:
     hasta = indice.vigente_hasta[pos]
@@ -441,6 +454,8 @@ def vidriera(
 
     # (pos, sucursales) de las vigentes, de mayor a menor descuento.
     vigentes = [(pos, sucursales_de(pos)) for pos in posiciones if _vigente(indice, pos, hoy)]
+    if not con_zona:
+        vigentes = [(pos, s) for pos, s in vigentes if (indice.rubro[pos] or SIN_RUBRO) not in RUBROS_FUERA_SIN_ZONA]
 
     def fila(pos: int, sucs: list[int]) -> dict:
         f = _fila(indice, pos, sucs)
@@ -462,10 +477,14 @@ def vidriera(
     fuertes: list[dict] = []
     vistos: set = set()
     por_cadena: Counter = Counter()
-    for tanda in (
+    tandas = [
         [c for c in candidatas if len(c[1]) >= SUCURSALES_FUERTE],
         [c for c in candidatas if len(c[1]) < SUCURSALES_FUERTE],
-    ):
+    ]
+    if not con_zona:
+        # Nombre completo primero; las cortadas solo completan (sort estable: el descuento sigue mandando).
+        tandas = [sorted(t, key=lambda c: not nombre_completo(indice.descripcion[c[0]])) for t in tandas]
+    for tanda in tandas:
         for pos, sucs in tanda:
             if len(fuertes) >= PROMOS_FUERTES:
                 break
