@@ -9,7 +9,7 @@ No entran en la mas barata, los totales, Mas barato ni la portada.
 import unittest
 
 from mapa_promos import armar_indice as armar_indice_mapa, lugares, vidriera
-from mismo_producto import armar_indice, cotizar_lista, destacados, detalle, quien_gana_entre
+from mismo_producto import armar_cambios, armar_indice, cotizar_lista, destacados, detalle, quien_gana_entre
 from test_mapa_promos import sucursal_en
 from test_mismo_producto import producto
 from test_vidriera import CENTRO, HOY, SUCURSALES, TODAS_DIA, promo, suc
@@ -47,6 +47,17 @@ class TestMismoProductoConMayoristas(unittest.TestCase):
 
     def test_sin_mayoristas_la_lista_viene_vacia(self):
         self.assertEqual(detalle(self.indice, "arroz")["mayoristas"], [])
+
+    def test_el_mayorista_trae_su_ultimo_cambio_y_no_toca_el_de_los_super(self):
+        filas = producto("yerba", {"Coto": (3000, 40), "Dia": (3400, 90), "Maxiconsumo": (2500, 38)})
+        cambios = armar_cambios([
+            {"id_producto": "yerba", "cadena": "Maxiconsumo", "precio": 2500, "precio_anterior": 2300,
+             "fecha_cambio": "2026-11-28", "cambio_pct": 8.7},
+        ])
+        indice = armar_indice([mayorista(f) if f["cadena"] == "Maxiconsumo" else f for f in filas], cambios)
+        d = detalle(indice, "yerba")
+        self.assertEqual(d["mayoristas"][0]["cambio"]["pct"], 8.7)
+        self.assertEqual([p["cambio"] for p in d["precios"]], [None, None])
 
     def test_la_lista_compara_solo_super_y_los_mayoristas_van_aparte(self):
         items = [{"id_producto": "yerba", "cantidad": 2}, {"id_producto": "aceite"}, {"id_producto": "arroz"}]

@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { obtenerQuienGana, obtenerQuienGanaZona } from "../api/client";
+import { obtenerEjemplosPorCategoria, obtenerQuienGana, obtenerQuienGanaZona } from "../api/client";
 import { useZona } from "../contexto/zona";
 import { rotuloZona, zonaAParametro } from "../utils/zona";
 import Titular, { Resaltado } from "../components/Titular";
-import FilaDeCifras from "../components/FilaDeCifras";
-import MapaDelMercado from "../components/MapaDelMercado";
+import FotoProducto from "../components/FotoProducto";
+import AtribucionFotos from "../components/AtribucionFotos";
+import { colorDeCadena, inicialDeCadena } from "../utils/colorDeCadena";
+import { GRUPOS, grupoDeRubro, type Grupo } from "../utils/gruposDeRubro";
 import AvisoCadenasDeOtroDia from "../components/AvisoCadenasDeOtroDia";
 import { formatearNumero } from "../utils/formato";
-import { liderEn } from "../utils/liderazgo";
+import { liderEn, liderPorCategoria } from "../utils/liderazgo";
 import type { QuienGana } from "../types";
 import { nombreCadena, nombreCategoria } from "../utils/nombres";
 
 /*
   Supermercado mas barato.
 
-  La pagina abre con el mapa del mercado (categorias x cadenas) y el detalle de
-  una categoria queda abajo. Antes era al reves: una categoria por vez, elegida
-  en un selector de 58 opciones, sin forma de ver el conjunto.
+  La pagina abre con el ganador de cada categoria y el detalle de una categoria
+  queda abajo. El cuadro de categorias x cadenas se saco en app-para-el-usuario
+  (2026-11-27): era informacion para analistas, no para quien hace la compra.
 
   UNA SOLA CONSULTA. El mart entero del ultimo dia son unas 800 filas, asi que
   se trae completo y todo el resto (el mapa, el detalle de cada categoria, la
@@ -42,12 +44,27 @@ function QuienGanaPage() {
   const [estadoGuardado, setEstado] = useState<Estado | null>(null);
   const estado = estadoGuardado?.clave === clave ? estadoGuardado : null;
   const [categoriaElegida, setCategoriaElegida] = useState("");
+  // La vidriera (diseno-v2): el producto de cada categoria para la foto y el rubro elegido.
+  const [grupo, setGrupo] = useState<Grupo>("Alimentos");
+  const [ejemplos, setEjemplos] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelado = false;
+    Promise.resolve()
+      .then(() => obtenerEjemplosPorCategoria())
+      .then((e) => !cancelado && setEjemplos(e))
+      .catch(() => {
+        /* sin ejemplos, las tarjetas van con icono */
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, []);
   const detalleRef = useRef<HTMLDivElement>(null);
 
   // En el celular el detalle queda abajo de la lista: tocar una categoria sin
   // llevar hasta ahi parecia no hacer nada (2026-10-31).
   useEffect(() => {
-    if (categoriaElegida && window.matchMedia("(max-width: 639px)").matches) {
+    if (categoriaElegida && window.matchMedia?.("(max-width: 639px)").matches) {
       detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [categoriaElegida]);
@@ -167,30 +184,77 @@ function QuienGanaPage() {
 
       {resumen && (
         <>
-          <div className="mb-8">
-            <FilaDeCifras
-              cifras={[
-                {
-                  etiqueta: "Gana en más categorías",
-                  valor: resumen.lider,
-                  detalle: `${resumen.categoriasLideradas} de ${resumen.categorias.length}`,
-                },
-                {
-                  etiqueta: "Productos comparables",
-                  valor: formatearNumero(resumen.comparables),
-                  detalle: "en dos o más cadenas",
-                },
-                { etiqueta: "Cadenas", valor: formatearNumero(resumen.cadenas), detalle: "con 20 o más comparables" },
-              ]}
-            />
+          <div className="tarjeta p-4 sm:p-5 mb-5 flex items-center gap-4">
+            <span
+              aria-hidden="true"
+              className="w-14 h-14 rounded-2xl grid place-items-center text-white text-xl font-extrabold shrink-0"
+              style={{ background: colorDeCadena(resumen.lider) }}
+            >
+              {inicialDeCadena(resumen.lider)}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-bold uppercase tracking-wide text-tinta-suave">
+                La que gana en más cosas {enZona ? "cerca tuyo" : "en el país"}
+              </span>
+              <span className="block text-lg font-bold text-tinta">{resumen.lider}</span>
+              <span className="block text-sm text-tinta-media">
+                más barata en {resumen.categoriasLideradas} de {resumen.categorias.length} categorías
+              </span>
+            </span>
           </div>
 
-          <div className="mb-8">
-            <MapaDelMercado filas={filas} categoriaElegida={categoriaElegida} onElegir={setCategoriaElegida} />
-          </div>
+          <section aria-labelledby="titulo-ganadores" className="mb-8">
+            <h2 id="titulo-ganadores" className="sr-only">
+              La más barata en cada categoría
+            </h2>
+            <div className="grid grid-cols-4 bg-papel-hundido rounded-xl p-1 mb-4" role="group" aria-label="Rubro">
+              {GRUPOS.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={grupo === g}
+                  onClick={() => setGrupo(g)}
+                  className={`rounded-lg min-h-10 text-sm font-bold ${grupo === g ? "bg-papel text-tinta shadow-sm" : "text-tinta-media"}`}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+            <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {liderPorCategoria(filas, resumen.categorias)
+                .filter((g) => grupoDeRubro(filas.find((f) => f.categoria === g.categoria)?.rubro) === grupo)
+                .sort((a, b) => nombreCategoria(a.categoria).localeCompare(nombreCategoria(b.categoria), "es"))
+                .map((g) => (
+                  <li key={g.categoria}>
+                    <button
+                      type="button"
+                      onClick={() => setCategoriaElegida(g.categoria)}
+                      aria-pressed={categoriaElegida === g.categoria}
+                      className={`w-full h-full tarjeta p-3 flex flex-col items-start gap-1.5 text-left ${
+                        categoriaElegida === g.categoria ? "ring-2 ring-marca" : ""
+                      }`}
+                    >
+                      <FotoProducto idProducto={ejemplos[g.categoria] ?? null} tam={56} />
+                      <span className="text-sm font-bold text-tinta">{nombreCategoria(g.categoria)}</span>
+                      <span className="flex flex-wrap gap-1">
+                        {g.cadenas.map((cadena) => (
+                          <span key={cadena} className="rounded-full px-2 py-0.5 text-xs font-bold text-white" style={{ background: colorDeCadena(cadena) }}>
+                            {nombreCadena(cadena)}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="text-[11px] text-tinta-suave leading-snug">
+                        más barata en {Math.round(g.pct)}% de lo que vende
+                      </span>
+                    </button>
+                  </li>
+                ))}
+            </ul>
+            <AtribucionFotos />
+          </section>
 
           {detalle.length === 0 ? (
-            <p className="text-sm text-tinta-suave">Tocá una categoría del mapa para ver cadena por cadena.</p>
+            <p className="text-sm text-tinta-suave">Tocá una categoría para ver cadena por cadena.</p>
           ) : (
             <div ref={detalleRef} className="scroll-mt-24">
               <div className="flex items-baseline justify-between gap-3 pb-2 border-b border-linea-fuerte">

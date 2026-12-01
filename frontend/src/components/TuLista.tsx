@@ -5,7 +5,7 @@ import { useZona } from "../contexto/zona";
 import { fechaEnPalabras, formatearPesos } from "../utils/formato";
 import { listaALink, MAXIMO_UNIDADES } from "../utils/lista";
 import { textoDeLista } from "../utils/compartir";
-import { comparacionDeLista, productosComparados, vistaDeLista } from "../utils/listaEnZona";
+import { cifraDeLista, productosComparados, vistaDeLista } from "../utils/listaEnZona";
 import { claseCambio, textoCambioLista } from "../utils/cambioPrecio";
 import { promosQueConvienen, resumenPromosDeLista } from "../utils/promosCerca";
 import { lineaPromosDeLista } from "../utils/promosDeLista";
@@ -14,6 +14,16 @@ import { cadenasVisibles, rotuloZona } from "../utils/zona";
 import type { ItemLista, PromoCerca, PromosDeLista, ResultadoLista } from "../types";
 import BotonCompartir from "./BotonCompartir";
 import PromoCercana from "./PromoCercana";
+import FotoProducto from "./FotoProducto";
+import AtribucionFotos from "./AtribucionFotos";
+import MisTarjetas from "./MisTarjetas";
+import OtrasOpcionesHoy from "./OtrasOpcionesHoy";
+import PreguntaZona from "./PreguntaZona";
+import LlevarAlSuper from "./LlevarAlSuper";
+import { usePromosBancarias } from "../contexto/usePromosBancarias";
+import { useTarjetas } from "../utils/tarjetas";
+import { hoyEnArgentina } from "../utils/gastos";
+import { cifraConTarjeta, conCadenasDePantalla, diaDeLaSemana, opcionesDelDia, promosDelDia } from "../utils/promosBancarias";
 
 /*
   Tu lista (2026-10-08): cuanto sale en cada cadena una lista de productos
@@ -33,6 +43,12 @@ import PromoCercana from "./PromoCercana";
   que el usuario tiene cerca, y las del resto del pais van aparte, plegadas y
   sin ahorro: con Lomas de Zamora elegida, el titular decia "ahorras 11%"
   contra la Cooperativa Obrera, que ahi no existe.
+
+  Desde app-para-el-usuario (2026-11-27): una sola cifra arriba -la mas barata
+  contra la SIGUIENTE, la misma cuenta que la portada (cifraDeLista)-, el precio
+  de cada producto en esa cadena y, plegado, todo lo demas: las otras cadenas,
+  cada producto donde esta mas barato y el total con promos. Antes habia cinco
+  totales a la vista y no se sabia cual mirar.
 
   Con zona (2026-11, openspec promos-de-tu-lista), debajo de cada producto va
   la mejor promo de una sucursal cercana, si lo deja mas barato que la cadena
@@ -60,9 +76,12 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
   // La lista serializada: es la dependencia del efecto (un arreglo nuevo en cada
   // render dispararia una cotizacion por render) y lleva todo lo que se cotiza.
   // La zona tambien: cambiarla o borrarla vuelve a cotizar.
-  const { zona } = useZona();
+  // Hasta saber si hay zona guardada no se cotiza ni se pide elegirla: si no,
+  // con zona guardada aparecia un instante "Elegi tu zona" y la cuenta del pais
+  // (app-para-el-usuario).
+  const { zona, lista: zonaLista } = useZona();
   const clave =
-    lista.length > 0
+    lista.length > 0 && zonaLista
       ? JSON.stringify([lista.map((i) => [i.id_producto, i.cantidad]), zona?.cadenas ?? [], zona?.mayoristas ?? []])
       : "";
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -161,11 +180,30 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
     };
   }, [claveConPromos]);
   const nombrar = (ids: string[]) => listarConY(ids.map((id) => nombres.get(id) ?? id));
-  // El titular es la mas barata de todas, Maxi incluido (ver CanastaPorCadena).
-  const barata = completas[0];
-  const cara = completas[completas.length - 1];
-  const ahorro = barata && cara && completas.length > 1 ? cara.total - barata.total : 0;
-  const comparacion = comparacionDeLista(barata, completas.length > 1 ? cara : undefined);
+  // Sin zona no se nombra una cadena ganadora del pais: suele ser una que no
+  // tenes cerca (arreglos-del-consejo). Los totales del pais quedan plegados.
+  const sinZona = zonaLista && !zona;
+  // La cifra: la mas barata contra la siguiente (app-para-el-usuario).
+  const cifra = sinZona ? null : cifraDeLista(completas);
+  const barata = cifra?.barata;
+  const siguiente = cifra?.siguiente;
+  const diferencia = cifra?.diferencia ?? 0;
+  const comparacion = cifra?.comparacion ?? "sin_comparacion";
+  // Con tus tarjetas (diseno-v2): la cifra incluye la mejor promo bancaria de hoy.
+  const estadoPromos = usePromosBancarias();
+  const tarjetas = useTarjetas();
+  const [eligiendoTarjetas, setEligiendoTarjetas] = useState(false);
+  const promosVigentes = estadoPromos && estadoPromos !== "error" && zona ? estadoPromos.promos : [];
+  const promosDeLaZona = zona ? conCadenasDePantalla(promosVigentes.filter((p) => p.cadenas.some((c) => zona.cadenas.includes(c)))) : [];
+  const promosDeHoy = zona ? conCadenasDePantalla(promosDelDia(promosVigentes, diaDeLaSemana(hoyEnArgentina()), zona.cadenas, null)) : [];
+  const conTarjeta = enZona ? cifraConTarjeta(completas, promosDeHoy, tarjetas) : null;
+  // La cadena de la cifra: con tu tarjeta, la que gana con la promo; si no, la mas barata.
+  const elegida = conTarjeta?.conTarjeta ? conTarjeta.mejor.cadena : barata;
+  const misPromosDeHoy = promosDeHoy.filter((p) => tarjetas.entidades.includes(p.entidad));
+  const otrasOpciones = enZona ? opcionesDelDia(completas, misPromosDeHoy, tarjetas).filter((o) => o.cadena.cadena !== elegida?.cadena) : [];
+  // El precio de cada producto en la cadena de la cifra, y si otra de la zona lo tiene mas barato.
+  const productoDe = new Map((r?.productos ?? []).map((p) => [p.id_producto, p]));
+  const masBaratoDe = (id: string) => (enZona ? r?.zona?.mas_barato[id] : productoDe.get(id)?.mas_barato);
   // Una zona donde una sola cadena vende la lista: se dice, sin ahorro.
   const unicaDeLaZona = enZona && completas.length === 1 && incompletas.length === 0;
   const maximo = Math.max(...completas.map((c) => c.total), 1);
@@ -248,70 +286,99 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
         </div>
       )}
 
-      {barata && (
-        <div className="mb-5">
-          <p className="text-lg sm:text-xl text-tinta leading-snug">
-            {unicaDeLaZona ? "La única cadena de tu zona con tus productos es " : "En "}
-            <strong className="font-semibold">{barata.cadena}</strong>
-            {unicaDeLaZona ? ": te sale " : " te sale "}
-            <strong className="font-semibold numero">{formatearPesos(barata.total)}</strong>
-            {comparacion === "ahorro" && (
-              <>
-                {" "}
-                y en {cara.cadena} {formatearPesos(cara.total)}:{" "}
-                <span className="text-ahorro font-semibold numero">
-                  ahorrás {formatearPesos(ahorro)} ({Math.round((ahorro / cara.total) * 100)}%)
-                </span>
-              </>
-            )}
-            {/* Menos del 5%: casi lo mismo, como en el detalle del producto. */}
-            {comparacion === "casi_igual" && (
-              <>
-                {" "}
-                y en {cara.cadena} {formatearPesos(cara.total)}: cuesta casi lo mismo,{" "}
-                <span className="numero">{formatearPesos(ahorro)}</span> de diferencia
-              </>
-            )}
+      {sinZona && r && (
+        <PreguntaZona
+          className="mb-5"
+          texto={`Elegí tu zona y te decimos en qué súper cerca te conviene comprar ${lista.length === 1 ? "tu producto" : `tus ${lista.length} productos`} y qué está en promo cerca tuyo.`}
+        />
+      )}
+      {barata && conTarjeta?.conTarjeta && conTarjeta.mejor.pago && conTarjeta.mejor.promo ? (
+        <div className="mb-3 rounded-2xl fondo-marca text-white p-4 sm:p-5 shadow-flotante" aria-label="Dónde te conviene">
+          <p className="text-sm font-semibold text-white/85">
+            Tu compra · {comparados} {comparados === 1 ? "producto" : "productos"} · hoy
           </p>
-          {vista && vista.combinando < barata.total - 0.5 && (
-            <p className="text-sm text-tinta-media mt-1">
-              Comprando cada producto donde está más barato{enZona && " en tu zona"}, {formatearPesos(vista.combinando)},
-              aunque eso es ir a varias cadenas.
+          <p className="mt-1 text-3xl sm:text-4xl font-extrabold numero tracking-tight">
+            {formatearPesos(conTarjeta.mejor.pago.pagaEnCaja)} <span className="text-xl sm:text-2xl font-bold">en {conTarjeta.mejor.cadena.cadena}</span>
+          </p>
+          <p className="text-sm text-white/90">
+            pagando con {conTarjeta.mejor.promo.entidad} ({conTarjeta.mejor.promo.porcentaje}%)
+            {conTarjeta.mejor.pago.teDevuelven > 0 && ` y te devuelven ${formatearPesos(conTarjeta.mejor.pago.teDevuelven)} en 10 a 30 días`}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-white/15 border border-white/25 px-3 py-2">
+              <p className="text-base font-bold numero">{formatearPesos(conTarjeta.sinPromo.total)}</p>
+              <p className="text-[11px] text-white/85">{conTarjeta.sinPromo.cadena}, sin promo bancaria</p>
+            </div>
+            <div className="rounded-2xl bg-white text-tinta px-3 py-2">
+              <p className="text-base font-bold numero">{formatearPesos(conTarjeta.mejor.final)}</p>
+              <p className="text-[11px] text-tinta-media">{conTarjeta.mejor.cadena.cadena} con tu tarjeta</p>
+            </div>
+          </div>
+        </div>
+      ) : barata ? (
+        <div className="mb-3 rounded-2xl fondo-marca text-white p-4 sm:p-5 shadow-flotante" aria-label="Dónde te conviene">
+          <p className="text-sm font-semibold text-white/85">
+            {unicaDeLaZona ? "La única cadena de tu zona con tus productos" : `Tu compra · ${comparados} ${comparados === 1 ? "producto" : "productos"}`}
+          </p>
+          <p className="mt-1 text-3xl sm:text-4xl font-extrabold numero tracking-tight">
+            {formatearPesos(barata.total)} <span className="text-xl sm:text-2xl font-bold">en {barata.cadena}</span>
+          </p>
+          {siguiente && comparacion !== "sin_comparacion" && (
+            <p className="mt-2 inline-block rounded-full bg-white/20 px-3 py-1 text-xs sm:text-sm font-bold">
+              {comparacion === "ahorro"
+                ? `${formatearPesos(diferencia)} menos que en ${siguiente.cadena}`
+                : `Casi lo mismo que en ${siguiente.cadena}: ${formatearPesos(diferencia)} de diferencia`}
             </p>
           )}
-          {/* Debajo y aparte del total de siempre, que sigue a precio de lista
-              (total-con-promos-cerca). */}
-          {lineaPromos && (
-            <div className="mt-3 pl-3 border-l-2 border-ahorro text-sm">
-              <p className={lineaPromos.cambia ? "text-tinta font-semibold" : "text-tinta"}>{lineaPromos.texto}</p>
-              {lineaPromos.aviso && <p className="text-xs text-tinta-suave mt-0.5">{lineaPromos.aviso}</p>}
+        </div>
+      ) : null}
+      {barata && enZona && promosVigentes.length > 0 && (
+        <div className="mb-5">
+          <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-papel-hundido px-3 py-2 text-sm text-tinta">
+            <span>
+              💳 {tarjetas.entidades.length > 0 ? <>Calculado con <strong>tus tarjetas</strong></> : "Marcá tus tarjetas y te decimos con qué pagar"}
+            </span>
+            <button type="button" onClick={() => setEligiendoTarjetas((v) => !v)} className="text-xs font-bold text-marca underline underline-offset-2 min-h-8">
+              {tarjetas.entidades.length > 0 ? "Cambiar" : "Marcar"}
+            </button>
+          </p>
+          {eligiendoTarjetas && (
+            <div className="mt-2">
+              <MisTarjetas promos={promosVigentes} onListo={() => setEligiendoTarjetas(false)} />
             </div>
           )}
         </div>
       )}
-      {r && !barata && r.productos.length > 0 && (
+      {r && !barata && !sinZona && r.productos.length > 0 && (
         <p className="text-sm text-tinta-media mb-5">
           Ninguna cadena {enZona && "de tu zona "}tiene todos los productos de tu lista, así que los totales no se comparan entre sí. Abajo,
           cuántos tiene cada una.
         </p>
       )}
       {estado?.error && <p className="text-sm text-alerta mb-4">{estado.error}</p>}
-      {!zona && r && (
-        <p className="text-sm text-tinta-media mb-4">
-          Elegí tu zona arriba y te mostramos qué productos de tu lista están en promo cerca tuyo.
-        </p>
-      )}
 
       <ul className="divide-y divide-linea border-y border-linea mb-5">
         {lista.map((item) => (
-          <li key={item.id_producto} className="py-2">
-            <div className="flex items-center gap-3">
+          <li key={item.id_producto} className="py-2.5 flex gap-3">
+            <FotoProducto idProducto={item.id_producto} tam={48} />
+            <div className="flex-1 min-w-0">
+            {/* El nombre entero arriba y, debajo, la cantidad y el precio (app-para-el-usuario): al lado de los botones quedaba cortado. */}
+            <div className="flex items-start gap-2">
               <button
                 onClick={() => onVer(item.id_producto)}
-                className="flex-1 min-w-0 text-left text-sm text-tinta truncate hover:text-marca"
+                className="flex-1 min-w-0 text-left text-sm text-tinta line-clamp-2 hover:text-marca"
               >
                 {item.nombre}
               </button>
+              <button
+                onClick={() => onQuitar(item.id_producto)}
+                className="w-7 h-7 -mt-1 shrink-0 text-tinta-suave hover:text-alerta"
+                aria-label={`Quitar ${item.nombre}`}
+              >
+                ×
+              </button>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-3">
               <span className="flex items-center gap-1 shrink-0" role="group" aria-label={`Cantidad de ${item.nombre}`}>
                 <button
                   onClick={() => onCambiarCantidad(item.id_producto, item.cantidad - 1)}
@@ -331,14 +398,21 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
                   +
                 </button>
               </span>
-              <button
-                onClick={() => onQuitar(item.id_producto)}
-                className="w-7 h-7 shrink-0 text-tinta-suave hover:text-alerta"
-                aria-label={`Quitar ${item.nombre}`}
-              >
-                ×
-              </button>
+              <span className="text-right text-sm font-bold text-tinta numero">
+                {elegida && productoDe.get(item.id_producto)?.precios?.[elegida.cadena] !== undefined
+                  ? formatearPesos(productoDe.get(item.id_producto)!.precios![elegida.cadena] * item.cantidad)
+                  : ""}
+              </span>
             </div>
+            {(() => {
+              const otro = masBaratoDe(item.id_producto);
+              const enBarata = elegida ? productoDe.get(item.id_producto)?.precios?.[elegida.cadena] : undefined;
+              return elegida && otro && otro.cadena !== elegida.cadena && enBarata !== undefined && otro.precio < enBarata - 0.5 ? (
+                <p className="text-xs text-tinta-media mt-0.5">
+                  Más barato en {otro.cadena}: <span className="numero">{formatearPesos(otro.precio)}</span>
+                </p>
+              ) : null;
+            })()}
             {cambioDeZona.has(item.id_producto) && (
               <p className={`text-xs mt-0.5 ${claseDeCambio.get(item.id_producto)}`}>{cambioDeZona.get(item.id_producto)}</p>
             )}
@@ -347,10 +421,51 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
                 <PromoCercana promo={mejorPromo.get(item.id_producto)!} />
               </div>
             )}
+            </div>
           </li>
         ))}
       </ul>
 
+      {barata && vista && (vista.combinando < barata.total - 0.5 || lineaPromos) && (
+        <details className="mb-3 border-b border-linea pb-3 group">
+          <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
+            Más formas de ahorrar
+            <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
+          </summary>
+          {vista.combinando < barata.total - 0.5 && (
+            <p className="text-sm text-tinta-media mt-1">
+              Comprando cada producto donde está más barato{enZona && " en tu zona"}, {formatearPesos(vista.combinando)},
+              aunque eso es ir a varias cadenas.
+            </p>
+          )}
+          {/* Aparte del total de siempre, que sigue a precio de lista (total-con-promos-cerca). */}
+          {lineaPromos && (
+            <div className="mt-3 pl-3 border-l-2 border-ahorro text-sm">
+              <p className={lineaPromos.cambia ? "text-tinta font-semibold" : "text-tinta"}>{lineaPromos.texto}</p>
+              {lineaPromos.aviso && <p className="text-xs text-tinta-suave mt-0.5">{lineaPromos.aviso}</p>}
+            </div>
+          )}
+        </details>
+      )}
+
+      {/* Llevar la compra al sitio del super (carrito-del-super): con zona y una cifra. */}
+      {zona && enZona && elegida && <LlevarAlSuper cadenasZona={zona.cadenas} cadenaCifra={elegida.cadena} lista={lista} />}
+
+      {/* Las otras cadenas con su promo de hoy y su mejor dia (diseno-v2). */}
+      <OtrasOpcionesHoy
+        opciones={otrasOpciones}
+        promosDeLaZona={promosDeLaZona}
+        tarjetas={tarjetas}
+        combinando={vista && elegida && vista.combinando < elegida.total - 0.5 ? vista.combinando : null}
+      />
+
+      {(completas.length > 0 || incompletas.length > 0) && (
+        <details className="mb-5 border-b border-linea pb-3 group" open={!barata && !sinZona}>
+          <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
+            {enZona ? "Todas las cadenas, a precio de lista" : sinZona ? "Todas las cadenas del país, a precio de lista" : "Otras cadenas"}
+            <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
+          </summary>
+          <div className="mt-2">
       {completas.length > 0 && (
         <>
           <h3 className="text-base font-bold text-tinta mb-2">
@@ -412,9 +527,6 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
         </>
       )}
 
-      {/* Mayoristas cerca, aparte de los totales (openspec sumar-mayoristas). */}
-      {zona && r?.mayoristas && <MayoristasDeTuLista filas={r.mayoristas} />}
-
       {enZona && vista && vista.otras.length > 0 && r && (
         <details className="mb-5 group">
           <summary className="cursor-pointer text-sm text-tinta-media underline underline-offset-2 hover:text-tinta">
@@ -442,6 +554,14 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
         </details>
       )}
 
+          </div>
+        </details>
+      )}
+
+      {/* Mayoristas cerca, aparte de los totales (openspec sumar-mayoristas).
+          Fuera del desplegable de todas las cadenas: ahi quedaba escondido. */}
+      {zona && r?.mayoristas && <MayoristasDeTuLista filas={r.mayoristas} />}
+
       {r && r.no_encontrados.length > 0 && (
         <p className="text-xs text-aviso mb-3">
           {r.no_encontrados.length === 1 ? "Un producto ya no tiene" : `${r.no_encontrados.length} productos ya no tienen`}{" "}
@@ -455,6 +575,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
         {r?.fecha_datos && `, con precios del ${fechaEnPalabras(r.fecha_datos)}`}. En tu sucursal puede variar. Solo
         cuentan los precios que coinciden con el resto del mercado. La lista se guarda en este navegador.
       </p>
+      <AtribucionFotos />
     </section>
   );
 }

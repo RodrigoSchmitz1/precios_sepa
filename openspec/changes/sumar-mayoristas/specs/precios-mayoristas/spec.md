@@ -118,3 +118,27 @@ Mientras el interruptor de mayoristas esté apagado, ningún mart ni pantalla SH
 - **GIVEN** la ingesta cargó mayoristas y el interruptor está apagado
 - **WHEN** corre dbt
 - **THEN** ningún mart tiene filas de comercios con formato `mayorista`
+
+### Requirement: El detalle muestra el último cambio de precio de cada mayorista
+El último cambio de precio de un mayorista SHALL contarse con la misma regla que el de los súper (reciente, de 3% o más, el precio de hoy) y SHALL mostrarse en su fila del bloque de mayoristas. SHALL NOT aparecer en Tu lista ni en la portada.
+
+#### Scenario: Makro bajó un precio
+- **GIVEN** el precio de un producto en Makro pasó de $2.065 a $1.900 el 28-11
+- **WHEN** se abre el detalle del producto
+- **THEN** la fila de Makro dice "Bajó 8% el 28/11 (antes $ 2.065)" y las filas de los súper no cambian
+
+### Requirement: El ticket de un mayorista se vincula con sus precios
+Al leer un ticket de un mayorista, los candidatos de las líneas sin código de barras SHALL salir de los precios de ese mayorista, igual que con un súper.
+
+#### Scenario: Ticket de Makro sin códigos
+- **GIVEN** una línea "FIDEOS LUCCHETTI SPAG" a $1.210 en un ticket de Makro, y Makro vende esos fideos a $1.200 por unidad comprando el bulto
+- **WHEN** se buscan candidatos para la línea
+- **THEN** los fideos están entre los candidatos
+
+### Requirement: La copia diaria del ZIP de mayoristas va aparte
+La copia diaria del ZIP de SEPA SHALL guardar el de mayoristas con su propio nombre (`mayorista_AAAA-MM-DD.zip`), y la limpieza de cada dataset SHALL borrar solo sus copias.
+
+#### Scenario: Los dos datasets el mismo día
+- **GIVEN** la ingesta del 01-12 baja minoristas y mayoristas
+- **WHEN** guarda las copias
+- **THEN** quedan `sepa_2026-12-01.zip` y `mayorista_2026-12-01.zip`, y ninguna pisa a la otra

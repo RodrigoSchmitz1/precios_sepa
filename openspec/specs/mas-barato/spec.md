@@ -48,3 +48,27 @@ arrastradas, y con la misma regla que la vista de la zona.
 - **GIVEN** todas las cadenas tienen precios del último día
 - **WHEN** el usuario abre Más barato sin zona
 - **THEN** el ganador de cada categoría y sus porcentajes coinciden con `mart_quien_gana` de ese día
+
+### Requirement: Más barato sin el cuadro de categorías por cadena
+Más barato SHALL mostrar el líder y el ganador de cada categoría sin el cuadro que cruza cada categoría con cada cadena. Las reglas para elegir ganadores en la zona y en el país no cambian.
+
+#### Scenario: Abrir Más barato
+- **GIVEN** la zona es Palermo
+- **WHEN** el usuario abre Más barato desde el menú Más
+- **THEN** ve el líder de su zona y el ganador de cada categoría, y no ve el cuadro de categorías por cadena
+
+### Requirement: Más barato como vidriera de categorías
+Más barato SHALL mostrar arriba, en una línea, la cadena que gana en más categorías y en cuántas. Debajo SHALL ir una tarjeta por categoría, con la foto de un producto típico, el nombre, la cadena que gana con su color y en qué porcentaje de lo que vende. Un selector SHALL filtrar por rubro: Alimentos, Limpieza, Higiene y Otros. Tocar una tarjeta SHALL mostrar el detalle cadena por cadena.
+
+#### Scenario: Abrir Más barato en Palermo
+- **GIVEN** la zona es Palermo
+- **WHEN** el usuario abre Más barato
+- **THEN** ve "Market (Carrefour), la que gana en más cosas cerca tuyo" y tarjetas con foto para cada categoría de Alimentos
+
+#### Scenario: Cambiar de rubro
+- **WHEN** el usuario elige Limpieza
+- **THEN** ve solo las categorías de limpieza
+
+#### Scenario: Ver una categoría
+- **WHEN** el usuario toca la tarjeta de Yerba mate
+- **THEN** ve cada cadena con su porcentaje, como hasta ahora

@@ -107,7 +107,7 @@ Presentación `1 UNI` a propósito: es exactamente el caso en que `stg_productos
 - **`compite_en_rubro`** pasa a `formato = 'supermercado' OR (formato = 'farmacia' AND rubro IN rubros_farmacia)`. Hoy deja competir en Higiene y Bebés a cualquier formato que no sea súper. Con esto quedan afuera de Más barato, `mart_precios_cadena_categoria` y, por esa vía, del índice de inflación.
 - **Ya excluidos** por `formato = 'supermercado'`: `mart_precio_categoria_sucursal` y `_localidad` (Tu canasta).
 - **`mart_gama_productos`**: suma el filtro (hoy lee `stg_productos` sin mirar formato).
-- **`mart_cambio_precio`**: filtra mayoristas (alimenta "lo que más subió" de la portada).
+- **`mart_cambio_precio`**: incluye mayoristas (revisado el 01-12). No alimenta la portada: "lo que más subió" sale del índice. La API pega el cambio de cada mayorista en su propia lista, así que Tu lista sigue leyendo solo súper, y el detalle lo muestra en el bloque de mayoristas.
 - **`mart_mismo_producto`**:
   - conserva las filas de mayoristas con `formato`, `unidades_bulto` y `precio_bulto`;
   - la referencia del mercado, la credibilidad, la más barata, la más cara y la brecha se calculan con lo que no es mayorista;

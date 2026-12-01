@@ -12,9 +12,11 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from modelos import MODELO_GEMINI
+
 load_dotenv()
 
-MODELO = "gemini-flash-lite-latest"
+MODELO = MODELO_GEMINI
 
 # Unidad en la que se cotiza cada categoria y cantidad mensual sugerida para un
 # adulto. Es la unica fuente de tres cosas: la lista de categorias que el modelo

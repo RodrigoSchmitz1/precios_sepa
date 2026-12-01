@@ -14,12 +14,12 @@ El sitio SHALL tener una página `/gastos` llamada "Mis gastos". Sin gastos carg
 - **THEN** ve "Mis gastos", una explicación corta y los botones "Sacar foto del ticket" y "Anotar un monto"
 
 ### Requirement: Aviso antes de la primera foto
-Antes de mandar la primera foto, la página SHALL decir que la foto se manda a leer y no se guarda, que los datos personales del ticket se descartan y que los gastos quedan solo en ese teléfono. El aviso SHALL aceptarse una vez por teléfono y SHALL poder releerse desde la página.
+Antes de mandar la primera foto, la página SHALL decir que la foto la lee Google Gemini en servidores de Estados Unidos, que Changuito no la guarda, que Google puede conservarla un tiempo limitado solo para detectar abusos, que los datos personales del ticket se descartan y que los gastos quedan solo en ese teléfono. SHALL NOT decir que la foto no se guarda "en ningún lado". El aviso SHALL aceptarse una vez por teléfono con un botón que diga que se acepta, y SHALL poder releerse desde la página.
 
 #### Scenario: Primera foto
 - **GIVEN** el usuario no aceptó el aviso
 - **WHEN** toca "Sacar foto del ticket"
-- **THEN** ve el aviso y la foto se manda solo después de aceptarlo
+- **THEN** ve el aviso, que nombra a Google Gemini y a Estados Unidos, dice que Changuito no guarda la foto y que Google puede conservarla un tiempo para detectar abusos, y la foto se manda solo después de tocar "Acepto y saco la foto"
 
 #### Scenario: Fotos siguientes
 - **GIVEN** el usuario ya aceptó el aviso en ese teléfono
@@ -122,12 +122,17 @@ Los gastos SHALL guardarse solo en el navegador del teléfono, sin cuenta y sin 
 - **THEN** lo ve en esa visita y un aviso dice que no va a quedar guardado
 
 ### Requirement: Resumen de gastos
-La página SHALL mostrar el gasto del mes elegido, su comparación con el mes anterior, el gasto por súper y por categoría, y la lista de tickets del mes. El usuario SHALL poder cambiar de mes.
+La página SHALL mostrar:
+- el gasto del mes elegido y su comparación con el mes anterior;
+- el gasto por súper y por rubro;
+- la lista de tickets del mes.
+
+El usuario SHALL poder cambiar de mes.
 
 #### Scenario: Mes con tickets
 - **GIVEN** en noviembre hay 4 tickets por $ 180.000, $ 120.000 en Coto y $ 60.000 en Día, y en octubre se gastaron $ 150.000
 - **WHEN** el usuario mira noviembre
-- **THEN** ve $ 180.000, un 20 % más que octubre, Coto $ 120.000 y Día $ 60.000, y las categorías de esos tickets
+- **THEN** ve $ 180.000, un 20 % más que octubre, Coto $ 120.000 y Día $ 60.000, y los rubros de esos tickets
 
 ### Requirement: Ahorro en promos
 La página SHALL sumar los descuentos impresos en los tickets del mes y mostrarlos como ahorro en promos. Un gasto anotado a mano SHALL NOT sumar ahorro.
@@ -224,3 +229,201 @@ Calcular el resumen del mes SHALL resolverse con los datos que la API ya tiene e
 - **GIVEN** un usuario con 12 tickets en el mes
 - **WHEN** abre Mis gastos
 - **THEN** el sitio pide la cuenta con la lista de productos y cantidades del mes, no ejecuta ninguna consulta nueva en BigQuery y no guarda nada en el servidor
+
+### Requirement: Mes de ejemplo con cero gastos
+Con cero gastos guardados y sin haber descartado el ejemplo, Mis gastos SHALL mostrar un mes de ejemplo de 7 tickets en varias cadenas y categorías, armados con productos y precios reales de los básicos, con al menos dos líneas de promo, y SHALL mostrar con ellos lo mismo que con tickets reales: total del mes, por súper, por categoría, ahorro en promos y lo que hubiera costado en el súper más barato de la zona.
+
+#### Scenario: Primera visita a Mis gastos
+- **WHEN** alguien abre Mis gastos sin gastos guardados
+- **THEN** ve el resumen de un mes de ejemplo con el ahorro en promos y lo que hubiera pagado en el súper más barato
+
+### Requirement: Cartel del ejemplo
+Con el ejemplo a la vista, un cartel SHALL decir "Así se ve con tus tickets. Es un ejemplo." con el botón "Borrar el ejemplo y empezar", y las formas de cargar un ticket SHALL seguir a la vista.
+
+#### Scenario: Borrar el ejemplo
+- **WHEN** el usuario toca "Borrar el ejemplo y empezar"
+- **THEN** ve la página vacía con las formas de cargar un ticket, y el ejemplo no vuelve
+
+### Requirement: El ejemplo no es un gasto
+Los gastos de ejemplo SHALL vivir solo en memoria: no se guardan en el teléfono ni entran en el presupuesto, el Excel, la compra habitual, la racha, el informe del mes ni las señales anónimas. Al guardar el primer gasto real, el ejemplo SHALL desaparecer y la página SHALL mostrar solo los gastos reales.
+
+#### Scenario: Primer gasto real
+- **WHEN** con el ejemplo a la vista el usuario anota un monto a mano
+- **THEN** el ejemplo desaparece y el mes muestra solo ese gasto
+
+### Requirement: Resumen del mes como app de gastos
+Mis gastos SHALL mostrar el mes elegido con:
+- los meses en pastillas;
+- una tarjeta principal con el total, la variación contra el mes anterior y la cantidad de compras;
+- "Lo que ahorraste";
+- "En qué gastaste", con el selector Rubros · Productos · Súper;
+- "Lo que más compraste";
+- "Tu inflación";
+- los movimientos.
+
+Semana a semana, el presupuesto y las acciones (Excel, compartir y borrar) SHALL quedar plegados al final.
+
+#### Scenario: Un mes con tickets
+- **WHEN** el usuario abre Mis gastos con 3 compras en noviembre por $90.000
+- **THEN** ve $90.000, 3 compras, "Lo que ahorraste", "En qué gastaste" con la vista por rubros elegida y los movimientos
+
+#### Scenario: Lo secundario plegado
+- **WHEN** el usuario baja hasta el final de Mis gastos
+- **THEN** ve "Semana a semana", el presupuesto y las acciones cerrados, y cada uno se abre con un toque
+
+### Requirement: Gasto por día
+El gasto por día SHALL dividir el total del mes por los días transcurridos: hasta hoy si es el mes en curso, o todos los días del mes si ya terminó.
+
+#### Scenario: Mes en curso
+- **WHEN** hoy es 26 de noviembre y el mes suma $52.000
+- **THEN** el gasto por día es $2.000
+
+### Requirement: Movimientos por día
+Los tickets del mes SHALL listarse agrupados por fecha, del más nuevo al más viejo, con un encabezado por día: "Hoy · 26 nov" para hoy, y el día de la semana y la fecha para el resto. Cada uno SHALL mostrar la cadena, la cantidad de productos o "a mano", el total y el ahorro en promos si lo hubo. Si la comparación con la cadena más barata de la zona se puede mostrar, el movimiento SHALL decir también cuánto menos salía ahí.
+
+#### Scenario: Dos tickets el mismo día
+- **WHEN** hay dos tickets del 20 de noviembre
+- **THEN** aparecen juntos bajo un solo encabezado "Viernes 20 nov"
+
+#### Scenario: Un ticket que salía menos en otra cadena
+- **GIVEN** un ticket de Carrefour de $ 16.022 cuyos productos salían $ 14.882 en Día, de la zona, a precio de lista
+- **WHEN** el usuario mira los movimientos
+- **THEN** el ticket muestra $ 16.022 y "en Día: −$ 1.140"
+
+### Requirement: Aviso del ejemplo con su origen
+Con el mes de ejemplo, el aviso SHALL decir cuántos tickets y qué total lo forman, y que la página va a mostrar los tickets que se carguen.
+
+#### Scenario: Mes de ejemplo
+- **WHEN** se ve el ejemplo de 7 tickets por $158.473
+- **THEN** el aviso dice "7 tickets por $ 158.473" y que cuando cargues tus tickets la página va a mostrar tus compras
+
+### Requirement: Tu compra habitual
+La compra habitual SHALL ser los productos vinculados que aparecen en al menos dos tickets de los últimos 90 días, hasta 30, ordenados por cuántas veces aparecen, con la cantidad típica de cada uno. Con menos de 3 productos así, las secciones que la usan SHALL NOT mostrarse.
+
+#### Scenario: Pocos tickets
+- **GIVEN** el usuario cargó un solo ticket
+- **WHEN** abre Mis gastos
+- **THEN** no ve las secciones de compra habitual
+
+### Requirement: Lo que comprás seguido está en promo cerca
+Con zona y compra habitual, Mis gastos SHALL decir cuántos productos de la compra habitual están en promo cerca y mostrar cada uno con su promo más barata, con los mismos datos que los avisos de oferta. Sin ninguno en promo, SHALL NOT mostrar un bloque vacío. Sin zona, SHALL invitar a elegirla.
+
+#### Scenario: Dos productos en promo
+- **GIVEN** la zona es Caballito y la compra habitual tiene yerba y aceite, los dos en promo cerca
+- **WHEN** el usuario abre Mis gastos
+- **THEN** lee "2 cosas que comprás seguido están en promo cerca" con las dos promos
+
+### Requirement: Dónde te conviene la próxima compra
+Con zona y compra habitual, Mis gastos SHALL decir en qué súper de la zona sale más barata la compra habitual y cuánto, y cuánto sale mezclando dos si baja el total, a precio de lista y sin promos.
+
+#### Scenario: La próxima compra
+- **GIVEN** la compra habitual sale $ 42.000 en Día y $ 39.500 mezclando Día y Coto
+- **WHEN** el usuario abre Mis gastos
+- **THEN** lee que su compra habitual sale menos en Día, $ 42.000, y que mezclando Día y Coto sale $ 39.500
+
+### Requirement: Presupuesto del mes
+El usuario SHALL poder poner un presupuesto mensual, cambiarlo y sacarlo. Con presupuesto, el resumen del mes SHALL mostrar cuánto lleva gastado, cuánto le queda y una barra de avance; desde el 80 % SHALL avisarlo, y al pasarlo SHALL decir por cuánto. El presupuesto SHALL guardarse solo en el teléfono.
+
+#### Scenario: Cerca del tope
+- **GIVEN** el presupuesto es $ 300.000 y en el mes lleva $ 255.000
+- **WHEN** abre Mis gastos
+- **THEN** ve que lleva el 85 %, que le quedan $ 45.000 y un aviso de que está cerca del tope
+
+#### Scenario: Pasado
+- **GIVEN** el presupuesto es $ 300.000 y lleva $ 320.000
+- **WHEN** abre Mis gastos
+- **THEN** ve que se pasó por $ 20.000
+
+### Requirement: Informe del mes para compartir
+El resumen del mes SHALL tener "Compartir", que arma un texto corto con el mes, el total, la comparación con el mes anterior, la categoría con más gasto y el ahorro en promos, sin tickets, sin súper ni sucursales.
+
+#### Scenario: Compartir noviembre
+- **GIVEN** en noviembre gastó $ 180.000, 10 % menos que en octubre, más en Almacén, y ahorró $ 6.000 en promos
+- **WHEN** toca "Compartir"
+- **THEN** el texto dice el mes, $ 180.000, 10 % menos que el mes anterior, Almacén y $ 6.000 de ahorro en promos
+
+### Requirement: Racha de semanas
+Mis gastos SHALL mostrar la racha de semanas seguidas, terminando en la actual o en la anterior, con al menos un gasto cargado. Con menos de 2 semanas, SHALL NOT mostrarse.
+
+#### Scenario: Tres semanas
+- **GIVEN** el usuario cargó gastos esta semana y las dos anteriores
+- **WHEN** abre Mis gastos
+- **THEN** ve "3 semanas seguidas cargando tus gastos"
+
+### Requirement: Gastos por rubro
+La vista Rubros SHALL agrupar lo gastado por el rubro de cada producto (Almacén, Lácteos, Bebidas, Carnes, Higiene, Limpieza y los demás de la taxonomía del sitio), no por las categorías de SEPA. SHALL mostrar cada rubro como una barra con su ícono y su total, los 7 con más gasto y el resto en "Otros". El rubro de cada categoría SHALL salir de la misma taxonomía que usa el resto del sitio. Una línea sin categoría conocida va a "Otros"; un gasto a mano, a "Sin detalle".
+
+#### Scenario: El mes de ejemplo
+- **WHEN** el usuario ve la vista Rubros del mes de ejemplo
+- **THEN** ve a lo sumo 8 barras, y "Otros" no es la más larga
+
+#### Scenario: Un gasto a mano
+- **GIVEN** el mes tiene un ticket con productos y un monto anotado a mano por $ 20.000
+- **WHEN** el usuario ve la vista Rubros
+- **THEN** los $ 20.000 aparecen como "Sin detalle", aparte de los rubros
+
+### Requirement: Productos de un rubro
+Tocar un rubro SHALL mostrar debajo sus productos del mes, de mayor a menor gasto, con la cantidad comprada y el total. SHALL mostrar los primeros 5 y un "+ N productos más" que despliega el resto. Se SHALL ver un rubro abierto por vez.
+
+#### Scenario: Abrir Almacén
+- **GIVEN** en noviembre Almacén suma $ 48.835 en 13 productos, el primero Yerba Playadito 1 kg ×3 por $ 15.624
+- **WHEN** el usuario toca Almacén
+- **THEN** ve "Almacén · $ 48.835", la yerba primero con ×3 y $ 15.624, cuatro productos más y "+ 8 productos más"
+
+### Requirement: Vista por productos y por súper
+La vista Productos SHALL listar los productos del mes de mayor a menor gasto, con cantidad, cadena y total, los primeros 5 con la opción de ver todos. La vista Súper SHALL mostrar cada cadena con su gasto, cantidad de compras y porcentaje del mes. Las líneas con el mismo producto de SEPA SHALL sumarse como un solo producto. Las no vinculadas SHALL sumarse por su descripción.
+
+#### Scenario: La yerba en tres tickets
+- **GIVEN** la misma yerba aparece en 3 tickets del mes
+- **WHEN** el usuario elige la vista Productos
+- **THEN** la yerba aparece una sola vez con ×3 y el total de los tres
+
+### Requirement: Tu inflación
+Con al menos 3 productos vinculados comprados en el mes elegido y en el anterior, Mis gastos SHALL mostrar "Tu inflación": cuánto cambió el precio pagado por esos productos, ponderado por lo gastado este mes, y el producto que más subió y el que más bajó. Al lado SHALL mostrar la variación del súper en general que publica Inflación para ese mes. SHALL calcularse solo en el teléfono.
+
+#### Scenario: Tres productos en común
+- **GIVEN** en octubre y noviembre el usuario compró yerba, leche y café, y por esos productos pagó 1,8 % más en noviembre
+- **WHEN** abre Mis gastos en noviembre
+- **THEN** ve "Tu inflación +1,8 %" al lado de la del súper en general, con el producto que más le subió y el que más le bajó
+
+#### Scenario: Primer mes
+- **GIVEN** el usuario cargó tickets solo en noviembre
+- **WHEN** abre Mis gastos
+- **THEN** lee que con tickets de dos meses va a ver su inflación
+
+### Requirement: Tu inflación sin datos suficientes
+Con menos de 3 productos vinculados en común entre los dos meses, "Tu inflación" SHALL decir que todavía no alcanza para calcularla, sin mostrar un porcentaje.
+
+#### Scenario: Dos productos en común
+- **GIVEN** en octubre y noviembre solo se repiten la yerba y la leche
+- **WHEN** el usuario abre Mis gastos en noviembre
+- **THEN** lee que todavía no alcanza para calcular su inflación, sin un porcentaje
+
+### Requirement: Lo que ahorraste en el mes
+Mis gastos SHALL mostrar cuánto ahorró el usuario en el mes, partido en promos de góndola (los descuentos de los tickets) y promos de su banco o billetera (lo guardado con cada gasto). SHALL decir también cuánto más podía ahorrar: la diferencia entre lo pagado y la cadena más barata de la zona con la mejor promo de ese día que el usuario puede usar, cuando se puede calcular.
+
+#### Scenario: Un mes con promos de los dos tipos
+- **GIVEN** en noviembre los tickets traen $ 2.994 de descuentos y dos gastos guardan $ 4.310 de promos bancarias
+- **WHEN** el usuario abre noviembre
+- **THEN** ve "Lo que ahorraste: $ 7.304", con $ 2.994 de promos de góndola y $ 4.310 de tu banco o billetera
+
+#### Scenario: Sin promos bancarias marcadas
+- **GIVEN** ningún gasto del mes dice con qué se pagó
+- **WHEN** el usuario abre el mes
+- **THEN** ve solo las promos de góndola y una invitación a marcar con qué paga
+
+### Requirement: Con qué pagaste
+Al cargar un gasto, el usuario SHALL poder elegir, si quiere, con qué banco o billetera pagó, entre sus tarjetas marcadas. Si ese día había una promo de esa entidad en esa cadena, SHALL calcularse y guardarse con el gasto el ahorro del banco, con el tope aplicado. Los gastos guardados antes de este cambio SHALL seguir valiendo, sin ese dato.
+
+#### Scenario: Pagó con la Cuenta Digital un viernes
+- **GIVEN** el usuario carga un gasto de $ 15.902 en Carrefour un viernes y elige Cuenta Digital
+- **WHEN** lo guarda
+- **THEN** el gasto queda con $ 2.385 de ahorro del banco (15 %) y el movimiento lo muestra
+
+### Requirement: Lo que más compraste
+Mis gastos SHALL mostrar los productos del mes con más gasto, con su foto, la cantidad, las cadenas y el total, los primeros 4 a la vista.
+
+#### Scenario: La yerba que se repite
+- **GIVEN** la misma yerba aparece en 3 tickets del mes
+- **WHEN** el usuario abre Mis gastos
+- **THEN** la ve en "Lo que más compraste" con su foto, ×3 y el total

@@ -156,6 +156,31 @@ class TestFilas(unittest.TestCase):
         self.assertFalse(r["con_zona"])
         self.assertIn(("Limpieza", 2), [(c["rubro"], c["cantidad"]) for c in r["categorias"]])
 
+    def test_sin_zona_solo_la_compra_semanal(self):
+        # arreglos-del-consejo: sin zona, ni "No alimentario" ni "Otros".
+        indice = armar_indice(SUCURSALES, [
+            promo("mica", 59, TODAS_DIA, rubro="No alimentario"),
+            promo("raro", 55, TODAS_DIA, rubro="Otros"),
+            promo("leche", 30, TODAS_DIA, rubro="Lacteos"),
+        ])
+        r = vidriera(indice, hoy=HOY)
+        ids = [p["id_producto"] for p in r["fuertes"]] + [p["id_producto"] for c in r["categorias"] for p in c["promos"]]
+        self.assertNotIn("mica", ids)
+        self.assertNotIn("raro", ids)
+        self.assertIn("leche", ids)
+        con_zona = vidriera(indice, *CENTRO, hoy=HOY)
+        self.assertIn("mica", [p["id_producto"] for p in con_zona["fuertes"]])
+
+    def test_sin_zona_el_nombre_completo_va_primero(self):
+        cortada = promo("cortada", 40, TODAS_DIA)
+        cortada["descripcion"] = "LECHE CHOCO"
+        completa = promo("completa", 30, TODAS_DIA)
+        completa["descripcion"] = "DULCE MEMBRILLO EMETH X 500 GRS"
+        indice = armar_indice(SUCURSALES, [cortada, completa])
+        self.assertEqual([p["id_producto"] for p in vidriera(indice, hoy=HOY)["fuertes"]], ["completa", "cortada"])
+        # Con zona manda el descuento, como siempre.
+        self.assertEqual([p["id_producto"] for p in vidriera(indice, *CENTRO, hoy=HOY)["fuertes"]], ["cortada", "completa"])
+
     def test_la_tabla_trae_las_sucursales_de_las_filas(self):
         r = vidriera(self.indice, *CENTRO, hoy=HOY)
         for f in r["fuertes"]:
@@ -212,7 +237,9 @@ class TestEndpoint(unittest.TestCase):
     def setUp(self):
         self.cliente = TestClient(main.app)
         self.original = main._indice_mapa
-        indice = armar_indice(SUCURSALES, [promo("aceite", 35.0, TODAS_DIA), promo("lavandina", 25.0, ["10-1"], rubro="Limpieza")])
+        # El endpoint usa la fecha de hoy: vigencia lejana para que no venzan.
+        lejos = "Vigencia desde el 10/11/2026 al 31/12/2099"
+        indice = armar_indice(SUCURSALES, [promo("aceite", 35.0, TODAS_DIA, leyenda=lejos), promo("lavandina", 25.0, ["10-1"], rubro="Limpieza", leyenda=lejos)])
         main._indice_mapa = lambda: indice
         main._vidriera_nacional.clear()
 

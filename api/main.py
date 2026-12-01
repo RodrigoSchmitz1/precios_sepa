@@ -5,11 +5,11 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from google.api_core.exceptions import GoogleAPICallError
@@ -22,7 +22,10 @@ from interpretar_canasta import CATEGORIAS, interpretar_descripcion
 from calcular_canasta import calcular_costo_canasta
 import compartir
 import mapa_promos
+import carrito
+import fotos
 import mismo_producto
+import promos_bancarias
 import precios_por_sucursal
 import senales
 import tickets
@@ -443,6 +446,44 @@ def obtener_promos_mapa(
 _vidriera_nacional: dict = {}
 
 
+# Promos de bancos y billeteras (openspec promos-bancarias): un archivo curado,
+# leido una vez por instancia. No consulta BigQuery ni recibe datos del usuario.
+_promos_bancarias: dict = {}
+
+
+def _promos_bancarias_del_archivo() -> list[dict]:
+    if "promos" not in _promos_bancarias:
+        _promos_bancarias["promos"] = promos_bancarias.leer()
+    return _promos_bancarias["promos"]
+
+
+@api.get("/fotos/{id_producto}")
+def obtener_foto(id_producto: str):
+    """La foto chica de un producto, de los catalogos de los super o de Open Food
+    Facts, pedida por la API y guardada (openspec diseno-v2, fotos-de-los-supers).
+    El celular no habla con terceros. No consulta BigQuery."""
+    if not fotos.CODIGO.match(id_producto):
+        return JSONResponse(status_code=422, content={"detail": "Codigo de barras invalido."})
+    try:
+        contenido = fotos.foto(id_producto)
+    except fotos.SinRed:
+        return JSONResponse(status_code=503, content={"detail": "No se pudo traer la foto ahora."})
+    if contenido == fotos.SIN_FOTO:
+        return Response(status_code=404, headers={"Cache-Control": "public, max-age=86400"})
+    return Response(
+        content=contenido,
+        media_type=fotos.tipo_de_imagen(contenido),
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
+
+
+@api.get("/promos-bancarias")
+def obtener_promos_bancarias():
+    """Las promos bancarias vigentes hoy en la Argentina, con la revision mas vieja."""
+    hoy = date.fromisoformat(datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d"))
+    return promos_bancarias.vigentes(_promos_bancarias_del_archivo(), hoy)
+
+
 @api.get("/promos/vidriera")
 def obtener_vidriera(
     latitud: Optional[float] = Query(None, ge=-90, le=90, description="Centro de la zona"),
@@ -482,6 +523,57 @@ def obtener_promos_de_productos(
             "radio_km": mapa_promos.RADIO_PROMOS_KM,
         }
     )
+
+
+class PromosDeProductosRequest(BaseModel):
+    ids: list[str] = Field(..., min_length=1)
+    latitud: float = Field(..., ge=-90, le=90)
+    longitud: float = Field(..., ge=-180, le=180)
+
+
+@api.post("/promos/productos")
+def obtener_promos_de_productos_post(req: PromosDeProductosRequest):
+    """Lo mismo que el GET, con los productos y la zona en el cuerpo (openspec
+    arreglos-del-consejo): en la URL quedaban en los registros de Cloud Run junto
+    con la IP. El GET sigue para las versiones de la app ya abiertas."""
+    lista = [str(i).strip()[:40] for i in req.ids if str(i).strip()]
+    if not lista:
+        raise HTTPException(status_code=422, detail="Faltan productos")
+    if len(lista) > mapa_promos.MAXIMO_PRODUCTOS:
+        raise HTTPException(status_code=422, detail=f"Hasta {mapa_promos.MAXIMO_PRODUCTOS} productos por pedido")
+    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d")
+    return JSONResponse(
+        {
+            "promos": mapa_promos.promos_de_productos(_indice_mapa(), lista, req.latitud, req.longitud, hoy),
+            "radio_km": mapa_promos.RADIO_PROMOS_KM,
+        }
+    )
+
+
+class CarritoRequest(BaseModel):
+    cadena: str = Field(..., max_length=60)
+    items: list = Field(..., min_length=1)
+
+
+@api.post("/carrito")
+def llevar_al_super(req: CarritoRequest):
+    """Llevar la compra al sitio del super (openspec carrito-del-super): carrito
+    armado en Carrefour, link de carrito en Dia y un link por producto en Jumbo,
+    Disco, Vea y Coto. No guarda la lista ni consulta BigQuery."""
+    if req.cadena not in carrito.CADENAS:
+        raise HTTPException(status_code=422, detail="Esa cadena no tiene tienda online soportada")
+    if len(req.items) > carrito.MAXIMO_PRODUCTOS:
+        raise HTTPException(status_code=422, detail=f"Hasta {carrito.MAXIMO_PRODUCTOS} productos")
+    items = []
+    for item in req.items:
+        if not isinstance(item, dict):
+            raise HTTPException(status_code=422, detail="Producto invalido")
+        id_producto = str(item.get("id_producto") or "").strip()
+        cantidad = item.get("cantidad")
+        if not fotos.CODIGO.match(id_producto) or not isinstance(cantidad, int) or not 1 <= cantidad <= carrito.MAXIMO_CANTIDAD:
+            raise HTTPException(status_code=422, detail="Producto o cantidad invalidos")
+        items.append({"id_producto": id_producto, "cantidad": cantidad})
+    return JSONResponse(carrito.llevar(req.cadena, items))
 
 
 class PromosDeListaRequest(BaseModel):
@@ -1413,9 +1505,31 @@ def fotos_de_tickets_activas() -> bool:
     return os.getenv("FOTOS_DE_TICKETS") == "1"
 
 
+# El mapa categoria -> rubro de Mis gastos se arma una vez por indice (app-para-el-usuario).
+_rubros_armados: dict = {}
+
+
+def _rubros_de_gastos() -> dict[str, str]:
+    indice = _indice_mismo_producto()
+    if _rubros_armados.get("indice") is not indice:
+        _rubros_armados.update(
+            indice=indice,
+            rubros=mismo_producto.rubros_por_categoria(
+                indice, lambda r: compartir.nombre_de_rubro(mapa_promos.slug_rubro(r))
+            ),
+        )
+    return _rubros_armados["rubros"]
+
+
 @api.get("/gastos/estado")
 def estado_gastos():
-    return {"fotos": fotos_de_tickets_activas()}
+    """Si se leen fotos y como agrupar por rubro. Sale de memoria: no consulta BigQuery.
+    Si el indice no esta, Mis gastos agrupa por categoria (rubros vacio)."""
+    try:
+        rubros = _rubros_de_gastos()
+    except Exception:
+        rubros = {}
+    return {"fotos": fotos_de_tickets_activas(), "rubros": rubros}
 
 
 @api.post("/gastos/leer-ticket")
@@ -1543,6 +1657,20 @@ def obtener_ahorro_por_categoria():
     """Cuanto conviene comparar en cada categoria, quien tiene el precio mas bajo
     y las reglas de precio que lo explican. Ver ahorro_por_categoria."""
     return _ahorro_por_categoria()
+
+
+# El producto de cada categoria para la vidriera de Mas barato (diseno-v2), una vez por indice.
+_ejemplos_armados: dict = {}
+
+
+@api.get("/mismo-producto/ejemplos-por-categoria")
+def obtener_ejemplos_por_categoria():
+    """{categoria: id_producto} para la foto de cada tarjeta de Mas barato. Sale del
+    indice en memoria: no consulta BigQuery."""
+    indice = _indice_mismo_producto()
+    if _ejemplos_armados.get("indice") is not indice:
+        _ejemplos_armados.update(indice=indice, ejemplos=mismo_producto.ejemplos_por_categoria(indice))
+    return _ejemplos_armados["ejemplos"]
 
 
 @api.get("/mismo-producto/{id_producto}")

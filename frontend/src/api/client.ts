@@ -1,6 +1,7 @@
 import type { Zona } from "../utils/zona";
 import type {
   RenglonInterpretado,
+  PromoBancaria,
   Promo,
   PromoMapa,
   LugarMapa,
@@ -297,12 +298,12 @@ export async function obtenerPromosDeProductos(
   ids: string[],
   zona: Pick<Zona, "latitud" | "longitud">,
 ): Promise<Record<string, PromoCerca[]>> {
-  const parametros = new URLSearchParams({
-    ids: ids.join(","),
-    latitud: String(zona.latitud),
-    longitud: String(zona.longitud),
+  // POST: la lista y la zona en el cuerpo, no en la URL que queda en los registros (arreglos-del-consejo).
+  const respuesta = await fetch(`${API_BASE}/promos/productos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, latitud: zona.latitud, longitud: zona.longitud }),
   });
-  const respuesta = await fetch(`${API_BASE}/promos/productos?${parametros}`);
   if (!respuesta.ok) await fallar(respuesta, "Error al traer las promos");
   return (await leerJson(respuesta)).promos;
 }
@@ -425,8 +426,22 @@ export function enviarSenales(cuerpo: unknown): void {
   }
 }
 
+/** El producto de cada categoria para la foto de Mas barato (openspec diseno-v2). */
+export async function obtenerEjemplosPorCategoria(): Promise<Record<string, string>> {
+  const respuesta = await fetch(`${API_BASE}/mismo-producto/ejemplos-por-categoria`);
+  if (!respuesta.ok) await fallar(respuesta, "No se pudieron traer los ejemplos");
+  return respuesta.json();
+}
+
+/** Las promos de bancos y billeteras vigentes hoy (openspec promos-bancarias). */
+export async function obtenerPromosBancarias(): Promise<{ promos: PromoBancaria[]; revisadas_hasta: string | null }> {
+  const respuesta = await fetch(`${API_BASE}/promos-bancarias`);
+  if (!respuesta.ok) await fallar(respuesta, "No se pudieron traer las promos bancarias");
+  return leerJson(respuesta);
+}
+
 /** Si la API lee fotos de tickets: apagado hasta activar Gemini pago (2026-11-23). */
-export async function obtenerEstadoGastos(): Promise<{ fotos: boolean }> {
+export async function obtenerEstadoGastos(): Promise<{ fotos: boolean; rubros?: Record<string, string> }> {
   const respuesta = await fetch(`${API_BASE}/gastos/estado`);
   if (!respuesta.ok) await fallar(respuesta, "No se pudo saber si se leen fotos");
   return respuesta.json();
@@ -446,4 +461,26 @@ export async function dondeComprarLista(
   });
   if (!respuesta.ok) await fallar(respuesta, "No se pudo calcular dónde comprarla");
   return leerJson(respuesta);
+}
+
+/** Llevar la compra al sitio del super (openspec carrito-del-super). La cadena va con su nombre de SEPA. */
+export type CarritoDelSuper = {
+  cadena: string;
+  sitio: string;
+  modo: "carrito" | "link" | "lista";
+  url?: string | null;
+  items?: { id_producto: string; cantidad: number; url: string }[];
+  faltan: string[];
+  sin_respuesta: string[];
+  corregir?: string[];
+};
+
+export async function llevarAlSuper(cadena: string, items: { id_producto: string; cantidad: number }[]): Promise<CarritoDelSuper> {
+  const respuesta = await fetch(`${API_BASE}/carrito`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cadena, items }),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "No se pudo armar el carrito");
+  return respuesta.json();
 }

@@ -6,6 +6,7 @@ import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, buscarDuplicado, diferenciaConTotal, gastoDeTicket, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
 import { nombreCategoria } from "../../utils/nombres";
 import { leerMonto } from "./monto";
+import ConQuePagaste from "./ConQuePagaste";
 
 export const MAXIMO_FOTOS = 3;
 
@@ -14,7 +15,8 @@ export function TextoAviso() {
     <ul className="grid gap-2 text-sm text-tinta-media leading-relaxed list-disc pl-5">
       <li>
         La foto la lee <strong className="text-tinta">Google Gemini</strong>, en servidores de{" "}
-        <strong className="text-tinta">Estados Unidos</strong>, y <strong className="text-tinta">no se guarda</strong> en ningún lado.
+        <strong className="text-tinta">Estados Unidos</strong>. <strong className="text-tinta">Changuito no la guarda</strong>; Google puede
+        conservarla un tiempo limitado solo para detectar abusos.
       </li>
       <li>El DNI, la tarjeta y el nombre que figuren en el ticket se descartan.</li>
       <li>Tus gastos quedan <strong className="text-tinta">solo en este teléfono</strong>: no hace falta cuenta.</li>
@@ -41,7 +43,7 @@ export default function CargarTicket({
   onAnotarAMano,
 }: {
   gastos: Gasto[];
-  onGuardar: (gasto: Gasto) => void;
+  onGuardar: (gasto: Gasto, entidad?: string) => void;
   onAnotarAMano: () => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
@@ -195,8 +197,8 @@ export default function CargarTicket({
         <RevisarTicket
           ticket={estado.ticket}
           gastos={gastos}
-          onGuardar={(g) => {
-            onGuardar(g);
+          onGuardar={(g, entidad) => {
+            onGuardar(g, entidad);
             setEstado({ paso: "inicio" });
           }}
           onOtraFoto={elegirFotos}
@@ -216,7 +218,7 @@ export function RevisarTicket({
 }: {
   ticket: TicketLeido;
   gastos: Gasto[];
-  onGuardar: (gasto: Gasto) => void;
+  onGuardar: (gasto: Gasto, entidad?: string) => void;
   onOtraFoto: () => void;
   onCancelar: () => void;
 }) {
@@ -225,6 +227,7 @@ export function RevisarTicket({
   const [totalTexto, setTotalTexto] = useState(ticket.total != null ? String(ticket.total).replace(".", ",") : "");
   const [lineas, setLineas] = useState<LineaGasto[]>(ticket.lineas);
   const [confirmarDuplicado, setConfirmarDuplicado] = useState(false);
+  const [entidad, setEntidad] = useState("");
 
   const total = leerMonto(totalTexto);
   const diferencia = total != null ? diferenciaConTotal(lineas, ticket.descuentos, total) : 0;
@@ -237,7 +240,7 @@ export function RevisarTicket({
       setConfirmarDuplicado(true);
       return;
     }
-    onGuardar(gastoDeTicket(ticket, { cadena: cadena.trim(), fecha, total: total!, lineas }));
+    onGuardar(gastoDeTicket(ticket, { cadena: cadena.trim(), fecha, total: total!, lineas }), entidad || undefined);
   };
 
   return (
@@ -256,6 +259,7 @@ export function RevisarTicket({
           Total
           <input inputMode="decimal" value={totalTexto} onChange={(e) => setTotalTexto(e.target.value)} className="campo numero" />
         </label>
+        <ConQuePagaste valor={entidad} onCambiar={setEntidad} />
       </div>
 
       {total != null && Math.abs(diferencia) >= 1 && (

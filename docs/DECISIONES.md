@@ -46,7 +46,8 @@ momento (`disparar_pipeline.py`). El cron diario queda de respaldo: GitHub no
 garantiza el horario de los cron, y hasta septiembre de 2026 arrancaba entre 3 y
 6 horas tarde. El pipeline no corre si no hay nada nuevo, porque un día sin
 datos rearmaba los mismos marts por ~12 GiB: decide con metadata de las tablas
-(`hay_que_transformar.py`) y corre igual si cambió el código de dbt. Si el dato
+(`hay_que_transformar.py`) y corre igual si el código de dbt de `main` no es el
+que aplicó la última corrida. Si el dato
 no llega en 3 días, falla y GitHub avisa por mail.
 
 ---
@@ -1571,6 +1572,305 @@ resumen del mes y la próxima compra.
 Estados Unidos, y el botón es "Acepto y saco la foto": es el consentimiento
 expreso para la transferencia internacional (Ley 25.326, art. 12).
 
+## Los mismos datos dan los mismos precios
+
+Openspec `precios-por-cadena-deterministas` (2026-11-26/27). Al validar otro
+change se reconstruyó `int_precio_producto_cadena` dos veces con el mismo crudo,
+y 123 de las ~258 mil medianas por cadena cambiaron, hasta 22%. La mediana salía
+de `APPROX_QUANTILES`, que no es determinista en los grupos grandes. El ruido
+llegaba a Mismo producto (~118 productos con otra referencia o brecha), a Quién
+gana (un Yogur pasó de la Cooperativa a Maxi) y a los cambios de precio. Además,
+Mismo producto elegía la marca y el tamaño con empates sin desempate: ~150
+productos cambiaban de nombre y ~10 de tamaño entre corridas.
+
+**Mediana baja, no el promedio.** El precio de una cadena es ahora la mediana
+exacta entre sus sucursales y, con cantidad par, el de abajo de los dos del medio
+(macro `mediana_baja`). Lo mismo el tamaño. Medido sobre el 25-11, contra lo
+publicado:
+
+| | Precios que cambian | De 3% o más |
+|---|---|---|
+| Mediana baja | 98 de 258.562 (máx. 27,9%) | 13 |
+| Promedio de los dos del medio | 5.223 | 1.490 |
+
+En los grupos chicos el aproximado ya daba el de abajo, así que la mediana baja
+solo corrige los 98 donde se equivocaba. El promedio habría cambiado 5.223
+precios el día del deploy, y la historia y los cambios de precio los habrían
+leído como cambios reales. Además publica siempre un precio que alguna sucursal
+cobra y un tamaño que alguna declaró (nunca 750 g entre 500 y 1.000). El
+promedio sigue en la referencia del mercado entre empresas (macro `mediana`),
+que no se presenta como el precio de nadie.
+
+**Desempates.** La marca termina en el orden alfabético y el tamaño en el menor.
+Al verificar apareció un tercer caso: `textos_busqueda` (`STRING_AGG(DISTINCT
+...)` sin `ORDER BY`) salía distinto en 124.606 de 225.409 filas. Hoy ningún
+texto llega al corte de 1.500 caracteres, así que la búsqueda no cambiaba, pero
+un producto largo habría perdido palabras distintas según la corrida. Ahora va
+ordenado.
+
+**Verificado.** En un dataset de prueba, dos construcciones seguidas de cada
+modelo para el 25-11 dieron 0 filas de diferencia en los dos sentidos
+(`EXCEPT DISTINCT` sobre la fila entera): 258.562 filas del intermedio y 225.409
+del mart. Costo: los bytes leídos no cambian (dry run: 828.523.364 el
+intermedio y 1.098.763.277 el mart, antes y después). Toda la verificación,
+contando la medición y las reconstrucciones extra del arreglo de
+`textos_busqueda`, facturó 6,66 GiB.
+
+**Pendiente, mismo problema.** Quedan `APPROX_QUANTILES` en
+`mart_precios_cadena_categoria` (el precio por producto del pareo del índice de
+inflación), `mart_gama_productos` (más un `NTILE` sin desempate: un producto en
+el borde puede cambiar de gama), los marts por categoría y la calibración de
+promos.
+
+## Changuito para el usuario: una cifra, rubros y lo que gana quien carga tickets
+
+Openspec `app-para-el-usuario` (2026-11-27). Changuito dejó de ser un proyecto de
+datos y pasó a ser un emprendimiento: el objetivo es que la persona tenga un buen
+recorrido y quiera cargar sus tickets. Un recorrido en producción, como usuario
+nuevo y en el celular, encontró cinco totales distintos en Mi compra, una portada
+que se contradecía (la compra salía más barata en Día y "Tu súper más barato
+cerca" decía Market), la lista repetida debajo de cada búsqueda y un "Otras" del
+50 % en la dona de Mis gastos.
+
+**La siguiente opción, no la más cara.** La cifra de tu compra compara la cadena
+más barata con todos los productos contra la segunda, no contra la última. Medir
+contra la más cara inflaba el ahorro con cadenas que nadie elegiría. La regla
+vive en `cifraDeLista` (`utils/listaEnZona.ts`) y la leen la portada, Mi compra y
+Buscar. Con la nueva referencia muchas diferencias quedan debajo del 5 % y se
+dicen como "casi lo mismo", con el umbral de siempre: es lo honesto. Para eso
+`/api/mismo-producto/lista` suma el precio de cada producto en cada cadena
+(sale del índice en memoria, sin consultas).
+
+**Una sola cifra en la portada.** Salieron las tarjetas del líder, "Lo que más
+subió" y el ahorro de la canasta básica. Quedan solo para una zona con una sola
+cadena, donde dicen lo que cuesta no tener opciones. La portada dejó de pedir
+`/inflacion/resumen` y `/quien-gana` en cada visita.
+
+**El ejemplo se pide.** Como en Convi, la compra de ejemplo aparece al tocar "Ver
+un ejemplo" y no se carga sola. Si se está viendo el ejemplo, el primer producto
+propio lo reemplaza (antes se mezclaba con 12 productos que nadie eligió), con 6
+segundos de "Deshacer".
+
+**Más barato e Inflación quedan en Más, pero no pesan.** En el servidor casi no
+gastan: Más barato sale del índice en memoria e Inflación hace consultas chicas,
+guardadas 6 horas. Lo que sí pesaba era el celular: todo el sitio bajaba en un
+archivo de 670 KB (198 KB comprimido). Con esas páginas y el mapa de Mi compra
+(Leaflet) descargados recién al abrirlos, el archivo principal quedó en 493 KB
+(145 KB comprimido). El escáner de códigos de barras y su lector para Safari
+(zxing-wasm, 947 KB) se descargan solo al tocar "Escanear", y el `.wasm` se sirve
+desde el propio sitio, no desde un CDN.
+
+**Rubros desde la API.** La dona de Mis gastos agrupa por rubro (7 y "Otros") con
+el mapa categoría → rubro que manda `/api/gastos/estado`, armado del índice en
+memoria. La taxonomía sigue teniendo un solo dueño (`categorizar.py`). En el mes
+de ejemplo de Palermo, "Otros" quedó en 7 %.
+
+**Tu inflación, contra la góndola.** Se calcula en el teléfono con los productos
+comprados los dos meses (mínimo 3), ponderada por lo gastado. Se compara con la
+variación de góndola de las mismas categorías y no con el INDEC, que el sitio no
+tiene. El mes en curso se pide sin parámetro: es el mismo pedido, y la misma
+caché, que la página de Inflación.
+
+**Sin sorteos ni pago por ticket.** Los bancos y los súper ya dan promos fuertes:
+lo que gana quien carga tickets es software. La comparación de cada ticket con
+la cadena más barata (con una sola cotización para todo el mes), su inflación,
+los productos que compra seguido vigilados solos en sus avisos y Mi compra
+armada con lo que compra. Las promos bancarias y "con qué tarjeta pagar" quedan
+para otro change, cuando se defina la fuente.
+
+## Promos bancarias: curadas a mano, con su fuente y en dos cifras
+
+Openspec `promos-bancarias` (2026-11-27). El mayor ahorro en el súper son los
+reintegros y descuentos de bancos y billeteras por día, y SEPA no los trae.
+Convi, la competencia mejor hecha, ya los muestra y piensa cobrar el cruce con
+tus tarjetas. Changuito los da gratis, como parte de lo que gana quien usa la
+app.
+
+**La fuente son las páginas de cada súper, no Convi.** El informe
+(`Desktop/investigaciones/reports/Convi competidor de Changuito.md`) encontró
+que Convi lee las mismas páginas, pero sus términos prohíben extraer sus datos.
+Además no hace falta: la fuente original está a mano. MODO publica un feed
+estructurado y sirve para controlar. Las páginas de Carrefour, Coto, Día y Jumbo
+se arman con JavaScript: leídas sin navegador vienen vacías (comprobado el
+27-11). Por eso la primera etapa es curada a mano, y los lectores automáticos
+quedan para otro change, después de leer términos y robots.
+
+**Un JSON en el repo, no BigQuery.** Son entre 100 y 200 promos. El archivo
+(`api/datos/promos_bancarias.json`) se versiona con git, lo valida un test que
+falla con una cadena mal escrita, una vigencia al revés o una revisión futura, y
+la API lo lee una vez por instancia. Costo cero, sin cuota. Lo vencido deja de
+servirse solo. Se guardan solo hechos, con palabras propias: nada de legales
+copiados.
+
+**Dos cifras, nunca una.** "Con qué pagar" muestra lo que se paga en caja y, aparte,
+lo que te devuelven en 10 a 30 días. Sumarlas mentiría sobre lo que sale del
+bolsillo ese día. El tope se aplica entero, porque no sabemos cuánto usaste, y se
+aclara. Lo que depende de rubros o de un segmento no marcado queda "a confirmar",
+sin monto. Debajo de la compra mínima se dice cuánto falta. El canal es sucursal,
+porque los precios de la lista son de sucursal.
+
+**Mis tarjetas, en el teléfono.** Los bancos y billeteras marcados filtran lo que
+se ve y no viajan al servidor. El endpoint devuelve todas las promos vigentes,
+sin la zona ni las tarjetas del usuario.
+
+**Queda para después.** Los lectores automáticos, y "cuánto tope te queda": si
+Mis gastos sabe con qué pagaste cada ticket, Changuito puede descontar el
+reintegro ya usado, algo que Convi no puede hacer.
+
+## Un cambio de dbt mergeado llega aunque no haya datos nuevos
+
+OpenSpec `corrida-por-commit-aplicado` (2026-11-29).
+
+La corrida programada se saltea si no hay fechas nuevas ni código de dbt sin
+aplicar. Hasta ahora, "código sin aplicar" quería decir commits con fecha
+posterior al último rebuild. Pero la fecha de un commit es cuándo se escribió,
+no cuándo llegó a `main`. Pasó el 27-11:
+
+| Hora (UTC) | Qué pasó |
+|---|---|
+| 12:29 | Se commitea `ef2d7a1` (precios por cadena deterministas) en una rama |
+| 12:35 | Una corrida manual reconstruye los modelos, todavía con el código anterior |
+| después | `ef2d7a1` llega a `main` por fast-forward |
+| 20:14 | La corrida programada ve el commit como "anterior" al rebuild y saltea dbt |
+
+El cambio entró igual al día siguiente, porque llegaron datos. Pero un cambio solo
+de metodología, mergeado un día sin SEPA, no habría llegado nunca a los marts, y en
+este proyecto lo habitual es commitear en una rama y mergear horas después.
+
+**Qué cambió.** Después de cada `dbt run` exitoso, el pipeline guarda el SHA que
+aplicó en la etiqueta `commit_aplicado` del dataset `dbt_precios`. La corrida
+programada compara con `git diff` el código de dbt de `main` contra ese commit.
+
+- **Por qué una etiqueta del dataset.** Leerla y escribirla es metadata y no gasta
+  cuota. Una etiqueta en una tabla la borra el `CREATE OR REPLACE` de dbt. La API de
+  GitHub depende de la red y de un token, y el dato quedaría lejos del warehouse que
+  describe.
+- **Por qué comparar contenido y no historia.** Un revert al código aplicado no
+  dispara una corrida de más. Una corrida manual lanzada desde otra rama tampoco
+  confunde: si `main` difiere de lo que esa rama aplicó, la programada corre.
+- **Ante la duda, corre.** Si no hay registro, o el commit registrado ya no está en la
+  historia, la corrida corre: un "saltear" falso pierde un cambio, un "correr" falso
+  solo gasta cuota.
+- **El registro va antes de `dbt test`.** Si un test falla, el código igual quedó
+  aplicado, y volver a correr no lo arregla y gasta ~12 GiB. La falla de tests ya
+  avisa por mail.
+
+Verificado contra el repo real: con `384f539` (el código que aplicó la corrida de
+las 12:35) como commit registrado, detecta el cambio de `ef2d7a1`; con `403ec6b`
+(la corrida del 28-11), no hay nada que aplicar.
+
+## Diseño v2: fotos de producto, la cifra con tu tarjeta y Mis gastos por lo que ahorraste
+
+Openspec `diseno-v2` (2026-11-29), a partir de las maquetas `docs/maquetas/diseno-v2.html`.
+
+**Las fotos pasan por la API.** Las da Open Food Facts, una base abierta
+(licencia CC BY-SA). El 27-11 tenía foto para 22 de 30 básicos, de unos 7 KB.
+`/api/fotos/{codigo}` la pide una sola vez por producto e instancia, guarda
+también el "no tiene", limita los pedidos simultáneos y responde con caché de
+una semana. Que el celular le pidiera directo a Open Food Facts le diría a un
+tercero qué productos mira cada persona. En el recorrido del 29-11, de 30
+fotos cargaron 17, no existían 7 y 6 tardaron más de 5 segundos en Open Food
+Facts: esas muestran el ícono y se vuelven a pedir la próxima vez. El archivo
+principal subió de 505 a 515 KB (de 148 a 151 KB comprimido).
+
+**La cifra de Mi compra incluye tu tarjeta.** Un domingo con la Cuenta Digital
+(10 % en caja en Carrefour), Market queda en $ 51.419 y le gana a Día
+($ 54.984 sin promo bancaria). Las dos opciones se ven lado a lado. Para
+ordenar se usa el costo final (lo que pagás en caja menos lo que te devuelven),
+pero en pantalla el reintegro sigue aparte. Sin tarjetas marcadas no se aplica
+ninguna promo: la cifra queda como antes. La regla vive en
+`utils/promosBancarias.ts` y la leen la portada y Mi compra.
+
+**El ahorro del banco queda congelado en cada gasto.** Al cargar un gasto se
+puede decir con qué se pagó. Si ese día había promo de esa entidad en esa
+cadena, se guarda el ahorro con el gasto. Las promos cambian cada mes, y un
+gasto viejo no tiene que recalcularse con las nuevas. El ahorro es el % sobre
+el total anotado: con un descuento en caja, el total del ticket puede ser el ya
+descontado y el ahorro real es algo mayor, pero se prefiere quedarse corto
+antes que exagerar.
+
+**Más barato como vidriera.** Una tarjeta por categoría, con la foto del
+producto que venden más empresas (`/api/mismo-producto/ejemplos-por-categoria`,
+del índice en memoria) y la cadena que gana con su color, filtradas por rubro.
+La portada y Mi compra comparten la cotización de la lista: un solo pedido.
+
+## Las fotos salen de los catálogos de los súper
+
+Openspec `fotos-de-los-supers` (2026-11-29). Open Food Facts tenía foto para 26
+de los 70 ejemplos de Más barato y 14 de los 40 básicos, con fotos sacadas por
+usuarios y a veces más de 5 segundos de espera. Los catálogos públicos de
+Carrefour, Jumbo, Vea y Día (VTEX, búsqueda por EAN sin clave) tenían 69, 65, 65
+y 47 de 70; Carrefour, 39 de 40 básicos. Por eso los súper van primero y Open
+Food Facts queda como último recurso.
+
+Se baja la miniatura de 160 px (unos 7 KB contra 368 KB del original), solo de
+hosts de VTEX y solo si el EAN del catálogo es el pedido. Los códigos de 13
+dígitos que empiezan con 2 son internos de cada cadena (lo que se pesa): no se
+buscan, el mismo número puede ser otro producto. Una fuente que no responde, o
+que devuelve algo que no es JSON (una página de bloqueo), no cuenta como "no
+tiene": si ninguna dio foto, no se guarda nada y se reintenta.
+
+Las fotos de catálogo no tienen licencia abierta: se usan en miniatura, solo
+para reconocer el producto y con la fuente nombrada. Si una cadena lo pide, se
+saca de `CATALOGOS` en `api/fotos.py`.
+
+## Arreglos del consejo: sin zona no hay cadena ganadora
+
+Openspec `arreglos-del-consejo` (2026-12-01), a partir del consejo del 29-11
+(`docs/consejo-de-negocio/`). Todo sin costo.
+
+**Sin zona, la app pregunta dónde comprás.** La cifra de la compra sin zona
+nombraba la cadena más barata del país, que suele ser Maxi: un súper que la
+mayoría no tiene cerca. No se saca a Maxi del ranking (el 20-10 se decidió que
+compita igual); el problema es que sin zona cualquier cadena puede no estar
+cerca. La portada y Mi compra piden la zona, y los totales del país quedan
+plegados. La vidriera sin zona deja afuera "No alimentario" y "Otros" y pone
+primero las promos con tamaño en el nombre: SEPA corta descripciones
+("LECHE CHOCO").
+
+**El botón central dice "Anotar" mientras no se lean fotos.** Mostraba una
+cámara que abría un monto a mano.
+
+**Las promos de tu lista se piden por POST.** En la URL, los productos y la zona
+quedaban en los registros de Cloud Run junto con la IP. El GET sigue un tiempo
+para versiones abiertas de la app.
+
+**Modelo de Gemini fijo: `gemini-3.5-flash-lite`** (`api/modelos.py`). El alias
+`-latest` puede cambiar solo de modelo y de precio. El 01-12 la clave listaba
+Flash-Lite 2.5, 3.1 y 3.5 estables; se fijó el más nuevo.
+
+**Copia del ZIP de SEPA de cada día** en la PC de ingesta
+(`orquestacion/RESPALDO_SEPA.md`). El ZIP pesa unos 305 MB: se guardan 60 días
+(~19 GB) y no se copia con menos de 10 GB libres.
+
+## Tu compra al carrito del súper
+
+Openspec `carrito-del-super` (2026-12-01). Changuito deja la compra armada en el
+sitio del súper; la compra y el pago siguen siendo del súper. Medido el 01-12
+con un navegador sin sesión:
+
+| Súper | Cómo | Resultado |
+|---|---|---|
+| Día | Su link de carrito (`/checkout/cart/add?sku=..&qty=..&seller=..&sc=1`) | Carga todo con las cantidades exactas |
+| Carrefour (Hiper, Market, Express) | La API arma un carrito anónimo con la API pública de checkout de VTEX (`orderForm`) y devuelve `/checkout/?orderFormId=..` | Abre con las cantidades exactas |
+| Jumbo, Disco, Vea | Un link de búsqueda por código de barras por producto | Su link de carrito vuelve a la portada vacío; el carrito armado en la API (con `sc=32`) no lo abre su checkout |
+| Coto | Un link de búsqueda por código de barras por producto | No hay link de carrito; "Agregar" pide sesión |
+
+**Por qué Carrefour no usa su link.** Con cantidades distintas las mezcla
+(ordena las cantidades de menor a mayor y las asigna a los códigos ordenados como
+texto): pedir arroz 3, yerba 1 y aceite 2 dejaba arroz 1, yerba 2 y aceite 3. Un
+carrito distinto del de Changuito se lee como un error de Changuito. El carrito
+armado en la API no usa ninguna cuenta. Si el checkout falla, se cae al link de a
+1 y se dice qué cantidades poner.
+
+**Jumbo, Disco, Vea y Coto, producto por producto.** Hacerlo "por dentro" pediría
+entrar a la cuenta de la persona: no corresponde. Las cantidades las pone ella, y
+los tildes quedan en el teléfono por cadena y lista.
+
+El código interno de cada producto sale del catálogo del súper con la misma
+consulta que las fotos (`fotos.item_en_catalogo`), con caché por producto. La
+lista va por POST y no se guarda.
+
 ## SEPA mayoristas
 
 Openspec `sumar-mayoristas` (2026-11-26). SEPA publica aparte el dataset de
@@ -1672,10 +1972,22 @@ como no creíbles contra la referencia de los súper y no se muestran.
 - La validación de dbt costó ~17 GiB de un día: los modelos incrementales
   informan "0 processed" pero leen el crudo de un día cada vez.
 
-**Hallazgo aparte.** `int_precio_producto_cadena` usa `APPROX_QUANTILES`: con
+**Hallazgo aparte.** `int_precio_producto_cadena` usaba `APPROX_QUANTILES`: con
 los mismos datos, 123 medianas por cadena cambiaron entre dos corridas, hasta
-22%. `mart_mismo_producto` tiene empates sin desempate en la marca (~150
-productos) y en el voto del tamaño (~10). No es de este cambio.
+22%. Lo arregló `precios-por-cadena-deterministas` (mediana baja exacta y
+desempates en Mismo producto), ya en `main`. El bulto de los mayoristas usa la
+misma mediana.
+
+**Actualización con `main` (01-12).** Al traer los 18 commits nuevos:
+- la copia diaria del ZIP de SEPA se guarda por dataset
+  (`mayorista_AAAA-MM-DD.zip`); con un solo nombre, mayoristas pisaba la copia
+  minorista del día;
+- "En mayoristas cerca" de Tu lista sale del desplegable de todas las cadenas,
+  donde lo había dejado el diseño v2;
+- el detalle muestra el último cambio de precio de cada mayorista, con la misma
+  regla que los súper (`mart_cambio_precio` no alimenta la portada);
+- un ticket de un mayorista busca sus candidatos en los precios de ese
+  mayorista.
 
 ## Tests
 

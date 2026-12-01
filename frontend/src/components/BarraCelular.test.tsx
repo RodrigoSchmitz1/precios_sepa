@@ -3,16 +3,19 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { obtenerEstadoSenales } from "../api/client";
+import { obtenerEstadoGastos, obtenerEstadoSenales } from "../api/client";
+import { reiniciarFotosParaTests } from "../contexto/useFotosActivas";
 import { reiniciarSenalesParaTests } from "../utils/senales";
 import ProveedorLista from "./ProveedorLista";
 import BarraCelular from "./BarraCelular";
+import BotonMas from "./MenuMas";
 import { CLAVE_LISTA } from "../utils/lista";
 
-/* La barra del celular (openspec mis-gastos-y-barra-nueva). */
+/* La barra del celular y el menu Mas (openspec app-para-el-usuario). */
 
 vi.mock("../api/client", () => ({
   obtenerEstadoSenales: vi.fn(() => Promise.resolve({ activas: false })),
+  obtenerEstadoGastos: vi.fn(() => Promise.resolve({ fotos: false })),
   enviarSenales: vi.fn(),
 }));
 
@@ -28,6 +31,7 @@ function Ruta() {
 beforeEach(() => {
   window.localStorage.clear();
   reiniciarSenalesParaTests();
+  reiniciarFotosParaTests();
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
   raiz = createRoot(contenedor);
@@ -43,6 +47,7 @@ function mostrar(ruta: string) {
     raiz.render(
       <MemoryRouter initialEntries={[ruta]}>
         <ProveedorLista>
+          <BotonMas />
           <BarraCelular />
           <Routes>
             <Route path="*" element={<Ruta />} />
@@ -57,9 +62,30 @@ const etiquetas = () =>
   [...contenedor.querySelectorAll('nav[aria-label="Secciones"] li')].map((li) => li.textContent?.replace(/\d+/g, "").trim());
 
 describe("BarraCelular", () => {
-  it("tiene Promos, Buscar, Mi compra, Mis gastos y Más, en ese orden", () => {
+  it("tiene Promos, Buscar, Anotar, Mi compra y Mis gastos, en ese orden, con la lectura de fotos apagada", async () => {
     mostrar("/");
-    expect(etiquetas()).toEqual(["🔥Promos", "🔎Buscar", "🛒Mi compra", "💸Mis gastos", "☰Más"]);
+    await act(async () => {});
+    // arreglos-del-consejo: sin lectura de fotos, el boton no muestra una camara.
+    expect(etiquetas()).toEqual(["🔥Promos", "🔎Buscar", "🧾Anotar", "🛒Mi compra", "💸Mis gastos"]);
+  });
+
+  it("con la lectura de fotos prendida, el botón dice Ticket con la cámara", async () => {
+    vi.mocked(obtenerEstadoGastos).mockResolvedValueOnce({ fotos: true });
+    mostrar("/");
+    await act(async () => {});
+    expect(etiquetas()[2]).toBe("📷Ticket");
+  });
+
+  it("el botón central lleva a cargar un gasto en Mis gastos", () => {
+    mostrar("/");
+    const boton = [...contenedor.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent?.includes("Anotar"))!;
+    expect(boton.getAttribute("href")).toBe("/gastos?cargar=1");
+  });
+
+  it("Más no está en la barra: está arriba, fuera de la barra", () => {
+    mostrar("/");
+    expect(contenedor.querySelector('nav[aria-label="Secciones"] [aria-controls="hoja-mas"]')).toBeNull();
+    expect(contenedor.querySelector('[aria-controls="hoja-mas"]')).not.toBeNull();
   });
 
   it("Mi compra sigue mostrando cuántos productos tiene", () => {

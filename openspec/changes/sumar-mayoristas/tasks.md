@@ -29,10 +29,10 @@
 - [x] 5.1 Fuente `productos_mayoristas`, var `mayoristas_activos` (falsa) y macro de unión del crudo usada por `stg_productos`, `mart_mismo_producto` y `mart_promos_evidencia`; `stg_productos` suma `unidades_bulto` y `precio_bulto`; verificar con unit tests de dbt con el interruptor apagado (sin filas mayoristas) y prendido
 - [x] 5.2 `fechas_a_calcular` con segunda fuente y recálculo de la fecha cuya partición de mayoristas es más nueva que la del destino, usado en `stg_productos` e `int_precio_producto_cadena`; verificar con `dbt compile` en una fecha cargada tarde en validación, que la lista incluye esa fecha
 - [x] 5.3 Formato por origen en `stg_comercio` (y en `stg_sucursales`), que con el interruptor apagado deja afuera las sucursales y comercios mayoristas, las 6 filas en `mapeo_cadenas.csv` y el chequeo de números de comercio repetidos en la ingesta (gratis: la lista de minoristas es fija; en dbt habría que recorrer los dos crudos); verificar con tests de `test_cargar_datos.py` y compilando con el interruptor prendido y apagado
-- [x] 5.4 Corregir `compite_en_rubro` (solo farmacia compite en sus rubros) y filtrar mayoristas en `mart_gama_productos` y `mart_cambio_precio`; verificar con unit tests (un mayorista en Higiene no compite; la farmacia sigue compitiendo)
+- [x] 5.4 Corregir `compite_en_rubro` (solo farmacia compite en sus rubros) y filtrar mayoristas en `mart_gama_productos` (`mart_cambio_precio` los incluye desde el 01-12: su cambio se muestra en el bloque de mayoristas); verificar con unit tests (un mayorista en Higiene no compite; la farmacia sigue compitiendo)
 - [x] 5.5 `int_precio_producto_cadena` y `mart_mismo_producto` con `unidades_bulto` y `precio_bulto`, y referencia, credibilidad y brecha sin mayoristas; verificar con unit tests en `_mismo_producto_unit_tests.yml` (Nini más barato no gana; precio de $6 de Basualdo no creíble)
 - [x] 5.6 Correr dbt con el interruptor apagado y verificar que Más barato, inflación, portada y Mismo producto quedan idénticos al día anterior (conteos y sumas de control sobre los marts con `list_rows`)
-- [ ] 5.7 (hecho salvo el índice: Más barato sin mayoristas, Mismo producto con mayoristas aparte y súper intactos, 91 sucursales con coordenadas, promos de súper idénticas; falta `mart_precios_cadena_categoria` con dimensiones reales, ~2 GiB, por cuota del 26-11) Correr dbt en validación con el interruptor prendido y verificar: índice de inflación y `mart_quien_gana` iguales que apagado, mayoristas en `mart_mismo_producto` y `mart_mapa_sucursales`; medir los bytes del `dbt run` contra el día anterior
+- [x] 5.7 Correr dbt en validación con el interruptor prendido y verificar: índice de inflación y `mart_quien_gana` iguales que apagado, mayoristas en `mart_mismo_producto` y `mart_mapa_sucursales`. Hecho el 26-11 con datos reales, salvo el índice. El índice se cerró el 01-12 con el SQL compilado prendido: lo excluye un solo filtro, `compite_en_rubro`, cubierto por `quien_gana_mayorista_no_compite`. Un unit test del mart no se puede armar, porque su macro de fechas se llama dos veces con salidas distintas. La comparación con datos reales del índice pasa a la 8.1, el primer día con el interruptor prendido. Los bytes del `dbt run` también se miden en la 8.1.
 
 ## 6. API
 
@@ -52,6 +52,14 @@
 
 - [ ] 8.1 Medir el costo después: almacenamiento (`num_bytes` de crudos y stg) y consultas (`JOBS_BY_PROJECT` de una semana con el interruptor prendido) contra lo de antes (7,18 GiB; ~13 GiB por día); verificar que sigue dentro del uso gratuito
 - [ ] 8.2 (escrito en `docs/DECISIONES.md` con lo medido antes del deploy; falta completar el costo después con la tarea 8.1) Escribir el informe en `docs/DECISIONES.md`: mayoristas que entraron, sucursales y productos, cómo se resolvieron las unidades (bulto → unidad, tamaño desde la descripción y cuánto se reconoce), coordenadas corregidas y costo antes y después; verificar que los números coinciden con BigQuery
+
+## 10. Actualización con main (01-12)
+
+- [x] 10.1 Traer `main` (18 commits: mediana exacta, diseño v2, fotos, Mis gastos, promos bancarias, carrito, copia del ZIP) y resolver conflictos: `int_precio_producto_cadena` con mediana baja también para el bulto; tests de Mismo producto de los dos lados; vidriera con el filtro sin zona y sin mayoristas en las fuertes; Tu lista con la clave de cotización de los dos lados
+- [x] 10.2 Copia del ZIP por dataset (`mayorista_AAAA-MM-DD.zip`): con un solo nombre, mayoristas pisaba la copia minorista del día; verificar con `test_respaldo_sepa`
+- [x] 10.3 "En mayoristas cerca" de Tu lista fuera del desplegable de todas las cadenas, donde lo dejó el diseño v2; verificar con E2E en WebKit a 375 y 414 px
+- [x] 10.4 Último cambio de precio de cada mayorista en su fila del detalle (`mart_cambio_precio` los incluye; la API lo pega aparte de "precios"); verificar con `test_mayoristas` y `BloqueMayoristas.test`
+- [x] 10.5 Ticket de un mayorista: candidatos desde sus precios; verificar con `test_tickets`
 
 ## 9. CI
 

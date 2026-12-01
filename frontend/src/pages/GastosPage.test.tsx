@@ -20,6 +20,16 @@ vi.mock("../api/client", () => ({
   obtenerEstadoGastos: vi.fn(() => Promise.resolve({ fotos: true })),
   obtenerPromosDeProductos: vi.fn(() => Promise.resolve({})),
   obtenerBasicos: vi.fn(() => Promise.resolve([])),
+  obtenerInflacionResumen: vi.fn(() => Promise.resolve([{ categoria: "Yerba", variacion_pct: 2 }])),
+  obtenerPromosBancarias: vi.fn(() =>
+    Promise.resolve({
+      promos: [{
+        id: "cd", cadenas: ["Carrefour"], entidad: "Carrefour Banco (Cuenta Digital)", medio: "debito", segmento: null, dias: ["viernes"],
+        porcentaje: 15, tipo: "descuento", canal: "sucursal", tope: null, tope_periodo: null, compra_minima: null, rubros: null, acumula: "si",
+        vigente_desde: "2026-11-01", vigente_hasta: "2026-11-30", fuente: "https://www.carrefour.com.ar/descuentos-bancarios", revisada: "2026-11-27",
+      }],
+      revisadas_hasta: "2026-11-27",
+    })),
 }));
 vi.mock("../utils/fotos", () => ({ achicarFoto: vi.fn() }));
 
@@ -120,7 +130,10 @@ describe("Mis gastos", () => {
     await mostrar();
     const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     await tocar("Sacar foto del ticket");
-    expect(texto(contenedor)).toContain("no se guarda");
+    // arreglos-del-consejo: exacto, sin "no se guarda en ningún lado".
+    expect(texto(contenedor)).toContain("Changuito no la guarda");
+    expect(texto(contenedor)).toContain("detectar abusos");
+    expect(texto(contenedor)).not.toContain("en ningún lado");
     expect(texto(contenedor)).toContain("Google Gemini");
     expect(texto(contenedor)).toContain("Estados Unidos");
     expect(click).not.toHaveBeenCalled();
@@ -209,7 +222,8 @@ describe("Mis gastos", () => {
     await mostrar();
     expect(texto(contenedor)).toContain("En noviembre gastaste $ 180.000");
     expect(texto(contenedor)).toContain("20% más que el mes anterior");
-    expect(texto(contenedor)).toContain("Por súper");
+    await tocar("Súper");
+    expect(texto(contenedor)).toContain("Coto1 compra");
   });
 
   it("al abrir un ticket compara con la cadena más barata de la zona", async () => {
@@ -224,7 +238,7 @@ describe("Mis gastos", () => {
     };
     vi.mocked(cotizarLista).mockResolvedValue(cot);
     await mostrar();
-    const detalle = contenedor.querySelector("details.tarjeta") as HTMLDetailsElement;
+    const detalle = contenedor.querySelector('[aria-labelledby="titulo-movimientos"] details') as HTMLDetailsElement;
     await act(async () => {
       detalle.open = true;
       detalle.dispatchEvent(new Event("toggle"));
@@ -248,7 +262,7 @@ describe("Mis gastos", () => {
       ], combinando_cadenas: 0, no_en_zona: [], mas_barato: {} },
     });
     await mostrar();
-    const detalle = contenedor.querySelector("details.tarjeta") as HTMLDetailsElement;
+    const detalle = contenedor.querySelector('[aria-labelledby="titulo-movimientos"] details') as HTMLDetailsElement;
     await act(async () => {
       detalle.open = true;
       detalle.dispatchEvent(new Event("toggle"));
@@ -398,8 +412,9 @@ describe("Mis gastos", () => {
 
     it("con cero gastos muestra el ejemplo, sin guardarlo ni ofrecer Excel ni presupuesto", async () => {
       await mostrar();
-      expect(texto(contenedor)).toContain("Así se ve con tus tickets. Es un ejemplo.");
-      expect(texto(contenedor)).toContain("Por súper");
+      expect(texto(contenedor)).toContain("Son datos de ejemplo: 7 tickets por $");
+      expect(texto(contenedor)).toContain("Cuando cargues tus tickets, esta página va a mostrar tus compras.");
+      expect(texto(contenedor)).toContain("En qué gastaste");
       expect(texto(contenedor)).toContain("Ahorraste");
       expect(texto(contenedor)).toContain("Coto");
       expect(boton("Bajar a Excel")).toBeUndefined();
@@ -412,12 +427,12 @@ describe("Mis gastos", () => {
     it("borrar el ejemplo deja la página vacía y no vuelve", async () => {
       await mostrar();
       await tocar("Borrar el ejemplo y empezar");
-      expect(texto(contenedor)).not.toContain("Es un ejemplo");
+      expect(texto(contenedor)).not.toContain("Son datos de ejemplo");
       expect(texto(contenedor)).toContain("Llevá la cuenta de lo que gastás en el súper");
       act(() => raiz.unmount());
       raiz = createRoot(contenedor);
       await mostrar();
-      expect(texto(contenedor)).not.toContain("Es un ejemplo");
+      expect(texto(contenedor)).not.toContain("Son datos de ejemplo");
     });
 
     it("el primer gasto real reemplaza al ejemplo", async () => {
@@ -428,7 +443,7 @@ describe("Mis gastos", () => {
       escribir(fecha, "2026-11-20");
       escribir(monto, "25.000");
       await tocar("Guardar");
-      expect(texto(contenedor)).not.toContain("Es un ejemplo");
+      expect(texto(contenedor)).not.toContain("Son datos de ejemplo");
       expect(texto(contenedor)).toContain("En noviembre gastaste $ 25.000");
       expect(leerGastos()).toHaveLength(1);
     });
@@ -436,7 +451,147 @@ describe("Mis gastos", () => {
     it("sin básicos no hay ejemplo", async () => {
       vi.mocked(obtenerBasicos).mockRejectedValue(new Error("x"));
       await mostrar();
-      expect(texto(contenedor)).not.toContain("Es un ejemplo");
+      expect(texto(contenedor)).not.toContain("Son datos de ejemplo");
+    });
+  });
+
+  describe("como app (mis-gastos-como-app)", () => {
+    const g = (id: string, cadena: string, fecha: string, total: number): Gasto => ({
+      id, origen: "mano", cadena, cadenas_sepa: [cadena], sucursal: null, fecha, comprobante: null, total,
+      lineas: [], descuentos: [], creado: Number(id),
+    });
+
+    it("tarjeta principal, por súper (en el selector) y movimientos agrupados por día", async () => {
+      guardarGastos([g("1", "Coto", "2026-10-03", 30000), g("2", "Coto", "2026-10-20", 30000), g("3", "Dia", "2026-10-20", 30000)]);
+      await mostrar();
+      const t = texto(contenedor);
+      expect(t).toContain("En octubre gastaste $ 90.000");
+      expect(t).toContain("3compras");
+      expect(t).toContain("$ 30.000por compra");
+      expect(t).toContain("$ 2.903 por día");
+      expect(t).toContain("$ 0en promos");
+      await tocar("Súper");
+      expect(texto(contenedor)).toContain("Coto2 compras");
+      const encabezados = [...contenedor.querySelectorAll('[aria-labelledby="titulo-movimientos"] h3')].map((h) => h.textContent);
+      expect(encabezados).toEqual(["Martes 20 oct", "Sábado 3 oct"]);
+    });
+
+    it("con dos meses, se cambia de mes con las pastillas", async () => {
+      guardarGastos([g("1", "Coto", "2026-10-03", 30000), g("2", "Dia", "2026-09-10", 12000)]);
+      await mostrar();
+      await tocar("septiembre");
+      expect(texto(contenedor)).toContain("En septiembre gastaste $ 12.000");
+    });
+  });
+
+  describe("rubros, productos y tu inflación (app-para-el-usuario)", () => {
+    const RUBROS = { Yerba: "Infusiones y azúcares", Leche: "Lácteos", Cafe: "Infusiones y azúcares", Fideos: "Almacén" };
+    const lin = (id: string, nombre: string, categoria: string, cantidad: number, importe: number): LineaGasto => ({
+      descripcion: nombre, cantidad, precio_unitario: importe / cantidad, importe, codigo: id, id_producto: id, nombre, categoria, vinculo: "codigo",
+    });
+    const foto = (id: string, fecha: string, lineas: LineaGasto[]): Gasto => ({
+      id, origen: "foto", cadena: "Coto", cadenas_sepa: ["Coto"], sucursal: null, fecha, comprobante: null,
+      total: lineas.reduce((s, l) => s + l.importe, 0), lineas, descuentos: [], creado: Number(id),
+    });
+
+    beforeEach(() => {
+      vi.mocked(obtenerEstadoGastos).mockResolvedValue({ fotos: true, rubros: RUBROS });
+    });
+
+    it("la dona va por rubro y tocar un rubro muestra sus productos", async () => {
+      guardarGastos([
+        foto("1", "2026-11-03", [lin("y", "Yerba Playadito 1 kg", "Yerba", 1, 5208), lin("l", "Leche 1 l", "Leche", 3, 4500)]),
+        foto("2", "2026-11-10", [lin("y", "Yerba Playadito 1 kg", "Yerba", 2, 10416), lin("c", "Café", "Cafe", 1, 4390)]),
+      ]);
+      await mostrar();
+      expect(texto(contenedor)).toContain("Infusiones y azúcares");
+      expect(texto(contenedor)).not.toContain("Yerba Playadito 1 kg×");
+      await tocar("Infusiones y azúcares");
+      const t = texto(contenedor);
+      expect(t).toMatch(/Yerba playadito 1 kg ×3/i);
+      expect(t).toContain("$ 15.624");
+    });
+
+    it("la vista Productos suma la misma yerba de dos tickets", async () => {
+      guardarGastos([
+        foto("1", "2026-11-03", [lin("y", "Yerba Playadito 1 kg", "Yerba", 1, 5208)]),
+        foto("2", "2026-11-10", [lin("y", "Yerba Playadito 1 kg", "Yerba", 2, 10416)]),
+      ]);
+      await mostrar();
+      await tocar("Productos");
+      expect(texto(contenedor)).toMatch(/Yerba playadito 1 kg ×3 · Coto/i);
+    });
+
+    it("con tres productos en los dos meses muestra tu inflación", async () => {
+      guardarGastos([
+        foto("1", "2026-10-10", [lin("y", "Yerba", "Yerba", 1, 5000), lin("l", "Leche", "Leche", 1, 1500), lin("c", "Café", "Cafe", 1, 4000)]),
+        foto("2", "2026-11-10", [lin("y", "Yerba", "Yerba", 1, 5300), lin("l", "Leche", "Leche", 1, 1455), lin("c", "Café", "Cafe", 1, 4000)]),
+      ]);
+      await mostrar();
+      const t = texto(contenedor);
+      expect(t).toContain("Tu inflación");
+      expect(t).toContain("Sobre 3 productos que compraste los dos meses");
+      expect(t).toContain("Lo que más te subió: Yerba");
+    });
+
+    it("el botón Ticket de la barra abre la carga a mano si las fotos están apagadas", async () => {
+      vi.mocked(obtenerEstadoGastos).mockResolvedValue({ fotos: false, rubros: RUBROS });
+      await act(async () => {
+        raiz.render(
+          <MemoryRouter initialEntries={["/gastos?cargar=1"]}>
+            <ContextoZona.Provider value={estadoZona(ZONA)}>
+              <GastosPage />
+            </ContextoZona.Provider>
+          </MemoryRouter>,
+        );
+      });
+      expect(texto(contenedor)).toContain("Anotar un gasto");
+    });
+  });
+
+  describe("lo que ahorraste y con qué pagaste (diseno-v2)", () => {
+    const aMano = (id: string, fecha: string, total: number, pago?: Gasto["pago"]): Gasto => ({
+      id, origen: "mano", cadena: "Carrefour", cadenas_sepa: [], sucursal: null, fecha, comprobante: null, total,
+      lineas: [], descuentos: [], creado: Number(id), ...(pago ? { pago } : {}),
+    });
+
+    it("muestra el ahorro del banco guardado con cada gasto", async () => {
+      guardarGastos([aMano("1", "2026-11-20", 30000, { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 4310 })]);
+      await mostrar();
+      const t = texto(contenedor);
+      expect(t).toContain("Lo que ahorraste");
+      expect(t).toContain("Promos de tu banco o billetera$ 4.310");
+      expect(t).toContain("−$ 4.310 con tu banco (reintegro)");
+      expect(t).not.toContain("decí con qué pagaste");
+    });
+
+    it("sin gastos con medio de pago, invita a decirlo", async () => {
+      guardarGastos([aMano("1", "2026-11-20", 30000)]);
+      await mostrar();
+      expect(texto(contenedor)).toContain("decí con qué pagaste");
+    });
+
+    it("al anotar un gasto con la Cuenta Digital un viernes guarda el ahorro del banco", async () => {
+      window.localStorage.setItem("changuito.tarjetas.v1", JSON.stringify({ entidades: ["Carrefour Banco (Cuenta Digital)"], segmentos: [] }));
+      guardarGastos([aMano("1", "2026-11-20", 1000)]);
+      await mostrar();
+      await tocar("Anotar un monto");
+      const campos = contenedor.querySelectorAll<HTMLInputElement>("form input");
+      const poner = (el: HTMLInputElement | HTMLSelectElement, valor: string) => {
+        const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, valor);
+        el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
+      };
+      await act(async () => {
+        poner(campos[0], "Carrefour");
+        poner(campos[1], "2026-11-27");
+        poner(campos[2], "15902");
+        poner(contenedor.querySelector("form select")!, "Carrefour Banco (Cuenta Digital)");
+      });
+      await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
+      const guardado = leerGastos().find((g) => g.total === 15902)!;
+      expect(guardado.pago).toEqual({ entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385 });
     });
   });
 });
+

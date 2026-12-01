@@ -1,4 +1,5 @@
 import type { PrecioMayorista } from "../types";
+import { claseCambio, textoCambioDetalle } from "../utils/cambioPrecio";
 import { formatearPesos } from "../utils/formato";
 import { diferenciaContraSuper, textoBulto } from "../utils/mayoristas";
 import { nombreCadena } from "../utils/nombres";
@@ -62,6 +63,8 @@ export default function BloqueMayoristas({
               <span className={`block text-xs ${m.precio_mediano < precioSuper ? "text-ahorro" : "text-tinta-suave"}`}>
                 {diferenciaContraSuper(m.precio_mediano, precioSuper)} {contra}
               </span>
+              {/* Su ultimo cambio de precio, como en las filas de los súper. */}
+              {m.cambio && <span className={`block text-xs ${claseCambio(m.cambio)}`}>{textoCambioDetalle(m.cambio)}</span>}
             </span>
             <span className="numero text-sm text-right shrink-0 font-semibold text-tinta">
               {formatearPesos(m.precio_mediano)} c/u

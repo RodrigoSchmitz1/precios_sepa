@@ -49,6 +49,14 @@ describe("BloqueMayoristas", () => {
     expect(texto()).toMatch(/\$\s?1\.700 c\/u/);
   });
 
+  it("muestra el último cambio de precio del mayorista, como en los súper", () => {
+    const conCambio = { ...mayorista("Makro", 1800, 6), cambio: { pct: -10, fecha: "2026-11-28", precio_anterior: 2000 } };
+    pintar(<BloqueMayoristas mayoristas={[conCambio, mayorista("Nini", 1700, 12)]} precioSuper={2000} />);
+    expect(texto()).toMatch(/Bajó 10% el 28\/11 \(antes \$\s?2\.000\)/);
+    expect(contenedor.querySelectorAll(".text-ahorro").length).toBeGreaterThan(0);
+    expect(texto().match(/Bajó|Subió/g)?.length).toBe(1);
+  });
+
   it("sin mayoristas, o solo con precios no creíbles, no muestra nada", () => {
     pintar(<BloqueMayoristas mayoristas={[]} precioSuper={2000} />);
     expect(contenedor.innerHTML).toBe("");

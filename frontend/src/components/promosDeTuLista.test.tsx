@@ -170,8 +170,14 @@ describe("Tu lista con promos cerca", () => {
 
   it("sin zona invita a elegirla y no pide promos", async () => {
     const texto = await mostrarLista(null);
-    expect(texto).toContain("Elegí tu zona arriba y te mostramos qué productos de tu lista están en promo cerca tuyo");
+    expect(texto).toContain("¿Dónde comprás?");
+    expect(texto).toContain("qué está en promo cerca tuyo");
     expect(obtenerPromosDeProductos).not.toHaveBeenCalled();
+    // arreglos-del-consejo: sin zona no hay cifra que nombre una cadena del pais.
+    expect(contenedor.querySelector('[aria-label="Dónde te conviene"]')).toBeNull();
+    expect(texto).toContain("Todas las cadenas del país");
+    // carrito-del-super: sin zona no se ofrece llevar la compra.
+    expect(texto).not.toContain("Llevá tu compra");
   });
 });
 

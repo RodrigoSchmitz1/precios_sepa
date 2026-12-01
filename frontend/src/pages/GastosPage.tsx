@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { obtenerBasicos } from "../api/client";
+import { useSearchParams } from "react-router";
+import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
 import { useZona } from "../contexto/zona";
 import Titular from "../components/Titular";
 import AnotarMonto from "../components/gastos/AnotarMonto";
@@ -8,6 +9,17 @@ import TicketGuardado from "../components/gastos/TicketGuardado";
 import ElMesEnTuZona from "../components/gastos/ElMesEnTuZona";
 import ParaTuProximaCompra from "../components/gastos/ParaTuProximaCompra";
 import PresupuestoDelMes from "../components/gastos/PresupuestoDelMes";
+import EnQueGastaste from "../components/gastos/EnQueGastaste";
+import { usePromosBancarias } from "../contexto/usePromosBancarias";
+import { useTarjetas } from "../utils/tarjetas";
+import { ahorroDelMes, pagoDelGasto, podiasAhorrar } from "../utils/ahorroDelMes";
+import { conCadenasDePantalla } from "../utils/promosBancarias";
+import LoQueAhorraste from "../components/gastos/LoQueAhorraste";
+import LoQueMasCompraste from "../components/gastos/LoQueMasCompraste";
+import TarjetaTuInflacion from "../components/gastos/TarjetaTuInflacion";
+import { compararConPrecios } from "../utils/comparacionTicket";
+import { MAXIMO_PRODUCTOS } from "../utils/lista";
+import { cadenasVisibles } from "../utils/zona";
 import BotonCompartir from "../components/BotonCompartir";
 import { compraHabitual } from "../utils/compraHabitual";
 import type { Basico, Gasto } from "../types";
@@ -15,8 +27,21 @@ import { descartarEjemplo, ejemploDescartado, gastosDeEjemplo } from "../utils/g
 import { bajarExcel } from "../utils/excelGastos";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "../utils/formato";
 import { MAXIMO_GASTOS, agregarGasto, borrarTodos, guardarGastos, hoyEnArgentina, leerCoberturaMinima, leerGastos } from "../utils/gastos";
+import {
+  encabezadoDeDia,
+  gastoPorDia,
+  mesDe,
+  mesesConGastos,
+  porDia,
+  productosDelMes,
+  rachaDeSemanas,
+  resumirMes,
+  semanasDelMes,
+  textoInformeDelMes,
+  type MapaRubros,
+} from "../utils/resumenGastos";
+import { SemanaASemana } from "../components/gastos/GraficosDelMes";
 import { nombreCategoria } from "../utils/nombres";
-import { mesDe, mesesConGastos, rachaDeSemanas, resumirMes, textoInformeDelMes, type FilaResumen } from "../utils/resumenGastos";
 
 /*
   Mis gastos (openspec mis-gastos-y-barra-nueva): el registro de lo que se gasta
@@ -67,13 +92,90 @@ function GastosPage() {
   const coberturaMinima = verEjemplo ? 0 : leerCoberturaMinima();
   const habitual = useMemo(() => compraHabitual(gastos, hoy), [gastos, hoy]);
   const racha = useMemo(() => rachaDeSemanas(gastos, hoy), [gastos, hoy]);
+  const semanas = useMemo(() => semanasDelMes(mostrados, mes), [mostrados, mes]);
+
+  // Los rubros (app-para-el-usuario) y el boton Ticket de la barra (/gastos?cargar=1):
+  // con la lectura de fotos apagada, abre directo la carga del monto a mano.
+  const [rubros, setRubros] = useState<MapaRubros | null>(null);
+  const [parametros, setParametros] = useSearchParams();
+  const pideCargar = parametros.get("cargar") === "1";
+  useEffect(() => {
+    let cancelado = false;
+    const abrirCarga = (fotos: boolean) => {
+      if (!pideCargar) return;
+      if (!fotos) setAnotando(true);
+      setParametros(
+        (previos) => {
+          const nuevos = new URLSearchParams(previos);
+          nuevos.delete("cargar");
+          return nuevos;
+        },
+        { replace: true }
+      );
+      document.getElementById("cargar-gasto")?.scrollIntoView?.({ block: "start" });
+    };
+    obtenerEstadoGastos()
+      .then((estado) => {
+        if (cancelado) return;
+        setRubros(estado.rubros ?? {});
+        abrirCarga(estado.fotos);
+      })
+      .catch(() => {
+        if (cancelado) return;
+        setRubros({});
+        abrirCarga(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [pideCargar, setParametros]);
+
+  // Cuanto salia cada ticket en la cadena mas barata de la zona, con UNA sola
+  // cotizacion para todo el mes (app-para-el-usuario): no un pedido por ticket.
+  const idsDelMes = [
+    ...new Set(resumen.gastos.flatMap((g) => (g.origen === "foto" ? g.lineas.map((l) => l.id_producto).filter((id): id is string => !!id) : []))),
+  ].slice(0, MAXIMO_PRODUCTOS);
+  const claveCotizacion = zona && idsDelMes.length > 0 && coberturaMinima != null ? JSON.stringify([idsDelMes, zona.cadenas]) : "";
+  const [preciosMes, setPreciosMes] = useState<{ clave: string; precios: Record<string, Record<string, number>> } | null>(null);
+  useEffect(() => {
+    if (!claveCotizacion) return;
+    let cancelado = false;
+    const [ids, cadenas] = JSON.parse(claveCotizacion) as [string[], string[]];
+    // El then de afuera hace que un fallo al llamar (no solo al responder) caiga en el catch.
+    Promise.resolve()
+      .then(() => cotizarLista(ids.map((id_producto) => ({ id_producto, cantidad: 1 })), cadenas))
+      .then((r) => !cancelado && setPreciosMes({ clave: claveCotizacion, precios: Object.fromEntries(r.productos.map((p) => [p.id_producto, p.precios ?? {}])) }))
+      .catch(() => {
+        /* sin cotizacion, los movimientos van sin la comparacion */
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveCotizacion]);
+  const preciosVigentes = preciosMes?.clave === claveCotizacion ? preciosMes.precios : null;
+  const zonaVisible = zona ? cadenasVisibles(zona) : null;
+  const estadoPromos = usePromosBancarias();
+  const tarjetas = useTarjetas();
+  // Lo que ahorraste y cuanto mas podias (diseno-v2).
+  const ahorro = ahorroDelMes(resumen.gastos);
+  const comparaciones =
+    preciosVigentes && zonaVisible && coberturaMinima != null
+      ? resumen.gastos
+          .filter((g) => g.origen === "foto")
+          .map((g) => ({ gasto: g, comparacion: compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima) }))
+      : [];
+  const promosPantallaGastos = estadoPromos && estadoPromos !== "error" ? conCadenasDePantalla(estadoPromos.promos) : [];
+  const podias = podiasAhorrar(comparaciones, promosPantallaGastos, tarjetas);
 
   const actualizar = (nuevos: Gasto[]) => {
     setGastos(nuevos);
     setSinGuardar(!guardarGastos(nuevos));
   };
 
-  const guardar = (gasto: Gasto) => {
+  const guardar = (sinPago: Gasto, entidad?: string) => {
+    // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
+    const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas) : undefined;
+    const gasto = pago ? { ...sinPago, pago } : sinPago;
     const nuevos = agregarGasto(gastos, gasto);
     if (!nuevos) {
       setLleno(true);
@@ -89,35 +191,12 @@ function GastosPage() {
     actualizar(nuevos);
   };
 
-  const indice = meses.indexOf(mes);
-
   return (
     <div className="max-w-3xl mx-auto">
       <Titular antetitulo="Mis gastos" compacto>
-        {mostrados.length === 0
-          ? "Llevá la cuenta de lo que gastás en el súper"
-          : `En ${mesEnPalabras(`${mes}-01`)} gastaste ${formatearPesos(resumen.total)}`}
+        {/* El total del mes va en la tarjeta principal: aca no se repite. */}
+        {mostrados.length === 0 ? "Llevá la cuenta de lo que gastás en el súper" : "Lo que gastás en el súper, mes a mes"}
       </Titular>
-
-      {verEjemplo && (
-        <section role="note" aria-label="Mes de ejemplo" className="tarjeta p-5 sm:p-6 mb-6 border-l-4 border-marca">
-          <p className="text-xs font-bold uppercase tracking-wide text-marca mb-1">Ejemplo</p>
-          <p className="text-base font-bold text-tinta">Así se ve con tus tickets. Es un ejemplo.</p>
-          <p className="text-sm text-tinta-media mt-1 mb-4">
-            Son 7 compras armadas con precios de hoy. Cuando cargues tu primer gasto, el ejemplo se va solo.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              descartarEjemplo();
-              setDescartado(true);
-            }}
-            className="rounded-xl border border-linea-fuerte px-4 py-2.5 text-sm font-bold text-tinta hover:border-marca"
-          >
-            Borrar el ejemplo y empezar
-          </button>
-        </section>
-      )}
 
       {mostrados.length === 0 && (
         <p className="text-base text-tinta-media leading-relaxed mb-6">
@@ -137,89 +216,181 @@ function GastosPage() {
         </p>
       )}
 
-      {anotando ? (
-        <AnotarMonto onGuardar={guardar} onCancelar={() => setAnotando(false)} />
-      ) : (
-        <CargarTicket gastos={gastos} onGuardar={guardar} onAnotarAMano={() => setAnotando(true)} />
+      {mostrados.length > 0 && (
+        <>
+          {meses.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 mb-3" role="group" aria-label="Mes">
+              {[...meses].reverse().map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={m === mes}
+                  onClick={() => setMesElegido(m)}
+                  className={`shrink-0 rounded-full min-h-10 px-4 text-sm font-semibold capitalize border ${
+                    m === mes ? "bg-tinta text-white border-tinta" : "bg-papel text-tinta-media border-linea"
+                  }`}
+                >
+                  {mesEnPalabras(`${m}-01`)}
+                  {m.slice(0, 4) !== hoy.slice(0, 4) ? ` ${m.slice(0, 4)}` : ""}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* La tarjeta principal del mes (mis-gastos-como-app). */}
+          <section aria-label="Resumen del mes" className="relative overflow-hidden fondo-marca text-white rounded-3xl p-5 sm:p-6 mb-4 shadow-flotante">
+            <span aria-hidden="true" className="absolute -right-16 -top-20 w-56 h-56 rounded-full bg-white/[0.08]" />
+            <div className="relative">
+              <p className="text-sm font-semibold text-white/85">
+                En {mesEnPalabras(`${mes}-01`)} gastaste{" "}
+                <span className="block mt-1 text-4xl font-extrabold text-white numero tracking-tight">{formatearPesos(resumen.total)}</span>
+              </p>
+              {resumen.variacion != null && (
+                <p className="mt-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
+                  {Math.abs(resumen.variacion) < 0.005
+                    ? "Lo mismo que el mes anterior"
+                    : `${resumen.variacion > 0 ? "▲" : "▼"} ${porcentajeEntero(Math.abs(resumen.variacion))} ${resumen.variacion > 0 ? "más" : "menos"} que el mes anterior (${formatearPesos(resumen.mesAnterior!)})`}
+                </p>
+              )}
+              <dl className="mt-4 grid grid-cols-3 gap-2">
+                {[
+                  [String(resumen.gastos.length), resumen.gastos.length === 1 ? "compra" : "compras"],
+                  [formatearPesos(Math.round(resumen.total / Math.max(1, resumen.gastos.length))), "por compra"],
+                  [formatearPesos(Math.round(resumen.ahorroPromos)), "en promos"],
+                ].map(([valor, etiqueta]) => (
+                  <div key={etiqueta} className="rounded-2xl bg-white/15 border border-white/20 px-2.5 py-2 min-w-0">
+                    <dd className="text-sm sm:text-base font-bold numero truncate">{valor}</dd>
+                    <dt className="text-[11px] text-white/85">{etiqueta}</dt>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </section>
+        </>
       )}
+
+      {verEjemplo && (
+        <section role="note" aria-label="Mes de ejemplo" className="rounded-2xl bg-aviso-tenue border border-linea p-4 mb-4 flex gap-3">
+          <span aria-hidden="true">👀</span>
+          <div className="text-sm text-tinta leading-relaxed">
+            <p>
+              <strong>Son datos de ejemplo:</strong> {ejemplo.length} tickets por {formatearPesos(ejemplo.reduce((s, g) => s + g.total, 0))} armados con
+              precios de hoy. Cuando cargues tus tickets, esta página va a mostrar tus compras.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                descartarEjemplo();
+                setDescartado(true);
+              }}
+              className="mt-2 rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-sm font-bold text-tinta hover:border-marca"
+            >
+              Borrar el ejemplo y empezar
+            </button>
+          </div>
+        </section>
+      )}
+
+      <div id="cargar-gasto" className="scroll-mt-24">
+        {anotando ? (
+          <AnotarMonto onGuardar={guardar} onCancelar={() => setAnotando(false)} />
+        ) : (
+          <CargarTicket gastos={gastos} onGuardar={guardar} onAnotarAMano={() => setAnotando(true)} />
+        )}
+      </div>
 
       {mostrados.length > 0 && (
         <>
-          <section className="tarjeta p-5 sm:p-6 mb-6" aria-label="Resumen del mes">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                aria-label="Mes anterior"
-                disabled={indice < 0 || indice >= meses.length - 1}
-                onClick={() => setMesElegido(meses[indice + 1])}
-                className="w-11 h-11 grid place-items-center rounded-full text-tinta disabled:opacity-30"
-              >
-                ‹
-              </button>
-              <h2 className="text-lg font-bold text-tinta capitalize">{mesEnPalabras(`${mes}-01`)} {mes.slice(0, 4)}</h2>
-              <button
-                type="button"
-                aria-label="Mes siguiente"
-                disabled={indice <= 0}
-                onClick={() => setMesElegido(meses[indice - 1])}
-                className="w-11 h-11 grid place-items-center rounded-full text-tinta disabled:opacity-30"
-              >
-                ›
-              </button>
-            </div>
-            <p className="mt-2 text-4xl font-extrabold text-tinta numero">{formatearPesos(resumen.total)}</p>
-            {resumen.variacion != null && (
-              <p className="text-sm text-tinta-media">
-                {Math.abs(resumen.variacion) < 0.005
-                  ? "Lo mismo que el mes anterior"
-                  : `${porcentajeEntero(Math.abs(resumen.variacion))} ${resumen.variacion > 0 ? "más" : "menos"} que el mes anterior (${formatearPesos(resumen.mesAnterior!)})`}
-              </p>
-            )}
-            {resumen.ahorroPromos > 0 && (
-              <p className="mt-2 text-base font-semibold text-ahorro">Ahorraste {formatearPesos(resumen.ahorroPromos)} en promos</p>
-            )}
-            {!verEjemplo && <PresupuestoDelMes gastado={resumen.total} />}
-            <div className="mt-5 grid gap-6 sm:grid-cols-2">
-              <Barras titulo="Por súper" filas={resumen.porSuper} total={resumen.total} />
-              <Barras titulo="Por categoría" filas={resumen.porCategoria.map((f) => ({ ...f, nombre: nombreCategoria(f.nombre) }))} total={resumen.total} maximo={8} />
-            </div>
+          <LoQueAhorraste
+            gondola={ahorro.gondola}
+            banco={ahorro.banco}
+            conPago={ahorro.conPago}
+            podias={podias}
+          />
+
+          <EnQueGastaste
+            gastos={resumen.gastos}
+            porCategoria={resumen.porCategoria}
+            porSuper={resumen.porSuper}
+            total={resumen.total}
+            rubros={rubros}
+          />
+
+          <LoQueMasCompraste productos={productosDelMes(resumen.gastos, rubros ?? {})} />
+
+          <TarjetaTuInflacion gastos={mostrados} mes={mes} />
+
+          {/* El detalle del mes en la cadena mas barata de la zona (mis-gastos-para-volver). */}
+          <div className="mb-4">
             <ElMesEnTuZona gastos={mostrados} mes={mes} coberturaMinima={coberturaMinima} />
-            {/* Informe del mes para compartir y racha (openspec mis-gastos-para-volver). */}
-            {!verEjemplo && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                {racha >= 2 ? (
-                  <p className="text-sm font-semibold text-tinta">🔥 {racha} semanas seguidas cargando tus gastos</p>
-                ) : (
-                  <span />
-                )}
-                <BotonCompartir
-                  etiqueta="Compartir el mes"
-                  copiarTexto
-                  datos={() => ({
-                    titulo: "Mis gastos en el súper · Changuito",
-                    texto: textoInformeDelMes(resumen, nombreCategoria),
-                    url: `${window.location.origin}/gastos`,
-                  })}
-                />
-              </div>
-            )}
-          </section>
+          </div>
 
           <ParaTuProximaCompra habitual={habitual} />
 
-          <section aria-label="Tickets del mes" className="grid gap-2 mb-8">
-            {resumen.gastos.map((g) => (
-              <TicketGuardado
-                key={g.id}
-                gasto={g}
-                coberturaMinima={coberturaMinima}
-                onBorrar={verEjemplo ? undefined : () => actualizar(gastos.filter((x) => x.id !== g.id))}
-              />
+          <section className="tarjeta p-5 sm:p-6 mb-6" aria-labelledby="titulo-movimientos">
+            <h2 id="titulo-movimientos" className="text-base font-bold text-tinta mb-1 flex items-baseline justify-between gap-2">
+              Movimientos
+              <span className="text-xs font-semibold text-tinta-suave">
+                {resumen.gastos.length} {resumen.gastos.length === 1 ? "gasto" : "gastos"}
+              </span>
+            </h2>
+            {porDia(resumen.gastos).map((dia) => (
+              <div key={dia.fecha}>
+                <h3 className="mt-4 mb-1 text-xs font-bold uppercase tracking-wide text-tinta-suave">{encabezadoDeDia(dia.fecha, hoy)}</h3>
+                <ul className="divide-y divide-linea">
+                  {dia.gastos.map((g) => (
+                    <li key={g.id}>
+                      <TicketGuardado
+                        gasto={g}
+                        coberturaMinima={coberturaMinima}
+                        comparacionDelMes={
+                          preciosVigentes && zonaVisible && coberturaMinima != null && g.origen === "foto"
+                            ? compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima)
+                            : null
+                        }
+                        onBorrar={verEjemplo ? undefined : () => actualizar(gastos.filter((x) => x.id !== g.id))}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </section>
 
+          <details className="tarjeta p-5 sm:p-6 mb-3 group">
+            <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
+              Semana a semana
+              <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
+            </summary>
+            <p className="text-xs font-semibold text-tinta-suave numero mt-1 mb-3">
+              {formatearPesos(Math.round(gastoPorDia(resumen.total, mes, hoy)))} por día · promedio semanal{" "}
+              {formatearPesos(Math.round(gastoPorDia(resumen.total, mes, hoy) * 7))}
+            </p>
+            <SemanaASemana
+              tramos={semanas}
+              tramoDeHoy={mesDe(hoy) === mes ? Math.min(Math.floor((Number(hoy.slice(8, 10)) - 1) / 7), semanas.length - 1) : null}
+            />
+          </details>
+
           {!verEjemplo && (
-            <div className="flex flex-wrap items-center gap-3 mb-6">
+            <details className="tarjeta p-5 sm:p-6 mb-3 group">
+              <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
+                Presupuesto del mes
+                <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
+              </summary>
+              <div className="mt-3" aria-label="Presupuesto">
+                <PresupuestoDelMes gastado={resumen.total} />
+              </div>
+            </details>
+          )}
+
+          {!verEjemplo && (
+            <details className="tarjeta p-5 sm:p-6 mb-6 group">
+              <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
+                Excel, compartir y borrar
+                <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
+              </summary>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => bajarExcel(gastos, hoyEnArgentina())}
@@ -227,6 +398,17 @@ function GastosPage() {
               >
                 Bajar a Excel
               </button>
+              {/* Informe del mes para compartir y racha (openspec mis-gastos-para-volver). */}
+              <BotonCompartir
+                etiqueta="Compartir el mes"
+                copiarTexto
+                datos={() => ({
+                  titulo: "Mis gastos en el súper · Changuito",
+                  texto: textoInformeDelMes(resumen, nombreCategoria),
+                  url: `${window.location.origin}/gastos`,
+                })}
+              />
+              {racha >= 2 && <p className="w-full text-sm font-semibold text-tinta">🔥 {racha} semanas seguidas cargando tus gastos</p>}
               {confirmarBorrarTodo ? (
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-sm text-tinta">¿Borrar todos tus gastos? No se puede deshacer.</span>
@@ -252,7 +434,9 @@ function GastosPage() {
                 </button>
               )}
             </div>
+            </details>
           )}
+          <p className="text-xs text-tinta-suave text-center mb-4">Tus gastos quedan solo en este teléfono.</p>
         </>
       )}
 
@@ -262,30 +446,6 @@ function GastosPage() {
           <TextoAviso />
         </div>
       </details>
-    </div>
-  );
-}
-
-function Barras({ titulo, filas, total, maximo = 6 }: { titulo: string; filas: FilaResumen[]; total: number; maximo?: number }) {
-  const visibles = filas.slice(0, maximo);
-  const resto = filas.slice(maximo).reduce((s, f) => s + f.total, 0);
-  const todas = resto > 0 ? [...visibles, { nombre: "Otras", total: resto }] : visibles;
-  return (
-    <div>
-      <h3 className="text-sm font-bold text-tinta mb-2">{titulo}</h3>
-      <ul className="grid gap-2">
-        {todas.map((f) => (
-          <li key={f.nombre}>
-            <div className="flex items-baseline justify-between gap-2 text-sm">
-              <span className="text-tinta truncate">{f.nombre}</span>
-              <span className="text-tinta numero shrink-0">{formatearPesos(f.total)}</span>
-            </div>
-            <div className="mt-1 h-2 rounded-full bg-papel-hundido overflow-hidden" aria-hidden="true">
-              <div className="h-full rounded-full bg-marca" style={{ width: `${total > 0 ? Math.max(2, (f.total / total) * 100) : 0}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

@@ -26,6 +26,7 @@ from collections import deque
 from datetime import date, datetime, timedelta, timezone
 
 from mismo_producto import normalizar, palabras
+from modelos import MODELO_GEMINI
 
 # ---------------------------------------------------------------------------
 # Reglas: la API y la pagina leen estos mismos numeros (la respuesta los manda).
@@ -40,7 +41,7 @@ TICKETS_POR_HORA_POR_IP = 20
 TICKETS_POR_DIA = 2_000
 MAXIMO_LINEAS = 150
 
-MODELO_TICKETS = "gemini-flash-lite-latest"
+MODELO_TICKETS = MODELO_GEMINI
 CATEGORIA_SIN_PRODUCTO = "Otros"
 
 CONSTANTES_PARA_LA_PAGINA = {
@@ -343,7 +344,12 @@ _POR_CADENA: dict = {"indice": None, "por_cadena": {}}
 
 
 def _productos_de(indice: dict, cadena: str) -> list[tuple[dict, float]]:
-    """Los productos que informa una cadena, con su precio, armado una vez por indice."""
+    """Los productos que informa una cadena, con su precio, armado una vez por indice.
+
+    Un mayorista (openspec sumar-mayoristas) tiene sus precios en
+    "mayoristas" y no en "precios": sin mirar ahi, un ticket de Makro no
+    encontraba ningun candidato. Su precio es por unidad comprando el bulto, que
+    es lo que el ticket cobra por unidad."""
     if _POR_CADENA["indice"] is not indice:
         _POR_CADENA["indice"], _POR_CADENA["por_cadena"] = indice, {}
     cache = _POR_CADENA["por_cadena"]
@@ -351,7 +357,7 @@ def _productos_de(indice: dict, cadena: str) -> list[tuple[dict, float]]:
         cache[cadena] = [
             (p, float(pr["precio_mediano"]))
             for p in indice.values()
-            for pr in p["precios"]
+            for pr in (*p["precios"], *p.get("mayoristas", ()))
             if pr["cadena"] == cadena and pr.get("precio_creible", True)
         ]
     return cache[cadena]

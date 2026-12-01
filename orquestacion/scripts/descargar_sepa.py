@@ -5,6 +5,7 @@ import zipfile
 import glob
 import re
 from datetime import date, timedelta
+from pathlib import Path
 import requests
 
 # --- Configuración ---
@@ -51,6 +52,15 @@ DIAS_SEMANA = {
 
 CARPETA_DESTINO = os.path.dirname(os.path.abspath(__file__))
 CARPETA_TEMP = os.path.join(CARPETA_DESTINO, "_temp_descarga")
+
+# Copia propia del ZIP de cada dia (openspec arreglos-del-consejo). SEPA guarda
+# solo los ultimos 7 dias y el crudo en BigQuery dura 3: si la ingesta se cae una
+# semana, ese dia se pierde para siempre. La copia vive en esta PC, fuera del
+# repo; para protegerla de que se rompa la PC hay que copiar la carpeta a otro
+# disco a mano (ver orquestacion/RESPALDO_SEPA.md).
+CARPETA_RESPALDO = os.environ.get("SEPA_RESPALDO") or os.path.join(os.path.expanduser("~"), "respaldo_sepa")
+DIAS_DE_RESPALDO = 60  # el ZIP pesa ~305 MB (medido el 01-12-2026): 60 dias son ~19 GB
+MINIMO_LIBRE_BYTES = 10 * 1024**3
 
 
 def parsear_argumentos():
@@ -172,6 +182,43 @@ def debe_extraer(dataset, id_comercio, encabezado):
     return False, "no trae el esquema mayorista (sin columnas del bulto)"
 
 
+def respaldar_zip(zip_principal, fecha, carpeta=None, dias=DIAS_DE_RESPALDO,
+                  minimo_libre=MINIMO_LIBRE_BYTES, uso_disco=shutil.disk_usage, hoy=None,
+                  prefijo="sepa"):
+    """Copia el ZIP del dia como <prefijo>_AAAA-MM-DD.zip y borra las copias de
+    ese prefijo de mas de `dias`. Con poco disco no copia. Nunca corta la
+    ingesta: devuelve lo que paso.
+
+    El prefijo es el del dataset (sepa / mayorista, openspec sumar-mayoristas):
+    con un solo nombre, la copia de mayoristas pisaria la de minoristas del
+    mismo dia."""
+    carpeta = Path(carpeta or CARPETA_RESPALDO)
+    hoy = hoy or date.today()
+    try:
+        carpeta.mkdir(parents=True, exist_ok=True)
+        libre = uso_disco(str(carpeta)).free
+        if libre < minimo_libre:
+            mensaje = f"ATENCIÓN: no se guardó la copia del ZIP: quedan {libre / 1024**3:.1f} GB libres (mínimo {minimo_libre / 1024**3:.0f} GB)."
+            print(mensaje)
+            return mensaje
+        destino = carpeta / f"{prefijo}_{fecha.isoformat()}.zip"
+        shutil.copy2(zip_principal, destino)
+        borrados = 0
+        nombre = re.compile(rf"^{re.escape(prefijo)}_(\d{{4}}-\d{{2}}-\d{{2}})\.zip$")
+        for archivo in carpeta.glob(f"{prefijo}_*.zip"):
+            m = nombre.match(archivo.name)
+            if m and (hoy - date.fromisoformat(m.group(1))).days > dias:
+                archivo.unlink()
+                borrados += 1
+        mensaje = f"Copia del ZIP guardada en {destino} ({destino.stat().st_size / 1024**2:.0f} MB); copias viejas borradas: {borrados}."
+        print(mensaje)
+        return mensaje
+    except Exception as error:  # la copia es un extra: nunca corta la carga del dia
+        mensaje = f"ATENCIÓN: no se pudo guardar la copia del ZIP: {error}"
+        print(mensaje)
+        return mensaje
+
+
 def extraer_comercios_objetivo(zip_principal, carpeta_trabajo, dataset="minoristas"):
     """Descomprime el ZIP principal y extrae SOLO los CSV de los comercios objetivo."""
     prefijo = DATASETS[dataset]["prefijo"]
@@ -260,6 +307,10 @@ def main():
 
     print("Extrayendo comercios objetivo...")
     extraidos = extraer_comercios_objetivo(zip_principal, carpeta_temp, dataset)
+
+    # En modo prueba (--dia) no se sabe la fecha de los datos: no se respalda.
+    if fecha_esperada is not None:
+        respaldar_zip(zip_principal, fecha_esperada, prefijo=DATASETS[dataset]["prefijo"])
 
     shutil.rmtree(carpeta_temp)
 

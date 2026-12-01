@@ -50,8 +50,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # Historia completa: hay_que_transformar.py mira si hubo commits de
-          # modelos despues de la ultima corrida, no solo el ultimo.
+          # Historia completa: hay_que_transformar.py compara el codigo de dbt
+          # de HEAD contra el commit que aplico la ultima corrida, que puede
+          # estar varios commits atras.
           fetch-depth: 0
 
       - name: Setup Python
@@ -121,9 +122,19 @@ jobs:
       # borraria toda la historia acumulada, que no se puede recuperar porque el
       # crudo retiene solo 3 dias.
       - name: dbt run
+        id: dbt_run
         if: steps.chequeo.outputs.correr == 'true'
         working-directory: .
         run: dbt run
+
+      # Deja anotado que commit quedo aplicado (etiqueta del dataset, sin
+      # cuota), para que la programada siguiente sepa si queda codigo de dbt
+      # sin aplicar. Va antes de los tests a proposito: si un test falla, el
+      # codigo igual quedo aplicado y volver a correr no lo arreglaria. Ver
+      # hay_que_transformar.py (el caso del 27-11).
+      - name: Registrar el commit aplicado
+        if: steps.dbt_run.outcome == 'success'
+        run: python registrar_commit_aplicado.py
 
       # Los tests van DESPUES de run, y no como "dbt build", a proposito: si un
       # test falla a mitad del DAG, build saltea los modelos de abajo y ese dia

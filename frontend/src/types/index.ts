@@ -340,6 +340,8 @@ export type PrecioMayorista = {
   /** Unidades por bulto (1 si vende por unidad). */
   unidades_bulto: number | null;
   precio_bulto: number | null;
+  /** Su ultimo cambio de precio que vale la pena contar, como en los super. */
+  cambio?: CambioDePrecio | null;
 };
 
 export type ProductoDetalle = ProductoComparado & {
@@ -465,7 +467,12 @@ export type TotalCadenaLista = {
 };
 
 export type ResultadoLista = {
-  productos: (ProductoComparado & { cantidad: number; mas_barato: { cadena: string; precio: number; cambio?: CambioDePrecio | null } })[];
+  productos: (ProductoComparado & {
+    cantidad: number;
+    mas_barato: { cadena: string; precio: number; cambio?: CambioDePrecio | null };
+    /** El precio en cada cadena que lo tiene (app-para-el-usuario): Mi compra muestra el de la cadena de la cifra. */
+    precios?: Record<string, number>;
+  })[];
   no_encontrados: string[];
   cadenas: TotalCadenaLista[];
   /** Cada producto en la cadena donde esta mas barato: el piso, yendo a varias. */
@@ -561,6 +568,9 @@ export type Gasto = {
   descuentos: DescuentoGasto[];
   /** Cuando se guardo (ms desde 1970), para ordenar los del mismo dia. */
   creado: number;
+  /** Con que se pago y cuanto ahorro el banco (openspec diseno-v2): se calcula al
+   *  guardar y queda congelado. Opcional: los gastos viejos no lo tienen. */
+  pago?: { entidad: string; tipo: "descuento" | "reintegro"; porcentaje: number; ahorro: number };
 };
 
 /* Mi compra: donde comprar la lista cerca (openspec mi-compra). */
@@ -612,4 +622,28 @@ export type Vidriera = {
   cadenas: { cadena: string; cantidad: number; promos: PromoVidriera[]; mayorista?: boolean }[];
   poco_informan: string[];
   sucursales: Record<string, SucursalMapa>;
+};
+
+/** Una promo de banco o billetera en supermercados (openspec promos-bancarias). Las
+ *  cadenas van con los nombres de SEPA, como zona.cadenas. */
+export type PromoBancaria = {
+  id: string;
+  cadenas: string[];
+  entidad: string;
+  medio: "credito" | "debito" | "qr" | "billetera" | "prepaga";
+  segmento: string | null;
+  dias: string[];
+  porcentaje: number;
+  tipo: "descuento" | "reintegro";
+  canal: "sucursal" | "online" | "ambos";
+  tope: number | null;
+  tope_periodo: "compra" | "dia" | "semana" | "mes" | null;
+  compra_minima: number | null;
+  rubros: string[] | null;
+  acumula: "si" | "no" | "no_se_sabe";
+  vigente_desde: string;
+  vigente_hasta: string;
+  fuente: string;
+  revisada: string;
+  nota?: string | null;
 };

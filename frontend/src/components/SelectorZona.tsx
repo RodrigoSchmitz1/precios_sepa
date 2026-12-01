@@ -4,6 +4,7 @@ import { useZona } from "../contexto/zona";
 import { formatearNumero } from "../utils/formato";
 import { nombreCadena } from "../utils/nombres";
 import { buscarZonas, rotuloZona, type Zona } from "../utils/zona";
+import { EVENTO_ELEGIR_ZONA } from "../utils/eventoZona";
 
 /*
   El boton de la zona en el encabezado y su panel (zona compartida, 2026-11).
@@ -25,6 +26,17 @@ function SelectorZona() {
   if (abierto && zona && zona !== zonaAlAbrir) {
     setAbierto(false);
   }
+
+  // "Elegir barrio o localidad" desde otra pantalla (PreguntaZona, arreglos-del-consejo).
+  useEffect(() => {
+    const alPedir = () => {
+      setTexto("");
+      setZonaAlAbrir(zona);
+      setAbierto(true);
+    };
+    window.addEventListener(EVENTO_ELEGIR_ZONA, alPedir);
+    return () => window.removeEventListener(EVENTO_ELEGIR_ZONA, alPedir);
+  }, [zona]);
 
   useEffect(() => {
     if (!abierto) return;
