@@ -35,10 +35,12 @@ models:
       - name: id_bandera
         tests: [not_null]
       - name: formato
-        description: supermercado o farmacia, del seed mapeo_cadenas.
+        description: >
+          supermercado, farmacia o mayorista, del seed mapeo_cadenas (un
+          comercio mayorista que no esta en el seed entra como mayorista).
         tests:
           - accepted_values:
-              values: ['supermercado', 'farmacia']
+              values: ['supermercado', 'farmacia', 'mayorista']
       - name: informe_diario
         description: >
           false si el comercio no viene en todos los ZIP de SEPA; el control de

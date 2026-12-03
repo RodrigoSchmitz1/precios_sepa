@@ -61,8 +61,11 @@ models:
       # Se excluyen los precios no creibles: esos quedan fuera del rango A
       # PROPOSITO, que es justamente el punto del filtro. Sin esta condicion el
       # test fallaria en todos los productos con un descarte.
+      # Tampoco los mayoristas (openspec sumar-mayoristas): el rango sale solo de
+      # los super, y un mayorista mas barato no lo mueve (unit test
+      # mismo_producto_un_mayorista_mas_barato_no_gana_ni_mueve_la_brecha).
       - dbt_utils.expression_is_true:
-          expression: "NOT precio_creible OR (precio_mas_bajo <= precio_mediano AND precio_mediano <= precio_mas_alto)"
+          expression: "formato = 'mayorista' OR NOT precio_creible OR (precio_mas_bajo <= precio_mediano AND precio_mediano <= precio_mas_alto)"
       - dbt_utils.expression_is_true:
           expression: "diferencia_pct >= 0"
       # Un producto llega al mart por tener 2+ cadenas creibles, asi que nunca
