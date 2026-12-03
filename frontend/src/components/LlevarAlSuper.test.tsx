@@ -81,6 +81,12 @@ describe("Llevá tu compra al súper", () => {
     expect(texto()).toContain("Tu compra en Día: $ 56.100");
   });
 
+  it("las tres banderas de ChangoMás son una opción, y con cifra en Coto arranca en el más barato de los súper con carrito", async () => {
+    await mostrar(["Coto", "Changomas", "HiperChangomas", "Dia"], "Coto", [total("Coto", 50000), total("Changomás", 52000), total("HiperChangomás", 51000), total("Día", 53000)]);
+    expect([...contenedor.querySelectorAll('[aria-label="Llevarla a"] button')].map((b) => b.textContent?.split(" ·")[0])).toEqual(["ChangoMás", "Día"]);
+    expect(texto()).toContain("Llevá tu compra a ChangoMás");
+  });
+
   it("una zona sin Carrefour ni Día no lo muestra", async () => {
     await mostrar(["Jumbo", "Coto", "Maxi (Carrefour)"], "Coto");
     expect(contenedor.textContent).toBe("");

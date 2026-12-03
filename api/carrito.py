@@ -2,9 +2,9 @@
 Llevar la compra de Mi compra al sitio del super (openspec carrito-del-super,
 carrito-solo-carrefour-y-dia).
 
-Solo Carrefour (Hiper, Market y Express venden en carrefour.com.ar) y Dia: son
-las cadenas con mas locales y, con nuestros datos, alguna esta en el 74 % de las
-zonas. En las dos el carrito se arma aca, con la API publica de checkout de VTEX
+Carrefour (Hiper, Market y Express venden en carrefour.com.ar), Dia, ChangoMas,
+Comodin y Toledo: los super de la app donde el carrito armado desde afuera se
+abre; alguno esta en el 78 % de las zonas. En las dos el carrito se arma aca, con la API publica de checkout de VTEX
 (orderForm, un carrito anonimo: no se usa ninguna cuenta), y la persona lo abre
 con un link:
 
@@ -34,6 +34,10 @@ import fotos
 
 CARREFOUR = "https://www.carrefour.com.ar"
 DIA = "https://diaonline.supermercadosdia.com.ar"
+CHANGOMAS = "https://www.masonline.com.ar"
+COMODIN = "https://www.comodinencasa.com.ar"
+TOLEDO = "https://www.toledodigital.com.ar"
+CHECKOUT = "{base}/checkout/?orderFormId={oid}#/cart"
 
 # abrir: como se abre el carrito armado ({base} y {oid}).
 CADENAS: dict[str, dict] = {
@@ -41,6 +45,14 @@ CADENAS: dict[str, dict] = {
     "Market (Carrefour)": {"sitio": "Carrefour", "base": CARREFOUR, "abrir": "{base}/checkout/?orderFormId={oid}#/cart"},
     "Express (Carrefour)": {"sitio": "Carrefour", "base": CARREFOUR, "abrir": "{base}/checkout/?orderFormId={oid}#/cart"},
     "Dia": {"sitio": "Día", "base": DIA, "abrir": "{base}/?orderFormId={oid}"},
+    # carrito-changomas-comodin-toledo (03-12): VTEX como Carrefour; abren el carrito
+    # armado en el checkout, no en la portada.
+    "Changomas": {"sitio": "ChangoMás", "base": CHANGOMAS, "abrir": CHECKOUT},
+    "SuperChangomas": {"sitio": "ChangoMás", "base": CHANGOMAS, "abrir": CHECKOUT},
+    "HiperChangomas": {"sitio": "ChangoMás", "base": CHANGOMAS, "abrir": CHECKOUT},
+    "Comodin": {"sitio": "Comodín", "base": COMODIN, "abrir": CHECKOUT},
+    "Maxi Comodin": {"sitio": "Comodín", "base": COMODIN, "abrir": CHECKOUT},
+    "Toledo": {"sitio": "Toledo", "base": TOLEDO, "abrir": CHECKOUT},
 }
 
 MAXIMO_PRODUCTOS = 100

@@ -1845,6 +1845,13 @@ Flash-Lite 2.5, 3.1 y 3.5 estables; se fijó el más nuevo.
 
 ## Tu compra al carrito del súper
 
+**ChangoMás, Comodín y Toledo (`carrito-changomas-comodin-toledo`, 03-12).** Son
+VTEX como Carrefour: el carrito armado en la API se abre en el checkout con las
+cantidades exactas (en la portada no lo toman). Alguno de los cinco súper está en
+434 de 555 zonas (78 %). Probado y descartado: Mariano Max (su sitio no expone el
+catálogo), Maxi Carrefour (no tiene tienda propia: carrefour.com.ar vende a
+precio de Carrefour) y Diarco (no informa a SEPA).
+
 **Solo Carrefour y Día (`carrito-solo-carrefour-y-dia`, 03-12).** Mostrar súper
 donde la función no anda queda desprolijo, y en Jumbo, Disco, Vea y Coto quedaba
 producto por producto, que es más trabajo que armar el carrito uno mismo. Carrefour

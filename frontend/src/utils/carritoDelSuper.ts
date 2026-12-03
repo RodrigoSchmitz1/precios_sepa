@@ -1,7 +1,8 @@
 /*
   Las cadenas con carrito armado desde Changuito, con su nombre de SEPA (openspec
-  carrito-del-super, carrito-solo-carrefour-y-dia): solo Carrefour y Dia. Hiper,
-  Market y Express venden en el mismo sitio: se ofrece una sola opcion "Carrefour".
+  carrito-del-super, carrito-solo-carrefour-y-dia, carrito-changomas-comodin-toledo): Carrefour, Dia,
+  ChangoMas, Comodin y Toledo. Las banderas de un mismo sitio (Hiper, Market y
+  Express; las tres de ChangoMas; Comodin y Maxi Comodin) son una sola opcion.
   Jumbo, Disco, Vea y Coto no abren un carrito armado desde afuera y no se ofrecen.
 */
 export const SITIO_DE_CADENA: Record<string, string> = {
@@ -9,6 +10,12 @@ export const SITIO_DE_CADENA: Record<string, string> = {
   "Market (Carrefour)": "Carrefour",
   "Express (Carrefour)": "Carrefour",
   Dia: "Día",
+  Changomas: "ChangoMás",
+  SuperChangomas: "ChangoMás",
+  HiperChangomas: "ChangoMás",
+  Comodin: "Comodín",
+  "Maxi Comodin": "Comodín",
+  Toledo: "Toledo",
 };
 
 /** Las cadenas de la zona con carrito, una por sitio, en el orden de la zona. */

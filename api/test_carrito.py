@@ -107,8 +107,23 @@ class TestCarrito(unittest.TestCase):
         self.assertIsNone(r["url"])
         self.assertEqual(catalogo.pedidos, [])
 
-    def test_solo_carrefour_y_dia(self):
-        for cadena in ("Coto", "Jumbo", "Disco", "Vea", "Maxi (Carrefour)"):
+    def test_changomas_comodin_y_toledo_abren_el_checkout(self):
+        # carrito-changomas-comodin-toledo: VTEX como Carrefour.
+        casos = {
+            "HiperChangomas": "https://www.masonline.com.ar/checkout/?orderFormId=abc123#/cart",
+            "Maxi Comodin": "https://www.comodinencasa.com.ar/checkout/?orderFormId=abc123#/cart",
+            "Toledo": "https://www.toledodigital.com.ar/checkout/?orderFormId=abc123#/cart",
+        }
+        for cadena, url in casos.items():
+            carrito.vaciar_cache_para_tests()
+            checkout = Checkout()
+            r = carrito.llevar(cadena, ITEMS, leer=Catalogo(), post=checkout)
+            self.assertEqual(r["url"], url)
+            self.assertEqual([i["quantity"] for i in checkout.cargado], [3, 1, 2])
+        self.assertEqual(carrito.llevar("Changomas", ITEMS[:1], leer=Catalogo(), post=Checkout())["sitio"], "ChangoMás")
+
+    def test_solo_los_super_con_carrito(self):
+        for cadena in ("Coto", "Jumbo", "Disco", "Vea", "Maxi (Carrefour)", "La Anonima", "Cooperativa Obrera"):
             with self.assertRaises(carrito.CadenaNoSoportada):
                 carrito.llevar(cadena, ITEMS)
 
