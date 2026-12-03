@@ -174,6 +174,23 @@ class TestVincular(unittest.TestCase):
         elegir.assert_not_called()
 
 
+class TestTicketDeMayorista(unittest.TestCase):
+    """openspec sumar-mayoristas: los precios de un mayorista viven aparte en el
+    indice; un ticket de Makro igual encuentra sus candidatos."""
+
+    def test_candidatos_de_un_mayorista(self):
+        indice = armar_indice([
+            fila("7790070012050", "FIDEOS SPAGHETTI 500 G", "LUCCHETTI", "Fideos", "Dia", 1500),
+            {**fila("7790070012050", "FIDEOS SPAGHETTI 500 G", "LUCCHETTI", "Fideos", "Makro", 1200),
+             "formato": "mayorista", "unidades_bulto": 20, "precio_bulto": 24000},
+        ])
+        linea = {"descripcion": "FIDEOS LUCCHETTI SPAG", "cantidad": 20, "precio_unitario": 1210}
+        self.assertEqual(
+            [c["id_producto"] for c in tickets.candidatos(indice, linea, ["Makro"])], ["7790070012050"])
+        # El precio de super no se toma como precio de Makro.
+        self.assertEqual(tickets.candidatos(indice, {**linea, "precio_unitario": 1500}, ["Makro"]), [])
+
+
 class TestTopes(unittest.TestCase):
     def test_por_ip(self):
         topes = tickets.Topes(por_hora_por_ip=2, por_dia=100)

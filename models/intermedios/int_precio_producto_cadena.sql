@@ -73,12 +73,21 @@ SELECT
     -- ignora los NULL y, si TODAS las filas de un producto x cadena la tienen
     -- nula, da NULL sin cortar la corrida por un producto sin gramaje.
     {{ mediana_baja("p.cantidad_normalizada") }} AS cantidad_normalizada,
-    MIN(p.unidad_normalizada) AS unidad_normalizada
+    MIN(p.unidad_normalizada) AS unidad_normalizada,
+    -- Mayoristas (openspec sumar-mayoristas): unidades del bulto y precio del
+    -- bulto, con la misma mediana baja exacta que el precio (un valor que
+    -- informo alguna sucursal, y el mismo en cada corrida). NULL en
+    -- minoristas. Al final, para no mover columnas.
+    {{ mediana_baja("p.unidades_bulto") }} AS unidades_bulto,
+    {{ mediana_baja("p.precio_bulto") }} AS precio_bulto
 FROM {{ ref("stg_productos") }} AS p
 JOIN {{ ref("stg_comercio") }} AS c
     ON p.id_comercio = c.id_comercio
     AND p.id_bandera = c.id_bandera
 {% if is_incremental() %}
-WHERE p.fecha_datos IN ({{ fechas_a_calcular(ref("stg_productos"), this.identifier) }})
+WHERE p.fecha_datos IN ({{ fechas_a_calcular(
+    ref("stg_productos"), this.identifier,
+    fuente_extra=(ref("stg_productos") if var("mayoristas_activos") else none)
+) }})
 {% endif %}
 GROUP BY p.fecha_datos, p.id_producto, c.nombre_comercial

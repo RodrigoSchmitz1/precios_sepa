@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import MayoristasDeTuLista from "./MayoristasDeTuLista";
 import { cotizarLista, obtenerPromosDeLista, obtenerPromosDeProductos } from "../api/client";
 import { useZona } from "../contexto/zona";
 import { fechaEnPalabras, formatearPesos } from "../utils/formato";
@@ -80,7 +81,9 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
   // (app-para-el-usuario).
   const { zona, lista: zonaLista } = useZona();
   const clave =
-    lista.length > 0 && zonaLista ? JSON.stringify([lista.map((i) => [i.id_producto, i.cantidad]), zona?.cadenas ?? []]) : "";
+    lista.length > 0 && zonaLista
+      ? JSON.stringify([lista.map((i) => [i.id_producto, i.cantidad]), zona?.cadenas ?? [], zona?.mayoristas ?? []])
+      : "";
   const [estado, setEstado] = useState<Estado | null>(null);
   const [verTodas, setVerTodas] = useState(false);
   // Las promos dependen de que productos hay y de donde, no de las cantidades.
@@ -115,10 +118,12 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
     // Se espera un momento: apretar "+" varias veces seguidas no tiene que
     // disparar una cotizacion por click.
     const espera = setTimeout(() => {
-      const [pares, cadenas] = JSON.parse(clave) as [[string, number][], string[]];
+      const [pares, cadenas, mayoristas] = JSON.parse(clave) as [[string, number][], string[], string[]];
       cotizarLista(
         pares.map(([id_producto, cantidad]) => ({ id_producto, cantidad })),
         cadenas,
+        // Los mayoristas cerca (openspec sumar-mayoristas): van aparte, al final.
+        mayoristas,
       )
         .then((resultado) => {
           if (!cancelado) setEstado({ clave, resultado });
@@ -552,6 +557,10 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           </div>
         </details>
       )}
+
+      {/* Mayoristas cerca, aparte de los totales (openspec sumar-mayoristas).
+          Fuera del desplegable de todas las cadenas: ahi quedaba escondido. */}
+      {zona && r?.mayoristas && <MayoristasDeTuLista filas={r.mayoristas} />}
 
       {r && r.no_encontrados.length > 0 && (
         <p className="text-xs text-aviso mb-3">

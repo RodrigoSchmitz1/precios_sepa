@@ -26,6 +26,9 @@ WITH numeradas AS (
 actual AS (
     SELECT fecha_datos, id_producto, cadena, precio_mediano
     FROM {{ ref("mart_mismo_producto") }}
+    -- Con mayoristas (openspec sumar-mayoristas): el detalle muestra su ultimo
+    -- cambio en su propio bloque. La API lo pega aparte de "precios", asi que
+    -- Tu lista y la portada siguen leyendo solo los de super.
     WHERE precio_creible
 )
 

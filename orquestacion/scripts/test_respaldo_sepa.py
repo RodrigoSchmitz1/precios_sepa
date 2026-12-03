@@ -47,6 +47,30 @@ class TestRespaldo(unittest.TestCase):
         self.assertTrue(justa.exists())
         self.assertTrue(otro.exists())
 
+    def test_mayoristas_no_pisa_ni_borra_la_copia_minorista(self):
+        # openspec sumar-mayoristas: los dos datasets se bajan el mismo dia.
+        self.carpeta.mkdir()
+        minorista_vieja = self.carpeta / "sepa_2026-10-02.zip"
+        minorista_vieja.write_bytes(b"x")
+        respaldar_zip(self.zip, date(2026, 12, 1), carpeta=self.carpeta, uso_disco=MUCHO, hoy=HOY)
+        respaldar_zip(self.zip, date(2026, 12, 1), carpeta=self.carpeta, uso_disco=MUCHO, hoy=HOY,
+                      prefijo="mayorista")
+        self.assertTrue((self.carpeta / "sepa_2026-12-01.zip").exists())
+        self.assertTrue((self.carpeta / "mayorista_2026-12-01.zip").exists())
+        # La vieja minorista la borro la pasada minorista, no la de mayoristas.
+        self.assertFalse(minorista_vieja.exists())
+
+    def test_la_pasada_de_mayoristas_solo_borra_sus_copias(self):
+        self.carpeta.mkdir()
+        minorista_vieja = self.carpeta / "sepa_2026-10-02.zip"
+        mayorista_vieja = self.carpeta / "mayorista_2026-10-02.zip"
+        for f in (minorista_vieja, mayorista_vieja):
+            f.write_bytes(b"x")
+        respaldar_zip(self.zip, date(2026, 12, 1), carpeta=self.carpeta, uso_disco=MUCHO, hoy=HOY,
+                      prefijo="mayorista")
+        self.assertTrue(minorista_vieja.exists())
+        self.assertFalse(mayorista_vieja.exists())
+
     def test_con_poco_disco_no_copia_y_avisa(self):
         mensaje = respaldar_zip(self.zip, date(2026, 12, 1), carpeta=self.carpeta, uso_disco=POCO, hoy=HOY)
         self.assertFalse((self.carpeta / "sepa_2026-12-01.zip").exists())

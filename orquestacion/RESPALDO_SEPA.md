@@ -22,7 +22,7 @@ La copia vive en la misma PC de ingesta: si esa PC se rompe, se pierde. De vez
 en cuando, copiá la carpeta a otro disco (externo, otra PC):
 
 ```powershell
-robocopy "$env:USERPROFILE\respaldo_sepa" "E:\respaldo_sepa" sepa_*.zip /XO
+robocopy "$env:USERPROFILE\respaldo_sepa" "E:\respaldo_sepa" sepa_*.zip mayorista_*.zip /XO
 ```
 
 `/XO` saltea lo que ya está copiado. Las copias del disco externo no se borran
