@@ -20,6 +20,11 @@
 -- El backlog se mide sobre los productos de la ultima fecha, que son los que
 -- entran a los calculos de hoy. Leer id_producto de las tres fechas costaba
 -- 0,6 GiB por corrida para responder lo mismo.
+--
+-- Solo productos de super (openspec sumar-mayoristas): los que solo venden
+-- mayoristas no se categorizan, decidido en el diseño para no sumar Gemini
+-- (unos 12 mil, el 12% del total el 03-12). Contarlos hacia fallar el test
+-- todos los dias sin que la categorizacion se haya degradado.
 
 {% set fecha = ultima_fecha(ref("stg_productos")) %}
 
@@ -38,6 +43,7 @@ sin_categoria AS (
         SELECT DISTINCT id_producto
         FROM {{ ref("stg_productos") }}
         WHERE fecha_datos = DATE('{{ fecha }}')
+            AND NOT es_mayorista
     ) AS p
     LEFT JOIN {{ ref("stg_categorias") }} AS c USING (id_producto)
 )

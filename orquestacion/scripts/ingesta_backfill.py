@@ -415,8 +415,8 @@ def procesar_fecha_mayoristas(fecha):
     if not hay_datos_descargados("mayorista"):
         print(f"  SEPA mayoristas no tiene datos publicados para {fecha}; se omite")
         return "sin_datos"
-    # --solo-mayoristas no toca sucursales ni comercio: volver a cargarlas
-    # pisaria la foto anterior que usa la deteccion de cambios.
+    # --solo-mayoristas suma los comercios y sucursales de mayoristas a las
+    # dimensiones sin volver a guardar la foto anterior (ver cargar_dimension).
     if not correr("cargar_datos.py", "--fecha", fecha.isoformat(), "--solo-mayoristas"):
         print(f"  ERROR en la carga de mayoristas de {fecha}")
         return "error"
