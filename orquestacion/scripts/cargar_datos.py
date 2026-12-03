@@ -303,7 +303,11 @@ def carpetas_de_comercios(base=".", solo_mayoristas=False):
     return minoristas + mayoristas
 
 
-def consulta_reconstruccion(destino, landing):
+# Columna de horario de sucursales.csv para cada dia de la semana (date.weekday()).
+DIAS_HORARIO = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+
+
+def consulta_reconstruccion(destino, landing, dia_cerrado=None):
     """
     Reconstruye una dimension con lo cargado hoy mas lo que conservaba de los
     comercios que hoy no vinieron.
@@ -315,18 +319,43 @@ def consulta_reconstruccion(destino, landing):
     Solo se conservan los id_comercio numericos: cada CSV de SEPA trae una fila
     final de metadata ("Ultima actualizacion: ...") que cae en id_comercio, y sin
     el filtro se irian acumulando dia a dia. Era la razon de la lista fija.
+
+    Con dia_cerrado (solo sucursales; "domingo", "lunes", ...), tambien se
+    conserva una sucursal de un comercio que si vino pero que hoy no aparece,
+    si su horario de ese dia dice "cerrado" (03-12-2026). Cooperativa Obrera
+    publica los domingos solo las sucursales abiertas: las 60 que cierran ese
+    dia desaparecian de la dimension un dia y volvian al siguiente, y la
+    deteccion de cambios las daba de baja y de alta. Una sucursal cerrada ese
+    dia no es un cierre del local. Un horario vacio no cuenta como cerrado.
     """
+    if dia_cerrado is None:
+        cerradas_hoy = ""
+    else:
+        if dia_cerrado not in DIAS_HORARIO:
+            raise ValueError(f"dia_cerrado invalido: {dia_cerrado}")
+        cerradas_hoy = f"""
+                OR (
+                    LOWER(TRIM(d.sucursales_{dia_cerrado}_horario_atencion)) = 'cerrado'
+                    AND NOT EXISTS (
+                        SELECT 1 FROM `{landing}` AS l
+                        WHERE l.id_comercio = d.id_comercio
+                          AND l.id_bandera = d.id_bandera
+                          AND l.id_sucursal = d.id_sucursal
+                    )
+                )"""
     return f"""
             CREATE OR REPLACE TABLE `{destino}` AS
-            SELECT * FROM `{destino}`
-            WHERE REGEXP_CONTAINS(id_comercio, r'^[0-9]+$')
-              AND id_comercio NOT IN UNNEST(@presentes)
+            SELECT d.* FROM `{destino}` AS d
+            WHERE REGEXP_CONTAINS(d.id_comercio, r'^[0-9]+$')
+              AND (
+                d.id_comercio NOT IN UNNEST(@presentes){cerradas_hoy}
+              )
             UNION ALL
             SELECT * FROM `{landing}`
         """
 
 
-def cargar_dimension(cliente, tabla, dataset=DATASET, base=".", solo_mayoristas=False):
+def cargar_dimension(cliente, tabla, dataset=DATASET, base=".", solo_mayoristas=False, fecha=None):
     """
     Snapshot con preservación:
       1. Copia la versión actual a {tabla}_anterior (foto de ayer, para detectar cambios).
@@ -351,6 +380,9 @@ def cargar_dimension(cliente, tabla, dataset=DATASET, base=".", solo_mayoristas=
     de hoy; los minoristas se conservan por el paso 3. Sin esto, los mayoristas
     que llegan por esta via tienen productos pero no comercio ni sucursales
     (fallo productos_matchean_con_comercio el 03-12).
+
+    Con fecha, en sucursales el paso 3 conserva tambien las sucursales que ese
+    dia de la semana figuran cerradas (ver consulta_reconstruccion).
     """
     # Paso 1: preservar la foto anterior ANTES de pisar nada
     if not solo_mayoristas:
@@ -398,7 +430,8 @@ def cargar_dimension(cliente, tabla, dataset=DATASET, base=".", solo_mayoristas=
         config = bigquery.QueryJobConfig(
             query_parameters=[bigquery.ArrayQueryParameter("presentes", "STRING", presentes)]
         )
-        cliente.query(consulta_reconstruccion(destino, landing), job_config=config).result()
+        dia_cerrado = DIAS_HORARIO[fecha.weekday()] if fecha is not None and tabla == "sucursales" else None
+        cliente.query(consulta_reconstruccion(destino, landing, dia_cerrado), job_config=config).result()
         print(f"  -> OK: cargados hoy {sorted(presentes, key=int)}; el resto se conserva")
     else:
         cliente.query(
@@ -733,7 +766,7 @@ def main(argv=None):
         # Una carga de validacion (--destino-mayoristas) no toca las dimensiones de prod.
         if not args.destino_mayoristas:
             for tabla in TABLAS_DIMENSIONES:
-                cargar_dimension(cliente, tabla, solo_mayoristas=True)
+                cargar_dimension(cliente, tabla, solo_mayoristas=True, fecha=fecha)
         return 0
 
     print(f"=== Carga SEPA para la fecha {fecha} ===\n")
@@ -741,7 +774,7 @@ def main(argv=None):
     # Dimensiones (snapshot + preservación de la foto anterior), los dos
     # datasets en la misma pasada (ver cargar_dimension).
     for tabla in TABLAS_DIMENSIONES:
-        cargar_dimension(cliente, tabla)
+        cargar_dimension(cliente, tabla, fecha=fecha)
 
     # Hechos (particionado, con fecha)
     cargar_productos(cliente, fecha)

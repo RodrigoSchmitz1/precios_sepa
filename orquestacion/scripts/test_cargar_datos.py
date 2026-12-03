@@ -265,17 +265,51 @@ class TestDimensionesConLosDosDatasets(unittest.TestCase):
              mock.patch.object(cargar_datos, "cargar_dimension") as dimension:
             self.assertEqual(cargar_datos.main(["--fecha", "2026-12-02", "--solo-mayoristas"]), 0)
             self.assertEqual([(c.args[1], c.kwargs) for c in dimension.call_args_list],
-                             [("sucursales", {"solo_mayoristas": True}), ("comercio", {"solo_mayoristas": True})])
+                             [("sucursales", {"solo_mayoristas": True, "fecha": date(2026, 12, 2)}),
+                              ("comercio", {"solo_mayoristas": True, "fecha": date(2026, 12, 2)})])
             dimension.reset_mock()
             # Una carga de validacion a otra tabla no toca las dimensiones de prod.
             cargar_datos.main(["--fecha", "2026-12-02", "--solo-mayoristas", "--destino-mayoristas", "p.d.t"])
             dimension.assert_not_called()
 
+    def test_una_sucursal_cerrada_ese_dia_se_conserva(self):
+        # 03-12-2026: Cooperativa Obrera publica los domingos solo las abiertas.
+        consulta = consulta_reconstruccion("p.sepa.sucursales", "p.sepa.sucursales_landing", "domingo")
+        self.assertIn("LOWER(TRIM(d.sucursales_domingo_horario_atencion)) = 'cerrado'", consulta)
+        # Solo si hoy no vino: la que vino se reemplaza por la fila nueva.
+        self.assertIn("NOT EXISTS", consulta)
+        self.assertIn("l.id_sucursal = d.id_sucursal", consulta)
+        # Sigue conservando los comercios que no vinieron y descartando la metadata.
+        self.assertIn("d.id_comercio NOT IN UNNEST(@presentes)", consulta)
+        self.assertIn("REGEXP_CONTAINS(d.id_comercio, r'^[0-9]+$')", consulta)
+
+    def test_sin_dia_no_hay_regla_de_cerradas_y_un_dia_raro_falla(self):
+        self.assertNotIn("horario_atencion", consulta_reconstruccion("p.sepa.comercio", "p.sepa.comercio_landing"))
+        with self.assertRaises(ValueError):
+            consulta_reconstruccion("p.sepa.sucursales", "p.sepa.sucursales_landing", "domingo; DROP")
+
+    def test_la_regla_de_cerradas_usa_el_dia_de_la_fecha_y_solo_en_sucursales(self):
+        import cargar_datos
+        base = tempfile.mkdtemp()
+        os.makedirs(os.path.join(base, "sepa13"))
+        for tabla in ("sucursales", "comercio"):
+            with open(os.path.join(base, "sepa13", f"{tabla}.csv"), "w") as f:
+                f.write("id_comercio|id_bandera\n13|1\n")
+        consultas = {}
+        for tabla in ("sucursales", "comercio"):
+            cliente = mock.MagicMock()
+            cliente.load_table_from_file.return_value.output_rows = 1
+            with mock.patch.object(cargar_datos, "COMERCIOS", ["sepa13"]),                  mock.patch.object(cargar_datos, "preservar_foto_anterior"),                  mock.patch.object(cargar_datos, "existe_tabla", return_value=True),                  mock.patch.object(cargar_datos, "config_carga"),                  mock.patch.object(cargar_datos.bigquery, "WriteDisposition", create=True),                  mock.patch.object(cargar_datos.bigquery, "QueryJobConfig", create=True),                  mock.patch.object(cargar_datos.bigquery, "ArrayQueryParameter", create=True):
+                cargar_datos.cargar_dimension(cliente, tabla, base=base, fecha=date(2026, 11, 29))
+            consultas[tabla] = cliente.query.call_args_list[0].args[0]
+        self.assertIn("sucursales_domingo_horario_atencion", consultas["sucursales"])  # 29-11 fue domingo
+        self.assertNotIn("horario_atencion", consultas["comercio"])
+
     def test_la_reconstruccion_conserva_todo_comercio_numerico_que_no_vino(self):
         # No una lista fija: con la de minoristas, cargar un dataset borraria al otro.
         consulta = consulta_reconstruccion("p.sepa.sucursales", "p.sepa.sucursales_landing")
         self.assertIn("NOT IN UNNEST(@presentes)", consulta)
-        self.assertIn("REGEXP_CONTAINS(id_comercio, r'^[0-9]+$')", consulta)
+        self.assertIn("REGEXP_CONTAINS(d.id_comercio, r'^[0-9]+$')", consulta)
         self.assertNotIn("@ausentes", consulta)
 
 
