@@ -20,6 +20,7 @@ import MisTarjetas from "./MisTarjetas";
 import OtrasOpcionesHoy from "./OtrasOpcionesHoy";
 import PreguntaZona from "./PreguntaZona";
 import LlevarAlSuper from "./LlevarAlSuper";
+import ConfirmarCompraOnline from "./ConfirmarCompraOnline";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import { useTarjetas } from "../utils/tarjetas";
 import { hoyEnArgentina } from "../utils/gastos";
@@ -266,6 +267,9 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
         />
       </div>
 
+      {/* Si llevo la compra al super: ¿la hizo? (confirmar-compra-online). */}
+      <ConfirmarCompraOnline />
+
       {zona && vista && (
         <div className="mb-3 text-sm">
           <p className="text-xs font-bold text-ahorro uppercase tracking-wide">📍 En tu zona · {rotuloZona(zona)}</p>
@@ -449,7 +453,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
       )}
 
       {/* Llevar la compra a Carrefour o Dia (carrito-del-super): con zona y una cifra. */}
-      {zona && enZona && elegida && <LlevarAlSuper cadenasZona={zona.cadenas} cadenaCifra={elegida.cadena} totales={completas} lista={lista} />}
+      {zona && enZona && elegida && <LlevarAlSuper cadenasZona={zona.cadenas} cadenaCifra={elegida.cadena} totales={completas} lista={lista} productos={r?.productos ?? []} />}
 
       {/* Las otras cadenas con su promo de hoy y su mejor dia (diseno-v2). */}
       <OtrasOpcionesHoy

@@ -18,7 +18,7 @@ function esGasto(x: unknown): x is Gasto {
   const g = x as Gasto;
   return (
     typeof g?.id === "string" &&
-    (g.origen === "foto" || g.origen === "mano") &&
+    (g.origen === "foto" || g.origen === "mano" || g.origen === "online") &&
     typeof g.cadena === "string" &&
     typeof g.fecha === "string" &&
     FECHA.test(g.fecha) &&

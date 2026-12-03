@@ -1845,6 +1845,17 @@ Flash-Lite 2.5, 3.1 y 3.5 estables; se fijó el más nuevo.
 
 ## Tu compra al carrito del súper
 
+**"¿Hiciste la compra?" (`confirmar-compra-online`, 03-12).** Al llevar la compra
+al súper, el teléfono la recuerda (productos, cantidades, precio SEPA de esa
+cadena y total estimado) y, al volver a Mi compra o a Mis gastos, pregunta si se
+hizo. Con "Sí" queda un gasto con origen "online" y sus productos vinculados por
+código: cuenta como un ticket leído para lo que más compraste, la compra
+habitual y la comparación, y dice "Compra online". No se consulta al súper si se
+compró: el carrito pasa a ser de la persona y sería mirar su compra sin
+preguntar. Vence a los 3 días y una nueva reemplaza a la anterior; todo queda en
+el teléfono.
+
+
 **ChangoMás, Comodín y Toledo (`carrito-changomas-comodin-toledo`, 03-12).** Son
 VTEX como Carrefour: el carrito armado en la API se abre en el checkout con las
 cantidades exactas (en la portada no lo toman). Alguno de los cinco súper está en

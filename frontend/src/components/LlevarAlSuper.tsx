@@ -2,6 +2,7 @@ import { useState } from "react";
 import { llevarAlSuper, type CarritoDelSuper } from "../api/client";
 import type { ItemLista, TotalCadenaLista } from "../types";
 import { cadenasParaLlevar } from "../utils/carritoDelSuper";
+import { guardarPendiente } from "../utils/compraOnline";
 import { formatearPesos } from "../utils/formato";
 import { nombreCadena } from "../utils/nombres";
 import { listarConY } from "../utils/texto";
@@ -21,11 +22,13 @@ type Props = {
   /** Los totales de la lista en las cadenas de la zona que la tienen completa (nombres de pantalla). */
   totales: TotalCadenaLista[];
   lista: ItemLista[];
+  /** Precio por cadena (nombres de pantalla) y categoria de cada producto, para recordar la compra (confirmar-compra-online). */
+  productos?: { id_producto: string; categoria?: string | null; precios?: Record<string, number> }[];
 };
 
 type Opcion = { cadena: string; sitio: string; total: number | null };
 
-export default function LlevarAlSuper({ cadenasZona, cadenaCifra, totales, lista }: Props) {
+export default function LlevarAlSuper({ cadenasZona, cadenaCifra, totales, lista, productos = [] }: Props) {
   const totalDe = (cadena: string) => totales.find((t) => t.cadena === nombreCadena(cadena))?.total ?? null;
   // Una opcion por sitio; en Carrefour, la bandera de la cifra o la mas barata de la zona.
   const opciones: Opcion[] = cadenasParaLlevar(cadenasZona).map(({ sitio }) => {
@@ -61,6 +64,21 @@ export default function LlevarAlSuper({ cadenasZona, cadenaCifra, totales, lista
   function elegir(cad: string) {
     setElegida(cad);
     if (abierto) pedir(cad);
+  }
+
+  // Al llevarla, el telefono recuerda la compra para preguntar despues si se hizo (confirmar-compra-online).
+  function recordar(d: CarritoDelSuper) {
+    const afuera = new Set([...d.faltan, ...d.sin_respuesta]);
+    const pantalla = nombreCadena(cadena);
+    const items = lista
+      .filter((i) => !afuera.has(i.id_producto))
+      .map((i) => {
+        const p = productos.find((x) => x.id_producto === i.id_producto);
+        return { id_producto: i.id_producto, nombre: i.nombre, cantidad: i.cantidad, precio_unitario: p?.precios?.[pantalla] ?? 0, categoria: p?.categoria ?? null };
+      });
+    if (items.length === 0) return;
+    const total = Math.round(items.reduce((s, i) => s + i.precio_unitario * i.cantidad, 0));
+    guardarPendiente({ cadena: pantalla, cadenas_sepa: [cadena], sitio, items, total });
   }
 
   const datos = actual?.datos;
@@ -131,6 +149,7 @@ export default function LlevarAlSuper({ cadenasZona, cadenaCifra, totales, lista
                   href={datos.url}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() => recordar(datos)}
                   className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-bold min-h-12 fondo-marca text-white"
                 >
                   Cargar en el carrito de {sitio} ↗

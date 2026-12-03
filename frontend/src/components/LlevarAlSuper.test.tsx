@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { llevarAlSuper } from "../api/client";
 import type { ItemLista, TotalCadenaLista } from "../types";
 import LlevarAlSuper from "./LlevarAlSuper";
+import { leerPendiente } from "../utils/compraOnline";
 
 /* Llevar la compra a Carrefour o Día (openspec carrito-del-super, carrito-solo-carrefour-y-dia). */
 
@@ -21,6 +22,7 @@ const total = (cadena: string, monto: number) => ({ cadena, total: monto, produc
 let contenedor: HTMLDivElement;
 let raiz: Root;
 beforeEach(() => {
+  window.localStorage.clear();
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
   raiz = createRoot(contenedor);
@@ -64,6 +66,29 @@ describe("Llevá tu compra al súper", () => {
     expect(boton.getAttribute("target")).toBe("_blank");
     // Coto no se ofrece.
     expect(contenedor.querySelector('[aria-label="Llevarla a"]')).toBeNull();
+  });
+
+  it("al tocar el botón, recuerda la compra con los productos que el súper tiene online", async () => {
+    vi.mocked(llevarAlSuper).mockResolvedValue({ cadena: "Dia", sitio: "Día", modo: "carrito", url: "https://diaonline.supermercadosdia.com.ar/?orderFormId=abc", faltan: ["7792710000175"], sin_respuesta: [] });
+    await act(async () => {
+      raiz.render(
+        <LlevarAlSuper
+          cadenasZona={["Dia"]}
+          cadenaCifra="Día"
+          totales={[]}
+          lista={LISTA}
+          productos={[{ id_producto: "7790070433114", categoria: "Arroz", precios: { "Día": 1711 } }]}
+        />,
+      );
+    });
+    await abrir();
+    const boton = [...contenedor.querySelectorAll("a")].find((a) => a.textContent?.includes("Cargar en el carrito de Día"))!;
+    boton.addEventListener("click", (e) => e.preventDefault());
+    await act(async () => boton.click());
+    const pendiente = leerPendiente();
+    expect(pendiente?.sitio).toBe("Día");
+    expect(pendiente?.items).toEqual([{ id_producto: "7790070433114", nombre: "Arroz Gallo Oro", cantidad: 3, precio_unitario: 1711, categoria: "Arroz" }]);
+    expect(pendiente?.total).toBe(5133);
   });
 
   it("Market y Express son una sola opción, y lo que no está online se nombra", async () => {

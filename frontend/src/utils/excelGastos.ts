@@ -24,7 +24,7 @@ export function filasGastos(gastos: Gasto[]): (string | number)[][] {
       g.cadena,
       g.total,
       g.descuentos.reduce((s, d) => s + d.importe, 0),
-      g.origen === "foto" ? "Foto del ticket" : "Anotado a mano",
+      g.origen === "foto" ? "Foto del ticket" : g.origen === "online" ? "Compra online" : "Anotado a mano",
     ]),
   ];
 }

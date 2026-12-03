@@ -15,6 +15,7 @@ import type { Gasto, ResultadoDondeComprar } from "../types";
 import { cubiertos, mezclaQueConviene, opcionDeDos, opcionDeUna, type Mezcla, type ParteMezcla } from "./mezclarDos";
 import { MAXIMO_PRODUCTOS } from "./lista";
 import { mesDe } from "./resumenGastos";
+import { conProductos } from "./compraOnline";
 
 export type ProductosDelMes = {
   items: { id_producto: string; cantidad: number }[];
@@ -29,7 +30,7 @@ export type ProductosDelMes = {
 };
 
 export function productosDelMes(gastos: Gasto[], mes: string): ProductosDelMes {
-  const tickets = gastos.filter((g) => g.origen === "foto" && mesDe(g.fecha) === mes);
+  const tickets = gastos.filter((g) => conProductos(g) && mesDe(g.fecha) === mes);
   let bruto = 0;
   const porProducto = new Map<string, { cantidad: number; importe: number }>();
   for (const g of tickets) {

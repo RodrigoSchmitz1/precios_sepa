@@ -6,6 +6,7 @@ import { compararTicket, itemsDelTicket, type Comparacion } from "../../utils/co
 import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { nombreCategoria } from "../../utils/nombres";
 import { InicialDeCadena } from "./GraficosDelMes";
+import { conProductos } from "../../utils/compraOnline";
 
 /*
   Un gasto de la lista del mes, plegado. Al abrirlo se ven sus lineas y, si es
@@ -32,7 +33,7 @@ export default function TicketGuardado({
   const ahorro = gasto.descuentos.reduce((s, d) => s + d.importe, 0);
 
   const cotizar = async () => {
-    if (comparacion !== null || gasto.origen !== "foto" || coberturaMinima == null) return;
+    if (comparacion !== null || !conProductos(gasto) || coberturaMinima == null) return;
     const datos = itemsDelTicket(gasto);
     if (datos.cobertura < coberturaMinima || datos.items.length === 0) {
       setComparacion(compararTicket(gasto, datos, null, coberturaMinima));
@@ -61,7 +62,7 @@ export default function TicketGuardado({
           <span className="block text-xs text-tinta-suave">
             {gasto.origen === "mano"
               ? "a mano"
-              : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ticket`}
+              : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ${gasto.origen === "online" ? "🛒 compra online" : "ticket"}`}
             {gasto.pago && ` · 💳 ${gasto.pago.entidad}`}
           </span>
         </span>
@@ -82,7 +83,7 @@ export default function TicketGuardado({
       </summary>
 
       <div className="pt-3">
-        {gasto.origen === "foto" && coberturaMinima != null && <BloqueComparacion comparacion={comparacion} coberturaMinima={coberturaMinima} />}
+        {conProductos(gasto) && coberturaMinima != null && <BloqueComparacion comparacion={comparacion} coberturaMinima={coberturaMinima} />}
         {gasto.lineas.length > 0 && (
           <ul className="mt-3 divide-y divide-linea">
             {gasto.lineas.map((l, i) => (

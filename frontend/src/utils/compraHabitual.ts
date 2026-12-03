@@ -5,6 +5,7 @@
   de los mismos productos. Todo en el telefono, con los tickets ya guardados.
 */
 import type { Gasto } from "../types";
+import { conProductos } from "./compraOnline";
 
 export const DIAS_COMPRA_HABITUAL = 90;
 export const MINIMO_TICKETS_POR_PRODUCTO = 2;
@@ -31,7 +32,7 @@ export function compraHabitual(gastos: Gasto[], hoy: string): ProductoHabitual[]
   const desde = fechaHaceDias(hoy, DIAS_COMPRA_HABITUAL);
   const porProducto = new Map<string, { descripcion: string; cantidades: number[]; tickets: Set<string>; importe: number }>();
   for (const g of gastos) {
-    if (g.origen !== "foto" || g.fecha < desde || g.fecha > hoy) continue;
+    if (!conProductos(g) || g.fecha < desde || g.fecha > hoy) continue;
     for (const l of g.lineas) {
       if (!l.id_producto || l.importe <= 0) continue;
       const p = porProducto.get(l.id_producto) ?? { descripcion: l.nombre ?? l.descripcion, cantidades: [], tickets: new Set(), importe: 0 };

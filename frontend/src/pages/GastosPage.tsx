@@ -11,6 +11,7 @@ import ParaTuProximaCompra from "../components/gastos/ParaTuProximaCompra";
 import PresupuestoDelMes from "../components/gastos/PresupuestoDelMes";
 import EnQueGastaste from "../components/gastos/EnQueGastaste";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
+import ConfirmarCompraOnline from "../components/ConfirmarCompraOnline";
 import { useTarjetas } from "../utils/tarjetas";
 import { ahorroDelMes, pagoDelGasto, podiasAhorrar } from "../utils/ahorroDelMes";
 import { conCadenasDePantalla } from "../utils/promosBancarias";
@@ -42,6 +43,7 @@ import {
 } from "../utils/resumenGastos";
 import { SemanaASemana } from "../components/gastos/GraficosDelMes";
 import { nombreCategoria } from "../utils/nombres";
+import { conProductos } from "../utils/compraOnline";
 
 /*
   Mis gastos (openspec mis-gastos-y-barra-nueva): el registro de lo que se gasta
@@ -133,7 +135,7 @@ function GastosPage() {
   // Cuanto salia cada ticket en la cadena mas barata de la zona, con UNA sola
   // cotizacion para todo el mes (app-para-el-usuario): no un pedido por ticket.
   const idsDelMes = [
-    ...new Set(resumen.gastos.flatMap((g) => (g.origen === "foto" ? g.lineas.map((l) => l.id_producto).filter((id): id is string => !!id) : []))),
+    ...new Set(resumen.gastos.flatMap((g) => (conProductos(g) ? g.lineas.map((l) => l.id_producto).filter((id): id is string => !!id) : []))),
   ].slice(0, MAXIMO_PRODUCTOS);
   const claveCotizacion = zona && idsDelMes.length > 0 && coberturaMinima != null ? JSON.stringify([idsDelMes, zona.cadenas]) : "";
   const [preciosMes, setPreciosMes] = useState<{ clave: string; precios: Record<string, Record<string, number>> } | null>(null);
@@ -161,7 +163,7 @@ function GastosPage() {
   const comparaciones =
     preciosVigentes && zonaVisible && coberturaMinima != null
       ? resumen.gastos
-          .filter((g) => g.origen === "foto")
+          .filter(conProductos)
           .map((g) => ({ gasto: g, comparacion: compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima) }))
       : [];
   const promosPantallaGastos = estadoPromos && estadoPromos !== "error" ? conCadenasDePantalla(estadoPromos.promos) : [];
@@ -291,6 +293,9 @@ function GastosPage() {
         </section>
       )}
 
+      {/* Una compra llevada al super con "Lleva tu compra": ¿se hizo? (confirmar-compra-online). */}
+      <ConfirmarCompraOnline onGuardar={guardar} />
+
       <div id="cargar-gasto" className="scroll-mt-24">
         {anotando ? (
           <AnotarMonto onGuardar={guardar} onCancelar={() => setAnotando(false)} />
@@ -344,7 +349,7 @@ function GastosPage() {
                         gasto={g}
                         coberturaMinima={coberturaMinima}
                         comparacionDelMes={
-                          preciosVigentes && zonaVisible && coberturaMinima != null && g.origen === "foto"
+                          preciosVigentes && zonaVisible && coberturaMinima != null && conProductos(g)
                             ? compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima)
                             : null
                         }

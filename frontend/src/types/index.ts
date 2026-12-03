@@ -555,7 +555,7 @@ export type RespuestaLecturaTicket =
 /** Un gasto guardado en el telefono: de una foto o anotado a mano. */
 export type Gasto = {
   id: string;
-  origen: "foto" | "mano";
+  origen: "foto" | "mano" | "online";
   /** Como se muestra el super: el nombre del ticket o el elegido a mano. */
   cadena: string;
   cadenas_sepa: string[];
