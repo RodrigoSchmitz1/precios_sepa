@@ -1,18 +1,20 @@
 """
-Llevar la compra de Mi compra al sitio del super (openspec carrito-del-super).
+Llevar la compra de Mi compra al sitio del super (openspec carrito-del-super,
+carrito-solo-carrefour-y-dia).
 
-Medido el 01-12-2026 con un navegador sin sesion:
+Solo Carrefour (Hiper, Market y Express venden en carrefour.com.ar) y Dia: son
+las cadenas con mas locales y, con nuestros datos, alguna esta en el 74 % de las
+zonas. En las dos el carrito se arma aca, con la API publica de checkout de VTEX
+(orderForm, un carrito anonimo: no se usa ninguna cuenta), y la persona lo abre
+con un link:
 
-- Dia: su link de carrito (/checkout/cart/add?sku=..&qty=..&seller=..&sc=1)
-  carga todos los productos con sus cantidades.
-- Carrefour (Hiper, Market y Express venden en carrefour.com.ar): su link
-  mezcla las cantidades cuando son distintas (las ordena de menor a mayor).
-  Por eso el carrito se arma aca, con la API publica de checkout de VTEX
-  (orderForm), y se devuelve /checkout/?orderFormId=..: el navegador lo abre
-  con las cantidades exactas. Es un carrito anonimo: no se usa ninguna cuenta.
-- Jumbo, Disco y Vea ignoran el link y el orderFormId; Coto no tiene link de
-  carrito. Para esos, un link de busqueda por codigo de barras por producto,
-  que muestra el producto exacto para tocar "Agregar".
+- Carrefour: /checkout/?orderFormId=.. (su link de carrito mezclaba cantidades
+  distintas; asi quedan exactas).
+- Dia: la portada, /?orderFormId=.. Su pagina de pago muestra "sesion expirada"
+  y pide iniciar sesion (03-12); la portada abre el mismo carrito sin cartel.
+
+Jumbo, Disco, Vea y Coto no abren un carrito armado desde afuera y se sacaron:
+producto por producto era mas trabajo que armar el carrito uno mismo.
 
 No se guarda la lista ni se consulta BigQuery. El codigo interno (SKU) de cada
 producto se busca en el catalogo del super con la misma consulta que las fotos,
@@ -33,17 +35,12 @@ import fotos
 CARREFOUR = "https://www.carrefour.com.ar"
 DIA = "https://diaonline.supermercadosdia.com.ar"
 
-# modo: "carrito" (se arma en la API), "link" (link de carrito del super) o
-# "lista" (un link de busqueda por producto).
+# abrir: como se abre el carrito armado ({base} y {oid}).
 CADENAS: dict[str, dict] = {
-    "Carrefour": {"modo": "carrito", "sitio": "Carrefour", "base": CARREFOUR},
-    "Market (Carrefour)": {"modo": "carrito", "sitio": "Carrefour", "base": CARREFOUR},
-    "Express (Carrefour)": {"modo": "carrito", "sitio": "Carrefour", "base": CARREFOUR},
-    "Dia": {"modo": "link", "sitio": "Día", "base": DIA},
-    "Jumbo": {"modo": "lista", "sitio": "Jumbo", "busqueda": "https://www.jumbo.com.ar/{ean}?_q={ean}&map=ft"},
-    "Disco": {"modo": "lista", "sitio": "Disco", "busqueda": "https://www.disco.com.ar/{ean}?_q={ean}&map=ft"},
-    "Vea": {"modo": "lista", "sitio": "Vea", "busqueda": "https://www.vea.com.ar/{ean}?_q={ean}&map=ft"},
-    "Coto": {"modo": "lista", "sitio": "Coto", "busqueda": "https://www.coto.com.ar/productos/{ean}"},
+    "Carrefour": {"sitio": "Carrefour", "base": CARREFOUR, "abrir": "{base}/checkout/?orderFormId={oid}#/cart"},
+    "Market (Carrefour)": {"sitio": "Carrefour", "base": CARREFOUR, "abrir": "{base}/checkout/?orderFormId={oid}#/cart"},
+    "Express (Carrefour)": {"sitio": "Carrefour", "base": CARREFOUR, "abrir": "{base}/checkout/?orderFormId={oid}#/cart"},
+    "Dia": {"sitio": "Día", "base": DIA, "abrir": "{base}/?orderFormId={oid}"},
 }
 
 MAXIMO_PRODUCTOS = 100
@@ -118,7 +115,7 @@ def _link_de_carrito(base: str, encontrados, cantidad=None) -> str:
     return f"{base}/checkout/cart/add?{'&'.join(partes)}&sc=1"
 
 
-def _carrito_armado(base: str, encontrados, post=_post_json) -> str:
+def _carrito_armado(base: str, encontrados, abrir: str, post=_post_json) -> str:
     """Arma un carrito anonimo con la API de checkout y devuelve el link que lo abre."""
     orden = post(f"{base}/api/checkout/pub/orderForm", {})
     oid = orden["orderFormId"]
@@ -126,7 +123,7 @@ def _carrito_armado(base: str, encontrados, post=_post_json) -> str:
         f"{base}/api/checkout/pub/orderForm/{oid}/items",
         {"orderItems": [{"id": sku, "quantity": item["cantidad"], "seller": seller} for item, sku, seller in encontrados]},
     )
-    return f"{base}/checkout/?orderFormId={oid}#/cart"
+    return abrir.format(base=base, oid=oid)
 
 
 def llevar(cadena: str, items: list[dict], leer=None, post=None) -> dict:
@@ -134,27 +131,15 @@ def llevar(cadena: str, items: list[dict], leer=None, post=None) -> dict:
     conf = CADENAS.get(cadena)
     if not conf:
         raise CadenaNoSoportada(cadena)
-    base_respuesta = {"cadena": cadena, "sitio": conf["sitio"], "modo": conf["modo"]}
-    if conf["modo"] == "lista":
-        lista, faltan = [], []
-        for item in items:
-            if fotos.PESABLE.match(item["id_producto"]):
-                faltan.append(item["id_producto"])
-                continue
-            lista.append({**item, "url": conf["busqueda"].format(ean=item["id_producto"])})
-        return {**base_respuesta, "items": lista, "faltan": faltan, "sin_respuesta": []}
-
     encontrados, faltan, sin_respuesta = _resolver(conf["base"], items, leer)
-    respuesta = {**base_respuesta, "faltan": faltan, "sin_respuesta": sin_respuesta, "corregir": [], "url": None}
+    respuesta = {"cadena": cadena, "sitio": conf["sitio"], "modo": "carrito", "faltan": faltan,
+                 "sin_respuesta": sin_respuesta, "corregir": [], "url": None}
     if not encontrados:
         return respuesta
-    if conf["modo"] == "link":
-        respuesta["url"] = _link_de_carrito(conf["base"], encontrados)
-        return respuesta
-    # Carrefour: el carrito armado aca. Si el checkout falla, el link de a 1 y
-    # la lista de los que hay que corregir (el link mezcla cantidades distintas).
+    # Si el checkout falla, el link de carrito de a 1 y la lista de los que hay
+    # que corregir (ese link mezcla cantidades distintas).
     try:
-        respuesta["url"] = _carrito_armado(conf["base"], encontrados, post or _post_json)
+        respuesta["url"] = _carrito_armado(conf["base"], encontrados, conf["abrir"], post or _post_json)
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError):
         respuesta["modo"] = "link"
         respuesta["url"] = _link_de_carrito(conf["base"], encontrados, cantidad=1)

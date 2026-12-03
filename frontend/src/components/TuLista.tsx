@@ -448,8 +448,8 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
         </details>
       )}
 
-      {/* Llevar la compra al sitio del super (carrito-del-super): con zona y una cifra. */}
-      {zona && enZona && elegida && <LlevarAlSuper cadenasZona={zona.cadenas} cadenaCifra={elegida.cadena} lista={lista} />}
+      {/* Llevar la compra a Carrefour o Dia (carrito-del-super): con zona y una cifra. */}
+      {zona && enZona && elegida && <LlevarAlSuper cadenasZona={zona.cadenas} cadenaCifra={elegida.cadena} totales={completas} lista={lista} />}
 
       {/* Las otras cadenas con su promo de hoy y su mejor dia (diseno-v2). */}
       <OtrasOpcionesHoy

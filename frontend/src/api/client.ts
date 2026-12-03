@@ -467,9 +467,8 @@ export async function dondeComprarLista(
 export type CarritoDelSuper = {
   cadena: string;
   sitio: string;
-  modo: "carrito" | "link" | "lista";
+  modo: "carrito" | "link";
   url?: string | null;
-  items?: { id_producto: string; cantidad: number; url: string }[];
   faltan: string[];
   sin_respuesta: string[];
   corregir?: string[];

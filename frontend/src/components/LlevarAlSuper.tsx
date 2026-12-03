@@ -1,43 +1,53 @@
 import { useState } from "react";
 import { llevarAlSuper, type CarritoDelSuper } from "../api/client";
-import type { ItemLista } from "../types";
-import { cadenasParaLlevar, claveDeTildes, guardarTildes, leerTildes, SITIO_DE_CADENA } from "../utils/carritoDelSuper";
+import type { ItemLista, TotalCadenaLista } from "../types";
+import { cadenasParaLlevar } from "../utils/carritoDelSuper";
+import { formatearPesos } from "../utils/formato";
 import { nombreCadena } from "../utils/nombres";
 import { listarConY } from "../utils/texto";
-import FotoProducto from "./FotoProducto";
 
 /*
-  "Lleva tu compra a {super}" en Mi compra (openspec carrito-del-super). En
-  Carrefour la API arma el carrito y en Dia usa su link: un toque y el sitio del
-  super abre con la compra cargada, con las cantidades de Changuito. Jumbo,
-  Disco, Vea y Coto no abren un carrito armado desde afuera: una lista con un
-  boton por producto para tocar "Agregar" alla, con tildes que quedan en el
-  telefono. El pedido a la API sale recien al abrir el bloque.
+  "Lleva tu compra a {super}" en Mi compra (openspec carrito-del-super,
+  carrito-solo-carrefour-y-dia). Solo Carrefour y Dia: en los dos la API arma el
+  carrito y un toque abre el sitio del super con la compra cargada, con las
+  cantidades de Changuito. Los demas super no abren un carrito armado desde
+  afuera y no se ofrecen. El pedido a la API sale recien al abrir el bloque.
 */
 type Props = {
   /** Las cadenas de la zona, con su nombre de SEPA. */
   cadenasZona: string[];
   /** La cadena de la cifra, como se muestra ("Día", "Market (Carrefour)"). */
   cadenaCifra: string | null;
+  /** Los totales de la lista en las cadenas de la zona que la tienen completa (nombres de pantalla). */
+  totales: TotalCadenaLista[];
   lista: ItemLista[];
 };
 
-export default function LlevarAlSuper({ cadenasZona, cadenaCifra, lista }: Props) {
-  const opciones = cadenasParaLlevar(cadenasZona);
-  const inicial = opciones.find((o) => nombreCadena(o.cadena) === cadenaCifra) ?? opciones[0];
+type Opcion = { cadena: string; sitio: string; total: number | null };
+
+export default function LlevarAlSuper({ cadenasZona, cadenaCifra, totales, lista }: Props) {
+  const totalDe = (cadena: string) => totales.find((t) => t.cadena === nombreCadena(cadena))?.total ?? null;
+  // Una opcion por sitio; en Carrefour, la bandera de la cifra o la mas barata de la zona.
+  const opciones: Opcion[] = cadenasParaLlevar(cadenasZona).map(({ sitio }) => {
+    const banderas = cadenasZona.filter((c) => cadenasParaLlevar([c])[0]?.sitio === sitio);
+    const deLaCifra = banderas.find((c) => nombreCadena(c) === cadenaCifra);
+    const masBarata = [...banderas].sort((a, b) => (totalDe(a) ?? Infinity) - (totalDe(b) ?? Infinity))[0];
+    const cadena = deLaCifra ?? masBarata;
+    return { cadena, sitio, total: totalDe(cadena) };
+  });
+  const deLaCifra = opciones.find((o) => nombreCadena(o.cadena) === cadenaCifra);
+  const inicial = deLaCifra ?? [...opciones].sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity))[0];
   const [elegida, setElegida] = useState<string | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState<{ clave: string; datos: CarritoDelSuper | null; error: string | null } | null>(null);
-  const [tildes, setTildes] = useState<{ clave: string; ids: string[] } | null>(null);
   if (!inicial || lista.length === 0) return null;
-  const cadena = elegida && opciones.some((o) => o.cadena === elegida) ? elegida : inicial.cadena;
-  const sitio = SITIO_DE_CADENA[cadena];
+  const opcion = opciones.find((o) => o.cadena === elegida) ?? inicial;
+  const { cadena, sitio } = opcion;
+  const esLaCifra = nombreCadena(cadena) === cadenaCifra;
   const huella = JSON.stringify([cadena, lista.map((i) => [i.id_producto, i.cantidad])]);
   const actual = estado?.clave === huella ? estado : null;
   const nombres = new Map(lista.map((i) => [i.id_producto, i.nombre]));
   const nombrar = (ids: string[]) => listarConY(ids.map((id) => nombres.get(id) ?? id));
-  const claveTildes = claveDeTildes(cadena, lista);
-  const marcados = tildes?.clave === claveTildes ? tildes.ids : leerTildes(claveTildes);
 
   function pedir(cad: string) {
     const clave = JSON.stringify([cad, lista.map((i) => [i.id_producto, i.cantidad])]);
@@ -53,12 +63,6 @@ export default function LlevarAlSuper({ cadenasZona, cadenaCifra, lista }: Props
     if (abierto) pedir(cad);
   }
 
-  function alternar(id: string) {
-    const ids = marcados.includes(id) ? marcados.filter((x) => x !== id) : [...marcados, id];
-    guardarTildes(claveTildes, ids);
-    setTildes({ clave: claveTildes, ids });
-  }
-
   const datos = actual?.datos;
   return (
     <details
@@ -72,7 +76,15 @@ export default function LlevarAlSuper({ cadenasZona, cadenaCifra, lista }: Props
       <summary className="cursor-pointer list-none flex items-center justify-between gap-3 min-h-12 px-4 py-3">
         <span className="min-w-0">
           <span className="block text-base font-bold text-tinta">🛒 Llevá tu compra a {sitio}</span>
-          <span className="block text-xs text-tinta-media">Sin volver a buscar cada producto.</span>
+          <span className="block text-xs text-tinta-media">
+            {!esLaCifra && opcion.total !== null ? (
+              <>
+                Tu compra en {sitio}: <span className="numero font-semibold">{formatearPesos(opcion.total)}</span>
+              </>
+            ) : (
+              "Con el carrito ya cargado, sin buscar cada producto."
+            )}
+          </span>
         </span>
         <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
       </summary>
@@ -90,6 +102,7 @@ export default function LlevarAlSuper({ cadenasZona, cadenaCifra, lista }: Props
                 }`}
               >
                 {o.sitio}
+                {o.total !== null && <span className="numero font-normal"> · {formatearPesos(o.total)}</span>}
               </button>
             ))}
           </div>
@@ -107,70 +120,27 @@ export default function LlevarAlSuper({ cadenasZona, cadenaCifra, lista }: Props
             {datos.sin_respuesta.length > 0 && (
               <p className="text-sm text-aviso mb-2">No pudimos consultar en {sitio}: {nombrar(datos.sin_respuesta)}.</p>
             )}
-            {datos.modo !== "lista" ? (
-              datos.url ? (
-                <>
-                  {datos.corregir && datos.corregir.length > 0 && (
-                    <p className="text-sm text-aviso mb-2">
-                      Ahora va de a uno cada producto: en el carrito poné la cantidad de {nombrar(datos.corregir)}.
-                    </p>
-                  )}
-                  <a
-                    href={datos.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-bold min-h-12 fondo-marca text-white"
-                  >
-                    Cargar en el carrito de {sitio} ↗
-                  </a>
-                  <p className="text-xs text-tinta-suave mt-2">
-                    {datos.modo === "carrito"
-                      ? `Se abre ${sitio} con un carrito nuevo con tu compra. `
-                      : "Se suma a lo que ya tengas en el carrito. "}
-                    El precio online puede no ser el de la sucursal.
-                  </p>
-                </>
-              ) : (
-                <p className="text-sm text-tinta-media">Ninguno de tus productos está en {sitio} online.</p>
-              )
-            ) : (
+            {datos.url ? (
               <>
-                <p className="text-sm text-tinta-media mb-2">
-                  {sitio} no deja cargar un carrito desde afuera: abrí cada producto y tocá «Agregar». Andá tildando los que ya sumaste.
-                </p>
-                <ul className="divide-y divide-linea border-y border-linea">
-                  {(datos.items ?? []).map((item) => {
-                    const hecho = marcados.includes(item.id_producto);
-                    return (
-                      <li key={item.id_producto} className="py-2 flex items-center gap-3">
-                        <input
-                          type="checkbox"
-                          checked={hecho}
-                          onChange={() => alternar(item.id_producto)}
-                          aria-label={`Ya lo agregué: ${nombres.get(item.id_producto) ?? item.id_producto}`}
-                          className="w-5 h-5 shrink-0 accent-[var(--color-marca)]"
-                        />
-                        <FotoProducto idProducto={item.id_producto} tam={40} />
-                        <span className={`flex-1 min-w-0 text-sm ${hecho ? "text-tinta-suave line-through" : "text-tinta"}`}>
-                          <span className="line-clamp-2">{nombres.get(item.id_producto) ?? item.id_producto}</span>
-                          <span className="text-xs text-tinta-media">Agregá {item.cantidad}</span>
-                        </span>
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold min-h-9 border border-linea-fuerte text-marca hover:border-marca"
-                        >
-                          Abrir ↗
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
+                {datos.corregir && datos.corregir.length > 0 && (
+                  <p className="text-sm text-aviso mb-2">
+                    Ahora va de a uno cada producto: en el carrito poné la cantidad de {nombrar(datos.corregir)}.
+                  </p>
+                )}
+                <a
+                  href={datos.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-bold min-h-12 fondo-marca text-white"
+                >
+                  Cargar en el carrito de {sitio} ↗
+                </a>
                 <p className="text-xs text-tinta-suave mt-2">
-                  {marcados.length} de {(datos.items ?? []).length} agregados. El precio online puede no ser el de la sucursal.
+                  Se abre {sitio} con tu compra en el carrito. El precio online puede no ser el de la sucursal.
                 </p>
               </>
+            ) : (
+              <p className="text-sm text-tinta-media">Ninguno de tus productos está en {sitio} online.</p>
             )}
           </>
         ) : null}

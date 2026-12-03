@@ -1,5 +1,5 @@
 """
-Llevar la compra al super (openspec carrito-del-super), sin red: los catalogos
+Llevar la compra al super (openspec carrito-del-super, carrito-solo-carrefour-y-dia), sin red: los catalogos
 y el checkout de los super se simulan.
 
     cd api && SIN_BIGQUERY=1 python -m unittest test_carrito -v
@@ -68,14 +68,13 @@ class TestCarrito(unittest.TestCase):
     def setUp(self):
         carrito.vaciar_cache_para_tests()
 
-    def test_dia_link_con_los_productos_y_sus_cantidades(self):
-        r = carrito.llevar("Dia", ITEMS, leer=Catalogo())
-        self.assertEqual(r["modo"], "link")
-        self.assertTrue(r["url"].startswith("https://diaonline.supermercadosdia.com.ar/checkout/cart/add?"))
-        p = pares(r["url"])
-        self.assertEqual([v for k, v in p if k == "sku"], ["171393", "3381", "9423"])
-        self.assertEqual([v for k, v in p if k == "qty"], ["3", "1", "2"])
-        self.assertIn(("sc", "1"), p)
+    def test_dia_arma_el_carrito_y_lo_abre_en_la_portada(self):
+        # carrito-solo-carrefour-y-dia: la pagina de pago de Dia muestra "sesion expirada".
+        checkout = Checkout()
+        r = carrito.llevar("Dia", ITEMS, leer=Catalogo(), post=checkout)
+        self.assertEqual(r["modo"], "carrito")
+        self.assertEqual(r["url"], "https://diaonline.supermercadosdia.com.ar/?orderFormId=abc123")
+        self.assertEqual([(i["id"], i["quantity"]) for i in checkout.cargado], [("171393", 3), ("3381", 1), ("9423", 2)])
 
     def test_carrefour_arma_el_carrito_con_las_cantidades_exactas(self):
         checkout = Checkout()
@@ -95,10 +94,11 @@ class TestCarrito(unittest.TestCase):
         self.assertEqual({v for k, v in pares(r["url"]) if k == "qty"}, {"1"})
         self.assertEqual(r["corregir"], ["7790070433114", "7790272001029"])
 
-    def test_lo_que_no_esta_va_aparte_y_el_link_lleva_el_resto(self):
-        r = carrito.llevar("Dia", ITEMS, leer=Catalogo(faltan={"7792710000175"}))
+    def test_lo_que_no_esta_va_aparte_y_el_carrito_lleva_el_resto(self):
+        checkout = Checkout()
+        r = carrito.llevar("Dia", ITEMS, leer=Catalogo(faltan={"7792710000175"}), post=checkout)
         self.assertEqual(r["faltan"], ["7792710000175"])
-        self.assertEqual([v for k, v in pares(r["url"]) if k == "sku"], ["171393", "9423"])
+        self.assertEqual([i["id"] for i in checkout.cargado], ["171393", "9423"])
 
     def test_pesable_no_se_busca(self):
         catalogo = Catalogo()
@@ -107,30 +107,22 @@ class TestCarrito(unittest.TestCase):
         self.assertIsNone(r["url"])
         self.assertEqual(catalogo.pedidos, [])
 
-    def test_coto_y_jumbo_dan_un_link_de_busqueda_por_producto(self):
-        catalogo = Catalogo()
-        coto = carrito.llevar("Coto", ITEMS, leer=catalogo)
-        self.assertEqual(coto["modo"], "lista")
-        self.assertEqual(coto["items"][0], {"id_producto": "7790070433114", "cantidad": 3, "url": "https://www.coto.com.ar/productos/7790070433114"})
-        jumbo = carrito.llevar("Jumbo", ITEMS[:1], leer=catalogo)
-        self.assertEqual(jumbo["items"][0]["url"], "https://www.jumbo.com.ar/7790070433114?_q=7790070433114&map=ft")
-        self.assertEqual(catalogo.pedidos, [])  # la lista no consulta a nadie
-
-    def test_cadena_no_soportada(self):
-        with self.assertRaises(carrito.CadenaNoSoportada):
-            carrito.llevar("Maxi (Carrefour)", ITEMS)
+    def test_solo_carrefour_y_dia(self):
+        for cadena in ("Coto", "Jumbo", "Disco", "Vea", "Maxi (Carrefour)"):
+            with self.assertRaises(carrito.CadenaNoSoportada):
+                carrito.llevar(cadena, ITEMS)
 
     def test_el_catalogo_se_consulta_una_vez_por_producto(self):
         catalogo = Catalogo()
-        carrito.llevar("Dia", ITEMS, leer=catalogo)
-        carrito.llevar("Dia", ITEMS, leer=catalogo)
+        carrito.llevar("Dia", ITEMS, leer=catalogo, post=Checkout())
+        carrito.llevar("Dia", ITEMS, leer=catalogo, post=Checkout())
         self.assertEqual(len(catalogo.pedidos), 3)
 
     def test_una_falla_de_red_no_se_guarda(self):
         r = carrito.llevar("Dia", ITEMS[:1], leer=Catalogo(red={"7790070433114"}))
         self.assertEqual(r["sin_respuesta"], ["7790070433114"])
         self.assertIsNone(r["url"])
-        r = carrito.llevar("Dia", ITEMS[:1], leer=Catalogo())
+        r = carrito.llevar("Dia", ITEMS[:1], leer=Catalogo(), post=Checkout())
         self.assertIsNotNone(r["url"])
 
 
@@ -140,16 +132,18 @@ class TestEndpoint(unittest.TestCase):
         self.cliente = TestClient(main.app)
 
     def test_responde_sin_bigquery(self):
-        with mock.patch.object(carrito.fotos, "_leer", Catalogo()), mock.patch.object(main, "cliente_bq") as bq:
+        with mock.patch.object(carrito.fotos, "_leer", Catalogo()), mock.patch.object(carrito, "_post_json", Checkout()), mock.patch.object(main, "cliente_bq") as bq:
             r = self.cliente.post("/api/carrito", json={"cadena": "Dia", "items": ITEMS})
             bq.query.assert_not_called()
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["modo"], "link")
+        self.assertEqual(r.json()["modo"], "carrito")
 
     def test_validaciones(self):
         def post(**cuerpo):
-            return self.cliente.post("/api/carrito", json={"cadena": "Coto", "items": ITEMS, **cuerpo}).status_code
+            with mock.patch.object(carrito.fotos, "_leer", Catalogo()), mock.patch.object(carrito, "_post_json", Checkout()):
+                return self.cliente.post("/api/carrito", json={"cadena": "Dia", "items": ITEMS, **cuerpo}).status_code
         self.assertEqual(post(cadena="Maxi (Carrefour)"), 422)
+        self.assertEqual(post(cadena="Coto"), 422)
         self.assertEqual(post(items=[]), 422)
         self.assertEqual(post(items=[{"id_producto": "abc", "cantidad": 1}]), 422)
         self.assertEqual(post(items=[{"id_producto": "7790070433114", "cantidad": 0}]), 422)

@@ -1845,6 +1845,18 @@ Flash-Lite 2.5, 3.1 y 3.5 estables; se fijó el más nuevo.
 
 ## Tu compra al carrito del súper
 
+**Solo Carrefour y Día (`carrito-solo-carrefour-y-dia`, 03-12).** Mostrar súper
+donde la función no anda queda desprolijo, y en Jumbo, Disco, Vea y Coto quedaba
+producto por producto, que es más trabajo que armar el carrito uno mismo. Carrefour
+y Día son las cadenas con más locales y, con nuestros datos, alguna está en 412 de
+555 zonas (74 %) y en las 52 de CABA. Si la cifra es de otro súper, se ofrece el
+más barato de los dos con su total. En Día, el link de carrito llevaba a la página
+de pago, que muestra "sesión expirada" y pide iniciar sesión; ahora el carrito se
+arma en la API, como en Carrefour, y se abre en la portada (`/?orderFormId=..`),
+cargado y sin cartel. Se descartó una cuenta compartida de Changuito en cada súper
+(datos y tarjetas de terceros en una cuenta, términos de los súper, bloqueo).
+
+
 Openspec `carrito-del-super` (2026-12-01). Changuito deja la compra armada en el
 sitio del súper; la compra y el pago siguen siendo del súper. Medido el 01-12
 con un navegador sin sesión:
