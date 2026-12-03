@@ -138,9 +138,9 @@ def parsear_argumentos(argv=None):
     parser.add_argument(
         "--solo-mayoristas",
         action="store_true",
-        help="Carga solo los productos de mayoristas, sin dimensiones ni minoristas. "
-             "Para recuperar una fecha de mayoristas cuyo minorista ya se cargo: "
-             "volver a cargar las dimensiones pisaria la foto anterior del dia.",
+        help="Carga los productos de mayoristas y suma sus comercios y sucursales "
+             "a las dimensiones, sin tocar minoristas ni la foto anterior. Para "
+             "recuperar una fecha de mayoristas cuyo minorista ya se cargo.",
     )
     parser.add_argument(
         "--destino-mayoristas",
@@ -284,18 +284,20 @@ def comercios_repetidos(base="."):
                   if c[len(PREFIJO_MAYORISTAS):] in minoristas)
 
 
-def carpetas_de_comercios(base="."):
+def carpetas_de_comercios(base=".", solo_mayoristas=False):
     """
     Las carpetas de comercio que entran en las dimensiones: las de minoristas
     (lista fija, ver COMERCIOS) y las de mayoristas que haya en disco, salvo
     las que repiten un numero de minorista (ver comercios_repetidos).
+    Con solo_mayoristas, solo las de mayoristas: en una carga --solo-mayoristas
+    las carpetas sepaN/ que hayan quedado en disco son de otra fecha.
     Devuelve [(carpeta, id_comercio)].
     """
     repetidos = set(comercios_repetidos(base))
     if repetidos:
         print(f"  ATENCION: mayoristas con numero de comercio de minorista {sorted(repetidos)}: "
               f"no entran en las dimensiones")
-    minoristas = [(c, c[len("sepa"):]) for c in COMERCIOS]
+    minoristas = [] if solo_mayoristas else [(c, c[len("sepa"):]) for c in COMERCIOS]
     mayoristas = [(c, c[len(PREFIJO_MAYORISTAS):]) for c in carpetas_mayoristas(base)
                   if c[len(PREFIJO_MAYORISTAS):] not in repetidos]
     return minoristas + mayoristas
@@ -324,7 +326,7 @@ def consulta_reconstruccion(destino, landing):
         """
 
 
-def cargar_dimension(cliente, tabla, dataset=DATASET, base="."):
+def cargar_dimension(cliente, tabla, dataset=DATASET, base=".", solo_mayoristas=False):
     """
     Snapshot con preservación:
       1. Copia la versión actual a {tabla}_anterior (foto de ayer, para detectar cambios).
@@ -342,9 +344,17 @@ def cargar_dimension(cliente, tabla, dataset=DATASET, base="."):
     Las landings mezclan los dos datasets por posicion de columna: verificado el
     2026-11-26 que sucursales.csv (21 columnas) y comercio.csv (8) tienen el
     mismo encabezado en minoristas y mayoristas.
+
+    Con solo_mayoristas (carga --solo-mayoristas, 03-12-2026) se saltea el
+    paso 1 y entran solo las carpetas de mayoristas: la foto anterior ya la
+    guardo la carga completa del dia y volver a copiarla borraria los cambios
+    de hoy; los minoristas se conservan por el paso 3. Sin esto, los mayoristas
+    que llegan por esta via tienen productos pero no comercio ni sucursales
+    (fallo productos_matchean_con_comercio el 03-12).
     """
     # Paso 1: preservar la foto anterior ANTES de pisar nada
-    preservar_foto_anterior(cliente, tabla, dataset)
+    if not solo_mayoristas:
+        preservar_foto_anterior(cliente, tabla, dataset)
 
     destino = f"{PROYECTO}.{dataset}.{tabla}"
     landing = f"{PROYECTO}.{dataset}.{tabla}_landing"
@@ -352,7 +362,7 @@ def cargar_dimension(cliente, tabla, dataset=DATASET, base="."):
     presentes = []
 
     # Paso 2: cargar a la landing los comercios disponibles
-    for carpeta, id_comercio in carpetas_de_comercios(base):
+    for carpeta, id_comercio in carpetas_de_comercios(base, solo_mayoristas):
         archivo = os.path.join(base, carpeta, f"{tabla}.csv")
         if not os.path.exists(archivo):
             print(f"  (sin {carpeta}/{tabla}.csv: ese comercio no vino en el ZIP de esta fecha, se omite)")
@@ -717,9 +727,13 @@ def main(argv=None):
         return 0
 
     if args.solo_mayoristas:
-        print(f"=== Carga SEPA mayoristas (solo productos) para la fecha {fecha} ===\n")
+        print(f"=== Carga SEPA mayoristas (productos y sus dimensiones) para la fecha {fecha} ===\n")
         if cargar_productos_mayoristas(cliente, fecha, args.destino_mayoristas) is None:
             return 1
+        # Una carga de validacion (--destino-mayoristas) no toca las dimensiones de prod.
+        if not args.destino_mayoristas:
+            for tabla in TABLAS_DIMENSIONES:
+                cargar_dimension(cliente, tabla, solo_mayoristas=True)
         return 0
 
     print(f"=== Carga SEPA para la fecha {fecha} ===\n")

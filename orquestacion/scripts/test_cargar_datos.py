@@ -228,6 +228,49 @@ class TestDimensionesConLosDosDatasets(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "numero de minorista"):
             cargar_productos_mayoristas(None, date(2026, 11, 25), base=base)
 
+    def test_solo_mayoristas_deja_afuera_las_carpetas_de_minoristas(self):
+        # En una carga --solo-mayoristas, un sepaN/ en disco es de otra fecha.
+        base = tempfile.mkdtemp()
+        for carpeta in ("mayorista61", "sepa10"):
+            os.makedirs(os.path.join(base, carpeta))
+        self.assertEqual(carpetas_de_comercios(base, solo_mayoristas=True), [("mayorista61", "61")])
+
+    def test_la_dimension_de_solo_mayoristas_no_pisa_la_foto_anterior(self):
+        # 03-12-2026: los mayoristas que entraban por --solo-mayoristas quedaban
+        # sin comercio ni sucursales. Ahora se suman, sin volver a copiar la foto
+        # de ayer (borraria los cambios del dia) y sin tocar a los minoristas.
+        import cargar_datos
+        base = tempfile.mkdtemp()
+        for carpeta in ("mayorista61", "sepa10"):
+            os.makedirs(os.path.join(base, carpeta))
+            with open(os.path.join(base, carpeta, "comercio.csv"), "w") as f:
+                f.write("id_comercio|id_bandera\n1|1\n")
+        cliente = mock.MagicMock()
+        cliente.load_table_from_file.return_value.output_rows = 1
+        with mock.patch.object(cargar_datos, "preservar_foto_anterior") as foto, \
+             mock.patch.object(cargar_datos, "existe_tabla", return_value=True), \
+             mock.patch.object(cargar_datos, "config_carga"), \
+             mock.patch.object(cargar_datos.bigquery, "WriteDisposition", create=True), \
+             mock.patch.object(cargar_datos.bigquery, "QueryJobConfig", create=True), \
+             mock.patch.object(cargar_datos.bigquery, "ArrayQueryParameter", create=True) as presentes:
+            cargar_datos.cargar_dimension(cliente, "comercio", base=base, solo_mayoristas=True)
+        foto.assert_not_called()
+        self.assertEqual(cliente.load_table_from_file.call_count, 1)
+        self.assertEqual(presentes.call_args.args, ("presentes", "STRING", ["61"]))
+
+    def test_la_carga_solo_mayoristas_suma_las_dos_dimensiones(self):
+        import cargar_datos
+        with mock.patch.object(cargar_datos.bigquery, "Client", create=True), \
+             mock.patch.object(cargar_datos, "cargar_productos_mayoristas", return_value=1), \
+             mock.patch.object(cargar_datos, "cargar_dimension") as dimension:
+            self.assertEqual(cargar_datos.main(["--fecha", "2026-12-02", "--solo-mayoristas"]), 0)
+            self.assertEqual([(c.args[1], c.kwargs) for c in dimension.call_args_list],
+                             [("sucursales", {"solo_mayoristas": True}), ("comercio", {"solo_mayoristas": True})])
+            dimension.reset_mock()
+            # Una carga de validacion a otra tabla no toca las dimensiones de prod.
+            cargar_datos.main(["--fecha", "2026-12-02", "--solo-mayoristas", "--destino-mayoristas", "p.d.t"])
+            dimension.assert_not_called()
+
     def test_la_reconstruccion_conserva_todo_comercio_numerico_que_no_vino(self):
         # No una lista fija: con la de minoristas, cargar un dataset borraria al otro.
         consulta = consulta_reconstruccion("p.sepa.sucursales", "p.sepa.sucursales_landing")
