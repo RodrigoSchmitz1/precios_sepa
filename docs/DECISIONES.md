@@ -1989,6 +1989,24 @@ misma mediana.
 - un ticket de un mayorista busca sus candidatos en los precios de ese
   mayorista.
 
+**Puesta en marcha (03-12).** Desplegado en la revisión 00061 y con el
+interruptor prendido (PR #4). Las primeras corridas con datos reales destaparon
+cosas que la validación no vio (PRs #5 a #7):
+- un unit test viejo no tenía la fuente de mayoristas: los unit tests de dbt hay
+  que correrlos con el interruptor en el estado de prod;
+- la carga `--solo-mayoristas` no sumaba comercio ni sucursales: ahora las suma
+  sin volver a guardar la foto anterior;
+- dos tests de datos no contemplaban mayoristas (el formato y el rango de
+  precios de Mismo producto, que sale solo de los súper), y el de categorías
+  contaba como atraso los ~12 mil productos que solo venden mayoristas, que por
+  diseño no se categorizan.
+Verificado ese día: 91 sucursales mayoristas en el mapa, todas con coordenadas;
+13.837 productos con precio de mayorista en Mismo producto, ninguno marcado
+como el más barato; Quién gana y el índice sin mayoristas (23 cadenas, igual que
+el día anterior). El change se archivó el 03-12 con las tareas 8.1 y 8.2
+abiertas: falta medir el costo de una semana con el interruptor prendido
+(desde el 04-12) y completar acá el costo después.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

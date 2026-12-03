@@ -119,3 +119,11 @@ Sin zona elegida, arriba de las promos del día la portada SHALL preguntar "¿D�
 #### Scenario: Elegir la zona desde la pregunta
 - **WHEN** el usuario toca "Elegir barrio o localidad" y elige Palermo
 - **THEN** la pregunta desaparece y la portada muestra las promos y la cifra de su compra cerca de Palermo
+
+### Requirement: Los titulares de la portada son entre súper
+La cifra del día, la cadena más barata, el ahorro, lo que más subió y el ejemplo de la portada SHALL calcularse sin mayoristas, con zona o sin ella.
+
+#### Scenario: Zona con un mayorista cerca
+- **GIVEN** cerca de la zona hay Día, Coto y Maxiconsumo
+- **WHEN** el usuario abre la portada
+- **THEN** la cadena más barata y el ahorro son entre Día y Coto
