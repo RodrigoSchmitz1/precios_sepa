@@ -1,5 +1,12 @@
+-- Compara el crudo de hoy contra el de ayer, los dos con la misma limpieza
+-- (03-12-2026). Antes "hoy" era stg_sucursales, que corrige localidad y
+-- provincia (forma canonica desde el 09-09; barrio y provincia por
+-- coordenadas desde el 28/29-10), y la foto de ayer no: cada sucursal
+-- corregida salia como modificada todos los dias (677 diarias en octubre,
+-- ~1.378 en diciembre), y un cambio real quedaba escondido entre ellas. Es el
+-- mismo problema que deteccion_cambios_comercio resolvio el 19-11.
 WITH hoy AS (
-    SELECT * FROM {{ ref('stg_sucursales') }}
+    {{ limpiar_sucursales(source('sepa', 'sucursales')) }}
 ),
 
 ayer AS (
