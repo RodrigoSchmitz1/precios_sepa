@@ -7,10 +7,15 @@ unit_tests:
       el 2026-10-13: "ARROZ PARBOIL GALLO ORO BOLSA X 500 GRS" con cantidad 1).
       El tamaño se lee de la descripcion solo en ese caso; lo que ya viene en
       gramos o litros no se toca, y lo que se cuenta por pieza sigue por pieza.
+      Prueba solo la lectura del tamaño en los super: con el interruptor
+      apagado no necesita la fuente de mayoristas (el caso prendido es el
+      test siguiente).
     model: stg_productos
     overrides:
       macros:
         is_incremental: false
+      vars:
+        mayoristas_activos: false
     given:
       - input: source('sepa', 'productos')
         rows:
