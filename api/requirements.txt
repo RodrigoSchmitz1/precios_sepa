@@ -22,3 +22,7 @@ google-genai==2.17.0
 # de BigQuery. zoneinfo usa la base del sistema operativo, y ni Windows ni la
 # imagen python-slim la traen completa: sin este paquete, ZoneInfo falla.
 tzdata==2026.3
+# Cuentas y hogar compartido (openspec gastos-compartidos): Firestore nativo en la
+# capa gratis. Se importa recien al crear el almacen (cuenta.py), asi que con
+# CUENTAS_ACTIVAS apagado no suma memoria a la instancia.
+google-cloud-firestore==2.34.2

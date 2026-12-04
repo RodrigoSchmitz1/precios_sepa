@@ -17,13 +17,13 @@
 
 ## 3. API de cuentas y espacios
 
-- [ ] 3.1 `api/cuenta.py`: interruptor `CUENTAS_ACTIVAS`, lista de uids permitidos para la prueba, verificación del token con `google-auth`, `GET /api/cuenta/estado` y `POST /api/cuenta/entrar`; agregar `google-cloud-firestore`
-- [ ] 3.2 `api/espacio.py` (gastos, pagos y la lista de rubros del hogar): `subir` (con la versión asignada en una transacción y los datos validados con un modelo acotado) y `cambios` (paginado), con control de membresía
-- [ ] 3.3 Hogar: `crear` (sumar los gastos anteriores), `invitar`, `anular-invitacion`, `ver-invitacion`, `unirse` (código de un solo uso, que vence a los 7 días y se guarda hasheado), `sacar`, `salir` y `borrar`, con las copias entre espacios
-- [ ] 3.4 `cuenta/estudios`: registro de solo agregado, con fecha, versión y decisión; `VERSION_TEXTO_ESTUDIOS` en un solo lugar
-- [ ] 3.5 `cuenta/borrar`: borrado completo por tandas, con los ex miembros en el hogar, el estado `borrando` reanudable y el borrado del usuario de Firebase por Identity Toolkit
-- [ ] 3.6 Topes en `TOPES` (miembros, gastos, tamaño, tanda, invitaciones, pedidos por hora y uso diario), cada uno con su motivo legible
-- [ ] 3.7 Tests con un Firestore falso y tokens falsos:
+- [x] 3.1 `api/cuenta.py`: interruptor `CUENTAS_ACTIVAS`, lista de uids permitidos para la prueba, verificación del token con `google-auth`, `GET /api/cuenta/estado` y `POST /api/cuenta/entrar`; agregar `google-cloud-firestore`
+- [x] 3.2 `api/espacio.py` (gastos, pagos y la lista de rubros del hogar): `subir` (con la versión asignada en una transacción y los datos validados con un modelo acotado) y `cambios` (paginado), con control de membresía
+- [x] 3.3 Hogar: `crear` (sumar los gastos anteriores), `invitar`, `anular-invitacion`, `ver-invitacion`, `unirse` (código de un solo uso, que vence a los 7 días y se guarda hasheado), `sacar`, `salir` y `borrar`, con las copias entre espacios
+- [x] 3.4 `cuenta/estudios`: registro de solo agregado, con fecha, versión y decisión; `VERSION_TEXTO_ESTUDIOS` en un solo lugar
+- [x] 3.5 `cuenta/borrar`: borrado completo por tandas, con los ex miembros en el hogar, el estado `borrando` reanudable y el borrado del usuario de Firebase por Identity Toolkit
+- [x] 3.6 Topes en `TOPES` (miembros, gastos, tamaño, tanda, invitaciones, pedidos por hora y uso diario), cada uno con su motivo legible
+- [x] 3.7 Tests con un Firestore falso y tokens falsos:
   - un token inválido o vencido;
   - una cuenta que no es miembro;
   - un miembro sacado;
@@ -35,7 +35,7 @@
   - el interruptor apagado;
   - que no se registre ni el cuerpo ni el token;
   - que no haya ningún trabajo de BigQuery.
-- [ ] 3.8 Medir la memoria de la API al arrancar con la dependencia nueva
+- [x] 3.8 Medir la memoria de la API al arrancar con la dependencia nueva
 
 ## 4. Frontend: cuenta, sincronización y hogar
 
@@ -52,7 +52,7 @@
 
 ## 5. Puesta en marcha y documentación
 
-- [ ] 5.1 Con el OK de Rodrigo: Firebase sobre el proyecto con el proveedor de Google, y Firestore nativo en `us-central1`, con el rol para la cuenta de servicio y las políticas TTL
+- [ ] 5.1 Con el OK de Rodrigo: Firebase sobre el proyecto con el proveedor de Google, y Firestore nativo en `us-central1`, con el rol para la cuenta de servicio y las políticas TTL sobre `purgar_en` (registros e invitaciones)
 - [ ] 5.2 Prueba en el sitio desplegado con uids permitidos, entre dos teléfonos reales; medir las lecturas y escrituras por día de un hogar
 - [ ] 5.3 `docs/DECISIONES.md`: por qué cuenta y no el hogar cifrado, por qué Firebase y Firestore, los topes, lo medido y las reglas de las tiendas
 - [ ] 5.4 Antes de abrirlo a todos (Rodrigo): registrar la base ante la AAIP; configurar Apple cuando se pague Apple Developer; confirmar las reglas 4.8, 5.1.1 y 5.1.2 en la página vigente de Apple

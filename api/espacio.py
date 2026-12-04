@@ -1,0 +1,597 @@
+"""Gastos en la nube y hogar compartido (openspec gastos-compartidos).
+
+Cada gasto vive en un espacio: el personal de cada cuenta (`p_{uid}`) o el de su
+hogar. Un solo mecanismo sincroniza los dos:
+
+- `espacios/{id}`: tipo, miembros, nombres, ex (los que salieron o borraron la
+  cuenta, para que el saldo siga), version (un contador) y registros (cuantos
+  gastos y pagos vivos hay).
+- `espacios/{id}/registros/{id}`: un gasto, un pago entre miembros, la lista de
+  rubros del hogar o un ex miembro. Cada escritura le pone la version siguiente
+  del espacio, en una transaccion. Traer cambios es "version > n". Un borrado
+  deja una lapida, que la politica TTL purga a los 90 dias.
+
+Solo los miembros leen o escriben un espacio. Nada de esto toca BigQuery.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import secrets
+import uuid
+
+from fastapi import APIRouter, Body, Depends
+
+import cuenta as c
+from cuenta import Persona, falla, falla_tope, persona_actual
+
+router = APIRouter()
+
+PAGINA = 200
+DIAS_LAPIDA = 90
+# Un telefono que no sincroniza hace mas que esto pudo perderse lapidas ya
+# purgadas: se le manda todo de nuevo para que reemplace su copia.
+DIAS_PARA_TODO_DE_NUEVO = 85
+DIAS_INVITACION = 7
+TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros"}
+CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
+TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
+
+_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+MENSAJES_INVITACION = {
+    "no_existe": "Esta invitación no existe. Pedile un link nuevo a quien te invitó.",
+    "usada": "Esta invitación ya se usó. Pedile una nueva a quien te invitó.",
+    "vencida": "Esta invitación venció. Pedile una nueva a quien te invitó.",
+    "anulada": "Esta invitación se anuló. Pedile una nueva a quien te invitó.",
+    "lleno": c.TOPES["miembros_por_hogar"]["mensaje"],
+    "ya_sos_miembro": "Ya estás en este hogar.",
+}
+
+
+def _registros(id_espacio: str) -> str:
+    return f"espacios/{id_espacio}/registros"
+
+
+# ---------------------------------------------------------------------------
+# Validar lo que manda el telefono
+# ---------------------------------------------------------------------------
+def _numero(x, minimo=0.0, maximo=1e10) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and minimo <= x <= maximo
+
+
+def _texto(x, maximo: int, vacio=True) -> bool:
+    return isinstance(x, str) and len(x) <= maximo and (vacio or x.strip() != "")
+
+
+def _uid_valido(x, conocidos: set[str] | None) -> bool:
+    return isinstance(x, str) and 0 < len(x) <= 128 and (conocidos is None or x in conocidos)
+
+
+def _gasto_valido(d: dict, id_reg: str, conocidos: set[str] | None) -> bool:
+    if d.get("id") != id_reg or d.get("origen") not in ("foto", "mano", "online"):
+        return False
+    if not _texto(d.get("cadena"), 120) or not isinstance(d.get("fecha"), str) or not _FECHA.match(d["fecha"]):
+        return False
+    if not _numero(d.get("total"), 0, 1e9) or not isinstance(d.get("lineas"), list) or not isinstance(d.get("descuentos"), list):
+        return False
+    if len(d["lineas"]) > 400 or len(d["descuentos"]) > 100:
+        return False
+    if d.get("rubro") is not None and not (isinstance(d["rubro"], str) and _ID.match(d["rubro"])):
+        return False
+    if d.get("descripcion") is not None and not _texto(d["descripcion"], 60):
+        return False
+    if d.get("pago_de") is not None and not _uid_valido(d["pago_de"], conocidos):
+        return False
+    reparto = d.get("reparto")
+    if reparto is not None:
+        if not isinstance(reparto, dict) or not 0 < len(reparto) <= c.TOPES["miembros_por_hogar"]["valor"] * 2:
+            return False
+        if not all(_uid_valido(u, conocidos) and _numero(v, 0, 100) for u, v in reparto.items()):
+            return False
+        if abs(sum(reparto.values()) - 100) > 0.01:
+            return False  # porcentajes que suman 100 (spec "Quién pagó y cómo se reparte")
+    return True
+
+
+def _pago_valido(d: dict, id_reg: str, conocidos: set[str] | None) -> bool:
+    return (
+        d.get("id") == id_reg
+        and _uid_valido(d.get("de"), conocidos)
+        and _uid_valido(d.get("a"), conocidos)
+        and d.get("de") != d.get("a")
+        and _numero(d.get("monto"), 0.01, 1e9)
+        and isinstance(d.get("fecha"), str)
+        and bool(_FECHA.match(d["fecha"]))
+    )
+
+
+def _rubros_validos(d: dict, id_reg: str) -> bool:
+    lista = d.get("lista")
+    return (
+        id_reg == "rubros"
+        and isinstance(lista, list)
+        and 1 <= len(lista) <= 20
+        and all(
+            isinstance(r, dict)
+            and isinstance(r.get("clave"), str) and bool(_ID.match(r["clave"]))
+            and _texto(r.get("nombre"), 30, vacio=False)
+            and _texto(r.get("icono"), 16)
+            for r in lista
+        )
+    )
+
+
+def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | None, bool]:
+    """(id, tipo, datos, borrado), o falla con el id que no sirve.
+
+    conocidos: los uids que pueden aparecer en quien pago y el reparto (los
+    miembros y ex miembros de un hogar); None en un espacio personal."""
+    id_reg = r.get("id") if isinstance(r, dict) else None
+    if not isinstance(r, dict) or set(r) - {"id", "tipo", "datos", "borrado"} or not isinstance(id_reg, str) or not _ID.match(id_reg):
+        raise falla(422, "dato_invalido", "Un gasto no tiene el formato esperado.", id=id_reg if isinstance(id_reg, str) else None)
+    tipo = r.get("tipo")
+    if tipo not in TIPOS_DEL_TELEFONO:
+        raise falla(422, "dato_invalido", "Un gasto no tiene el formato esperado.", id=id_reg)
+    if r.get("borrado") is True:
+        return id_reg, tipo, None, True
+    datos = r.get("datos")
+    if not isinstance(datos, dict):
+        raise falla(422, "dato_invalido", "Un gasto no tiene el formato esperado.", id=id_reg)
+    if len(json.dumps(datos, ensure_ascii=False).encode()) > c.TOPES["bytes_por_gasto"]["valor"]:
+        raise falla(413, "bytes_por_gasto", c.TOPES["bytes_por_gasto"]["mensaje"], id=id_reg)
+    ok = (
+        _gasto_valido(datos, id_reg, conocidos) if tipo == "gasto"
+        else _pago_valido(datos, id_reg, conocidos) if tipo == "pago_entre_miembros"
+        else _rubros_validos(datos, id_reg)
+    )
+    if not ok:
+        raise falla(422, "dato_invalido", "Un gasto no tiene el formato esperado.", id=id_reg)
+    return id_reg, tipo, datos, False
+
+
+# ---------------------------------------------------------------------------
+# Escribir con version
+# ---------------------------------------------------------------------------
+def _conocidos(esp: dict) -> set[str] | None:
+    if esp.get("tipo") != "hogar":
+        return None
+    return set(esp.get("miembros", [])) | set(esp.get("ex", [])) | set(esp.get("nombres", {}))
+
+
+def _vivo(reg: dict | None) -> bool:
+    return bool(reg) and not reg.get("borrado") and reg.get("tipo") in CUENTAN_PARA_EL_TOPE
+
+
+def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, bool]], autor: str, exigir_miembro: str | None = None) -> int:
+    """Escribe registros con la version siguiente, en una transaccion. Devuelve la version final.
+
+    cambios: (id, tipo, datos, borrado). exigir_miembro: el uid que tiene que
+    ser miembro (None en las copias que hace el servidor)."""
+
+    def correr(t):
+        esp = t.get("espacios", id_espacio)
+        if esp is None:
+            raise falla(404, "no_existe", "El hogar se borró; tus gastos quedaron en tu cuenta.")
+        if exigir_miembro is not None and exigir_miembro not in esp.get("miembros", []):
+            raise falla(403, "no_miembro", "Ya no estás en este hogar.")
+        anteriores = {id_reg: t.get(_registros(id_espacio), id_reg) for id_reg, *_ in cambios}
+        vivos = esp.get("registros", 0)
+        version = esp.get("version", 0)
+        ahora = c.ahora_ms()
+        escrituras = []
+        for id_reg, tipo, datos, borrado in cambios:
+            anterior = anteriores[id_reg]
+            if borrado and anterior is None:
+                continue  # borrar lo que nunca subio: nada que avisar
+            # Una lapida no guarda quien cargo el gasto: solo avisa que ya no esta.
+            nuevo = {"tipo": tipo, "datos": None if borrado else datos, "borrado": borrado,
+                     "autor": None if borrado else ((anterior or {}).get("autor") or autor), "actualizado": ahora}
+            if borrado:
+                nuevo["purgar_en"] = c.vence_en(DIAS_LAPIDA)
+            vivos += int(_vivo(nuevo)) - int(_vivo(anterior))
+            anteriores[id_reg] = nuevo
+            version += 1
+            nuevo["version"] = version
+            escrituras.append((id_reg, nuevo))
+        if vivos > c.TOPES["gastos_por_espacio"]["valor"] and vivos > esp.get("registros", 0):
+            raise falla_tope("gastos_por_espacio")
+        for id_reg, nuevo in escrituras:
+            t.set(_registros(id_espacio), id_reg, nuevo)
+        if escrituras:
+            esp.update(version=version, registros=vivos)
+            t.set("espacios", id_espacio, esp)
+        return version
+
+    return al.transaccion(correr)
+
+
+def _leer_todos(al, id_espacio: str) -> list[tuple[str, dict]]:
+    return al.query(_registros(id_espacio))
+
+
+def copiar_gastos(al, origen: str, destino: str, *, de_autor: str | None, pagado_por: str | None) -> int:
+    """Copia los gastos vivos de un espacio a otro, en tandas.
+
+    de_autor: solo los que cargo esa persona. pagado_por: al llevarlos a un
+    hogar, quien pago (si no lo decian) y todo a su cargo (si no tenian
+    reparto), para que sumar lo anterior no le genere deudas a nadie."""
+    copias = []
+    for id_reg, reg in _leer_todos(al, origen):
+        if reg.get("borrado") or reg.get("tipo") != "gasto" or (de_autor and reg.get("autor") != de_autor):
+            continue
+        datos = dict(reg["datos"])
+        if pagado_por:
+            datos["pago_de"] = datos.get("pago_de") or pagado_por
+            if not datos.get("reparto"):
+                datos["reparto"] = {datos["pago_de"]: 100}
+        elif destino.startswith("p_"):
+            # A un espacio personal: quien pago y el reparto del hogar no aplican.
+            datos.pop("pago_de", None)
+            datos.pop("reparto", None)
+        copias.append((id_reg, "gasto", datos, False))
+    for i in range(0, len(copias), TANDA_COPIA):
+        tanda = copias[i : i + TANDA_COPIA]
+        # Las copias son de quien las cargo: el de_autor al llevarlas a su espacio
+        # personal, o quien suma lo suyo al hogar.
+        escribir(al, destino, tanda, autor=de_autor or pagado_por or "")
+    c.uso.registrar(al, lecturas=len(copias) + 1, escrituras=len(copias) + 1)
+    return len(copias)
+
+
+def borrar_espacio(al, id_espacio: str) -> None:
+    al.borrar_muchos(_registros(id_espacio), [i for i, _ in _leer_todos(al, id_espacio)])
+    al.delete("espacios", id_espacio)
+
+
+# ---------------------------------------------------------------------------
+# Sincronizar
+# ---------------------------------------------------------------------------
+def _miembros(esp: dict) -> list[dict]:
+    return [{"uid": u, "nombre": esp["nombres"].get(u, "Sin nombre")} for u in esp.get("miembros", [])]
+
+
+def _ex(esp: dict) -> list[dict]:
+    return [{"uid": u, "nombre": esp["nombres"].get(u, "Ex miembro")} for u in esp.get("ex", [])]
+
+
+@router.post("/espacio/subir")
+def subir(espacio: str = Body(...), registros: list = Body(...), p: Persona = Depends(persona_actual)):
+    if len(registros) > c.TOPES["por_tanda"]["valor"]:
+        raise falla_tope("por_tanda", 413)
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=len(registros) + 1, escrituras=len(registros) + 1)
+    esp = al.get("espacios", espacio)
+    if esp is None:
+        raise falla(404, "no_existe", "El hogar se borró; tus gastos quedaron en tu cuenta.")
+    if p.uid not in esp.get("miembros", []):
+        raise falla(403, "no_miembro", "Ya no estás en este hogar.")
+    cambios = [validar_registro(r, _conocidos(esp)) for r in registros]
+    version = escribir(al, espacio, cambios, autor=p.uid, exigir_miembro=p.uid)
+    c.uso.registrar(al, lecturas=len(registros) + 2, escrituras=len(registros) + 1)
+    return {"version": version, "aceptados": len(cambios)}
+
+
+@router.post("/espacio/cambios")
+def cambios(espacio: str = Body(...), desde: int = Body(0), ultima_vez: int | None = Body(None), p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=PAGINA + 1)
+    esp = al.get("espacios", espacio)
+    if esp is None:
+        raise falla(404, "no_existe", "El hogar se borró; tus gastos quedaron en tu cuenta.")
+    if p.uid not in esp.get("miembros", []):
+        raise falla(403, "no_miembro", "Ya no estás en este hogar.")
+    completo = False
+    if desde > 0 and ultima_vez is not None and c.ahora_ms() - ultima_vez > DIAS_PARA_TODO_DE_NUEVO * 86_400_000:
+        desde, completo = 0, True
+    filas = al.query(_registros(espacio), ("version", ">", max(0, desde)), orden="version", limite=PAGINA)
+    c.uso.registrar(al, lecturas=len(filas) + 1)
+    return {
+        "espacio": {"id": espacio, "tipo": esp["tipo"], "miembros": _miembros(esp), "ex": _ex(esp), "version": esp.get("version", 0)},
+        "registros": [
+            {"id": i, "tipo": r["tipo"], "datos": r.get("datos"), "borrado": bool(r.get("borrado")), "version": r["version"], "autor": r.get("autor")}
+            for i, r in filas
+        ],
+        "hay_mas": len(filas) == PAGINA,
+        "completo": completo,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Hogar
+# ---------------------------------------------------------------------------
+def _hash(codigo: str) -> str:
+    return hashlib.sha256(codigo.encode()).hexdigest()
+
+
+def _hogar_del_miembro(al, uid: str) -> tuple[dict, str, dict]:
+    cuenta = c.cuenta_o_falla(al, uid)
+    id_hogar = cuenta.get("hogar")
+    esp = al.get("espacios", id_hogar) if id_hogar else None
+    if not esp or uid not in esp.get("miembros", []):
+        raise falla(409, "sin_hogar", "No estás en un hogar.")
+    return cuenta, id_hogar, esp
+
+
+@router.post("/hogar/crear")
+def crear(sumar_anteriores: bool = Body(False, embed=True), p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=3, escrituras=3)
+    id_hogar = uuid.uuid4().hex
+
+    def correr(t):
+        cuenta = t.get("cuentas", p.uid)
+        if cuenta is None or cuenta.get("borrando"):
+            raise falla(409, "sin_cuenta", "Iniciá sesión de nuevo.")
+        if cuenta.get("hogar"):
+            raise falla(409, "ya_tenes_hogar", "Ya estás en un hogar. Salí de ese para crear otro.")
+        t.set("espacios", id_hogar, {"tipo": "hogar", "miembros": [p.uid], "nombres": {p.uid: cuenta["nombre"]}, "ex": [],
+                                     "version": 0, "registros": 0, "creado": c.ahora_ms(), "creado_por": p.uid})
+        cuenta["hogar"] = id_hogar
+        t.set("cuentas", p.uid, cuenta)
+        return cuenta
+
+    cuenta = al.transaccion(correr)
+    c.uso.registrar(al, lecturas=1, escrituras=2)
+    if sumar_anteriores:
+        copiar_gastos(al, c.espacio_personal(p.uid), id_hogar, de_autor=None, pagado_por=p.uid)
+    return c.resumen_de_cuenta(al, p.uid, cuenta)
+
+
+@router.post("/hogar/invitar")
+def invitar(p: Persona = Depends(persona_actual)):
+    """Un codigo de un solo uso que vence a los 7 dias. Se devuelve una sola
+    vez: el servidor guarda solo su hash."""
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=2, escrituras=2)
+    cuenta, id_hogar, esp = _hogar_del_miembro(al, p.uid)
+    hoy = c.UsoDiario.fecha()
+    cuenta_inv = cuenta.get("invitaciones") or {}
+    hechas = cuenta_inv.get("n", 0) if cuenta_inv.get("fecha") == hoy else 0
+    if hechas >= c.TOPES["invitaciones_por_dia"]["valor"]:
+        raise falla_tope("invitaciones_por_dia")
+    codigo = secrets.token_urlsafe(16)
+    vence = c.ahora_ms() + DIAS_INVITACION * 86_400_000
+    al.set("invitaciones", _hash(codigo), {"hogar": id_hogar, "creada_por": p.uid, "invita": esp["nombres"].get(p.uid, p.nombre),
+                                           "creada": c.ahora_ms(), "vence": vence, "usada_por": None, "anulada": False,
+                                           "purgar_en": c.vence_en(DIAS_INVITACION + 30)})
+    cuenta["invitaciones"] = {"fecha": hoy, "n": hechas + 1}
+    al.set("cuentas", p.uid, cuenta)
+    c.uso.registrar(al, lecturas=2, escrituras=2)
+    return {"codigo": codigo, "id": _hash(codigo), "vence": vence}
+
+
+@router.post("/hogar/invitaciones")
+def invitaciones(p: Persona = Depends(persona_actual)):
+    """Las invitaciones activas del hogar, para mostrarlas y poder anularlas."""
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=20)
+    _, id_hogar, _ = _hogar_del_miembro(al, p.uid)
+    ahora = c.ahora_ms()
+    filas = al.query("invitaciones", ("hogar", "==", id_hogar))
+    c.uso.registrar(al, lecturas=len(filas) + 2)
+    return {"invitaciones": [{"id": i, "invita": d["invita"], "vence": d["vence"]} for i, d in filas
+                             if not d.get("usada_por") and not d.get("anulada") and d["vence"] > ahora]}
+
+
+@router.post("/hogar/anular-invitacion")
+def anular(id: str = Body(..., embed=True), p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=3, escrituras=1)
+    _, id_hogar, _ = _hogar_del_miembro(al, p.uid)
+    inv = al.get("invitaciones", id) if isinstance(id, str) and re.fullmatch(r"[0-9a-f]{64}", id) else None
+    if inv is None or inv.get("hogar") != id_hogar:
+        raise falla(404, "no_existe", MENSAJES_INVITACION["no_existe"])
+    inv["anulada"] = True
+    al.set("invitaciones", id, inv)
+    c.uso.registrar(al, lecturas=3, escrituras=1)
+    return {"anulada": True}
+
+
+def _motivo_invitacion(inv: dict | None, esp: dict | None, uid: str) -> str | None:
+    if inv is None or esp is None:
+        return "no_existe"
+    if inv.get("anulada"):
+        return "anulada"
+    if inv.get("usada_por"):
+        return "ya_sos_miembro" if inv["usada_por"] == uid and uid in esp.get("miembros", []) else "usada"
+    if inv["vence"] <= c.ahora_ms():
+        return "vencida"
+    if uid in esp.get("miembros", []):
+        return "ya_sos_miembro"
+    if len(esp.get("miembros", [])) >= c.TOPES["miembros_por_hogar"]["valor"]:
+        return "lleno"
+    return None
+
+
+def _leer_invitacion(al, codigo) -> tuple[str | None, dict | None, dict | None]:
+    if not isinstance(codigo, str) or not 10 <= len(codigo) <= 64:
+        return None, None, None
+    id_inv = _hash(codigo)
+    inv = al.get("invitaciones", id_inv)
+    esp = al.get("espacios", inv["hogar"]) if inv else None
+    return id_inv, inv, esp
+
+
+@router.post("/hogar/ver-invitacion")
+def ver_invitacion(codigo: str = Body(..., embed=True), p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=3)
+    _, inv, esp = _leer_invitacion(al, codigo)
+    motivo = _motivo_invitacion(inv, esp, p.uid)
+    cuenta = al.get("cuentas", p.uid) or {}
+    c.uso.registrar(al, lecturas=3)
+    if motivo:
+        return {"valida": False, "motivo": motivo, "mensaje": MENSAJES_INVITACION[motivo]}
+    return {"valida": True, "invita": inv["invita"], "miembros": len(esp["miembros"]),
+            "otro_hogar": bool(cuenta.get("hogar")) and cuenta.get("hogar") != inv["hogar"]}
+
+
+@router.post("/hogar/unirse")
+def unirse(codigo: str = Body(...), sumar_anteriores: bool = Body(False), p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=5, escrituras=4)
+    id_inv, inv, esp = _leer_invitacion(al, codigo)
+    motivo = _motivo_invitacion(inv, esp, p.uid)
+    if motivo:
+        raise falla(409, motivo, MENSAJES_INVITACION[motivo])
+    cuenta = c.cuenta_o_falla(al, p.uid)
+    # Si estaba en otro hogar, sale de ese (la app ya se lo aviso).
+    if cuenta.get("hogar") and cuenta["hogar"] != inv["hogar"]:
+        quitar_miembro(al, cuenta["hogar"], p.uid)
+    id_hogar = inv["hogar"]
+
+    def correr(t):
+        inv_t = t.get("invitaciones", id_inv)
+        esp_t = t.get("espacios", id_hogar)
+        cuenta_t = t.get("cuentas", p.uid)
+        motivo_t = _motivo_invitacion(inv_t, esp_t, p.uid)
+        if motivo_t:
+            raise falla(409, motivo_t, MENSAJES_INVITACION[motivo_t])
+        inv_t.update(usada_por=p.uid, usada_en=c.ahora_ms())
+        t.set("invitaciones", id_inv, inv_t)
+        esp_t["miembros"].append(p.uid)
+        esp_t["ex"] = [u for u in esp_t.get("ex", []) if u != p.uid]
+        esp_t["nombres"][p.uid] = cuenta_t["nombre"]
+        t.set("espacios", id_hogar, esp_t)
+        cuenta_t["hogar"] = id_hogar
+        cuenta_t["hogares_anteriores"] = [h for h in cuenta_t.get("hogares_anteriores", []) if h != id_hogar]
+        t.set("cuentas", p.uid, cuenta_t)
+        return cuenta_t
+
+    cuenta = al.transaccion(correr)
+    c.uso.registrar(al, lecturas=5, escrituras=3)
+    if sumar_anteriores:
+        copiar_gastos(al, c.espacio_personal(p.uid), id_hogar, de_autor=None, pagado_por=p.uid)
+    return c.resumen_de_cuenta(al, p.uid, cuenta)
+
+
+def quitar_miembro(al, id_hogar: str, uid: str) -> None:
+    """Saca a alguien del hogar: lo que cargo le queda como personal y tambien
+    sigue en el hogar, para que el saldo no cambie. Sin miembros, el hogar se borra."""
+    esp = al.get("espacios", id_hogar)
+    if not esp or uid not in esp.get("miembros", []):
+        return
+    cuenta = al.get("cuentas", uid)
+    if cuenta:
+        c.asegurar_personal(al, uid, cuenta.get("nombre") or "Sin nombre")
+        copiar_gastos(al, id_hogar, c.espacio_personal(uid), de_autor=uid, pagado_por=None)
+
+    def correr(t):
+        esp_t = t.get("espacios", id_hogar)
+        cuenta_t = t.get("cuentas", uid)
+        if esp_t is None:
+            return []
+        esp_t["miembros"] = [u for u in esp_t["miembros"] if u != uid]
+        esp_t["ex"] = list(dict.fromkeys(esp_t.get("ex", []) + [uid]))
+        t.set("espacios", id_hogar, esp_t)
+        if cuenta_t and cuenta_t.get("hogar") == id_hogar:
+            cuenta_t["hogar"] = None
+            cuenta_t["hogares_anteriores"] = list(dict.fromkeys(cuenta_t.get("hogares_anteriores", []) + [id_hogar]))
+            t.set("cuentas", uid, cuenta_t)
+        return esp_t["miembros"]
+
+    quedan = al.transaccion(correr)
+    if not quedan:
+        _borrar_hogar(al, id_hogar)
+
+
+def _borrar_hogar(al, id_hogar: str) -> None:
+    esp = al.get("espacios", id_hogar)
+    if esp:
+        for uid in esp.get("miembros", []):
+            cuenta = al.get("cuentas", uid)
+            if cuenta:
+                c.asegurar_personal(al, uid, cuenta.get("nombre") or "Sin nombre")
+                copiar_gastos(al, id_hogar, c.espacio_personal(uid), de_autor=uid, pagado_por=None)
+                if cuenta.get("hogar") == id_hogar:
+                    cuenta["hogar"] = None
+                    al.set("cuentas", uid, cuenta)
+        # Los que ya habian salido dejan de tenerlo entre sus hogares anteriores.
+        for uid in esp.get("ex", []):
+            cuenta = al.get("cuentas", uid)
+            if cuenta and id_hogar in cuenta.get("hogares_anteriores", []):
+                cuenta["hogares_anteriores"] = [h for h in cuenta["hogares_anteriores"] if h != id_hogar]
+                al.set("cuentas", uid, cuenta)
+    al.borrar_muchos("invitaciones", [i for i, _ in al.query("invitaciones", ("hogar", "==", id_hogar))])
+    borrar_espacio(al, id_hogar)
+
+
+@router.post("/hogar/sacar")
+def sacar(uid: str = Body(..., embed=True), p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=50, escrituras=50)
+    _, id_hogar, esp = _hogar_del_miembro(al, p.uid)
+    if uid == p.uid:
+        raise falla(422, "sos_vos", "Para irte del hogar usá \"Salir del hogar\".")
+    if uid not in esp.get("miembros", []):
+        raise falla(404, "no_es_miembro", "Esa persona ya no está en el hogar.")
+    quitar_miembro(al, id_hogar, uid)
+    return c.resumen_de_cuenta(al, p.uid, al.get("cuentas", p.uid))
+
+
+@router.post("/hogar/salir")
+def salir(p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=50, escrituras=50)
+    _, id_hogar, _ = _hogar_del_miembro(al, p.uid)
+    quitar_miembro(al, id_hogar, p.uid)
+    return c.resumen_de_cuenta(al, p.uid, al.get("cuentas", p.uid))
+
+
+@router.post("/hogar/borrar")
+def borrar(p: Persona = Depends(persona_actual)):
+    al = c.obtener_almacen()
+    c.uso.permitir(al, lecturas=100, escrituras=100)
+    _, id_hogar, _ = _hogar_del_miembro(al, p.uid)
+    _borrar_hogar(al, id_hogar)
+    return c.resumen_de_cuenta(al, p.uid, al.get("cuentas", p.uid))
+
+
+def quitar_por_borrado(al, id_hogar: str, uid: str) -> None:
+    """Al borrar una cuenta: en el hogar se borra lo que cargo, y en lo demas su
+    uid pasa a un "ex miembro", para que el saldo de los otros siga cerrando."""
+    esp = al.get("espacios", id_hogar)
+    if not esp:
+        return
+    otros = [u for u in esp.get("miembros", []) if u != uid]
+    if not otros:
+        borrar_espacio(al, id_hogar)
+        al.borrar_muchos("invitaciones", [i for i, _ in al.query("invitaciones", ("hogar", "==", id_hogar))])
+        return
+    filas = _leer_todos(al, id_hogar)
+    n_ex = sum(1 for _, r in filas if r.get("tipo") == "ex_miembro" and not r.get("borrado")) + 1
+    ex_uid = f"ex_{n_ex}"
+    cambios: list[tuple[str, str, dict | None, bool]] = []
+    for id_reg, reg in filas:
+        if reg.get("borrado"):
+            continue
+        if reg.get("autor") == uid:
+            cambios.append((id_reg, reg["tipo"], None, True))
+            continue
+        d = reg.get("datos") or {}
+        nuevo = json.loads(json.dumps(d).replace(json.dumps(uid), json.dumps(ex_uid))) if uid in json.dumps(d) else None
+        if nuevo is not None and nuevo != d:
+            cambios.append((id_reg, reg["tipo"], nuevo, False))
+    cambios.append((ex_uid, "ex_miembro", {"id": ex_uid, "nombre": f"Ex miembro {n_ex}" if n_ex > 1 else "Ex miembro"}, False))
+    for i in range(0, len(cambios), TANDA_COPIA):
+        escribir(al, id_hogar, cambios[i : i + TANDA_COPIA], autor="")
+
+    def correr(t):
+        esp_t = t.get("espacios", id_hogar)
+        if esp_t is None:
+            return
+        esp_t["miembros"] = [u for u in esp_t["miembros"] if u != uid]
+        esp_t["ex"] = [ex_uid if u == uid else u for u in esp_t.get("ex", []) if u != uid] + [ex_uid]
+        esp_t["ex"] = list(dict.fromkeys(esp_t["ex"]))
+        esp_t["nombres"].pop(uid, None)
+        esp_t["nombres"][ex_uid] = "Ex miembro" if n_ex == 1 else f"Ex miembro {n_ex}"
+        t.set("espacios", id_hogar, esp_t)
+
+    al.transaccion(correr)
+    c.uso.registrar(al, lecturas=len(filas) + 2, escrituras=len(cambios) + 1)
+

@@ -23,6 +23,8 @@ from calcular_canasta import calcular_costo_canasta
 import compartir
 import mapa_promos
 import carrito
+import cuenta
+import espacio
 import fotos
 import mismo_producto
 import promos_bancarias
@@ -31,6 +33,11 @@ import senales
 import tickets
 
 api = FastAPI(title="precios_sepa API")
+
+# Cuentas, sincronizacion y hogar compartido (openspec gastos-compartidos). Detras
+# de CUENTAS_ACTIVAS: apagado, responden 404 {"activo": false}.
+api.include_router(cuenta.router)
+api.include_router(espacio.router)
 
 # Origenes permitidos: en desarrollo el dev server de Vite, en produccion el
 # dominio donde quede publicado el frontend. Se pasa por variable de entorno

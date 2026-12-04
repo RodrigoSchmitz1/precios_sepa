@@ -57,22 +57,22 @@
 - Cloud Storage, porque tiene pocas escrituras gratis y dos teléfonos que escriben a la vez se pisan;
 - BigQuery, porque está prohibido.
 
-**Dependencia nueva:** `google-cloud-firestore`. Hay que medir la memoria con la que arranca la API.
+**Dependencia nueva:** `google-cloud-firestore` 2.34.2. Medido el 04-12 (tarea 3.8): con el interruptor apagado no se importa y la API arranca igual (~128 MiB); con el cliente creado suma 4,7 MiB, poco frente al 1 GiB de la instancia.
 
 ### 3. Modelo de datos: espacios
 
 Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. Así un solo mecanismo de sincronización sirve para los dos casos.
 
 **`cuentas/{uid}`:**
-- `nombre`, `mail`, `creado` y `ultimo_uso` (con TTL a 2 años);
-- `hogar` (id o null);
+- `nombre`, `mail`, `creado` y `ultimo_uso`;
+- `hogar` (id o null) y `hogares_anteriores` (para anonimizarse también ahí si borra la cuenta);
 - `estudios`: `{acepta, version, fecha}`.
 
 **`cuentas/{uid}/consentimientos/{auto}`:** `{fecha, version, decision}`. Solo se agregan registros, nunca se pisan.
 
 **`espacios/{id}`:**
 - `tipo`: `personal`, con id `p_{uid}`, u `hogar`, con un UUID;
-- `miembros` (uids), `nombres` y `version` (un contador);
+- `miembros` (uids), `nombres`, `ex` (los que salieron o borraron la cuenta, para el saldo) y `version` (un contador);
 - `registros` (cuántos hay).
 
 **`espacios/{id}/registros/{id_registro}`:**
@@ -82,15 +82,17 @@ Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. As�
 
 **`invitaciones/{sha256(codigo)}`:** `{hogar, creada_por, vence, usada_por}`. El código tiene 16 bytes al azar y va en el link `…/gastos/unirse#c=<codigo>`. Se guarda solo su hash.
 
-**`uso/{fecha}`:** contadores de lecturas y escrituras del día.
+**`uso/{fecha}`:** contadores de lecturas y escrituras del día, con la fecha del Pacífico, porque la capa gratis de Firestore se reinicia a medianoche de allá. Cada instancia junta lo suyo en memoria y lo suma cada 50 operaciones o cada minuto.
+
+**Lo que se purga solo.** La política TTL de Firestore actúa sobre el campo `purgar_en`, que llevan las lápidas (a los 90 días) y las invitaciones (37 días después de creadas). Las cuentas no usan TTL, porque borrar el documento no borra su espacio ni lo que dejó en un hogar: una limpieza que corre una vez por día y por instancia, cuando alguien entra, borra completas hasta 3 cuentas sin uso hace 2 años y termina los borrados que quedaron a medias. Así no hace falta un programador de tareas.
 
 **Versiones.** Las asigna el servidor en una transacción, igual que en la versión anterior del diseño:
-- traer cambios es `version > n`, en páginas de 200;
+- traer cambios es `version > n`, en páginas de 200. Si el teléfono no sincroniza hace más de 85 días (manda `ultima_vez`), pudo perderse lápidas ya purgadas: se le manda todo (`completo: true`) para que reemplace su copia;
 - los borrados son lápidas, que se purgan a los 90 días;
 - el `id_registro` es el `id` del gasto, así que una misma subida repetida no duplica.
 
 **Mover gastos entre espacios.** Se copian:
-- al crear un hogar y elegir sumar los gastos anteriores, se copian del espacio personal al del hogar;
+- al crear un hogar y elegir sumar los gastos anteriores, se copian del espacio personal al del hogar con "Pagó" quien los cargó y, si no tenían reparto, todo a su cargo: sumar lo anterior no le crea deudas a nadie, y cada gasto se puede repartir después;
 - al salir del hogar, los que cargó la persona se copian al espacio personal y quedan también en el hogar, para que el saldo no cambie;
 - al borrar el hogar, cada miembro conserva copia de los suyos.
 
@@ -153,12 +155,14 @@ Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. As�
 
 **Endpoints.** Todos son `POST` con el token de Firebase:
 - `/api/cuenta/entrar`: crea o actualiza `cuentas/{uid}` y su espacio personal; devuelve el espacio actual y el estado del consentimiento;
+- `/api/cuenta/nombre` `{nombre}`: el nombre que ven los demás miembros;
 - `/api/cuenta/estudios` `{acepta, version}`: agrega un registro de consentimiento y actualiza el actual;
 - `/api/cuenta/borrar`: hace el borrado completo (decisión 8);
 - `/api/espacio/subir` y `/api/espacio/cambios`;
 - `/api/hogar/crear` `{sumar_anteriores}`;
 - `/api/hogar/invitar`: devuelve el código, una sola vez;
-- `/api/hogar/anular-invitacion`;
+- `/api/hogar/invitaciones`: las activas, para mostrarlas y anularlas;
+- `/api/hogar/anular-invitacion` `{id}`;
 - `/api/hogar/ver-invitacion` `{codigo}`: devuelve el nombre de quien invita, o el motivo de rechazo;
 - `/api/hogar/unirse` `{codigo, sumar_anteriores}`;
 - `/api/hogar/sacar` `{uid}`, `/api/hogar/salir` y `/api/hogar/borrar`.
@@ -173,6 +177,8 @@ Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. As�
 
 **Registros del servidor.** No se registran ni el cuerpo ni el token: solo la ruta, el estado y el uid truncado.
 
+**Almacenamiento y pruebas.** `api/almacen.py` define una interfaz mínima de documentos con dos implementaciones: Firestore y una en memoria. La lógica se escribe una sola vez. Los tests y el recorrido local usan la de memoria (`CUENTAS_ALMACEN=memoria`). Solo con esa, `CUENTAS_TOKENS_DE_PRUEBA=1` acepta tokens `prueba:<uid>:<nombre>`, nunca contra Firestore. `google.cloud.firestore` se importa recién al crear el almacén.
+
 **Texto del consentimiento.** Su versión es una constante única, `VERSION_TEXTO_ESTUDIOS`, que comparten el frontend y la API.
 
 ### 8. Borrar la cuenta
@@ -183,8 +189,11 @@ En una sola operación de la API, por tandas:
    - borrar los registros que cargó la persona;
    - cambiar `pago_de` y `reparto` de los demás registros a un id `ex_<n>`, con un registro `ex_miembro`, para que el saldo siga;
    - sacar a la persona de `miembros`;
-3. borrar los consentimientos y `cuentas/{uid}`;
-4. borrar el usuario de Firebase.
+3. borrar las invitaciones que creó o usó, porque guardan su uid y su nombre;
+4. borrar los consentimientos y el usuario de Firebase;
+5. borrar `cuentas/{uid}`, al final: mientras existe con `borrando`, un reintento sabe que tiene que terminar. Si se borrara antes y fallara Firebase, el próximo inicio de sesión crearía una cuenta nueva.
+
+Las lápidas no guardan quién cargó el gasto, así que tampoco dejan rastro.
 
 Si algo falla a mitad de camino, la cuenta queda marcada `borrando` y un reintento la termina. La app dice "Tu cuenta se está borrando; termina en menos de 30 días".
 
