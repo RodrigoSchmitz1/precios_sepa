@@ -243,6 +243,46 @@ describe("Mis gastos", () => {
     expect(texto(contenedor)).not.toContain("Alquiler y expensas1 compra");
   });
 
+  it("tus rubros: renombrar, agregar, nombre repetido y sacar con confirmación (gastos-compartidos)", async () => {
+    guardarGastos([
+      { id: "a", origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha: "2026-11-01", comprobante: null, total: 450000, lineas: [], descuentos: [], creado: 0, rubro: "alquiler", descripcion: null },
+      { id: "s", origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha: "2026-11-02", comprobante: null, total: 30000, lineas: [], descuentos: [], creado: 1, rubro: "servicios", descripcion: "Luz" },
+    ]);
+    await mostrar();
+    const tarjeta = () => [...contenedor.querySelectorAll("details")].find((d) => d.querySelector("summary")?.textContent?.includes("Tus rubros"))!;
+    const tocarEn = async (t: string) => {
+      const b = [...tarjeta().querySelectorAll("button")].find((x) => x.textContent?.startsWith(t));
+      if (!b) throw new Error(`No hay botón "${t}"`);
+      await act(async () => b.click());
+    };
+    // Renombrar Servicios: el gasto de luz pasa a decir "Luz y gas · Luz".
+    await tocarEn("Editar Servicios");
+    escribir(tarjeta().querySelector<HTMLInputElement>("form input")!, "Luz y gas");
+    await tocarEn("Guardar");
+    expect(texto(contenedor)).toContain("Luz y gas · Luz");
+    // Agregar uno con un nombre repetido no deja; con uno nuevo, sí.
+    const nuevo = () => [...tarjeta().querySelectorAll<HTMLInputElement>("form input")].at(-1)!;
+    escribir(nuevo(), "salud");
+    await tocarEn("Agregar");
+    expect(texto(tarjeta())).toContain("Ya hay un rubro con ese nombre.");
+    escribir(nuevo(), "Gimnasio");
+    await tocarEn("Agregar");
+    expect(texto(tarjeta())).toContain("Gimnasio");
+    // Sacar Alquiler: avisa que su gasto pasa a Otros gastos y el total no cambia.
+    await tocarEn("Sacar Alquiler y expensas");
+    expect(texto(tarjeta())).toContain("Su gasto pasa a «Otros gastos», con el mismo monto.");
+    await tocarEn("Sí, sacar");
+    expect(leerGastos().find((g) => g.id === "a")).toMatchObject({ rubro: "otros", total: 450000 });
+    expect(texto(contenedor)).toContain("En noviembre gastaste $ 480.000");
+    expect(texto(tarjeta())).not.toContain("Alquiler y expensas");
+    // La lista queda guardada: la ve el formulario de anotar.
+    await tocar("Anotar un monto");
+    const opciones = [...contenedor.querySelector("form select")!.querySelectorAll("option")].map((o) => o.textContent);
+    expect(opciones).toContain("📌 Gimnasio");
+    expect(opciones).toContain("💡 Luz y gas");
+    expect(opciones.some((o) => o?.includes("Alquiler"))).toBe(false);
+  });
+
   it("un mes con tickets: total, comparación con el anterior y por súper", async () => {
     const g = (cadena: string, fecha: string, total: number): Gasto => ({
       id: `${cadena}${fecha}`, origen: "foto", cadena, cadenas_sepa: [cadena], sucursal: null, fecha, comprobante: null, total,
@@ -617,7 +657,7 @@ describe("Mis gastos", () => {
         poner(campos[1], "2026-11-27");
         poner(campos[2], "15902");
         // El primer select es "¿En qué?" (gastos-compartidos); el de "Con qué pagaste" es el último.
-        poner([...contenedor.querySelectorAll<HTMLSelectElement>("form select")].at(-1)!, "Carrefour Banco (Cuenta Digital)");
+        poner([...contenedor.querySelector("form")!.querySelectorAll<HTMLSelectElement>("select")].at(-1)!, "Carrefour Banco (Cuenta Digital)");
       });
       await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
       const guardado = leerGastos().find((g) => g.total === 15902)!;

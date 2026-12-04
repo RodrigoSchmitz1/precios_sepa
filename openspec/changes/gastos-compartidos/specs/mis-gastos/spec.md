@@ -3,11 +3,35 @@
 ## ADDED Requirements
 
 ### Requirement: Gastos que no son del súper
-Al anotar un gasto a mano, el usuario SHALL poder elegir entre "Súper" y un rubro que no es súper: Alquiler y expensas, Servicios, Delivery y comida, Salidas, Transporte, Salud, Casa y arreglos, Veterinaria y mascotas u Otros gastos (nombres que no chocan con los rubros de los productos del súper). Un gasto que no es del súper SHALL llevar rubro, fecha, monto y una descripción opcional, sin cadena. La lista de rubros SHALL definirse en un solo lugar.
+Al anotar un gasto a mano, el usuario SHALL poder elegir entre "Súper" y un rubro que no es súper: Alquiler y expensas, Servicios, Delivery y comida, Salidas, Transporte, Salud, Casa y arreglos, Veterinaria y mascotas u Otros gastos (nombres que no chocan con los rubros de los productos del súper). Esa es la lista por defecto y SHALL definirse en un solo lugar; el usuario la puede cambiar. Un gasto que no es del súper SHALL llevar rubro, fecha, monto y una descripción opcional, sin cadena.
 
 #### Scenario: Anotar el alquiler
 - **WHEN** el usuario anota $ 450.000 en "Alquiler y expensas" el 01/12/2026
 - **THEN** el gasto queda en diciembre con ese rubro y sin cadena
+
+### Requirement: Elegir los rubros
+Desde Mis gastos, el usuario SHALL poder renombrar, agregar y sacar rubros que no son del súper, y elegir su ícono. "Otros gastos" SHALL quedar siempre. Un nombre SHALL tener entre 1 y 30 caracteres y no repetir, sin distinguir mayúsculas ni tildes, el de otro rubro, "Súper" ni un rubro de los productos del súper. SHALL haber como máximo 20 rubros. En un hogar, la lista SHALL ser la misma para todos los miembros.
+
+#### Scenario: Agregar un rubro
+- **WHEN** el usuario agrega "Gimnasio"
+- **THEN** "Gimnasio" aparece al anotar un gasto y en "En qué gastaste"
+
+#### Scenario: Nombre repetido
+- **WHEN** el usuario quiere llamar "servicios" a un rubro nuevo
+- **THEN** la app no deja guardar y dice que ya hay un rubro con ese nombre
+
+### Requirement: Renombrar y sacar un rubro
+Renombrar un rubro SHALL cambiar su nombre en todos sus gastos, también en los anteriores y en el Excel. Sacar un rubro que tiene gastos SHALL pedir confirmación, diciendo cuántos son, y SHALL pasarlos a "Otros gastos". Ningún gasto SHALL perderse ni cambiar de monto.
+
+#### Scenario: Renombrar
+- **GIVEN** hay gastos de noviembre en "Delivery y comida"
+- **WHEN** el usuario lo renombra "Pedidos"
+- **THEN** esos gastos dicen "Pedidos"
+
+#### Scenario: Sacar un rubro con gastos
+- **GIVEN** "Salud" tiene 2 gastos
+- **WHEN** el usuario saca "Salud" y confirma
+- **THEN** los 2 gastos quedan en "Otros gastos" y el total del mes no cambia
 
 ### Requirement: Los análisis de súper miran solo el súper
 Los gastos que no son del súper SHALL quedar afuera de:

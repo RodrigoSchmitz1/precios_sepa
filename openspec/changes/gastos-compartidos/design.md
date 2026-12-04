@@ -131,12 +131,19 @@ Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. As�
 - **Una función pura**, `saldoDelHogar(gastos, pagos, miembros)`.
 - **Montos en centavos enteros.** El redondeo de las partes se le asigna a quien pagó.
 - **Simplificación golosa:** el mayor deudor le paga al mayor acreedor, hasta que todos quedan en cero. Da a lo sumo n−1 pagos.
-- **Es acumulado, no por mes,** porque el Excel de una pareja arrastra la deuda. "Saldamos" anota un `pago_entre_miembros`.
+- **Acumulado y del mes** (decidido por Rodrigo el 04-12). El acumulado arrastra la deuda, como el Excel de una pareja, y es el que se salda: "Saldamos" anota un `pago_entre_miembros`. El del mes es la misma función con los gastos de ese mes y sin los pagos, así que saldar no lo cambia y dice siempre cómo se repartió ese mes.
+- **Qué devuelve:** por miembro, lo que puso, lo que le tocaba y el neto; y los pagos sugeridos para quedar en cero.
 - **Ex miembros.** Un miembro que borró su cuenta queda como un registro `ex_miembro`, para que el saldo siga cerrando.
 
 ### 6. Gastos que no son del súper
 
-- Una constante única, `RUBROS_NO_SUPER`, con los 9 rubros.
+- Una constante única, `RUBROS_NO_SUPER`, con los 9 rubros por defecto.
+- **Rubros propios** (decidido por Rodrigo el 04-12): el usuario renombra, agrega y saca rubros.
+  - Sin cuenta, la lista va en `changuito.rubros.v1`; si no existe, valen los 9 por defecto. En un hogar, va en el espacio como un documento más, que se sincroniza como los gastos (gana la versión más alta).
+  - Cada rubro tiene una clave fija: renombrar cambia el nombre y no toca los gastos, que guardan la clave. Los nuevos llevan `propio-<id>`.
+  - Sacar un rubro pasa sus gastos a `otros` (con `actualizado` nuevo, para que se sincronice). `otros` no se puede sacar.
+  - Una clave que no está en la lista se muestra como "Otros gastos": así un gasto nunca queda sin nombre, aunque llegue de otro teléfono antes que la lista.
+  - Topes: 20 rubros y 30 caracteres. Los nombres no repiten otro rubro, "Súper" ni los rubros de los productos del súper, porque en "En qué gastaste" se verían dos filas iguales.
 - `AnotarMonto` suma un selector "Súper | rubro".
 - Un filtro único, `soloSuper(gastos)`, para toda tarjeta de súper. El total, la comparación con el mes anterior, "En qué gastaste", los movimientos, el saldo y el Excel usan todos los gastos.
 
@@ -225,6 +232,4 @@ Si algo falla a mitad de camino, la cuenta queda marcada `borrando` y un reinten
 
 ## Open Questions
 
-- ¿El saldo acumulado alcanza, o sirve mostrar además "este mes"?
-- ¿Los 9 rubros, o los del Excel de Rodrigo y su pareja?
 - El mínimo de hogares por número de los estudios (30 es la referencia) se fija en el change de estudios, no acá.

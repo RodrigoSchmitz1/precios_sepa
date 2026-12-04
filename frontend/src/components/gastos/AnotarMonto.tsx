@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Gasto } from "../../types";
-import { RUBROS_NO_SUPER, gastoAMano, gastoNoSuper, hoyEnArgentina } from "../../utils/gastos";
+import { gastoAMano, gastoNoSuper, hoyEnArgentina } from "../../utils/gastos";
+import { leerRubros } from "../../utils/rubrosNoSuper";
 import { leerMonto } from "./monto";
 import ConQuePagaste from "./ConQuePagaste";
 
@@ -47,7 +48,7 @@ export default function AnotarMonto({
           ¿En qué?
           <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="campo">
             <option value={SUPER}>🛒 Súper</option>
-            {RUBROS_NO_SUPER.map((r) => (
+            {leerRubros().map((r) => (
               <option key={r.clave} value={r.clave}>
                 {r.icono} {r.nombre}
               </option>

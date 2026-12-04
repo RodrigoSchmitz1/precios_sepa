@@ -26,10 +26,12 @@ La cuenta además arma la base de Changuito Empresas:
 - **Quién pagó y cómo se reparte.**
   - Cada gasto del hogar dice quién lo pagó y cómo se reparte: en partes iguales por defecto, o con otro porcentaje.
   - El saldo acumulado se muestra así: "Sofía le debe $ 12.300 a Rodrigo".
+  - También el saldo de cada mes, con lo que puso cada uno y lo que le tocaba.
   - "Saldamos" anota un pago entre miembros, que no cuenta como gasto.
 - **Gastos que no son del súper.**
   - Alquiler y expensas, servicios, delivery y comida, salidas, transporte, salud, hogar, mascotas y otros.
   - Suman al total, al saldo y al Excel.
+  - Vienen 9 rubros por defecto; el usuario los puede renombrar, agregar y sacar.
   - No entran en los análisis de súper.
 - **Borrar mi cuenta** desde la app. Borra los datos del servidor, como piden las tiendas y la Ley 25.326.
 - **Consentimiento para los estudios.**

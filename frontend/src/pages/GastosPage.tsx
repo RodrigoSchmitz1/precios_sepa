@@ -9,6 +9,8 @@ import TicketGuardado from "../components/gastos/TicketGuardado";
 import ElMesEnTuZona from "../components/gastos/ElMesEnTuZona";
 import ParaTuProximaCompra from "../components/gastos/ParaTuProximaCompra";
 import PresupuestoDelMes from "../components/gastos/PresupuestoDelMes";
+import TusRubros from "../components/gastos/TusRubros";
+import { guardarRubros, leerRubros, type RubroNoSuper } from "../utils/rubrosNoSuper";
 import EnQueGastaste from "../components/gastos/EnQueGastaste";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import ConfirmarCompraOnline from "../components/ConfirmarCompraOnline";
@@ -57,6 +59,8 @@ import { conProductos } from "../utils/compraOnline";
 */
 function GastosPage() {
   const [gastos, setGastos] = useState<Gasto[]>(() => leerGastos());
+  // Los rubros que no son del super, elegidos por el usuario (gastos-compartidos).
+  const [rubrosNoSuper, setRubrosNoSuper] = useState<RubroNoSuper[]>(() => leerRubros());
   const { zona } = useZona();
   const [descartado, setDescartado] = useState(ejemploDescartado);
   const [basicos, setBasicos] = useState<Basico[]>([]);
@@ -177,6 +181,13 @@ function GastosPage() {
   const actualizar = (nuevos: Gasto[]) => {
     setGastos(nuevos);
     setSinGuardar(!guardarGastos(nuevos));
+  };
+
+  const cambiarRubros = (lista: RubroNoSuper[], gastosNuevos?: Gasto[]) => {
+    const ok = guardarRubros(lista);
+    setRubrosNoSuper(ok ? leerRubros() : lista);
+    if (!ok) setSinGuardar(true);
+    if (gastosNuevos) actualizar(gastosNuevos);
   };
 
   const guardar = (sinPago: Gasto, entidad?: string) => {
@@ -396,6 +407,23 @@ function GastosPage() {
               </summary>
               <div className="mt-3" aria-label="Presupuesto">
                 <PresupuestoDelMes gastado={resumen.totalSuper} />
+              </div>
+            </details>
+          )}
+
+          {!verEjemplo && (
+            <details className="tarjeta p-5 sm:p-6 mb-3 group">
+              <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
+                Tus rubros
+                <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
+              </summary>
+              <div className="mt-3">
+                <TusRubros
+                  rubros={rubrosNoSuper}
+                  gastos={gastos}
+                  rubrosDelSuper={[...new Set(Object.values(rubros ?? {}))]}
+                  onCambiar={cambiarRubros}
+                />
               </div>
             </details>
           )}

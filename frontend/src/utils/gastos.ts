@@ -5,7 +5,7 @@
   tira excepcion, y eso no puede romper la pagina.
 */
 import type { Gasto, LineaGasto, TicketLeido } from "../types";
-import { RUBROS_NO_SUPER } from "./rubrosNoSuper";
+import { RUBROS_NO_SUPER, iconoRubroNoSuper, nombreRubroNoSuper } from "./rubrosNoSuper";
 
 const CLAVE = "changuito.gastos.v1";
 const CLAVE_AVISO = "changuito.gastos.aviso.v1";
@@ -129,12 +129,10 @@ export function gastoDeTicket(
   pasan por soloSuper. Las claves son propias y no chocan con los rubros de los
   productos del super (que tambien tienen, por ejemplo, "Mascotas").
 */
-export { RUBROS_NO_SUPER };
+export { RUBROS_NO_SUPER, iconoRubroNoSuper, nombreRubroNoSuper };
 
 /** Prefijo de las claves de estos rubros en el resumen por categoria. */
 export const PREFIJO_NO_SUPER = "fuera:";
-
-const RUBRO_POR_CLAVE = new Map<string, (typeof RUBROS_NO_SUPER)[number]>(RUBROS_NO_SUPER.map((r) => [r.clave, r]));
 
 export function esDelSuper(g: Gasto): boolean {
   return !g.rubro;
@@ -143,15 +141,6 @@ export function esDelSuper(g: Gasto): boolean {
 /** El unico filtro de los analisis de super. */
 export function soloSuper(gastos: Gasto[]): Gasto[] {
   return gastos.filter(esDelSuper);
-}
-
-/** Como se nombra un rubro que no es del super; una clave desconocida va a "Otros gastos". */
-export function nombreRubroNoSuper(clave: string): string {
-  return (RUBRO_POR_CLAVE.get(clave) ?? RUBRO_POR_CLAVE.get("otros")!).nombre;
-}
-
-export function iconoRubroNoSuper(clave: string): string {
-  return (RUBRO_POR_CLAVE.get(clave) ?? RUBRO_POR_CLAVE.get("otros")!).icono;
 }
 
 /** El titulo de un gasto en la lista: el super, o el rubro (con su descripcion). */

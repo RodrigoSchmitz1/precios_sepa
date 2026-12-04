@@ -102,6 +102,18 @@ Con dos miembros, SHALL decirlo en una frase: "Sofía le debe $ 12.300 a Rodrigo
 - **WHEN** miran el saldo
 - **THEN** ven "Beto le paga $ 10.000 a Ana" y "Caro le paga $ 10.000 a Ana"
 
+### Requirement: Saldo del mes
+Además del acumulado, el hogar SHALL mostrar el saldo del mes elegido: solo los gastos de ese mes, sin los pagos entre miembros, con cuánto puso cada uno, cuánto le tocaba y la misma frase que el acumulado. El mes SHALL cambiarse como en el resto de Mis gastos. "Saldamos" SHALL saldar el acumulado.
+
+#### Scenario: Diciembre y lo que venía de antes
+- **GIVEN** de noviembre Sofía le debía $ 5.000 a Rodrigo, y en diciembre Rodrigo pagó $ 40.000 y Sofía $ 15.400, todo mitad y mitad
+- **WHEN** miran diciembre
+- **THEN** el mes dice "Rodrigo puso $ 40.000 y Sofía $ 15.400; a cada uno le tocaba $ 27.700" y "Sofía le debe $ 12.300 a Rodrigo", y el acumulado dice "Sofía le debe $ 17.300 a Rodrigo"
+
+#### Scenario: Saldar no cambia el mes
+- **WHEN** Sofía salda los $ 17.300
+- **THEN** el acumulado dice "Están a mano" y el saldo de diciembre sigue igual
+
 ### Requirement: Saldamos
 Junto al saldo, SHALL haber un botón "Saldamos" que anota un pago entre miembros por el monto del saldo, que se puede cambiar. El pago SHALL contar en el saldo y SHALL aparecer en los movimientos. No SHALL contar como gasto en ningún total, rubro ni análisis.
 

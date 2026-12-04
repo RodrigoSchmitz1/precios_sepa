@@ -8,14 +8,17 @@
 - [x] 1.4 Resumen: el total dividido en "Súper" y "Otros gastos", "En qué gastaste" con los rubros que no son de súper y los movimientos con el rubro (tests)
 - [x] 1.5 Excel: columna "súper o rubro" (tests)
 
+- [x] 1.6 Rubros propios: `utils/rubrosNoSuper.ts` con la lista guardada (`changuito.rubros.v1`, los 9 por defecto si no hay), validación de nombres y topes, renombrar, agregar y sacar (pasa los gastos a `otros`); nombres e íconos leídos de la lista en todas las pantallas y el Excel (tests)
+- [x] 1.7 Pantalla "Tus rubros" en Mis gastos: renombrar, ícono, agregar y sacar con confirmación que dice cuántos gastos pasan a "Otros gastos" (tests)
+
 ## 2. Saldo (función pura)
 
-- [ ] 2.1 `utils/saldoHogar.ts`: neto por miembro en centavos, redondeo a cargo de quien pagó, simplificación golosa, pagos entre miembros y ex miembros. Tests con los escenarios de la spec (dos, tres, "Están a mano")
+- [x] 2.1 `utils/saldoHogar.ts`: neto por miembro en centavos, redondeo a cargo de quien pagó, simplificación golosa, pagos entre miembros y ex miembros; por miembro, lo que puso, lo que le tocaba y el neto. El saldo del mes es la misma función con los gastos del mes y sin pagos. Tests con los escenarios de la spec (dos, tres, "Están a mano", el mes con deuda anterior y saldar sin cambiar el mes)
 
 ## 3. API de cuentas y espacios
 
 - [ ] 3.1 `api/cuenta.py`: interruptor `CUENTAS_ACTIVAS`, lista de uids permitidos para la prueba, verificación del token con `google-auth`, `GET /api/cuenta/estado` y `POST /api/cuenta/entrar`; agregar `google-cloud-firestore`
-- [ ] 3.2 `api/espacio.py`: `subir` (con la versión asignada en una transacción y los datos validados con un modelo acotado) y `cambios` (paginado), con control de membresía
+- [ ] 3.2 `api/espacio.py` (gastos, pagos y la lista de rubros del hogar): `subir` (con la versión asignada en una transacción y los datos validados con un modelo acotado) y `cambios` (paginado), con control de membresía
 - [ ] 3.3 Hogar: `crear` (sumar los gastos anteriores), `invitar`, `anular-invitacion`, `ver-invitacion`, `unirse` (código de un solo uso, que vence a los 7 días y se guarda hasheado), `sacar`, `salir` y `borrar`, con las copias entre espacios
 - [ ] 3.4 `cuenta/estudios`: registro de solo agregado, con fecha, versión y decisión; `VERSION_TEXTO_ESTUDIOS` en un solo lugar
 - [ ] 3.5 `cuenta/borrar`: borrado completo por tandas, con los ex miembros en el hogar, el estado `borrando` reanudable y el borrado del usuario de Firebase por Identity Toolkit
@@ -42,7 +45,7 @@
 - [ ] 4.4 `utils/sincronizar.ts`: pendientes, subir en tandas, traer y aplicar, y los casos 401, 403, 404, 429 y sin red. Tests: sin conexión se sube una vez; un borrado llega al otro teléfono; sacado del hogar pasa al espacio personal
 - [ ] 4.5 Hogar: crear (sumar los gastos anteriores), invitar (link, QR, compartir y las invitaciones activas), `…/gastos/unirse#c=` con el inicio de sesión si hace falta, sacar, salir y borrar (tests)
 - [ ] 4.6 Quién pagó y el reparto en el formulario y en la edición; "Pagó X" en los movimientos (tests)
-- [ ] 4.7 Tarjeta del saldo con "Saldamos" (tests)
+- [ ] 4.7 Tarjeta del saldo: el acumulado con "Saldamos" y el del mes elegido, con lo que puso cada uno y lo que le tocaba (tests)
 - [ ] 4.8 Excel con hogar: quién pagó, la parte de cada miembro y la hoja de pagos (tests)
 - [ ] 4.9 `/privacidad`: secciones "Tu cuenta y tu hogar" y "Estudios de Changuito", con "todavía no está activo" mientras el interruptor esté apagado (tests)
 - [ ] 4.10 Recorrido en iPhone (WebKit, 414 px), con dos contextos como dos teléfonos y la API local con el Firestore y el token falsos: entrar, crear el hogar, sumarse, cargar sin conexión, saldar, sacar, salir y borrar la cuenta, sin desborde
