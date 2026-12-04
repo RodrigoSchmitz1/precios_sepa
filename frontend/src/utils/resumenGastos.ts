@@ -4,7 +4,7 @@
   Argentina corre la fecha un dia.
 */
 import type { Gasto } from "../types";
-import { CATEGORIA_SIN_DETALLE } from "./gastos";
+import { CATEGORIA_SIN_DETALLE, PREFIJO_NO_SUPER, esDelSuper, nombreRubroNoSuper } from "./gastos";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "./formato";
 
 export type FilaResumen = { nombre: string; total: number };
@@ -16,8 +16,13 @@ export type ResumenMes = {
   mesAnterior: number | null;
   /** Fraccion: 0,2 es un 20 % mas que el mes anterior. */
   variacion: number | null;
+  /** Solo los gastos del super (gastos-compartidos). */
   porSuper: FilaResumen[];
+  /** Las categorias del super y, con PREFIJO_NO_SUPER, los rubros que no son del super. */
   porCategoria: FilaResumen[];
+  /** El total partido: super y otros gastos (alquiler, servicios...). */
+  totalSuper: number;
+  totalOtros: number;
   ahorroPromos: number;
   gastos: Gasto[];
 };
@@ -49,6 +54,10 @@ function ordenar(mapa: Map<string, number>): FilaResumen[] {
 */
 function categoriasDeGasto(gasto: Gasto): Map<string, number> {
   const mapa = new Map<string, number>();
+  if (!esDelSuper(gasto)) {
+    mapa.set(`${PREFIJO_NO_SUPER}${gasto.rubro}`, gasto.total);
+    return mapa;
+  }
   const bruto = gasto.lineas.reduce((s, l) => s + l.importe, 0);
   if (gasto.origen === "mano" || bruto <= 0) {
     mapa.set(CATEGORIA_SIN_DETALLE, gasto.total);
@@ -76,8 +85,12 @@ export function resumirMes(gastos: Gasto[], mes: string): ResumenMes {
   const porSuper = new Map<string, number>();
   const porCategoria = new Map<string, number>();
   let ahorroPromos = 0;
+  let totalSuper = 0;
   for (const g of delMes) {
-    porSuper.set(g.cadena, (porSuper.get(g.cadena) ?? 0) + g.total);
+    if (esDelSuper(g)) {
+      porSuper.set(g.cadena, (porSuper.get(g.cadena) ?? 0) + g.total);
+      totalSuper += g.total;
+    }
     for (const [categoria, monto] of categoriasDeGasto(g)) {
       porCategoria.set(categoria, (porCategoria.get(categoria) ?? 0) + monto);
     }
@@ -91,6 +104,8 @@ export function resumirMes(gastos: Gasto[], mes: string): ResumenMes {
     variacion: mesAnterior ? total / mesAnterior - 1 : null,
     porSuper: ordenar(porSuper),
     porCategoria: ordenar(porCategoria),
+    totalSuper: Math.round(totalSuper * 100) / 100,
+    totalOtros: Math.round((total - totalSuper) * 100) / 100,
     ahorroPromos: Math.round(ahorroPromos * 100) / 100,
     gastos: delMes,
   };
@@ -134,12 +149,16 @@ export function rachaDeSemanas(gastos: Gasto[], hoy: string): number {
 */
 export function textoInformeDelMes(resumen: ResumenMes, nombreDeCategoria: (c: string) => string = (c) => c): string {
   const [anio] = resumen.mes.split("-");
-  const partes = [`En ${mesEnPalabras(`${resumen.mes}-01`)} ${anio} gasté ${formatearPesos(resumen.total)} en el súper`];
+  const partes = [
+    resumen.totalOtros > 0
+      ? `En ${mesEnPalabras(`${resumen.mes}-01`)} ${anio} gasté ${formatearPesos(resumen.total)} (${formatearPesos(resumen.totalSuper)} en el súper)`
+      : `En ${mesEnPalabras(`${resumen.mes}-01`)} ${anio} gasté ${formatearPesos(resumen.total)} en el súper`,
+  ];
   if (resumen.variacion != null && Math.abs(resumen.variacion) >= 0.005) {
     partes.push(`${porcentajeEntero(Math.abs(resumen.variacion))} ${resumen.variacion > 0 ? "más" : "menos"} que el mes anterior`);
   }
-  const principal = resumen.porCategoria.find((f) => f.nombre !== CATEGORIA_SIN_DETALLE);
-  if (principal) partes.push(`donde más gasté fue ${nombreDeCategoria(principal.nombre)}`);
+  const principal = resumen.porCategoria.find((f) => f.nombre !== CATEGORIA_SIN_DETALLE && !esNoSuper(f.nombre));
+  if (principal) partes.push(`en el súper, donde más gasté fue ${nombreDeCategoria(principal.nombre)}`);
   if (resumen.ahorroPromos > 0) partes.push(`ahorré ${formatearPesos(resumen.ahorroPromos)} en promos`);
   return `${partes.join(", ")}. Lo llevo con Changuito.`;
 }
@@ -176,7 +195,7 @@ export function semanasDelMes(gastos: Gasto[], mes: string): TramoSemana[] {
 /** Cuantas compras hubo en cada super entre los gastos dados. */
 export function comprasPorSuper(gastos: Gasto[]): Map<string, number> {
   const mapa = new Map<string, number>();
-  for (const g of gastos) mapa.set(g.cadena, (mapa.get(g.cadena) ?? 0) + 1);
+  for (const g of gastos) if (esDelSuper(g)) mapa.set(g.cadena, (mapa.get(g.cadena) ?? 0) + 1);
   return mapa;
 }
 
@@ -224,6 +243,16 @@ export const RUBRO_OTROS = "Otros";
 
 export type MapaRubros = Record<string, string>;
 
+/** Una fila del resumen que es un rubro que no es del super (gastos-compartidos). */
+export function esNoSuper(nombre: string): boolean {
+  return nombre.startsWith(PREFIJO_NO_SUPER);
+}
+
+/** El nombre de pantalla de una fila de categoria: los rubros que no son del super por su nombre. */
+export function nombreDeFila(nombre: string, nombreDeCategoria: (c: string) => string): string {
+  return esNoSuper(nombre) ? nombreRubroNoSuper(nombre.slice(PREFIJO_NO_SUPER.length)) : nombreDeCategoria(nombre);
+}
+
 /** El rubro de una categoria; sin dato, "Otros". "Sin detalle" queda aparte. */
 export function rubroDe(categoria: string, rubros: MapaRubros): string {
   if (categoria === CATEGORIA_SIN_DETALLE) return CATEGORIA_SIN_DETALLE;
@@ -239,7 +268,13 @@ export function porRubro(porCategoria: FilaResumen[], rubros: MapaRubros | null)
   if (!rubros || Object.keys(rubros).length === 0) return porCategoria;
   const suma = new Map<string, number>();
   let sinDetalle = 0;
+  // Los rubros que no son del super van aparte, con su nombre, despues de los del super.
+  const fuera: FilaResumen[] = [];
   for (const f of porCategoria) {
+    if (esNoSuper(f.nombre)) {
+      fuera.push({ nombre: nombreDeFila(f.nombre, (c) => c), total: f.total });
+      continue;
+    }
     const rubro = rubroDe(f.nombre, rubros);
     if (rubro === CATEGORIA_SIN_DETALLE) sinDetalle += f.total;
     else suma.set(rubro, (suma.get(rubro) ?? 0) + f.total);
@@ -252,6 +287,7 @@ export function porRubro(porCategoria: FilaResumen[], rubros: MapaRubros | null)
   return [
     ...visibles,
     ...(otros > 0.5 ? [{ nombre: RUBRO_OTROS, total: otros }] : []),
+    ...fuera,
     ...(sinDetalle > 0.5 ? [{ nombre: CATEGORIA_SIN_DETALLE, total: sinDetalle }] : []),
   ];
 }

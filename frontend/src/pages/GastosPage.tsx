@@ -27,7 +27,7 @@ import type { Basico, Gasto } from "../types";
 import { descartarEjemplo, ejemploDescartado, gastosDeEjemplo } from "../utils/gastosDeEjemplo";
 import { bajarExcel } from "../utils/excelGastos";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "../utils/formato";
-import { MAXIMO_GASTOS, agregarGasto, borrarTodos, guardarGastos, hoyEnArgentina, leerCoberturaMinima, leerGastos } from "../utils/gastos";
+import { MAXIMO_GASTOS, agregarGasto, borrarTodos, guardarGastos, hoyEnArgentina, leerCoberturaMinima, leerGastos, soloSuper } from "../utils/gastos";
 import {
   encabezadoDeDia,
   gastoPorDia,
@@ -90,6 +90,11 @@ function GastosPage() {
   const [mesElegido, setMesElegido] = useState<string | null>(null);
   const mes = mesElegido && meses.includes(mesElegido) ? mesElegido : (meses[0] ?? mesDe(hoyEnArgentina()));
   const resumen = useMemo(() => resumirMes(mostrados, mes), [mostrados, mes]);
+  // Los analisis de super miran solo el super (gastos-compartidos): el alquiler no
+  // cambia la cadena mas barata, ni las promos, ni tu inflacion.
+  const mostradosSuper = useMemo(() => soloSuper(mostrados), [mostrados]);
+  const delMesSuper = useMemo(() => soloSuper(resumen.gastos), [resumen.gastos]);
+  const hayOtros = useMemo(() => mostrados.some((g) => !!g.rubro), [mostrados]);
   // En el ejemplo todas las lineas estan vinculadas: se compara siempre.
   const coberturaMinima = verEjemplo ? 0 : leerCoberturaMinima();
   const habitual = useMemo(() => compraHabitual(gastos, hoy), [gastos, hoy]);
@@ -135,7 +140,7 @@ function GastosPage() {
   // Cuanto salia cada ticket en la cadena mas barata de la zona, con UNA sola
   // cotizacion para todo el mes (app-para-el-usuario): no un pedido por ticket.
   const idsDelMes = [
-    ...new Set(resumen.gastos.flatMap((g) => (conProductos(g) ? g.lineas.map((l) => l.id_producto).filter((id): id is string => !!id) : []))),
+    ...new Set(delMesSuper.flatMap((g) => (conProductos(g) ? g.lineas.map((l) => l.id_producto).filter((id): id is string => !!id) : []))),
   ].slice(0, MAXIMO_PRODUCTOS);
   const claveCotizacion = zona && idsDelMes.length > 0 && coberturaMinima != null ? JSON.stringify([idsDelMes, zona.cadenas]) : "";
   const [preciosMes, setPreciosMes] = useState<{ clave: string; precios: Record<string, Record<string, number>> } | null>(null);
@@ -159,10 +164,10 @@ function GastosPage() {
   const estadoPromos = usePromosBancarias();
   const tarjetas = useTarjetas();
   // Lo que ahorraste y cuanto mas podias (diseno-v2).
-  const ahorro = ahorroDelMes(resumen.gastos);
+  const ahorro = ahorroDelMes(delMesSuper);
   const comparaciones =
     preciosVigentes && zonaVisible && coberturaMinima != null
-      ? resumen.gastos
+      ? delMesSuper
           .filter(conProductos)
           .map((g) => ({ gasto: g, comparacion: compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima) }))
       : [];
@@ -197,7 +202,7 @@ function GastosPage() {
     <div className="max-w-3xl mx-auto">
       <Titular antetitulo="Mis gastos" compacto>
         {/* El total del mes va en la tarjeta principal: aca no se repite. */}
-        {mostrados.length === 0 ? "Llevá la cuenta de lo que gastás en el súper" : "Lo que gastás en el súper, mes a mes"}
+        {mostrados.length === 0 ? "Llevá la cuenta de lo que gastás en el súper" : hayOtros ? "Lo que gastás, mes a mes" : "Lo que gastás en el súper, mes a mes"}
       </Titular>
 
       {mostrados.length === 0 && (
@@ -254,10 +259,16 @@ function GastosPage() {
                     : `${resumen.variacion > 0 ? "▲" : "▼"} ${porcentajeEntero(Math.abs(resumen.variacion))} ${resumen.variacion > 0 ? "más" : "menos"} que el mes anterior (${formatearPesos(resumen.mesAnterior!)})`}
                 </p>
               )}
+              {resumen.totalOtros > 0 && (
+                <p className="mt-2 text-sm font-semibold text-white/90 numero">
+                  Súper {formatearPesos(resumen.totalSuper)} · Otros gastos {formatearPesos(resumen.totalOtros)}
+                </p>
+              )}
               <dl className="mt-4 grid grid-cols-3 gap-2">
                 {[
-                  [String(resumen.gastos.length), resumen.gastos.length === 1 ? "compra" : "compras"],
-                  [formatearPesos(Math.round(resumen.total / Math.max(1, resumen.gastos.length))), "por compra"],
+                  // Compras y "por compra" son del súper: un alquiler no es una compra (gastos-compartidos).
+                  [String(delMesSuper.length), delMesSuper.length === 1 ? "compra" : "compras"],
+                  [formatearPesos(Math.round(resumen.totalSuper / Math.max(1, delMesSuper.length))), "por compra"],
                   [formatearPesos(Math.round(resumen.ahorroPromos)), "en promos"],
                 ].map(([valor, etiqueta]) => (
                   <div key={etiqueta} className="rounded-2xl bg-white/15 border border-white/20 px-2.5 py-2 min-w-0">
@@ -317,17 +328,17 @@ function GastosPage() {
             gastos={resumen.gastos}
             porCategoria={resumen.porCategoria}
             porSuper={resumen.porSuper}
-            total={resumen.total}
+            total={resumen.totalSuper}
             rubros={rubros}
           />
 
-          <LoQueMasCompraste productos={productosDelMes(resumen.gastos, rubros ?? {})} />
+          <LoQueMasCompraste productos={productosDelMes(delMesSuper, rubros ?? {})} />
 
-          <TarjetaTuInflacion gastos={mostrados} mes={mes} />
+          <TarjetaTuInflacion gastos={mostradosSuper} mes={mes} />
 
           {/* El detalle del mes en la cadena mas barata de la zona (mis-gastos-para-volver). */}
           <div className="mb-4">
-            <ElMesEnTuZona gastos={mostrados} mes={mes} coberturaMinima={coberturaMinima} />
+            <ElMesEnTuZona gastos={mostradosSuper} mes={mes} coberturaMinima={coberturaMinima} />
           </div>
 
           <ParaTuProximaCompra habitual={habitual} />
@@ -384,7 +395,7 @@ function GastosPage() {
                 <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
               </summary>
               <div className="mt-3" aria-label="Presupuesto">
-                <PresupuestoDelMes gastado={resumen.total} />
+                <PresupuestoDelMes gastado={resumen.totalSuper} />
               </div>
             </details>
           )}

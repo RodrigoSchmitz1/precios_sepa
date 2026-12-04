@@ -6,6 +6,7 @@
 */
 import type { Gasto } from "../types";
 import { nombreCategoria } from "./nombres";
+import { esDelSuper, tituloDelGasto } from "./gastos";
 
 type XLSX = typeof import("xlsx");
 
@@ -18,13 +19,13 @@ export function fechaDeExcel(iso: string): string {
 export function filasGastos(gastos: Gasto[]): (string | number)[][] {
   const ordenados = [...gastos].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.creado - b.creado);
   return [
-    ["Fecha", "Súper", "Total", "Ahorro en promos", "Origen"],
+    ["Fecha", "Súper o rubro", "Total", "Ahorro en promos", "Origen"],
     ...ordenados.map((g) => [
       fechaDeExcel(g.fecha),
-      g.cadena,
+      tituloDelGasto(g),
       g.total,
       g.descuentos.reduce((s, d) => s + d.importe, 0),
-      g.origen === "foto" ? "Foto del ticket" : g.origen === "online" ? "Compra online" : "Anotado a mano",
+      g.origen === "foto" ? "Foto del ticket" : g.origen === "online" ? "Compra online" : esDelSuper(g) ? "Anotado a mano" : "Anotado a mano (no es del súper)",
     ]),
   ];
 }

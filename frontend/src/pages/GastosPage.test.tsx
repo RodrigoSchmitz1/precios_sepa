@@ -213,6 +213,36 @@ describe("Mis gastos", () => {
     expect(texto(contenedor)).toContain("Sin detalle");
   });
 
+  it("anotar un alquiler: suma al mes aparte del súper, sin Con qué pagaste (gastos-compartidos)", async () => {
+    guardarGastos([{
+      id: "c", origen: "mano", cadena: "Coto", cadenas_sepa: [], sucursal: null, fecha: "2026-11-10", comprobante: null, total: 90000,
+      lineas: [], descuentos: [], creado: 0,
+    }]);
+    await mostrar();
+    await tocar("Anotar un monto");
+    const tipo = contenedor.querySelector<HTMLSelectElement>("form select")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(tipo, "alquiler");
+      tipo.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(texto(contenedor)).not.toContain("¿Con qué pagaste?");
+    const [detalle, fecha, monto] = [...contenedor.querySelectorAll<HTMLInputElement>("form input")];
+    escribir(detalle, "Depto");
+    escribir(fecha, "2026-11-01");
+    escribir(monto, "450.000");
+    await tocar("Guardar");
+    expect(leerGastos().find((x) => x.rubro)).toMatchObject({ rubro: "alquiler", descripcion: "Depto", total: 450000 });
+    const t = texto(contenedor);
+    expect(t).toContain("En noviembre gastaste $ 540.000");
+    expect(t).toContain("Súper $ 90.000 · Otros gastos $ 450.000");
+    expect(t).toContain("Alquiler y expensas · Depto");
+    expect(t).toContain("no es del súper");
+    expect(t).toContain("1compra");
+    expect(t).toContain("$ 90.000por compra");
+    await tocar("Súper");
+    expect(texto(contenedor)).not.toContain("Alquiler y expensas1 compra");
+  });
+
   it("un mes con tickets: total, comparación con el anterior y por súper", async () => {
     const g = (cadena: string, fecha: string, total: number): Gasto => ({
       id: `${cadena}${fecha}`, origen: "foto", cadena, cadenas_sepa: [cadena], sucursal: null, fecha, comprobante: null, total,
@@ -586,7 +616,8 @@ describe("Mis gastos", () => {
         poner(campos[0], "Carrefour");
         poner(campos[1], "2026-11-27");
         poner(campos[2], "15902");
-        poner(contenedor.querySelector("form select")!, "Carrefour Banco (Cuenta Digital)");
+        // El primer select es "¿En qué?" (gastos-compartidos); el de "Con qué pagaste" es el último.
+        poner([...contenedor.querySelectorAll<HTMLSelectElement>("form select")].at(-1)!, "Carrefour Banco (Cuenta Digital)");
       });
       await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
       const guardado = leerGastos().find((g) => g.total === 15902)!;

@@ -571,6 +571,17 @@ export type Gasto = {
   /** Con que se pago y cuanto ahorro el banco (openspec diseno-v2): se calcula al
    *  guardar y queda congelado. Opcional: los gastos viejos no lo tienen. */
   pago?: { entidad: string; tipo: "descuento" | "reintegro"; porcentaje: number; ahorro: number };
+  /** Un gasto que no es del super (openspec gastos-compartidos): la clave de
+   *  RUBROS_NO_SUPER. Sin rubro (o null), el gasto es del super. */
+  rubro?: string | null;
+  /** Que se compro, opcional, para los gastos que no son del super. */
+  descripcion?: string | null;
+  /** Hogar compartido (gastos-compartidos, fase con cuenta): quien pago y la parte
+   *  de cada miembro en porcentaje. Sin hogar no se usan. */
+  pago_de?: string | null;
+  reparto?: Record<string, number> | null;
+  /** Ultimo cambio (ms desde 1970), para sincronizar. */
+  actualizado?: number;
 };
 
 /* Mi compra: donde comprar la lista cerca (openspec mi-compra). */

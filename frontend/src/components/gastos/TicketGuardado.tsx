@@ -7,6 +7,7 @@ import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { nombreCategoria } from "../../utils/nombres";
 import { InicialDeCadena } from "./GraficosDelMes";
 import { conProductos } from "../../utils/compraOnline";
+import { esDelSuper, iconoRubroNoSuper, tituloDelGasto } from "../../utils/gastos";
 
 /*
   Un gasto de la lista del mes, plegado. Al abrirlo se ven sus lineas y, si es
@@ -56,11 +57,19 @@ export default function TicketGuardado({
     <details className="py-2" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && cotizar()}>
       {/* Un movimiento como en una app de gastos (mis-gastos-como-app): la fecha la da el encabezado del dia. */}
       <summary className="flex items-center gap-3 min-h-12 cursor-pointer list-none">
-        <InicialDeCadena cadena={gasto.cadena} />
+        {esDelSuper(gasto) ? (
+          <InicialDeCadena cadena={gasto.cadena} />
+        ) : (
+          <span aria-hidden="true" className="w-10 h-10 rounded-xl grid place-items-center bg-papel-hundido text-lg shrink-0">
+            {iconoRubroNoSuper(gasto.rubro!)}
+          </span>
+        )}
         <span className="flex-1 min-w-0">
-          <span className="block text-base font-semibold text-tinta truncate">{gasto.cadena}</span>
+          <span className="block text-base font-semibold text-tinta truncate">{tituloDelGasto(gasto)}</span>
           <span className="block text-xs text-tinta-suave">
-            {gasto.origen === "mano"
+            {!esDelSuper(gasto)
+              ? "a mano · no es del súper"
+              : gasto.origen === "mano"
               ? "a mano"
               : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ${gasto.origen === "online" ? "🛒 compra online" : "ticket"}`}
             {gasto.pago && ` · 💳 ${gasto.pago.entidad}`}

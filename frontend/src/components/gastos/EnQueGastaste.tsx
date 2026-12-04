@@ -6,6 +6,7 @@ import { nombreCategoria } from "../../utils/nombres";
 import { nombreLegible } from "../../utils/texto";
 import {
   comprasPorSuper,
+  nombreDeFila,
   porRubro,
   productosDelMes,
   productosDeRubro,
@@ -68,6 +69,7 @@ export default function EnQueGastaste({
   gastos: Gasto[];
   porCategoria: FilaResumen[];
   porSuper: FilaResumen[];
+  /** Lo gastado en el super: la vista Super reparte solo eso (gastos-compartidos). */
   total: number;
   /** null mientras llega o si fallo: se agrupa por categoria, como antes. */
   rubros: MapaRubros | null;
@@ -76,7 +78,7 @@ export default function EnQueGastaste({
   const [elegido, setElegido] = useState<string | null>(null);
   const [verTodos, setVerTodos] = useState(false);
   const conRubros = rubros !== null && Object.keys(rubros).length > 0;
-  const filas = conRubros ? porRubro(porCategoria, rubros) : porCategoria.map((f) => ({ ...f, nombre: nombreCategoria(f.nombre) }));
+  const filas = conRubros ? porRubro(porCategoria, rubros) : porCategoria.map((f) => ({ ...f, nombre: nombreDeFila(f.nombre, nombreCategoria) }));
   const productos = productosDelMes(gastos, rubros ?? {});
   const visibles = filas.map((f) => f.nombre).filter((n) => n !== RUBRO_OTROS && n !== CATEGORIA_SIN_DETALLE);
   const delElegido = elegido && conRubros ? productosDeRubro(productos, elegido, visibles) : [];
@@ -146,7 +148,12 @@ export default function EnQueGastaste({
           <p className="text-sm text-tinta-media">Los productos salen de los tickets con foto. Los montos a mano no los detallan.</p>
         ))}
 
-      {vista === "super" && <PorSuper filas={porSuper} total={total} compras={comprasPorSuper(gastos)} />}
+      {vista === "super" &&
+        (porSuper.length > 0 ? (
+          <PorSuper filas={porSuper} total={total} compras={comprasPorSuper(gastos)} />
+        ) : (
+          <p className="text-sm text-tinta-media">Este mes no anotaste compras del súper.</p>
+        ))}
     </section>
   );
 }

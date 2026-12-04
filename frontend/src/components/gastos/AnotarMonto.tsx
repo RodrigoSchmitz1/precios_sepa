@@ -1,12 +1,18 @@
 import { useState } from "react";
 import type { Gasto } from "../../types";
-import { gastoAMano, hoyEnArgentina } from "../../utils/gastos";
+import { RUBROS_NO_SUPER, gastoAMano, gastoNoSuper, hoyEnArgentina } from "../../utils/gastos";
 import { leerMonto } from "./monto";
 import ConQuePagaste from "./ConQuePagaste";
 
 const SUPERS = ["Carrefour", "Coto", "Día", "Jumbo", "Disco", "Vea", "Changomas", "La Anónima", "Cooperativa Obrera", "Chino del barrio"];
+const SUPER = "super";
 
-/* Anotar un gasto sin foto: súper, fecha y monto (openspec mis-gastos-y-barra-nueva). */
+/*
+  Anotar un gasto sin foto (openspec mis-gastos-y-barra-nueva): super, fecha y
+  monto. Tambien gastos que no son del super (gastos-compartidos): el rubro en
+  lugar del super y una descripcion opcional. "Con que pagaste" es solo para el
+  super: las promos bancarias son de supermercados.
+*/
 export default function AnotarMonto({
   onGuardar,
   onCancelar,
@@ -15,12 +21,15 @@ export default function AnotarMonto({
   onGuardar: (g: Gasto, entidad?: string) => void;
   onCancelar: () => void;
 }) {
+  const [tipo, setTipo] = useState<string>(SUPER);
   const [entidad, setEntidad] = useState("");
   const [cadena, setCadena] = useState("");
+  const [descripcion, setDescripcion] = useState("");
   const [fecha, setFecha] = useState(hoyEnArgentina());
   const [montoTexto, setMontoTexto] = useState("");
   const monto = leerMonto(montoTexto);
-  const completo = cadena.trim() !== "" && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && monto != null && monto > 0;
+  const esSuper = tipo === SUPER;
+  const completo = (!esSuper || cadena.trim() !== "") && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && monto != null && monto > 0;
 
   return (
     <section className="tarjeta p-5 sm:p-6 mb-6">
@@ -29,16 +38,36 @@ export default function AnotarMonto({
         className="grid gap-3 sm:grid-cols-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (completo) onGuardar(gastoAMano(cadena.trim(), fecha, monto!), entidad || undefined);
+          if (!completo) return;
+          if (esSuper) onGuardar(gastoAMano(cadena.trim(), fecha, monto!), entidad || undefined);
+          else onGuardar(gastoNoSuper(tipo, fecha, monto!, descripcion));
         }}
       >
-        <label className="grid gap-1 text-sm text-tinta-media">
-          Súper
-          <input list="supers-gastos" value={cadena} onChange={(e) => setCadena(e.target.value)} className="campo" placeholder="Coto, Día…" />
-          <datalist id="supers-gastos">
-            {SUPERS.map((s) => <option key={s} value={s} />)}
-          </datalist>
+        <label className="grid gap-1 text-sm text-tinta-media sm:col-span-3">
+          ¿En qué?
+          <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="campo">
+            <option value={SUPER}>🛒 Súper</option>
+            {RUBROS_NO_SUPER.map((r) => (
+              <option key={r.clave} value={r.clave}>
+                {r.icono} {r.nombre}
+              </option>
+            ))}
+          </select>
         </label>
+        {esSuper ? (
+          <label className="grid gap-1 text-sm text-tinta-media">
+            Súper
+            <input list="supers-gastos" value={cadena} onChange={(e) => setCadena(e.target.value)} className="campo" placeholder="Coto, Día…" />
+            <datalist id="supers-gastos">
+              {SUPERS.map((s) => <option key={s} value={s} />)}
+            </datalist>
+          </label>
+        ) : (
+          <label className="grid gap-1 text-sm text-tinta-media">
+            Detalle (opcional)
+            <input value={descripcion} maxLength={60} onChange={(e) => setDescripcion(e.target.value)} className="campo" placeholder="Luz, nafta, cumple…" />
+          </label>
+        )}
         <label className="grid gap-1 text-sm text-tinta-media">
           Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="campo" />
@@ -47,7 +76,7 @@ export default function AnotarMonto({
           Monto
           <input inputMode="decimal" value={montoTexto} onChange={(e) => setMontoTexto(e.target.value)} className="campo numero" placeholder="$ 25.000" />
         </label>
-        <ConQuePagaste valor={entidad} onCambiar={setEntidad} />
+        {esSuper && <ConQuePagaste valor={entidad} onCambiar={setEntidad} />}
         <div className="sm:col-span-3 flex flex-wrap gap-2">
           <button type="submit" disabled={!completo} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-5 disabled:opacity-50">
             Guardar
