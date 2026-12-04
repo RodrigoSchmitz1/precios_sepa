@@ -39,6 +39,7 @@ class IndiceMapa:
         "sucursales",
         "es_farmacia",
         "es_mayorista",
+        "cadenas_tienda_online",
         "unidades_bulto",
         *CAMPOS_TEXTO,
         *CAMPOS_NUMERO,
@@ -59,8 +60,15 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
     indice.sucursales = []
     indice.es_farmacia = bytearray()
     indice.es_mayorista = bytearray()
+    # Cadenas cuyo precio sale de su tienda online y no de SEPA (openspec
+    # sumar-monarca). Lo dice el seed (columna origen), no el nombre. .get: el mart
+    # trae origen desde la corrida siguiente al deploy. Se junta dentro del mismo
+    # recorrido: leer_tabla entrega un generador, que se puede recorrer una vez.
+    tienda_online = set()
     posicion = {}
     for fila in sucursales:
+        if fila.get("origen") == "tienda_online" and fila.get("cadena"):
+            tienda_online.add(fila["cadena"])
         posicion[fila["sucursal"]] = len(indice.sucursales)
         sucursal = {campo: fila[campo] for campo in CAMPOS_SUCURSAL}
         # Un mayorista tampoco arma zonas ni cuenta como cadena cerca: va en
@@ -76,6 +84,8 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
         # mart trae formato desde la corrida siguiente al deploy.
         indice.es_farmacia.append(1 if fila.get("formato") == "farmacia" else 0)
         indice.es_mayorista.append(1 if fila.get("formato") == "mayorista" else 0)
+
+    indice.cadenas_tienda_online = sorted(tienda_online)
 
     # La misma leyenda o descripcion llega como un string nuevo en cada fila.
     unicos: dict = {}

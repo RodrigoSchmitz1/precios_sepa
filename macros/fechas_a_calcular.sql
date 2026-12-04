@@ -68,6 +68,16 @@
     {%- endif -%}
 
     {%- set esquema_historico = dataset_historico or fuente.schema -%}
+    {#- fuente_extra puede ser una relacion o una lista (2026-12-04, openspec
+        sumar-monarca: mayoristas y tiendas online). Los none se ignoran, asi cada
+        modelo pasa las que tiene prendidas. Por fecha cuenta la mas nueva. -#}
+    {%- if fuente_extra is none -%}
+        {%- set extras = [] -%}
+    {%- elif fuente_extra.identifier is defined -%}
+        {%- set extras = [fuente_extra] -%}
+    {%- else -%}
+        {%- set extras = fuente_extra | reject("none") | list -%}
+    {%- endif -%}
     {%- set consulta_particiones -%}
         SELECT
             'fuente' AS origen,
@@ -84,16 +94,16 @@
         FROM `{{ fuente.database }}.{{ esquema_historico }}`.INFORMATION_SCHEMA.PARTITIONS
         WHERE table_name = '{{ nombre_historico }}'
           AND partition_id NOT IN ('__NULL__', '__UNPARTITIONED__')
-        {%- if fuente_extra is not none %}
+        {%- for extra in extras %}
         UNION ALL
         SELECT
             'extra' AS origen,
             PARSE_DATE('%Y%m%d', partition_id) AS fecha,
             last_modified_time AS modificada
-        FROM `{{ fuente_extra.database }}.{{ fuente_extra.schema }}`.INFORMATION_SCHEMA.PARTITIONS
-        WHERE table_name = '{{ fuente_extra.identifier }}'
+        FROM `{{ extra.database }}.{{ extra.schema }}`.INFORMATION_SCHEMA.PARTITIONS
+        WHERE table_name = '{{ extra.identifier }}'
           AND partition_id NOT IN ('__NULL__', '__UNPARTITIONED__')
-        {%- endif %}
+        {%- endfor %}
     {%- endset -%}
 
     {%- set filas = run_query(consulta_particiones) -%}
@@ -105,7 +115,9 @@
         {%- if fila[0] == 'fuente' -%}
             {%- do en_crudo.append(fila[1]) -%}
         {%- elif fila[0] == 'extra' -%}
-            {%- do modificada_extra.update({fila[1]: fila[2]}) -%}
+            {%- if fila[1] not in modificada_extra or fila[2] > modificada_extra[fila[1]] -%}
+                {%- do modificada_extra.update({fila[1]: fila[2]}) -%}
+            {%- endif -%}
         {%- else -%}
             {%- do en_historico.append(fila[1]) -%}
             {%- do modificada_historico.update({fila[1]: fila[2]}) -%}

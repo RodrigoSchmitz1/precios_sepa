@@ -5,6 +5,8 @@ import { formatearNumero, formatearPesos } from "../utils/formato";
 import { nombreLegible } from "../utils/texto";
 import { direccionPromo, textoVigencia } from "../utils/promosCerca";
 import { etiquetaMayorista } from "../utils/mayoristas";
+import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
+import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
 
 /*
   Una promo de la vidriera (openspec promos-navegables-y-mes-en-gastos): mas
@@ -15,6 +17,7 @@ import { etiquetaMayorista } from "../utils/mayoristas";
 /** clase: el ancho cuando va en una fila que se desliza de costado. */
 function TarjetaPromoChica({ promo, clase: ancho = "" }: { promo: PromoVidriera; clase?: string }) {
   const evidencia = EVIDENCIA[promo.nivel_evidencia];
+  const tiendaOnline = useCadenasTiendaOnline();
   const donde =
     promo.total_sucursales > 1 ? `en ${formatearNumero(promo.total_sucursales)} sucursales` : direccionPromo({ ...promo, barrio: null });
   const vigencia = textoVigencia(promo);
@@ -32,7 +35,8 @@ function TarjetaPromoChica({ promo, clase: ancho = "" }: { promo: PromoVidriera;
       <p className="mt-2 text-sm font-bold text-tinta leading-snug line-clamp-2">{nombreLegible(promo.descripcion, promo.marca)}</p>
       <p className="text-xs text-tinta-suave truncate">
         <strong className="font-semibold text-tinta-media">{promo.cadena}</strong>
-        {etiquetaMayorista(promo) && <span> · {etiquetaMayorista(promo)}</span>} · {donde}
+        {etiquetaMayorista(promo) && <span> · {etiquetaMayorista(promo)}</span>}
+        {tiendaOnline.has(promo.cadena) && <span> · {TEXTO_TIENDA_ONLINE}</span>} · {donde}
       </p>
       <p className="mt-1 flex items-center gap-1.5 min-w-0 text-[11px] text-tinta-suave">
         <span title={evidencia.ayuda} className={`shrink-0 rounded-full border px-1.5 py-px font-medium ${evidencia.clase}`}>

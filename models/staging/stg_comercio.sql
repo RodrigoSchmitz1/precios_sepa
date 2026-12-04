@@ -1,5 +1,5 @@
 WITH comercio_base AS (
-    {{ limpiar_comercio(source("sepa", "comercio")) }}
+    {{ limpiar_comercio(fuente_comercio()) }}
 )
 
 SELECT
@@ -22,7 +22,11 @@ SELECT
     -- false: el comercio no viene en todos los ZIP de SEPA (Farmacity faltó 1
     -- de 7 dias y La Agricola 2 de 7 en la semana del 13 al 19-11). El control
     -- cadenas_del_ultimo_dia_completas no lo cuenta.
-    COALESCE(m.informe_diario, TRUE) AS informe_diario
+    COALESCE(m.informe_diario, TRUE) AS informe_diario,
+    -- De donde sale el precio (openspec sumar-monarca): 'sepa' o 'tienda_online'
+    -- (una cadena que no informa a SEPA, leida de su tienda). Lo dice el seed, no
+    -- el nombre: la app avisa "precio de su tienda online" con esto.
+    COALESCE(m.origen, 'sepa') AS origen
 FROM comercio_base AS cb
 LEFT JOIN {{ ref("mapeo_cadenas") }} AS m
     ON cb.id_comercio = CAST(m.id_comercio AS STRING)

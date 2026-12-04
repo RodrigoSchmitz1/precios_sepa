@@ -22,6 +22,8 @@ import PreguntaZona from "./PreguntaZona";
 import LlevarAlSuper from "./LlevarAlSuper";
 import ConfirmarCompraOnline from "./ConfirmarCompraOnline";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
+import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
+import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
 import { useTarjetas } from "../utils/tarjetas";
 import { hoyEnArgentina } from "../utils/gastos";
 import { cifraConTarjeta, conCadenasDePantalla, diaDeLaSemana, opcionesDelDia, promosDelDia } from "../utils/promosBancarias";
@@ -147,6 +149,10 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
   const enZona = vista?.alcance === "zona";
   const completas = vista?.completas ?? [];
   const incompletas = vista?.incompletas ?? [];
+  // Cadenas de la comparacion cuyo precio sale de su tienda online (sumar-monarca):
+  // se dice debajo de la lista, que en 375 px no tiene lugar al lado del nombre.
+  const tiendaOnline = useCadenasTiendaOnline();
+  const deTiendaOnline = [...completas, ...incompletas].map((c) => c.cadena).filter((c) => tiendaOnline.has(c));
   const comparados = r && vista ? productosComparados(r, vista) : lista.length;
   // El total con las promos cerca (total-con-promos-cerca): con los mismos
   // productos que el total de la zona, sin los que no tiene ninguna cadena cerca.
@@ -327,6 +333,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           <p className="mt-1 text-3xl sm:text-4xl font-extrabold numero tracking-tight">
             {formatearPesos(barata.total)} <span className="text-xl sm:text-2xl font-bold">en {barata.cadena}</span>
           </p>
+          {tiendaOnline.has(barata.cadena) && <p className="text-xs text-white/85">{TEXTO_TIENDA_ONLINE}</p>}
           {siguiente && comparacion !== "sin_comparacion" && (
             <p className="mt-2 inline-block rounded-full bg-white/20 px-3 py-1 text-xs sm:text-sm font-bold">
               {comparacion === "ahorro"
@@ -529,6 +536,12 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           )}
           {incompletas.length <= INCOMPLETAS_VISIBLES && <div className="mb-3" />}
         </>
+      )}
+
+      {deTiendaOnline.length > 0 && (
+        <p className="text-xs text-tinta-suave -mt-2 mb-5">
+          {listarConY(deTiendaOnline)}: {TEXTO_TIENDA_ONLINE}, porque no {deTiendaOnline.length === 1 ? "informa" : "informan"} a SEPA.
+        </p>
       )}
 
       {enZona && vista && vista.otras.length > 0 && r && (

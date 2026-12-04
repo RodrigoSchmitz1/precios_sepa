@@ -119,7 +119,10 @@ WITH base AS (
         {% if is_incremental() %}
         AND fecha_datos IN ({{ fechas_a_calcular(
             source("sepa", "productos"), this.identifier, dataset_historico=this.schema,
-            fuente_extra=(source("sepa", "productos_mayoristas") if var("mayoristas_activos") else none)
+            fuente_extra=[
+                (source("sepa", "productos_mayoristas") if var("mayoristas_activos") else none),
+                (source("sepa", "productos_tiendas_online") if var("tiendas_online_activas") else none),
+            ]
         ) }})
         {% endif %}
 ),

@@ -12,6 +12,9 @@ el historico y ya no se puede recuperar.
 
 import unittest
 from datetime import date
+from unittest import mock
+
+import ingesta_backfill
 
 from ingesta_backfill import (
     MARGEN_DBT_DIAS,
@@ -19,7 +22,9 @@ from ingesta_backfill import (
     SALIDA_FALLO_MAYORISTAS,
     TABLA_CRUDA,
     TABLA_CRUDA_MAYORISTAS,
+    TABLA_CRUDA_TIENDAS,
     dias_de_retencion,
+    fecha_para_tiendas_online,
     fechas_en_riesgo,
     fechas_mayoristas_faltantes,
     resultado_de_la_carga,
@@ -151,6 +156,48 @@ class TestMayoristas(unittest.TestCase):
         tablas = [t for _, t in tablas_con_retencion()]
         self.assertIn(TABLA_CRUDA, tablas)
         self.assertIn(TABLA_CRUDA_MAYORISTAS, tablas)
+
+
+
+class TestTiendasOnline(unittest.TestCase):
+    """openspec sumar-monarca: a que particion va Monarca y cuando se baja."""
+
+    D1, D2, D3 = date(2026, 12, 2), date(2026, 12, 3), date(2026, 12, 4)
+
+    def test_va_a_la_fecha_mas_nueva_de_sepa(self):
+        # SEPA cargo hoy el 4: Monarca va al 4 aunque ya estuviera en el 3.
+        self.assertEqual(fecha_para_tiendas_online({self.D2, self.D3}, {self.D2}, [self.D3]), self.D3)
+
+    def test_sepa_atrasado_no_mueve_la_fecha_al_reloj(self):
+        # Sin SEPA nuevo y con el 3 ya cargado, no se vuelve a bajar.
+        self.assertIsNone(fecha_para_tiendas_online({self.D1, self.D2}, {self.D2}, []))
+
+    def test_sepa_falla_y_monarca_igual_se_recupera(self):
+        # La descarga de Monarca fallo en la corrida que cargo el 3: el reintento,
+        # sin nada nuevo de SEPA, la carga en el 3.
+        self.assertEqual(fecha_para_tiendas_online({self.D1, self.D2}, {self.D1}, []), self.D2)
+
+    def test_sin_sepa_no_hay_donde_cargar(self):
+        self.assertIsNone(fecha_para_tiendas_online(set(), set(), []))
+
+    def test_monarca_falla_y_no_toca_sepa(self):
+        llamadas = []
+
+        def correr(script, *extra):
+            llamadas.append(script)
+            return script != "descargar_monarca.py"
+        with mock.patch.object(ingesta_backfill, "correr", side_effect=correr):
+            self.assertEqual(ingesta_backfill.procesar_tiendas_online(self.D3), "error")
+        # No intenta cargar si no bajo: queda el ultimo dia que entro.
+        self.assertEqual(llamadas, ["descargar_monarca.py"])
+
+    def test_monarca_ok_carga_en_la_particion(self):
+        with mock.patch.object(ingesta_backfill, "correr", return_value=True) as correr:
+            self.assertEqual(ingesta_backfill.procesar_tiendas_online(self.D3), "ok")
+        correr.assert_called_with("cargar_datos.py", "--fecha", "2026-12-04", "--tiendas-online")
+
+    def test_retiene_lo_mismo_que_el_minorista(self):
+        self.assertIn(TABLA_CRUDA_TIENDAS, [t for _, t in tablas_con_retencion()])
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ __pycache__/
 # Datos crudos descargados (no van al repo)
 orquestacion/scripts/sepa*/
 orquestacion/scripts/mayorista*/
+orquestacion/scripts/tiendas_online/
 *.zip
 
 # Sistema

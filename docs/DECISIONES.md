@@ -2037,6 +2037,108 @@ el día anterior). El change se archivó el 03-12 con las tareas 8.1 y 8.2
 abiertas: falta medir el costo de una semana con el interruptor prendido
 (desde el 04-12) y completar acá el costo después.
 
+## Monarca: precios de una tienda online
+
+Openspec `sumar-monarca` (2026-12-04). Supermercados Monarca (Tandil, 4
+sucursales) no informa a SEPA en ningún dataset, y es donde compran los primeros
+usuarios de prueba. Su tienda online usa una API JSON pública
+(`web.monarcadigital.com.ar/api/products/search`): 7.565 productos, 7.022 con
+EAN de fabricante (93%), un solo precio para todas las sucursales y las promos
+vigentes con su tipo, vigencia y precio por unidad.
+
+**Qué se lee y qué no.** Solo la API que usa la misma tienda, nunca HTML. Una
+página cada 2 segundos, con un User-Agent genérico. Quedan afuera los productos
+sin EAN de fabricante (los que empiezan con 0 o 2, o no tienen 8 ni 13 dígitos):
+sin código no hay con qué compararlos.
+
+**Conversión.**
+- La presentación (`500 grs`, `1,5 lts`) se pasa a GR, KG, ML o LT. Lo que no se
+  reconoce queda como `1 UNI`, y `stg_productos` lee el tamaño de la descripción,
+  como con Carrefour y los mayoristas. Con el catálogo del 04-12 se reconoce el
+  83%.
+- Promo: se toma `unitPrice`, que ya es el precio por unidad cumpliendo la
+  condición (en un 3x2, $1.932,67 sobre $2.899). La excepción es `PXQ`, donde
+  `unitPrice` es el precio de lista y el de promo es `totalPrice`. Solo las
+  vigentes en hora argentina, máximo 2, y se descartan las que no bajan el
+  precio. 690 productos con promo el 04-12.
+- Cada producto se replica en las 4 sucursales del seed: 28.104 filas por día,
+  menos de 5 MiB. La primera carga (04-12, partición del 03-12) dejó 7.026
+  productos en cada sucursal; las promos de una muestra coinciden con la web.
+
+**Validación antes de cargar.** Si faltan campos obligatorios, si lo bajado no
+coincide con `totalElements` o si quedan menos del 80% de los productos con EAN
+de la última descarga buena, no se carga nada y el día anterior sigue en el
+crudo. A los 3 días sin descarga buena, Monarca sale sola de los marts.
+
+**Dónde vive.**
+- Crudo hermano `sepa.productos_tiendas_online`, con las 13 columnas de
+  `sepa.productos` más `cadena_online` y `descargado_en`. Uno solo para todas las
+  tiendas online: la próxima es filas nuevas, no una tabla nueva.
+- Las sucursales y el comercio van en seeds (`sucursales_tiendas_online.csv`,
+  `comercio_tiendas_online.csv`), no en `sepa.sucursales`: escribirlos ahí
+  mezclaría la foto anterior de SEPA y la detección de cambios vería altas y
+  bajas falsas. Por lo mismo, `stg_comercio_anterior` también suma el seed.
+- `id_comercio` 9001. Los ids desde 9000 quedan reservados: la carga de SEPA
+  falla si alguna vez publica uno.
+- Coordenadas de OpenStreetMap, revisadas a mano.
+
+**A qué fecha va.** A la fecha más nueva de `sepa.productos`, no a la del reloj:
+los marts toman el último día de SEPA, y Monarca en otra fecha quedaría afuera.
+Se descartó cargar con la fecha del reloj y arrastrar el último precio en dbt:
+era una regla nueva para una sola fuente.
+
+**Cuándo se baja.** Solo en la corrida que carga un día nuevo de SEPA, o si a ese
+día le falta Monarca porque su descarga falló. No en cada reintento de la tarea
+programada: cada carga dispara dbt, y dbt es lo que gasta cuota. Una falla de
+Monarca se anota y no corta SEPA, ni al revés.
+
+**Interruptor.** `tiendas_online_activas` (dbt) une el crudo y los seeds solo
+encendido. Apagado, un test verifica que no entra ninguna fila de tiendas
+online. Volver atrás es apagarlo: en la corrida siguiente los marts son solo
+SEPA.
+
+**La app lo dice.** Junto a cada precio de Monarca: "precio de su tienda
+online". El precio online puede no ser el de góndola, y una promo online puede
+no valer en el local. La lista de esas cadenas sale de la columna `origen` del
+seed, no del nombre. La API la expone en un endpoint propio
+(`/api/cadenas/origen`) en vez de sumar `origen` a cada respuesta, como decía el
+diseño: es una lista de una o dos cadenas, el frontend la pide una vez, y no
+cambia el formato de cinco endpoints.
+
+**Carrito.** Fuera. El carrito de invitado de Monarca vive solo en el
+localStorage de su sitio y no hay un link que lo precargue. El de cuenta
+necesita la sesión de cada persona. Haría falta que Monarca ofrezca un link de
+carrito.
+
+**Costo.** ~28 mil filas por día en el crudo, que se carga con un load job (sin
+cuota). Las consultas de dbt suben en proporción, ~0,2% más filas que SEPA. Se
+mide con `JOBS_BY_PROJECT` el día antes y la semana después de encender el
+interruptor; queda por anotar acá.
+
+**Cómo se validó (04-12).** En datasets aparte (`dbt_prueba_monarca` y
+`dbt_prueba_monarca_off`, copias de producción, que no cuestan cuota, y que se
+borran solos a los 2 días):
+- Apagado: el SQL compilado es idéntico al de `main`, salvo la columna nueva
+  `origen` en `stg_comercio` y en `mart_mapa_sucursales`. Ningún mart cambia de
+  filas.
+- Encendido: `stg_productos` del 03-12 suma exactamente las 28.104 filas de
+  Monarca. Monarca aparece en Tandil con sus 4 sucursales, y en Mismo producto
+  con 6.092 productos (los otros ~900 solo los vende Monarca). La leche
+  7793704000911 da $2.699, el precio de su tienda.
+- Inflación: el factor del índice de las otras cadenas cambia en promedio
+  0,05% con Monarca, lo mismo que cambia entre dos corridas sin Monarca (ver
+  abajo). Monarca no aporta al índice: no tiene día anterior.
+- Costó 12 GiB, más de lo estimado (5 a 6): las consultas de metadatos al
+  compilar y una segunda corrida de control para separar el ruido.
+
+**Ruido que apareció de paso.** `mart_gama_productos` calcula la mediana de cada
+producto con `APPROX_QUANTILES` y corta los tercios con `NTILE` sin desempate.
+Dos corridas con los mismos datos dan resultados distintos: unos 2.900 de 89 mil
+productos cambian de gama, el nivel de la gama económica de una cadena y
+categoría se mueve 2,6% en promedio (64% en el peor caso, en categorías por
+unidad como Perfumería) y el factor del índice hasta 0,6%. No lo trajo Monarca;
+queda para arreglar aparte, como se hizo con `precios-deterministas`.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

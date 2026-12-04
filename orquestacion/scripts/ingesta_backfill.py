@@ -52,6 +52,9 @@ TABLA_CRUDA = f"{PROYECTO}.sepa.productos"
 # Crudo hermano de SEPA mayoristas (openspec sumar-mayoristas): mismo detalle,
 # misma particion y la misma retencion que el crudo minorista.
 TABLA_CRUDA_MAYORISTAS = f"{PROYECTO}.sepa.productos_mayoristas"
+# Cadenas leidas de su tienda online (openspec sumar-monarca): mismo grano que
+# SEPA, cargadas en la particion del ultimo dia de SEPA, misma retencion.
+TABLA_CRUDA_TIENDAS = f"{PROYECTO}.sepa.productos_tiendas_online"
 TABLAS_HISTORICO = [
     f"{PROYECTO}.dbt_precios.historico_quien_gana",
     f"{PROYECTO}.dbt_precios.historico_precios_cadena_categoria",
@@ -248,7 +251,11 @@ def tablas_con_retencion():
     El de mayoristas sigue al minorista porque dbt los transforma juntos: una
     fecha recuperada tiene que estar en los dos hasta que llegue a la historia.
     """
-    return [("crudo", TABLA_CRUDA), ("crudo mayoristas", TABLA_CRUDA_MAYORISTAS)] + [
+    return [
+        ("crudo", TABLA_CRUDA),
+        ("crudo mayoristas", TABLA_CRUDA_MAYORISTAS),
+        ("crudo tiendas online", TABLA_CRUDA_TIENDAS),
+    ] + [
         (t.rsplit(".", 1)[1], t) for t in TABLAS_DERIVADAS
     ]
 
@@ -265,6 +272,40 @@ def fechas_mayoristas_faltantes(en_crudo, en_crudo_mayoristas, ya_procesadas=fro
     Ordenadas de la mas vieja a la mas nueva.
     """
     return sorted(set(en_crudo) - set(en_crudo_mayoristas) - set(ya_procesadas))
+
+
+def fecha_para_tiendas_online(en_crudo, en_crudo_tiendas, cargadas_hoy):
+    """
+    La particion donde cargar las tiendas online en esta corrida, o None si no
+    hace falta (openspec sumar-monarca).
+
+    Siempre la fecha mas nueva de SEPA: los marts toman el ultimo dia, y en otra
+    fecha nadie la leeria. Se baja solo si esta corrida cargo SEPA nuevo o si a
+    esa fecha le falta la tienda (la descarga anterior fallo). Bajarla en cada
+    reintento del dia dispararia dbt de nuevo por nada, y dbt es lo que cuesta
+    cuota; SEPA publica todos los dias, asi que igual se actualiza una vez por dia.
+    """
+    fechas = set(en_crudo) | set(cargadas_hoy)
+    if not fechas:
+        return None
+    ultima = max(fechas)
+    if cargadas_hoy or ultima not in set(en_crudo_tiendas):
+        return ultima
+    return None
+
+
+def procesar_tiendas_online(fecha):
+    """Baja y carga las tiendas online en la particion `fecha`. 'ok' o 'error';
+    una falla no toca SEPA (ya cargado) y queda el ultimo dia que entro."""
+    print(f"\n--- Tiendas online (particion {fecha}) ---")
+    if not correr("descargar_monarca.py"):
+        print("  ERROR: no se bajo Monarca (ver el motivo arriba); queda el ultimo dia cargado")
+        return "error"
+    if not correr("cargar_datos.py", "--fecha", fecha.isoformat(), "--tiendas-online"):
+        print(f"  ERROR en la carga de Monarca en {fecha}")
+        return "error"
+    print(f"  OK: Monarca cargado en {fecha}")
+    return "ok"
 
 
 def ajustar_retencion(cliente, en_riesgo, hoy):
@@ -450,11 +491,22 @@ def main():
         return 0
 
     if not faltantes and not pendientes_mayoristas:
-        print("Nada que hacer.")
+        print("Nada que hacer en SEPA.")
         # Se ajusta igual: si un backfill anterior dejo la ventana abierta y dbt
         # ya capturo esas fechas, este es el momento en que se cierra sola.
         ajustar_retencion(cliente, fechas_en_riesgo(en_crudo, en_historico), hoy)
-        return 0
+        # La tienda online puede faltar en el ultimo dia (fallo su descarga en
+        # la corrida que cargo SEPA): se recupera sola en el reintento.
+        destino = fecha_para_tiendas_online(
+            en_crudo, fechas_con_particion(cliente, TABLA_CRUDA_TIENDAS, min(en_crudo, default=hoy)), []
+        )
+        if destino is None:
+            return 0
+        if procesar_tiendas_online(destino) == "ok":
+            print("\nDisparando la transformacion para que entre Monarca...")
+            disparar_pipeline.disparar_si_hay_token()
+            return 0
+        return 1
 
     # La ventana se abre ANTES de cargar y contando las fechas que estan por
     # entrar. Si se abriera despues no serviria de nada: el barrido de
@@ -492,6 +544,12 @@ def main():
     # contra los 10 GiB de almacenamiento gratuito.
     ajustar_retencion(cliente, fechas_en_riesgo(en_crudo, en_historico, ok), hoy)
 
+    # Tiendas online al final y aparte: una falla no toca lo que ya entro de SEPA.
+    destino_tiendas = fecha_para_tiendas_online(
+        en_crudo, fechas_con_particion(cliente, TABLA_CRUDA_TIENDAS, min(en_crudo | set(ok), default=hoy)), ok
+    )
+    tiendas = procesar_tiendas_online(destino_tiendas) if destino_tiendas else "sin_cambios"
+
     def listar(fechas):
         return [str(f) for f in fechas] or "ninguna"
 
@@ -501,6 +559,7 @@ def main():
     print(f"  Con error:     {listar(errores)}")
     print(f"  Mayoristas cargadas:  {listar(ok_mayoristas)}")
     print(f"  Mayoristas con error: {listar(errores_mayoristas)}")
+    print(f"  Tiendas online:       {tiendas}" + (f" (particion {destino_tiendas})" if destino_tiendas else ""))
 
     if desaparecidas or desaparecidas_mayoristas:
         print(f"  DESAPARECIDAS: {listar(desaparecidas)}; mayoristas: {listar(desaparecidas_mayoristas)}")
@@ -509,13 +568,13 @@ def main():
         print("    abierto lo suficiente. Mientras SEPA las siga publicando se pueden")
         print("    reintentar; despues de eso, no.")
 
-    if ok or ok_mayoristas:
+    if ok or ok_mayoristas or tiendas == "ok":
         # Aunque otras fechas hayan fallado: las que entraron conviene
         # transformarlas ya, antes de que la retencion corta las alcance.
         print("\nDisparando la transformacion para que estas fechas lleguen a los historicos...")
         disparar_pipeline.disparar_si_hay_token()
 
-    falla = errores or desaparecidas or errores_mayoristas or desaparecidas_mayoristas
+    falla = errores or desaparecidas or errores_mayoristas or desaparecidas_mayoristas or tiendas == "error"
     return 1 if falla else 0
 
 

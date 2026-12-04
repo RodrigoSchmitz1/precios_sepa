@@ -69,3 +69,37 @@ unit_tests:
         - {id_comercio: "15", id_producto: "aceite", precio: 6500, cantidad_normalizada: 1500, unidad_normalizada: cc, unidades_bulto: null, precio_bulto: null, es_mayorista: false}
         - {id_comercio: "70", id_producto: "aceite", precio: 5700, cantidad_normalizada: 1500, unidad_normalizada: cc, unidades_bulto: 1, precio_bulto: 5700, es_mayorista: true}
         - {id_comercio: "63", id_producto: "deo", precio: 1979.87, cantidad_normalizada: 50, unidad_normalizada: cc, unidades_bulto: 12, precio_bulto: 23758.44, es_mayorista: true}
+
+  - name: stg_productos_suma_las_tiendas_online_con_el_interruptor_prendido
+    description: >
+      openspec sumar-monarca. Con tiendas_online_activas, stg_productos lee
+      tambien sepa.productos_tiendas_online: una fila por producto y sucursal de
+      Monarca, con la presentacion de la tienda ya pasada a cantidad y unidad, y
+      como cualquier super (no mayorista).
+    model: stg_productos
+    overrides:
+      macros:
+        is_incremental: false
+      vars:
+        mayoristas_activos: false
+        tiendas_online_activas: true
+    given:
+      - input: source('sepa', 'productos')
+        rows:
+          - {id_comercio: "15", id_bandera: "1", id_sucursal: "273", id_producto: "7793704000911", productos_descripcion: "Yerba Suave Playadito 500 Gr", productos_cantidad_presentacion: "500", productos_unidad_medida_presentacion: GR, productos_precio_lista: "2750.00", fecha_datos: "2026-12-03"}
+      # SQL y no filas: dbt no puede leer las columnas de un crudo que todavia
+      # no existe (lo crea la primera carga), y con SQL no las pide.
+      - input: source('sepa', 'productos_tiendas_online')
+        format: sql
+        rows: |
+          SELECT '9001' AS id_comercio, '1' AS id_bandera, '1' AS id_sucursal, '7793704000911' AS id_producto,
+            'YERBA SUAVE' AS productos_descripcion, '500' AS productos_cantidad_presentacion,
+            'GR' AS productos_unidad_medida_presentacion, 'PLAYADITO' AS productos_marca,
+            '2699' AS productos_precio_lista, CAST(NULL AS STRING) AS productos_precio_unitario_promo1,
+            CAST(NULL AS STRING) AS productos_leyenda_promo1, CAST(NULL AS STRING) AS productos_precio_unitario_promo2,
+            CAST(NULL AS STRING) AS productos_leyenda_promo2, 'monarca' AS cadena_online,
+            TIMESTAMP '2026-12-03 15:00:00' AS descargado_en, DATE '2026-12-03' AS fecha_datos
+    expect:
+      rows:
+        - {id_comercio: "15", id_producto: "7793704000911", precio: 2750, cantidad_normalizada: 500, unidad_normalizada: g, es_mayorista: false}
+        - {id_comercio: "9001", id_producto: "7793704000911", precio: 2699, cantidad_normalizada: 500, unidad_normalizada: g, es_mayorista: false}

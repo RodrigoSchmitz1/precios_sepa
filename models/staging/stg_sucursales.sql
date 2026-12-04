@@ -1,5 +1,5 @@
 WITH sucursales_base AS (
-    {{ limpiar_sucursales(source("sepa", "sucursales")) }}
+    {{ limpiar_sucursales(fuente_sucursales()) }}
 ),
 
 -- PROVINCIA MAL CARGADA (2026-10-28, generalizado el 2026-10-29). La provincia

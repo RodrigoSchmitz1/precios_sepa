@@ -440,6 +440,13 @@ export async function obtenerPromosBancarias(): Promise<{ promos: PromoBancaria[
   return leerJson(respuesta);
 }
 
+/** Las cadenas cuyo precio sale de su tienda online y no de SEPA (openspec sumar-monarca). */
+export async function obtenerOrigenCadenas(): Promise<{ tienda_online: string[] }> {
+  const respuesta = await fetch(`${API_BASE}/cadenas/origen`);
+  if (!respuesta.ok) await fallar(respuesta, "No se pudo saber de dónde sale cada precio");
+  return leerJson(respuesta);
+}
+
 /** Si la API lee fotos de tickets: apagado hasta activar Gemini pago (2026-11-23). */
 export async function obtenerEstadoGastos(): Promise<{ fotos: boolean; rubros?: Record<string, string> }> {
   const respuesta = await fetch(`${API_BASE}/gastos/estado`);

@@ -1,1 +1,1 @@
-{{ limpiar_comercio(source('sepa', 'comercio_anterior')) }}
+{{ limpiar_comercio(fuente_comercio(source('sepa', 'comercio_anterior'))) }}

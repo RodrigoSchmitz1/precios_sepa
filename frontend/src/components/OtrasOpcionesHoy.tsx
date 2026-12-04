@@ -2,6 +2,8 @@ import type { PromoBancaria } from "../types";
 import { formatearPesos } from "../utils/formato";
 import { mejorDiaDeCadena, nombreDia, type OpcionCadena, type Tarjetas } from "../utils/promosBancarias";
 import { InicialDeCadena } from "./gastos/GraficosDelMes";
+import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
+import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
 
 /*
   "Otras opciones hoy" en Mi compra (openspec diseno-v2): las otras cadenas de
@@ -22,6 +24,7 @@ export default function OtrasOpcionesHoy({
   /** Cada producto donde esta mas barato, en varias cadenas de la zona (si baja el total). */
   combinando?: number | null;
 }) {
+  const tiendaOnline = useCadenasTiendaOnline();
   if (opciones.length === 0) return null;
   return (
     <section aria-labelledby="titulo-otras-opciones" className="mb-5">
@@ -44,6 +47,7 @@ export default function OtrasOpcionesHoy({
                       : tarjetas.entidades.length > 0
                         ? "Sin promo con tus tarjetas esta semana"
                         : "Precio de lista"}
+                  {tiendaOnline.has(o.cadena.cadena) && ` · ${TEXTO_TIENDA_ONLINE}`}
                 </span>
               </span>
               <span className="text-right shrink-0">

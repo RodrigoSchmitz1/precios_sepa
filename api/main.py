@@ -369,6 +369,16 @@ def _indice_mapa():
         return _cargar_indice_mapa()
 
 
+@api.get("/cadenas/origen")
+def obtener_origen_de_cadenas():
+    """Las cadenas cuyo precio sale de su tienda online y no de SEPA (openspec
+    sumar-monarca), para que la app lo diga junto a cada precio.
+
+    Sale del indice del mapa, que ya esta en memoria: no consulta BigQuery.
+    """
+    return {"tienda_online": _indice_mapa().cadenas_tienda_online}
+
+
 @api.get("/promos/lugares")
 def obtener_lugares_del_mapa():
     """Localidades y barrios para el buscador que mueve el mapa.

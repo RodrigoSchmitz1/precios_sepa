@@ -6,6 +6,8 @@ import type { SucursalMapa } from "../types";
 import { EVIDENCIA } from "../utils/evidencia";
 import { nombreCategoria } from "../utils/nombres";
 import { etiquetaMayorista } from "../utils/mayoristas";
+import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
+import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
 
 /*
   Una promo del listado.
@@ -84,7 +86,10 @@ function PromoCard({
     total > 1
       ? `en ${formatearNumero(total)} sucursales`
       : direccion ?? nombreProvincia(promo.provincia) + (otras > 0 ? ` y ${otras} provincia${otras > 1 ? "s" : ""} más` : "");
-  const donde = [promo.cadena, promo.categoria && nombreCategoria(promo.categoria), zona].filter(Boolean).join(" · ");
+  const tiendaOnline = useCadenasTiendaOnline();
+  // Sin SEPA, la promo sale de su tienda online (sumar-monarca): se dice junto a la cadena.
+  const cadena = tiendaOnline.has(promo.cadena) ? `${promo.cadena} (${TEXTO_TIENDA_ONLINE})` : promo.cadena;
+  const donde = [cadena, promo.categoria && nombreCategoria(promo.categoria), zona].filter(Boolean).join(" · ");
 
   return (
     <article className="tarjeta p-4 sm:p-5">

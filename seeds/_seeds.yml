@@ -1,0 +1,41 @@
+version: 2
+
+seeds:
+  # Cadenas que no informan a SEPA y se leen de su tienda online (openspec
+  # sumar-monarca). Mismas columnas que las dimensiones crudas de SEPA, para
+  # sumarse a ellas en staging (macro tiendas_online). id_comercio >= 9000 para
+  # no chocar con SEPA (lo controla cargar_datos.comercios_fuera_de_rango).
+  - name: sucursales_tiendas_online
+    config:
+      column_types:
+        id_comercio: string
+        id_bandera: string
+        id_sucursal: string
+        sucursales_numero: string
+        sucursales_barrio: string
+        sucursales_codigo_postal: string
+        sucursales_latitud: float64
+        sucursales_longitud: float64
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [id_comercio, id_bandera, id_sucursal]
+      - dbt_utils.expression_is_true:
+          expression: "SAFE_CAST(id_comercio AS INT64) >= 9000"
+    # Una sucursal sin ubicacion no aparece en el mapa ni arma zona.
+    columns:
+      - name: sucursales_latitud
+        tests: [not_null]
+      - name: sucursales_longitud
+        tests: [not_null]
+      - name: sucursales_provincia
+        tests: [not_null]
+
+  - name: comercio_tiendas_online
+    config:
+      column_types:
+        id_comercio: string
+        id_bandera: string
+        comercio_cuit: string
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [id_comercio, id_bandera]

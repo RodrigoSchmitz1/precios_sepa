@@ -143,6 +143,19 @@ def parsear_argumentos(argv=None):
              "recuperar una fecha de mayoristas cuyo minorista ya se cargo.",
     )
     parser.add_argument(
+        "--tiendas-online",
+        action="store_true",
+        help="Carga solo los productos de las tiendas online (openspec sumar-monarca) "
+             "que dejo descargar_monarca.py, en la particion --fecha de "
+             "sepa.productos_tiendas_online. No toca SEPA ni las dimensiones.",
+    )
+    parser.add_argument(
+        "--destino-tiendas-online",
+        required=False,
+        default=None,
+        help="Tabla alternativa (proyecto.dataset.tabla) para los productos de tiendas online.",
+    )
+    parser.add_argument(
         "--destino-mayoristas",
         required=False,
         default=None,
@@ -745,6 +758,128 @@ def cargar_productos_mayoristas(cliente, fecha, destino=None, base="."):
         os.remove(ruta)
 
 
+# --- Tiendas online (openspec sumar-monarca) ---
+
+# Cadenas que no informan a SEPA y se leen de su tienda online. Su id_comercio
+# esta en 9000 o mas (seeds/comercio_tiendas_online.csv) para no chocar con SEPA.
+TABLA_HECHOS_TIENDAS = "productos_tiendas_online"
+CARPETA_TIENDAS = "tiendas_online"
+COLUMNAS_EXTRA_TIENDAS = ["cadena_online", "descargado_en"]
+PRIMER_ID_TIENDA_ONLINE = 9000
+
+
+def esquema_tiendas_online():
+    """Las 13 columnas STRING del crudo minorista, de que tienda vino cada fila,
+    cuando se bajo y fecha_datos."""
+    return (
+        [bigquery.SchemaField(c, "STRING") for c in COLUMNAS_PRODUCTOS]
+        + [bigquery.SchemaField("cadena_online", "STRING"), bigquery.SchemaField("descargado_en", "TIMESTAMP")]
+        + [bigquery.SchemaField("fecha_datos", "DATE")]
+    )
+
+
+def comercios_fuera_de_rango(base="."):
+    """
+    Numeros de comercio de SEPA en el rango reservado a las tiendas online. La
+    lista de minoristas es fija (COMERCIOS) y la de mayoristas es lo que haya en
+    disco: si SEPA empieza a publicar un 9001, se mezclaria con Monarca.
+    """
+    numeros = [c[len("sepa"):] for c in COMERCIOS] + [
+        c[len(PREFIJO_MAYORISTAS):] for c in carpetas_mayoristas(base)
+    ]
+    return sorted(n for n in numeros if n.isdigit() and int(n) >= PRIMER_ID_TIENDA_ONLINE)
+
+
+def archivos_tiendas_online(base="."):
+    return sorted(glob.glob(os.path.join(base, CARPETA_TIENDAS, "*", f"{TABLA_HECHOS}.csv")))
+
+
+def escribir_csv_tiendas_online(archivos, fecha, ruta):
+    """Junta los CSV de las tiendas (coma, con encabezado) en el formato de carga, con la fecha."""
+    columnas = COLUMNAS_PRODUCTOS + COLUMNAS_EXTRA_TIENDAS
+    escritas = 0
+    with gzip.open(ruta, "wt", encoding="utf-8", newline="") as salida:
+        escritor = csv.writer(salida, delimiter="|", lineterminator="\n")
+        escritor.writerow(columnas + ["fecha_datos"])
+        for archivo in archivos:
+            with open(archivo, encoding="utf-8", newline="") as entrada:
+                lector = csv.DictReader(entrada)
+                faltan = [c for c in columnas if c not in (lector.fieldnames or [])]
+                if faltan:
+                    raise RuntimeError(f"{archivo} no trae {faltan}")
+                for fila in lector:
+                    escritor.writerow([fila[c] for c in columnas] + [fecha.isoformat()])
+                    escritas += 1
+    return escritas
+
+
+def asegurar_tabla_tiendas_online(cliente, destino):
+    """Crea el crudo de tiendas online si no existe, con la particion y la retencion del minorista."""
+    if existe_tabla(cliente, destino):
+        return
+    produccion = cliente.get_table(f"{PROYECTO}.{DATASET}.{TABLA_HECHOS}")
+    tabla = bigquery.Table(destino, schema=esquema_tiendas_online())
+    tabla.time_partitioning = bigquery.TimePartitioning(
+        type_=bigquery.TimePartitioningType.DAY,
+        field="fecha_datos",
+        expiration_ms=produccion.time_partitioning.expiration_ms,
+    )
+    tabla.clustering_fields = ["id_comercio", "id_producto", "id_sucursal"]
+    cliente.create_table(tabla)
+    print(f"  (se creo {destino} con la particion y la retencion del crudo minorista)")
+
+
+def cargar_productos_tiendas_online(cliente, fecha, destino=None, base="."):
+    """
+    Carga lo que bajaron las tiendas online como UNA particion, igual que
+    minoristas: load job, WRITE_TRUNCATE, sin consultas.
+
+    La fecha es la del ultimo dia de SEPA, no la del reloj (la elige
+    ingesta_backfill): los marts toman el ultimo dia de SEPA, y en otra fecha
+    nadie leeria a Monarca. descargado_en guarda cuando se bajo de verdad.
+
+    Devuelve las filas cargadas, o None si no hay nada descargado (la descarga
+    fallo o salio incompleta): no se pisa la particion con una vacia.
+    """
+    destino = destino or f"{PROYECTO}.{DATASET}.{TABLA_HECHOS_TIENDAS}"
+    fuera = comercios_fuera_de_rango(base)
+    if fuera:
+        raise RuntimeError(
+            f"SEPA publica comercios con numero de tienda online {fuera}: se mezclarian con "
+            f"las cadenas de seeds/comercio_tiendas_online.csv. Cambiar su id_comercio."
+        )
+    archivos = archivos_tiendas_online(base)
+    if not archivos:
+        print(f"  (no hay productos de tiendas online descargados; no se carga nada)")
+        return None
+    asegurar_tabla_tiendas_online(cliente, destino)
+    descriptor, ruta = tempfile.mkstemp(suffix=".csv.gz")
+    os.close(descriptor)
+    try:
+        escritas = escribir_csv_tiendas_online(archivos, fecha, ruta)
+        if not escritas:
+            raise RuntimeError("Los archivos de tiendas online no tienen filas.")
+        config = bigquery.LoadJobConfig(
+            source_format=bigquery.SourceFormat.CSV,
+            field_delimiter="|",
+            skip_leading_rows=1,
+            autodetect=False,
+            write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
+            allow_quoted_newlines=True,
+            encoding="UTF-8",
+            schema=cliente.get_table(destino).schema,
+        )
+        particion = f"{destino}${fecha:%Y%m%d}"
+        print(f"Cargando {escritas:,} filas de tiendas online en {particion}...")
+        with open(ruta, "rb") as f:
+            job = cliente.load_table_from_file(f, particion, job_config=config)
+            job.result()
+        print(f"  -> OK: {job.output_rows:,} filas")
+        return job.output_rows
+    finally:
+        os.remove(ruta)
+
+
 # Codigo de salida cuando minoristas se cargo y mayoristas fallo: ingesta_backfill
 # lo distingue de una falla total para no volver a cargar minoristas.
 SALIDA_FALLO_MAYORISTAS = 3
@@ -758,6 +893,10 @@ def main(argv=None):
         print(f"=== Carga de validacion: solo productos de {fecha} a {args.destino_productos} ===\n")
         cargar_productos(cliente, fecha, args.destino_productos)
         return 0
+
+    if args.tiendas_online:
+        print(f"=== Carga de tiendas online en la particion {fecha} ===\n")
+        return 0 if cargar_productos_tiendas_online(cliente, fecha, args.destino_tiendas_online) else 1
 
     if args.solo_mayoristas:
         print(f"=== Carga SEPA mayoristas (productos y sus dimensiones) para la fecha {fecha} ===\n")

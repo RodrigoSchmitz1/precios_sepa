@@ -278,6 +278,10 @@ models:
         tests: [not_null]
       - name: longitud
         tests: [not_null]
+      - name: origen
+        tests:
+          - accepted_values:
+              values: ['sepa', 'tienda_online']
 
   - name: mart_mapa_promos
     description: >

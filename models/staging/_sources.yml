@@ -9,6 +9,28 @@ sources:
       # Crudo hermano de SEPA mayoristas (openspec sumar-mayoristas). Lo leen
       # los modelos solo con var('mayoristas_activos'); ver macro crudo_productos.
       - name: productos_mayoristas
+      # Cadenas que no informan a SEPA, leidas de su tienda online (openspec
+      # sumar-monarca). Lo leen los modelos solo con var('tiendas_online_activas').
+      - name: productos_tiendas_online
+        # Columnas declaradas: la tabla la crea la primera carga (cargar_datos.py
+        # --tiendas-online) y los unit tests necesitan el esquema antes.
+        columns:
+          - {name: id_comercio, data_type: string}
+          - {name: id_bandera, data_type: string}
+          - {name: id_sucursal, data_type: string}
+          - {name: id_producto, data_type: string}
+          - {name: productos_descripcion, data_type: string}
+          - {name: productos_cantidad_presentacion, data_type: string}
+          - {name: productos_unidad_medida_presentacion, data_type: string}
+          - {name: productos_marca, data_type: string}
+          - {name: productos_precio_lista, data_type: string}
+          - {name: productos_precio_unitario_promo1, data_type: string}
+          - {name: productos_leyenda_promo1, data_type: string}
+          - {name: productos_precio_unitario_promo2, data_type: string}
+          - {name: productos_leyenda_promo2, data_type: string}
+          - {name: cadena_online, data_type: string}
+          - {name: descargado_en, data_type: timestamp}
+          - {name: fecha_datos, data_type: date}
       - name: sucursales
       - name: comercio
       - name: producto_categoria

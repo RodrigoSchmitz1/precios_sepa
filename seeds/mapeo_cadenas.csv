@@ -1,35 +1,36 @@
-id_comercio,id_bandera,nombre_comercial,formato,informe_diario
-10,1,Carrefour,supermercado,true
-10,2,Market (Carrefour),supermercado,true
-10,3,Express (Carrefour),supermercado,true
-10,4,Maxi (Carrefour),supermercado,true
-11,2,Changomas,supermercado,true
-11,4,SuperChangomas,supermercado,true
-11,5,HiperChangomas,supermercado,true
-12,1,Coto,supermercado,true
-13,1,Cooperativa Obrera,supermercado,true
-15,1,Dia,supermercado,true
-16,1,Libertad,supermercado,true
-16,2,Mini Libertad,supermercado,true
-16,3,Petit Libertad,supermercado,true
-2,1,La Anonima,supermercado,true
-2,2,Topsy (La Anonima),supermercado,true
-2,3,Bomba (La Anonima),supermercado,true
-9,1,Vea,supermercado,true
-9,2,Disco,supermercado,true
-9,3,Jumbo,supermercado,true
-5,1,California,supermercado,true
-6,1,Comodin,supermercado,true
-6,2,Maxi Comodin,supermercado,true
-8,1,Mariano Max,supermercado,true
-20,1,La Agricola Regional,supermercado,false
-21,1,Toledo,supermercado,true
-24,1,Simplicity,farmacia,false
-24,2,Farmacity,farmacia,false
-47,1,Unicoop,supermercado,true
-61,1,Makro,mayorista,true
-62,1,Basualdo,mayorista,true
-63,1,Maxiconsumo,mayorista,true
-64,1,Yaguar,mayorista,true
-66,1,Nini,mayorista,true
-70,1,La Agricola Regional (mayorista),mayorista,false
+id_comercio,id_bandera,nombre_comercial,formato,informe_diario,origen
+10,1,Carrefour,supermercado,true,sepa
+10,2,Market (Carrefour),supermercado,true,sepa
+10,3,Express (Carrefour),supermercado,true,sepa
+10,4,Maxi (Carrefour),supermercado,true,sepa
+11,2,Changomas,supermercado,true,sepa
+11,4,SuperChangomas,supermercado,true,sepa
+11,5,HiperChangomas,supermercado,true,sepa
+12,1,Coto,supermercado,true,sepa
+13,1,Cooperativa Obrera,supermercado,true,sepa
+15,1,Dia,supermercado,true,sepa
+16,1,Libertad,supermercado,true,sepa
+16,2,Mini Libertad,supermercado,true,sepa
+16,3,Petit Libertad,supermercado,true,sepa
+2,1,La Anonima,supermercado,true,sepa
+2,2,Topsy (La Anonima),supermercado,true,sepa
+2,3,Bomba (La Anonima),supermercado,true,sepa
+9,1,Vea,supermercado,true,sepa
+9,2,Disco,supermercado,true,sepa
+9,3,Jumbo,supermercado,true,sepa
+5,1,California,supermercado,true,sepa
+6,1,Comodin,supermercado,true,sepa
+6,2,Maxi Comodin,supermercado,true,sepa
+8,1,Mariano Max,supermercado,true,sepa
+20,1,La Agricola Regional,supermercado,false,sepa
+21,1,Toledo,supermercado,true,sepa
+24,1,Simplicity,farmacia,false,sepa
+24,2,Farmacity,farmacia,false,sepa
+47,1,Unicoop,supermercado,true,sepa
+61,1,Makro,mayorista,true,sepa
+62,1,Basualdo,mayorista,true,sepa
+63,1,Maxiconsumo,mayorista,true,sepa
+64,1,Yaguar,mayorista,true,sepa
+66,1,Nini,mayorista,true,sepa
+70,1,La Agricola Regional (mayorista),mayorista,false,sepa
+9001,1,Monarca,supermercado,false,tienda_online

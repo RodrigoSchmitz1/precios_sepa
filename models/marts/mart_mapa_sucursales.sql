@@ -5,6 +5,9 @@ SELECT
     c.nombre_comercial AS cadena,
     -- supermercado o farmacia: /zonas no cuenta las farmacias como cadena cerca.
     COALESCE(c.formato, 'supermercado') AS formato,
+    -- sepa o tienda_online (openspec sumar-monarca): la API arma con esto la
+    -- lista de cadenas cuyo precio sale de su tienda online.
+    COALESCE(c.origen, 'sepa') AS origen,
     s.nombre_sucursal,
     s.calle,
     s.numero,

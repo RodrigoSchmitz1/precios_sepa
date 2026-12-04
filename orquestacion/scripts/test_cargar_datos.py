@@ -333,3 +333,46 @@ class TestArgumentos(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTiendasOnline(unittest.TestCase):
+    """openspec sumar-monarca: lo que deja descargar_monarca.py llega igual al formato de carga."""
+
+    def setUp(self):
+        self.base = tempfile.mkdtemp()
+
+    def test_csv_de_monarca_al_formato_de_carga(self):
+        import csv as _csv
+        import descargar_monarca as dm
+        from datetime import datetime
+        from cargar_datos import COLUMNAS_PRODUCTOS, escribir_csv_tiendas_online
+        filas = dm.convertir([{"barcode": "7793704000911", "price": 2699, "presentation": "500grs",
+                               "description": "YERBA SUAVE", "brand": "PLAYADITO", "promotions": []}],
+                             [("1", "1"), ("1", "2")], datetime(2026, 12, 3, 12, tzinfo=dm.HORA_ARGENTINA))
+        os.makedirs(os.path.join(self.base, "tiendas_online", "monarca"))
+        origen = os.path.join(self.base, "tiendas_online", "monarca", "productos.csv")
+        dm.escribir_csv(filas, __import__("pathlib").Path(origen))
+        ruta = os.path.join(self.base, "salida.csv.gz")
+        self.assertEqual(escribir_csv_tiendas_online([origen], date(2026, 12, 3), ruta), 2)
+        with gzip.open(ruta, "rt", encoding="utf-8") as f:
+            leidas = list(_csv.DictReader(f, delimiter="|"))
+        self.assertEqual(list(leidas[0]), COLUMNAS_PRODUCTOS + ["cadena_online", "descargado_en", "fecha_datos"])
+        self.assertEqual((leidas[1]["id_sucursal"], leidas[1]["productos_precio_lista"], leidas[1]["fecha_datos"]),
+                         ("2", "2699", "2026-12-03"))
+
+    def test_sepa_con_numero_de_tienda_online(self):
+        from cargar_datos import comercios_fuera_de_rango
+        os.makedirs(os.path.join(self.base, "mayorista61"))
+        self.assertEqual(comercios_fuera_de_rango(self.base), [])
+        os.makedirs(os.path.join(self.base, "mayorista9001"))
+        self.assertEqual(comercios_fuera_de_rango(self.base), ["9001"])
+
+    def test_sin_descarga_no_carga_nada(self):
+        from cargar_datos import cargar_productos_tiendas_online
+        cliente = mock.Mock()
+        self.assertIsNone(cargar_productos_tiendas_online(cliente, date(2026, 12, 3), base=self.base))
+        cliente.load_table_from_file.assert_not_called()
+
+    def test_argumento(self):
+        fecha, args = parsear_argumentos(["--fecha", "2026-12-03", "--tiendas-online"])
+        self.assertTrue(args.tiendas_online)

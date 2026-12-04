@@ -10,7 +10,7 @@
 -- corregir la localidad -- depender de stg_sucursales creo un ciclo.
 
 WITH sucursales_base AS (
-    {{ limpiar_sucursales(source("sepa", "sucursales")) }}
+    {{ limpiar_sucursales(fuente_sucursales()) }}
 ),
 
 barrios AS (

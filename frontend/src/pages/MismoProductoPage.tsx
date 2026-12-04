@@ -25,6 +25,8 @@ import BotonAvisame from "../components/BotonAvisame";
 import { textoParaCompartir } from "../utils/compartir";
 import { claseCambio, textoCambioDetalle } from "../utils/cambioPrecio";
 import { agruparFormatos, nombrarCadenas } from "../utils/formatosDeCadena";
+import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
+import { esDeTiendaOnline, TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
 
 /*
   El mismo producto: cuanto cuesta el mismo codigo de barras en cada cadena.
@@ -175,6 +177,7 @@ export function FilasDePrecios({ precios, fechaDatos, deZona = false }: { precio
   // En el grupo "En tu zona" el conteo es de toda la cadena: se dice "en el
   // país" para que no se lea como las sucursales de la zona (arreglos-segundo-explore).
   const sucursales = (n: number) => textoSucursales(n) + (deZona ? " en el país" : "");
+  const tiendaOnline = useCadenasTiendaOnline();
   // Los formatos de una cadena con el mismo precio van en una fila
   // (formatos-de-una-cadena): "Changomás · HiperChangomás".
   return (
@@ -192,6 +195,8 @@ export function FilasDePrecios({ precios, fechaDatos, deZona = false }: { precio
               {/* Farmacity compara el producto, pero no es un súper: se dice
                   para que no parezca una cadena más donde hacer la compra. */}
               {x.farmacia && <span className="text-xs text-tinta-suave"> · farmacia</span>}
+              {/* No informa a SEPA: el precio sale de su tienda online (sumar-monarca). */}
+              {esDeTiendaOnline(x.cadenas, tiendaOnline) && <span className="text-xs text-tinta-suave"> · {TEXTO_TIENDA_ONLINE}</span>}
             </span>
             {/*
               Segunda linea: por que esta atenuado y, en el celular, las

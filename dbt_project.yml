@@ -119,6 +119,14 @@ vars:
   # Prendido el 03-12-2026, con la API y el frontend ya desplegados (rev 00061).
   mayoristas_activos: true
 
+  # Tiendas online (openspec sumar-monarca): cadenas que no informan a SEPA y se
+  # leen de la API publica de su tienda (hoy Monarca, Tandil). La ingesta carga
+  # sepa.productos_tiendas_online desde el primer dia; mientras esto sea false,
+  # ningun modelo lee ese crudo ni los seeds de sus sucursales y comercio (macros
+  # crudo_productos y tiendas_online), asi que el sitio sigue igual. Se prende
+  # cuando la API y el frontend dicen "precio de su tienda online".
+  tiendas_online_activas: false
+
   # Señales anonimas (openspec senales-anonimas). Los marts mart_senales_* estan
   # deshabilitados hasta el lanzamiento: se prende junto con SENALES_ACTIVAS=1 en
   # el servicio. Un grupo (semana x provincia x categoria o producto) se muestra

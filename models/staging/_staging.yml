@@ -47,6 +47,14 @@ models:
           cadenas completas del ultimo dia no lo cuenta.
       - name: nombre_comercial
         tests: [not_null]
+      - name: origen
+        description: >
+          sepa, o tienda_online si la cadena no informa a SEPA y su precio sale de
+          la API de su tienda (openspec sumar-monarca), del seed mapeo_cadenas.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['sepa', 'tienda_online']
 
   - name: stg_sucursales
     description: >
