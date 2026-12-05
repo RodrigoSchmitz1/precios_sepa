@@ -27,6 +27,17 @@ it("dice quién es el responsable, el contacto, adónde van las fotos y la leyen
   act(() => raiz.unmount());
 });
 
+it("dice qué pasa con la voz al dictar la lista (openspec dictar-la-lista)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const dictado = contenedor.querySelector("#dictado")?.textContent ?? "";
+  expect(dictado).toContain("Chrome usa servidores de Google y Safari los de Apple");
+  expect(dictado).toContain("Changuito no recibe ni guarda audio: recibe solo el texto");
+  expect(dictado).toContain("mientras el botón está rojo");
+  act(() => raiz.unmount());
+});
+
 it("tiene las secciones de la cuenta y de los estudios, y dice que todavía no están activas mientras el interruptor esté apagado", () => {
   const contenedor = document.createElement("div");
   const raiz = createRoot(contenedor);

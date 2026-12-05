@@ -21,6 +21,7 @@ import OtrasOpcionesHoy from "./OtrasOpcionesHoy";
 import PreguntaZona from "./PreguntaZona";
 import LlevarAlSuper from "./LlevarAlSuper";
 import ConfirmarCompraOnline from "./ConfirmarCompraOnline";
+import CambiarProducto from "./CambiarProducto";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
 import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
@@ -66,6 +67,8 @@ type Props = {
   onQuitar: (id: string) => void;
   onVaciar: () => void;
   onVer: (id: string) => void;
+  /** Cambiar un producto por otro en su lugar (openspec dictar-la-lista). */
+  onCambiarProducto?: (idViejo: string, nuevo: ItemLista) => void;
 };
 
 type Estado = { clave: string; resultado?: ResultadoLista; error?: string };
@@ -75,7 +78,8 @@ type EstadoConPromos = { clave: string; datos: PromosDeLista | null };
 /** Las incompletas suelen ser muchas y valen menos: se muestran las primeras. */
 const INCOMPLETAS_VISIBLES = 4;
 
-function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props) {
+function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambiarProducto }: Props) {
+  const [cambiando, setCambiando] = useState<ItemLista | null>(null);
   // La lista serializada: es la dependencia del efecto (un arreglo nuevo en cada
   // render dispararia una cotizacion por render) y lleva todo lo que se cotiza.
   // La zona tambien: cambiarla o borrarla vuelve a cotizar.
@@ -373,6 +377,8 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           <li key={item.id_producto} className="py-2.5 flex gap-3">
             <FotoProducto idProducto={item.id_producto} tam={48} />
             <div className="flex-1 min-w-0">
+            {/* Lo que se dijo o escribio al anotarlo (dictar-la-lista): "Fideos". */}
+            {item.pedido && <p className="text-[11px] font-extrabold uppercase tracking-wide text-marca">{item.pedido}</p>}
             {/* El nombre entero arriba y, debajo, la cantidad y el precio (app-para-el-usuario): al lado de los botones quedaba cortado. */}
             <div className="flex items-start gap-2">
               <button
@@ -409,10 +415,22 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
                   +
                 </button>
               </span>
-              <span className="text-right text-sm font-bold text-tinta numero">
-                {elegida && productoDe.get(item.id_producto)?.precios?.[elegida.cadena] !== undefined
-                  ? formatearPesos(productoDe.get(item.id_producto)!.precios![elegida.cadena] * item.cantidad)
-                  : ""}
+              <span className="flex items-center gap-2.5">
+                {onCambiarProducto && (
+                  <button
+                    type="button"
+                    onClick={() => setCambiando(item)}
+                    aria-label={`Cambiar ${item.nombre}`}
+                    className="rounded-full border border-linea-fuerte px-3 min-h-8 text-xs font-bold text-tinta hover:border-marca"
+                  >
+                    Cambiar
+                  </button>
+                )}
+                <span className="text-right text-sm font-bold text-tinta numero">
+                  {elegida && productoDe.get(item.id_producto)?.precios?.[elegida.cadena] !== undefined
+                    ? formatearPesos(productoDe.get(item.id_producto)!.precios![elegida.cadena] * item.cantidad)
+                    : ""}
+                </span>
               </span>
             </div>
             {(() => {
@@ -436,6 +454,10 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           </li>
         ))}
       </ul>
+
+      {cambiando && onCambiarProducto && (
+        <CambiarProducto item={cambiando} onElegir={(nuevo) => onCambiarProducto(cambiando.id_producto, nuevo)} onCerrar={() => setCambiando(null)} />
+      )}
 
       {barata && vista && (vista.combinando < barata.total - 0.5 || lineaPromos) && (
         <details className="mb-3 border-b border-linea pb-3 group">

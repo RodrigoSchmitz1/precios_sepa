@@ -420,6 +420,10 @@ export type ItemLista = {
   /** El grupo de basicos (Almacen, Lacteos...), solo en la compra de ejemplo:
    *  lo usan los chips para sacar un grupo entero (ejemplo-para-empezar). */
   grupo?: string;
+  /** Lo que dijo o escribio la persona al anotarlo ("Fideos"), en Mi compra
+   *  arriba del producto (openspec dictar-la-lista). Opcional: las listas de
+   *  antes no lo tienen, y no viaja en el link para compartir. */
+  pedido?: string;
 };
 
 /** Tu canasta en cada cadena (POST /canasta-personalizada/por-cadena). */

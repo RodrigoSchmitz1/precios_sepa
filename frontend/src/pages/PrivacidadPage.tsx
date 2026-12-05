@@ -66,6 +66,15 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: 
     ],
   },
   {
+    // dictar-la-lista: la voz la procesa el navegador, no Changuito.
+    id: "dictado",
+    titulo: "Dictar la lista",
+    parrafos: [
+      "Cuando dictás lo que te falta en Mi compra, la voz la pasa a texto el navegador de tu teléfono, no Changuito: Chrome usa servidores de Google y Safari los de Apple, cada uno con su propia política de privacidad. El micrófono escucha solo mientras el botón está rojo.",
+      "Changuito no recibe ni guarda audio: recibe solo el texto, lo usa para buscar los productos y no lo guarda en ninguna base.",
+    ],
+  },
+  {
     id: "cuenta",
     titulo: "Tu cuenta y tu hogar",
     parrafos: [

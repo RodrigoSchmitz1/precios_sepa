@@ -11,7 +11,7 @@ El dictado no SHALL usar ningún servicio pago ni mandar audio a la API de Chang
 - **THEN** ve el texto mientras habla y, al terminar, se anotan 3 cosas
 
 #### Scenario: Escribir igual
-- **WHEN** el usuario escribe "leche, fideos" en el campo y toca "Anotar"
+- **WHEN** el usuario escribe "leche, fideos" en el campo y toca "Sumar"
 - **THEN** se anotan 2 cosas, igual que dictando
 
 ### Requirement: Sin dictado, se escribe
@@ -97,11 +97,11 @@ El pegado no SHALL usar IA ni consultar la base. Ya no hay una sección aparte "
 - **WHEN** el usuario pega "- 2 leches
 - yerba
 - 1 docena de huevos
-- pan lactal" en el campo y toca "Anotar"
+- pan lactal" en el campo y toca "Sumar"
 - **THEN** se anotan 4 productos: leche con cantidad 2, la yerba de los básicos, huevos y pan lactal
 
 #### Scenario: Una sola línea con comas
-- **WHEN** el usuario pega "yerba, aceite, fideos" y toca "Anotar"
+- **WHEN** el usuario pega "yerba, aceite, fideos" y toca "Sumar"
 - **THEN** se anotan 3 productos
 
 ## REMOVED Requirements

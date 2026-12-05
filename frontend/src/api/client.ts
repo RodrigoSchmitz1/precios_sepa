@@ -355,19 +355,20 @@ export async function obtenerPromosDeLista(
   return leerJson(respuesta);
 }
 
-/** Los basicos del armado rapido de Tu lista (openspec lista-en-el-centro). */
 /** Una lista escrita (la de un chat) convertida en productos, un renglon por
- *  producto (openspec compartir-y-pegar-la-lista). */
-export async function interpretarLista(texto: string): Promise<RenglonInterpretado[]> {
+ *  producto (openspec compartir-y-pegar-la-lista). Con dictado, el texto se
+ *  parte por "y", comas y donde el buscador deja de encontrar (dictar-la-lista). */
+export async function interpretarLista(texto: string, opciones: { dictado?: boolean } = {}): Promise<RenglonInterpretado[]> {
   const respuesta = await fetch(`${API_BASE}/mismo-producto/interpretar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ texto }),
+    body: JSON.stringify({ texto, ...(opciones.dictado ? { dictado: true } : {}) }),
   });
   if (!respuesta.ok) await fallar(respuesta, "Error al leer la lista");
   return leerJson(respuesta);
 }
 
+/** Los basicos del armado rapido de Tu lista (openspec lista-en-el-centro). */
 export async function obtenerBasicos(): Promise<Basico[]> {
   const respuesta = await fetch(`${API_BASE}/mismo-producto/basicos`);
   if (!respuesta.ok) await fallar(respuesta, "Error al traer los básicos");

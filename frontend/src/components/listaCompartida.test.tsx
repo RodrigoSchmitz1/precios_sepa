@@ -3,15 +3,14 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cotizarLista, interpretarLista } from "../api/client";
+import { cotizarLista } from "../api/client";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
 import { useLista } from "../contexto/lista";
-import type { ResultadoLista, RenglonInterpretado } from "../types";
+import type { ResultadoLista } from "../types";
 import ListaRecibida from "./ListaRecibida";
-import PegarLista from "./PegarLista";
 import ProveedorLista from "./ProveedorLista";
 
-/* Compartir y pegar la lista (openspec compartir-y-pegar-la-lista). */
+/* Compartir la lista (openspec compartir-y-pegar-la-lista). Pegar una lista pasó a DictarLista (dictar-la-lista). */
 
 vi.mock("../api/client", () => ({ cotizarLista: vi.fn(), interpretarLista: vi.fn() }));
 
@@ -119,38 +118,5 @@ describe("una lista recibida por link", () => {
       ["1", 2],
       ["2", 1],
     ]);
-  });
-});
-
-describe("pegar una lista escrita", () => {
-  const RENGLONES: RenglonInterpretado[] = [
-    { texto: "2 leches", busqueda: "leches", cantidad: 2, candidatos: [producto("10", "LECHE ENTERA 1L"), producto("11", "LECHE DESCREMADA 1L")] },
-    { texto: "yerba", busqueda: "yerba", cantidad: 1, candidatos: [producto("1", "YERBA PLAYADITO 1KG")] },
-    { texto: "xzqw", busqueda: "xzqw", cantidad: 1, candidatos: [] },
-  ];
-
-  it("muestra cada renglón, deja cambiar la opción y suma con las cantidades", async () => {
-    vi.mocked(interpretarLista).mockResolvedValue(RENGLONES);
-    await mostrar(<PegarLista />);
-    const area = contenedor.querySelector("textarea")!;
-    await act(async () => {
-      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
-      set.call(area, "2 leches\nyerba\nxzqw");
-      area.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => contenedor.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-    expect(interpretarLista).toHaveBeenCalledWith("2 leches\nyerba\nxzqw");
-    expect(texto()).toContain("No encontramos este producto");
-    const selector = contenedor.querySelector("select")!;
-    await act(async () => {
-      selector.value = "1";
-      selector.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await act(async () => boton("Sumar 2 a mi lista").click());
-    expect(listaGuardada()).toEqual([
-      ["11", 2],
-      ["1", 1],
-    ]);
-    expect(texto()).toContain("Se sumaron 2 productos");
   });
 });

@@ -21,7 +21,12 @@ export function leerLista(): ItemLista[] {
         (x): x is ItemLista =>
           typeof x?.id_producto === "string" && typeof x?.nombre === "string" && Number.isInteger(x?.cantidad)
       )
-      .map((x) => ({ ...x, cantidad: Math.min(Math.max(x.cantidad, 1), MAXIMO_UNIDADES) }))
+      .map((x) => {
+        const item = { ...x, cantidad: Math.min(Math.max(x.cantidad, 1), MAXIMO_UNIDADES) };
+        // Lo pedido (dictar-la-lista) es opcional: si no es un texto corto, se descarta.
+        if (!pedidoValido(item.pedido)) delete item.pedido;
+        return item;
+      })
       .slice(0, MAXIMO_PRODUCTOS);
   } catch {
     return [];
@@ -37,6 +42,42 @@ export function guardarLista(lista: ItemLista[]): void {
 }
 
 export const CLAVE_LISTA = CLAVE;
+
+/** Lo que dijo o escribio la persona ("Fideos"): hasta 60 caracteres. */
+export const MAXIMO_PEDIDO = 60;
+
+function pedidoValido(pedido: unknown): pedido is string {
+  return typeof pedido === "string" && pedido.trim().length > 0 && pedido.length <= MAXIMO_PEDIDO;
+}
+
+/** "fideos tirabuzón" -> "Fideos tirabuzón": como se muestra arriba del producto. */
+export function textoPedido(busqueda: string): string {
+  const limpio = busqueda.trim().replace(/\s+/g, " ").slice(0, MAXIMO_PEDIDO);
+  return limpio.charAt(0).toLocaleUpperCase("es-AR") + limpio.slice(1);
+}
+
+/**
+ * Cambia un producto por otro en el mismo lugar, con la cantidad y lo pedido
+ * del anterior (dictar-la-lista). Si el nuevo ya estaba en la lista, quedan
+ * juntos en el lugar del anterior con la cantidad mayor.
+ */
+export function cambiarEnLista(lista: ItemLista[], idViejo: string, nuevo: ItemLista): ItemLista[] {
+  const viejo = lista.find((i) => i.id_producto === idViejo);
+  if (!viejo) return lista;
+  if (nuevo.id_producto === idViejo) return lista;
+  const repetido = lista.find((i) => i.id_producto === nuevo.id_producto);
+  const pedido = viejo.pedido ?? repetido?.pedido;
+  const reemplazo: ItemLista = {
+    ...nuevo,
+    cantidad: Math.max(viejo.cantidad, repetido?.cantidad ?? 0),
+    ...(pedido ? { pedido } : {}),
+  };
+  if (!reemplazo.pedido) delete reemplazo.pedido;
+  delete reemplazo.grupo;
+  return lista
+    .filter((i) => i.id_producto !== nuevo.id_producto)
+    .map((i) => (i.id_producto === idViejo ? reemplazo : i));
+}
 
 /** Agrega un producto si no estaba y si la lista no llego al tope; si no,
  *  devuelve la misma lista (el mismo objeto: React no re-renderiza). */
@@ -82,7 +123,10 @@ export function sumarListas(propia: ItemLista[], recibida: ItemLista[]): ItemLis
   const resultado = propia.map((i) => ({ ...i }));
   for (const item of recibida) {
     const existente = resultado.find((i) => i.id_producto === item.id_producto);
-    if (existente) existente.cantidad = Math.max(existente.cantidad, item.cantidad);
+    if (existente) {
+      existente.cantidad = Math.max(existente.cantidad, item.cantidad);
+      if (!existente.pedido && item.pedido) existente.pedido = item.pedido;
+    }
     else if (resultado.length < MAXIMO_PRODUCTOS) resultado.push({ ...item });
   }
   return resultado;
