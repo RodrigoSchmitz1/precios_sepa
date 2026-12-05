@@ -24,6 +24,7 @@ import compartir
 import mapa_promos
 import carrito
 import cuenta
+import especial
 import espacio
 import fotos
 import mismo_producto
@@ -38,6 +39,7 @@ api = FastAPI(title="precios_sepa API")
 # de CUENTAS_ACTIVAS: apagado, responden 404 {"activo": false}.
 api.include_router(cuenta.router)
 api.include_router(espacio.router)
+api.include_router(especial.router)
 
 # Origenes permitidos: en desarrollo el dev server de Vite, en produccion el
 # dominio donde quede publicado el frontend. Se pasa por variable de entorno

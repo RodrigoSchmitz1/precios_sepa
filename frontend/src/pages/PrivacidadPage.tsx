@@ -1,7 +1,8 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import Titular from "../components/Titular";
 import { useCuenta } from "../contexto/cuenta";
+import { consultarActivos } from "../utils/especial";
 
 /*
   Privacidad (openspec pagina-de-privacidad): la informacion que pide la Ley
@@ -17,7 +18,7 @@ const ACTUALIZADA = "5 de diciembre de 2026";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
-const secciones = (cuentasActivas: boolean): { id?: string; titulo: string; parrafos: ReactNode[] }[] => [
+const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: string; titulo: string; parrafos: ReactNode[] }[] => [
   {
     titulo: "Quién es el responsable",
     parrafos: [
@@ -45,6 +46,16 @@ const secciones = (cuentasActivas: boolean): { id?: string; titulo: string; parr
       "Las tarjetas y los consumos que anotás en Tarjeta quedan solo en este teléfono, con o sin cuenta: no se mandan a ningún servidor ni se comparten con tu hogar. No te pedimos el número de la tarjeta, solo un nombre para reconocerla y el día de cierre.",
       "Un consumo pasa a Mis gastos solo si tocás \"Sumar a Mis gastos\". Desde ahí es un gasto más: con cuenta se guarda en tu cuenta como el resto de tus gastos.",
       "Para borrarlos, sacá la tarjeta en \"Tus tarjetas\" o borrá los datos del sitio en tu navegador.",
+    ],
+  },
+  {
+    id: "especiales",
+    titulo: "Gastos especiales",
+    parrafos: [
+      "Un gasto especial (un viaje o una salida con amigos) se guarda en el servidor de Changuito, en Firestore de Google, en Estados Unidos: el nombre del gasto especial, los nombres de los participantes y los gastos y pagos que anotan.",
+      "Lo ve y lo edita cualquiera que tenga el link, así que compartilo solo con quienes participan. No te pedimos cuenta, mail ni teléfono. La clave del link va después del # y no queda en los registros del servidor.",
+      "Un gasto especial que nadie abre ni cambia durante 180 días se borra.",
+      ...(especialesNoActivos ? [NO_ACTIVA] : []),
     ],
   },
   {
@@ -106,6 +117,14 @@ const secciones = (cuentasActivas: boolean): { id?: string; titulo: string; parr
 function PrivacidadPage() {
   const { activo, consultar } = useCuenta();
   useEffect(() => consultar(), [consultar]);
+  const [especiales, setEspeciales] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    void consultarActivos().then((a) => vigente && setEspeciales(a));
+    return () => {
+      vigente = false;
+    };
+  }, []);
   const { hash } = useLocation();
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: "start" });
@@ -117,7 +136,7 @@ function PrivacidadPage() {
       </Titular>
       <p className="text-sm text-tinta-suave mb-6">Actualizada el {ACTUALIZADA}.</p>
       <div className="space-y-6">
-        {secciones(activo === true).map((s) => (
+        {secciones(activo === true, !especiales).map((s) => (
           <section key={s.titulo} id={s.id} className="tarjeta p-5 sm:p-6 scroll-mt-24">
             <h2 className="text-lg font-bold text-tinta mb-2">{s.titulo}</h2>
             <div className="space-y-2 text-base text-tinta-media leading-relaxed">

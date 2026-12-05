@@ -62,3 +62,17 @@ it("dice que los consumos con tarjeta quedan solo en el teléfono y que no se pi
   expect(tarjeta).toContain("Sumar a Mis gastos");
   act(() => raiz.unmount());
 });
+
+it("explica qué se guarda de un gasto especial, quién lo ve y cuándo se borra (gasto-especial)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const t = contenedor.querySelector("#especiales")?.textContent ?? "";
+  expect(t).toContain("nombres de los participantes");
+  expect(t).toContain("Firestore de Google, en Estados Unidos");
+  expect(t).toContain("cualquiera que tenga el link");
+  expect(t).toContain("No te pedimos cuenta, mail ni teléfono");
+  expect(t).toContain("180 días");
+  expect(t).toContain("todavía no está activa");
+  act(() => raiz.unmount());
+});

@@ -54,6 +54,11 @@ TOPES: dict[str, dict] = {
     "pedidos_por_hora": {"valor": 600, "mensaje": "Hubo muchos pedidos seguidos. La sincronización sigue en un rato; tus gastos quedan en el teléfono."},
     "escrituras_por_dia": {"valor": 15_000, "mensaje": "La sincronización se reanuda mañana. Tus gastos quedan guardados en el teléfono y se suben solos."},
     "lecturas_por_dia": {"valor": 40_000, "mensaje": "La sincronización se reanuda mañana. Tus gastos quedan guardados en el teléfono y se suben solos."},
+    # Gastos especiales (openspec gasto-especial): comparten los topes diarios de arriba.
+    "participantes_por_especial": {"valor": 30, "mensaje": "Un gasto especial puede tener hasta 30 personas."},
+    "gastos_por_especial": {"valor": 500, "mensaje": "Este gasto especial llegó al tope de 500 gastos."},
+    "especiales_por_ip_por_dia": {"valor": 20, "mensaje": "Se crearon muchos gastos especiales desde esta conexión hoy. Probá de nuevo mañana."},
+    "bytes_por_cambio_especial": {"valor": 8 * 1024, "mensaje": "Ese cambio es demasiado grande."},
 }
 
 DIAS_SIN_USO = 730  # una cuenta sin uso 2 años se borra (spec privacidad)

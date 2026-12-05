@@ -14,3 +14,5 @@ export const PrivacidadPage = lazy(() => import("./PrivacidadPage"));
 export const UnirsePage = lazy(() => import("./UnirsePage"));
 // Tarjeta de credito (tarjeta-de-credito): no es lo primero que se abre, se descarga aparte.
 export const TarjetaPage = lazy(() => import("./TarjetaPage"));
+// Un gasto especial abierto por link (gasto-especial): se descarga aparte.
+export const EspecialPage = lazy(() => import("./EspecialPage"));

@@ -2345,6 +2345,43 @@ que reemplaza todo la sacaba del teléfono. Ahora Mi compra y Tarjeta usan
 `sumarGastoDesdeAfuera`, que marca el pendiente y pone por defecto, en un hogar,
 "pagó quien lo carga" en partes iguales, igual que Mis gastos.
 
+## Gasto especial: un viaje con amigos, por link y sin cuenta
+
+Openspec `gasto-especial` (2026-12-05). Pedido de Rodrigo: un grupo de gastos
+aparte de los diarios (un viaje, una salida) que se comparte con un link y en el
+que cada uno anota lo que pagó. No suma al mes de Mis gastos ni al hogar.
+
+**Sin cuenta, con nombre.** Rodrigo eligió que los amigos no tengan que crear
+una cuenta: al abrir el link, cada uno elige quién es de la lista o se suma con
+su nombre, y el teléfono lo recuerda. El link es la llave: quien lo tiene ve y
+edita, y la app lo avisa al crear y al compartir.
+
+**La clave en el `#`.** El link es `/especial/<id>#<clave>` (132 bits). El
+fragmento no viaja al pedir la página, así que no queda en los registros de
+Cloud Run; la app la manda en `X-Clave-Especial` y la API guarda solo su sha256.
+Clave equivocada o gasto especial inexistente dan el mismo 404.
+
+**Un documento por gasto especial.** Participantes, gastos y pagos van en
+`especiales/{id}`: abrirlo es una lectura de Firestore y cada cambio, una
+transacción. Con un documento por gasto, como el hogar, abrir un viaje de 300
+gastos costaría 300 lecturas. La app manda operaciones (anotar, editar,
+borrar, saldar...) que la API aplica sobre la última versión: dos personas que
+anotan a la vez no se pisan. Tope de 500 gastos (lejos del MiB de Firestore),
+30 personas y 20 creaciones por conexión por día; comparte el tope diario de las
+cuentas, así que en el peor caso se frena, nunca se cobra.
+
+**Reparto "entre quiénes".** Cada gasto se reparte en partes iguales entre los
+que se marcan (todos por defecto). El saldo reusa `saldoDelHogar`: misma regla
+de centavos y la menor cantidad de pagos para quedar a mano.
+
+**Se borra a los 180 días sin uso.** Abrirlo renueva el plazo solo si faltan
+menos de 170 días, para que abrir no escriba cada vez.
+
+**Para prenderlo.** Va apagado (`ESPECIALES_ACTIVOS`). Antes de prenderlo hay
+que sumarlo al registro de la base ante la AAIP (nombres y gastos de personas).
+Se prende con `--update-env-vars ESPECIALES_ACTIVOS=1`, nunca con
+`--set-env-vars`, que pisa las variables de las cuentas.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

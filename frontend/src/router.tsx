@@ -10,7 +10,7 @@ import GastosPage from "./pages/GastosPage";
 import NoEncontradaPage from "./pages/NoEncontradaPage";
 import ErrorDeSeccion from "./pages/ErrorDeSeccion";
 // Lo del menu Mas se descarga recien al abrirlo (pages/diferidas.tsx).
-import { ComoSeCalculaPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, UnirsePage } from "./pages/diferidas";
+import { ComoSeCalculaPage, EspecialPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, UnirsePage } from "./pages/diferidas";
 
 const router = createBrowserRouter([
   {
@@ -37,6 +37,7 @@ const router = createBrowserRouter([
           { path: "gastos", element: <GastosPage /> },
           // La invitacion a un hogar (openspec gastos-compartidos): el codigo va en el fragmento (#c=).
           { path: "tarjeta", element: <TarjetaPage /> },
+          { path: "especial/:id", element: <EspecialPage /> },
           { path: "gastos/unirse", element: <UnirsePage /> },
           { path: "inflacion", element: <InflacionPage /> },
           { path: "como-se-calcula", element: <ComoSeCalculaPage /> },

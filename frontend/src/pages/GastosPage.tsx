@@ -53,6 +53,7 @@ import { SeccionHogar, TarjetaCompartir } from "../components/hogar/Hogar";
 import TarjetaSaldo from "../components/hogar/TarjetaSaldo";
 import { fraseDelPago } from "../utils/reparto";
 import { conHogarPorDefecto } from "../utils/sumarGasto";
+import TusEspeciales from "../components/especial/TusEspeciales";
 import {
   guardarPagos,
   guardarPersonales,
@@ -678,6 +679,9 @@ function GastosPage() {
           </p>
         </>
       )}
+
+      {/* Un viaje o una salida con amigos, aparte del mes (gasto-especial): solo con el servicio prendido. */}
+      <TusEspeciales />
 
       {/* La cuenta y el hogar (gastos-compartidos): solo con el interruptor prendido. */}
       <SeccionHogar />
