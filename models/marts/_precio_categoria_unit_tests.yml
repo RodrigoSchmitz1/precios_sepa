@@ -1,0 +1,59 @@
+version: 2
+
+# Precio por categoria y zona (openspec gama-e-indice-deterministas, 2026-12-04).
+# Con APPROX_QUANTILES el recorte p10-p90 y la mediana cambiaban de una corrida a
+# otra con el mismo crudo. Ver los macros percentil_bajo y mediana_baja.
+
+unit_tests:
+  - name: precio_localidad_recorta_y_mediana_exactos
+    description: >
+      Doce sucursales de Rosario con la yerba de $1 a $12 por gramo. El
+      percentil 10 es la posicion ceil(1,2) = 2 ($2) y el 90 la ceil(10,8) = 11
+      ($11): quedan 10 precios, justo el minimo, y la mediana baja de $2..$11 es
+      $6. Con interpolacion quedarian 8 (sin fila), con floor(k*(n-1)) 9 (sin
+      fila), y el promedio de los dos del medio daria $6,5.
+    model: mart_precio_categoria_localidad
+    overrides:
+      macros:
+        ultima_fecha: "2026-09-22"
+    given:
+      - input: ref('stg_productos')
+        rows:
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s01", id_producto: "yerba", precio: 100, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s02", id_producto: "yerba", precio: 200, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s03", id_producto: "yerba", precio: 300, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s04", id_producto: "yerba", precio: 400, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s05", id_producto: "yerba", precio: 500, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s06", id_producto: "yerba", precio: 600, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s07", id_producto: "yerba", precio: 700, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s08", id_producto: "yerba", precio: 800, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s09", id_producto: "yerba", precio: 900, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s10", id_producto: "yerba", precio: 1000, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s11", id_producto: "yerba", precio: 1100, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {fecha_datos: "2026-09-22", id_comercio: "10", id_bandera: "1", id_sucursal: "s12", id_producto: "yerba", precio: 1200, cantidad_normalizada: 100, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "yerba", descripcion: YERBA MATE 1 KG, categoria: Yerba, rubro: Almacen}
+      - input: ref('mart_gama_productos')
+        rows:
+          - {id_producto: "yerba", unidad_normalizada: g, gama: economico, por_pieza: false, piezas_descripcion: null}
+      - input: ref('stg_sucursales')
+        rows:
+          - {id_comercio: "10", id_sucursal: "s01", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s02", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s03", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s04", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s05", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s06", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s07", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s08", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s09", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s10", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s11", localidad: Rosario, provincia: Santa Fe}
+          - {id_comercio: "10", id_sucursal: "s12", localidad: Rosario, provincia: Santa Fe}
+      - input: ref('stg_comercio')
+        rows:
+          - {id_comercio: "10", id_bandera: "1", formato: supermercado}
+    expect:
+      rows:
+        - {categoria: Yerba, gama: economico, localidad: Rosario, precio_mediano_unidad: 6, muestras: 10}

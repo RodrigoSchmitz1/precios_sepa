@@ -85,8 +85,11 @@ limites AS (
         unidad_normalizada,
         localidad,
         provincia,
-        APPROX_QUANTILES(precio_por_unidad, 100)[OFFSET(10)] AS p10,
-        APPROX_QUANTILES(precio_por_unidad, 100)[OFFSET(90)] AS p90
+        -- Percentiles exactos (macro percentil_bajo) desde el 2026-12-04: con
+        -- APPROX_QUANTILES el recorte cambiaba de una corrida a otra con el
+        -- mismo crudo (openspec gama-e-indice-deterministas).
+        {{ percentil_bajo("precio_por_unidad", 10) }} AS p10,
+        {{ percentil_bajo("precio_por_unidad", 90) }} AS p90
     FROM productos_filtrados
     GROUP BY categoria, gama, unidad_normalizada, localidad, provincia
 ),
@@ -119,7 +122,9 @@ SELECT
     latitud,
     longitud,
     fecha_datos,
-    APPROX_QUANTILES(precio_por_unidad, 2)[OFFSET(1)] AS precio_mediano_unidad,
+    -- Mediana baja exacta (macro mediana_baja) desde el 2026-12-04, por la
+    -- misma razon que los percentiles.
+    {{ mediana_baja("precio_por_unidad") }} AS precio_mediano_unidad,
     COUNT(*) AS muestras
 FROM sin_outliers
 GROUP BY

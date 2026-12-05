@@ -73,8 +73,11 @@ limites_por_categoria AS (
     SELECT
         categoria,
         fecha_datos,
-        APPROX_QUANTILES(precio_por_unidad, 100)[OFFSET(10)] AS p10,
-        APPROX_QUANTILES(precio_por_unidad, 100)[OFFSET(90)] AS p90
+        -- Percentiles exactos (macro percentil_bajo) desde el 2026-12-04: con
+        -- APPROX_QUANTILES el recorte cambiaba de una corrida a otra con el
+        -- mismo crudo (openspec gama-e-indice-deterministas).
+        {{ percentil_bajo("precio_por_unidad", 10) }} AS p10,
+        {{ percentil_bajo("precio_por_unidad", 90) }} AS p90
     FROM con_precio_unitario
     WHERE es_economico
     GROUP BY categoria, fecha_datos
@@ -102,7 +105,10 @@ nivel_por_fecha AS (
         cadena,
         unidad_normalizada,
         fecha_datos,
-        APPROX_QUANTILES(precio_por_unidad, 2)[OFFSET(1)] AS precio_mediano_unidad,
+        -- Mediana baja exacta (2026-12-04): con el aproximado el nivel se movia
+        -- 2,6% en promedio entre dos corridas iguales, hasta 64% en categorias
+        -- por unidad como Perfumeria.
+        {{ mediana_baja("precio_por_unidad") }} AS precio_mediano_unidad,
         COUNT(*) AS muestras
     FROM sin_outliers
     GROUP BY categoria, cadena, unidad_normalizada, fecha_datos
@@ -162,7 +168,10 @@ precio_producto_dia AS (
         unidad_normalizada,
         id_producto,
         fecha_datos,
-        APPROX_QUANTILES(precio_por_unidad, 2)[OFFSET(1)] AS precio_unitario
+        -- Mediana baja exacta (2026-12-04). Con el aproximado, el precio de un
+        -- producto con muchas sucursales cambiaba entre corridas, y el factor
+        -- del indice se movia hasta 0,6% sin que cambiara ningun precio.
+        {{ mediana_baja("precio_por_unidad") }} AS precio_unitario
     FROM con_precio_unitario
     GROUP BY categoria, cadena, unidad_normalizada, id_producto, fecha_datos
 ),
@@ -229,7 +238,14 @@ factores AS (
         unidad_normalizada,
         fecha_datos,
         fecha_base,
-        EXP(AVG(LN(relativo))) AS factor_vs_base,
+        --
+        -- SUMA EXACTA (2026-12-04, openspec gama-e-indice-deterministas): el
+        -- promedio de FLOAT64 se suma en paralelo y BigQuery no fija el orden,
+        -- asi que el ultimo decimal podia cambiar entre dos corridas iguales.
+        -- El LN de cada relativo es determinista, su paso a BIGNUMERIC tambien,
+        -- y la suma de BIGNUMERIC es exacta: el promedio no depende del orden.
+        -- La diferencia con el FLOAT64 es del orden de 1e-15.
+        EXP(CAST(AVG(CAST(LN(relativo) AS BIGNUMERIC)) AS FLOAT64)) AS factor_vs_base,
         COUNT(*) AS muestras_pareadas
     FROM relativos
     WHERE relativo BETWEEN 0.5 AND 2

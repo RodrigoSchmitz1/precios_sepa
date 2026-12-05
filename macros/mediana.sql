@@ -44,3 +44,29 @@
 {% macro mediana_baja(columna) %}
     ARRAY_AGG({{ columna }} IGNORE NULLS ORDER BY {{ columna }})[SAFE_OFFSET(DIV(COUNT({{ columna }}) - 1, 2))]
 {% endmacro %}
+
+{#
+    Percentil k (de 100) exacto, como agregado: el valor en la posicion
+    ceil(k * n / 100) de los n valores ordenados (rango mas cercano). Va directo
+    en un SELECT con GROUP BY, como `mediana_baja`.
+
+    POR QUE ESTA FORMULA (2026-12-04, change gama-e-indice-deterministas)
+    Reemplaza a APPROX_QUANTILES(x, 100)[OFFSET(k)], que no es determinista en
+    los grupos grandes: dos corridas con el mismo crudo cambiaban la gama de
+    ~2.900 de 89 mil productos y el nivel de una cadena hasta 64%. Se eligio
+    midiendo que devuelve el aproximado sobre arreglos de 1 a 41 valores: para
+    k = 10, 50 y 90 coincide en todos con ceil(k * n / 100). Asi el recorte p10-p90
+    solo cambia en los grupos donde el aproximado se equivocaba. La interpolacion
+    (PERCENTILE_CONT) o floor(k * (n - 1) / 100) no coinciden en p90 (con n = 5
+    dan la posicion 4; el aproximado, la 5) y moverian todos los recortes.
+
+    La cuenta va en enteros, DIV(n * k + 99, 100), para no depender de como se
+    redondea un FLOAT64. Con k = 50 da la posicion DIV(n - 1, 2): es la misma
+    que `mediana_baja`.
+
+    Los NULL se ignoran. Si todos lo son, ARRAY_AGG devuelve NULL y el
+    resultado es NULL, sin cortar la corrida.
+#}
+{% macro percentil_bajo(columna, k) %}
+    ARRAY_AGG({{ columna }} IGNORE NULLS ORDER BY {{ columna }})[SAFE_OFFSET(DIV(COUNT({{ columna }}) * {{ k }} + 99, 100) - 1)]
+{% endmacro %}

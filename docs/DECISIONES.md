@@ -1616,11 +1616,13 @@ intermedio y 1.098.763.277 el mart, antes y después). Toda la verificación,
 contando la medición y las reconstrucciones extra del arreglo de
 `textos_busqueda`, facturó 6,66 GiB.
 
-**Pendiente, mismo problema.** Quedan `APPROX_QUANTILES` en
+**Pendiente, mismo problema.** Quedaban `APPROX_QUANTILES` en
 `mart_precios_cadena_categoria` (el precio por producto del pareo del índice de
 inflación), `mart_gama_productos` (más un `NTILE` sin desempate: un producto en
 el borde puede cambiar de gama), los marts por categoría y la calibración de
-promos.
+promos. Todos menos la calibración se arreglaron en
+`gama-e-indice-deterministas` (ver "Los mismos datos dan la misma gama y el
+mismo índice").
 
 ## Changuito para el usuario: una cifra, rubros y lo que gana quien carga tickets
 
@@ -2137,7 +2139,74 @@ Dos corridas con los mismos datos dan resultados distintos: unos 2.900 de 89 mil
 productos cambian de gama, el nivel de la gama económica de una cadena y
 categoría se mueve 2,6% en promedio (64% en el peor caso, en categorías por
 unidad como Perfumería) y el factor del índice hasta 0,6%. No lo trajo Monarca;
-queda para arreglar aparte, como se hizo con `precios-deterministas`.
+queda para arreglar aparte, como se hizo con `precios-deterministas`. Se
+arregló en `gama-e-indice-deterministas` (siguiente entrada).
+
+## Los mismos datos dan la misma gama y el mismo índice
+
+Openspec `gama-e-indice-deterministas` (2026-12-04/05). Sigue el camino de
+`precios-por-cadena-deterministas` en los cuatro modelos que quedaban:
+`mart_gama_productos`, `mart_precios_cadena_categoria` (nivel e índice) y los
+dos marts de zona (`mart_precio_categoria_localidad` y `_sucursal`).
+
+**Qué cambió.**
+- Las medianas (precio y precio por unidad de la gama, nivel, precio del
+  producto en el pareo del índice, zona) pasan a `mediana_baja`, la misma macro
+  del change anterior.
+- El recorte p10-p90 pasa a una macro nueva, `percentil_bajo(columna, k)`: la
+  posición ⌈k·n/100⌉, en enteros. Se eligió midiendo qué devuelve el aproximado
+  en arreglos de 1 a 41 valores (consulta sin tablas, 0 bytes): coincide en p10,
+  p50 y p90 en los 41 tamaños. Con k = 50 es la misma posición que
+  `mediana_baja`. La interpolación (`PERCENTILE_CONT`) no coincide en p90 y
+  habría movido el recorte de todas las categorías.
+- El `NTILE(3)` de la gama desempata por `id_producto`: entre dos productos al
+  mismo precio no hay uno más económico, pero cada corrida elige el mismo.
+- La media geométrica del factor suma en `BIGNUMERIC`. Sumar `FLOAT64` en
+  paralelo puede cambiar el último bit según el orden; no explicaba el 0,6%, pero
+  hacía fallar la comparación fila por fila.
+
+**Verificado (05-12).** En un dataset de prueba con copias del crudo del 01 al
+03-12, dos corridas seguidas de los cuatro modelos dieron 0 filas de diferencia
+en los dos sentidos (`EXCEPT DISTINCT` sobre la fila entera): 84.353 filas de
+gama, 3.206 de nivel, 78.560 de localidad y 500.321 de sucursal.
+
+**Lo que se mueve el día del deploy.** Contra los marts publicados el 04-12 con
+el aproximado sobre el mismo crudo:
+
+| | Cambia | Detalle |
+|---|---|---|
+| Gama de un producto | 388 de 84.353 | Dos corridas con el aproximado diferían en ~2.900 |
+| Precio por unidad de la gama | 1.767 | |
+| Nivel por cadena y categoría | 516 de 2.840 | 0,66% en promedio; 9 filas aparecen o desaparecen |
+| Factor del índice | 84 de 1.635 | Máximo 0,9% |
+| Mediana por localidad | 10.541 de 78.752 | 5.465 más de 1%, 1.454 más de 5%; 370 filas aparecen o desaparecen |
+
+Es menos de lo que ya cambiaba entre dos corridas iguales. Las 370 filas de
+localidad y las 9 de nivel que aparecen o desaparecen son grupos en el límite de
+10 muestras, que el recorte exacto deja de un lado o del otro.
+
+**Los extremos son códigos con datos mezclados.** Los saltos grandes no son
+errores del cálculo nuevo: son productos donde el aproximado elegía al azar entre
+dos grupos de precios. Por ejemplo:
+- 0010900419239 (Bazar): el precio mediano es $8.239 en los dos. El precio por
+  unidad pasa de 307 a 7.400 porque unas sucursales lo declaran por ~27 unidades
+  y otras por 1.
+- 2800000181178 (Legumbres, 500 g): pasa de $1.199 a $2.999. Los códigos que
+  empiezan con 2 son internos de cada súper, así que pueden ser productos
+  distintos con el mismo código.
+
+En el nivel pasa lo mismo en categorías por unidad y heterogéneas: Coto Textil
+pasa de $3.236 a $9.081 y Coto Perfumería de $805 a $392. Ahora el valor es
+estable. Que esos códigos mezclados entren a la gama es un problema aparte, que
+queda anotado y sin arreglar acá.
+
+**Costo.** Los bytes leídos no cambian (dry run antes y después: 4,57 GiB por
+corrida de los cuatro modelos). La verificación facturó 8,54 GiB el 05-12: las
+dos corridas, las comparaciones y la revisión de los extremos.
+
+**No cambia.** `mart_promos_calibracion` sigue con `APPROX_QUANTILES`: no
+depende de la gama y quedó fuera de este change. El histórico guarda solo el
+factor de cada fecha, así que las fechas ya guardadas no se recalculan.
 
 ## Tests
 

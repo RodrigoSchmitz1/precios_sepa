@@ -49,3 +49,60 @@ unit_tests:
         - {id_producto: "toallitas", precio_por_unidad: 100, piezas_descripcion: 48}
         - {id_producto: "servilletas", precio_por_unidad: 150, piezas_descripcion: 20}
         - {id_producto: "taza", precio_por_unidad: 5000, piezas_descripcion: null}
+
+  # Openspec gama-e-indice-deterministas (2026-12-04): con APPROX_QUANTILES y un
+  # NTILE sin desempate, dos corridas con el mismo crudo cambiaban la gama de
+  # ~2.900 de 89 mil productos.
+  - name: gama_usa_la_mediana_baja_exacta
+    description: >
+      Con cantidad par de filas el precio del producto es el menor de los dos del
+      medio, no el promedio: $100, $110, $130 y $500 por 100 g dan $110 y $1,10
+      por gramo (el promedio daria $120).
+    model: mart_gama_productos
+    given:
+      - input: ref('stg_productos')
+        rows:
+          - {id_producto: "arroz", precio: 100, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {id_producto: "arroz", precio: 500, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {id_producto: "arroz", precio: 130, cantidad_normalizada: 100, unidad_normalizada: g}
+          - {id_producto: "arroz", precio: 110, cantidad_normalizada: 100, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "arroz", descripcion: ARROZ LARGO FINO 1 KG, categoria: Arroz, rubro: Almacen}
+    expect:
+      rows:
+        - {id_producto: "arroz", precio_mediano: 110, precio_por_unidad: 1.1, gama: economico}
+
+  - name: gama_desempata_por_codigo_de_producto
+    description: >
+      Seis productos al mismo precio por unidad en la misma categoria, cargados
+      en desorden: los tercios se reparten por codigo de producto, siempre
+      igual (a y b economicos, c y d medios, e y f premium). Sin el desempate,
+      la gama de cada uno dependia del orden en que BigQuery leia las filas y
+      cambiaba de corrida a corrida.
+    model: mart_gama_productos
+    given:
+      - input: ref('stg_productos')
+        rows:
+          - {id_producto: "f", precio: 1000, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {id_producto: "c", precio: 1000, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {id_producto: "a", precio: 1000, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {id_producto: "e", precio: 1000, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {id_producto: "b", precio: 1000, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {id_producto: "d", precio: 1000, cantidad_normalizada: 1000, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "f", descripcion: ARROZ F 1 KG, categoria: Arroz, rubro: Almacen}
+          - {id_producto: "c", descripcion: ARROZ C 1 KG, categoria: Arroz, rubro: Almacen}
+          - {id_producto: "a", descripcion: ARROZ A 1 KG, categoria: Arroz, rubro: Almacen}
+          - {id_producto: "e", descripcion: ARROZ E 1 KG, categoria: Arroz, rubro: Almacen}
+          - {id_producto: "b", descripcion: ARROZ B 1 KG, categoria: Arroz, rubro: Almacen}
+          - {id_producto: "d", descripcion: ARROZ D 1 KG, categoria: Arroz, rubro: Almacen}
+    expect:
+      rows:
+        - {id_producto: "a", gama: economico}
+        - {id_producto: "b", gama: economico}
+        - {id_producto: "c", gama: medio}
+        - {id_producto: "d", gama: medio}
+        - {id_producto: "e", gama: premium}
+        - {id_producto: "f", gama: premium}

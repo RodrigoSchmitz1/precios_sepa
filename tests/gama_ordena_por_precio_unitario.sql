@@ -17,7 +17,9 @@ WITH por_gama AS (
         categoria,
         unidad_normalizada,
         gama,
-        APPROX_QUANTILES(precio_por_unidad, 2)[OFFSET(1)] AS precio_mediano_unidad,
+        -- Mediana exacta: con el aproximado, una categoria en el limite hacia
+        -- fallar el test una corrida si y otra no.
+        {{ mediana_baja("precio_por_unidad") }} AS precio_mediano_unidad,
         COUNT(*) AS productos
     FROM {{ ref('mart_gama_productos') }}
     GROUP BY categoria, unidad_normalizada, gama

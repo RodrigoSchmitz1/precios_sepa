@@ -67,13 +67,17 @@ precio_por_producto AS (
         p.unidad_normalizada,
         ANY_VALUE(e.por_pieza) AS por_pieza,
         ANY_VALUE(e.piezas_descripcion) AS piezas_descripcion,
-        APPROX_QUANTILES(p.precio, 2)[OFFSET(1)] AS precio_mediano,
+        -- Mediana baja exacta (macro mediana_baja) desde el 2026-12-04. Con
+        -- APPROX_QUANTILES dos corridas con el mismo crudo daban otra mediana en
+        -- los productos con muchas filas, y ~2.900 de 89 mil cambiaban de gama
+        -- (openspec gama-e-indice-deterministas).
+        {{ mediana_baja("p.precio") }} AS precio_mediano,
         -- La mediana del precio por unidad de cada fila, y no el cociente entre
         -- la mediana de precios y la de cantidades: si dos cadenas informan el
         -- envase distinto, el cociente de medianas combina el precio de una con
         -- la cantidad de otra. Es la misma cuenta que hacen, fila por fila, los
         -- modelos que consumen esta tabla.
-        APPROX_QUANTILES(p.precio / {{ cantidad_efectiva("p", "e") }}, 2)[OFFSET(1)] AS precio_por_unidad
+        {{ mediana_baja('p.precio / ' ~ cantidad_efectiva("p", "e")) }} AS precio_por_unidad
     FROM {{ ref('stg_productos') }} AS p
     JOIN envase AS e ON p.id_producto = e.id_producto
     WHERE p.cantidad_normalizada IS NOT NULL
@@ -116,9 +120,14 @@ con_gama AS (
         unidad_normalizada,
         por_pieza,
         piezas_descripcion,
+        -- Desempate por id_producto (2026-12-04): sin el, dos productos al mismo
+        -- precio por unidad en el borde de dos tercios caian en cualquiera de
+        -- los dos segun la corrida. En la particion el grano es un producto, asi
+        -- que el orden es total. Entre dos productos al mismo precio ninguno es
+        -- mas economico: lo que importa es que cada corrida elija el mismo.
         NTILE(3) OVER (
             PARTITION BY categoria, unidad_normalizada
-            ORDER BY precio_por_unidad
+            ORDER BY precio_por_unidad, id_producto
         ) AS tercil
     FROM producto_con_categoria
 )
