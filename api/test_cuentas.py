@@ -124,10 +124,22 @@ class TestInterruptorYToken(Base):
         self.assertNotIn("alquiler privado", salida.getvalue())
 
     def test_solo_los_uids_permitidos_en_la_prueba(self):
-        with mock.patch.dict(os.environ, {"CUENTAS_UIDS_PERMITIDOS": "ro, so"}):
+        with mock.patch.dict(os.environ, {"CUENTAS_ACTIVAS": "prueba", "CUENTAS_UIDS_PERMITIDOS": "ro, so"}):
+            self.assertEqual(self.cliente.get("/api/cuenta/estado").json() | {"version_texto_estudios": None},
+                             {"activo": False, "prueba": True, "version_texto_estudios": None})
             self.assertEqual(self.post("/cuenta/entrar", "ro").status_code, 200)
             r = self.post("/cuenta/entrar", "ca")
             self.assertEqual((r.status_code, r.json()["detail"]["motivo"]), (403, "no_habilitada"))
+
+    def test_prueba_sin_lista_no_deja_entrar_a_nadie(self):
+        with mock.patch.dict(os.environ, {"CUENTAS_ACTIVAS": "prueba", "CUENTAS_UIDS_PERMITIDOS": ""}):
+            r = self.post("/cuenta/entrar", "ro")
+            self.assertEqual((r.status_code, r.json()["detail"]["motivo"]), (403, "no_habilitada"))
+        self.assertEqual(self.al.volcado(), {})
+
+    def test_abiertas_dice_activo_a_todos(self):
+        self.assertEqual(self.cliente.get("/api/cuenta/estado").json()["activo"], True)
+        self.assertEqual(self.cliente.get("/api/cuenta/estado").json()["prueba"], False)
 
 
 class TestCuenta(Base):

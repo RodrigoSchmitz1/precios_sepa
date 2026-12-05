@@ -5,8 +5,10 @@
   audiencia y vencimiento) y usa el uid de Firebase como id de la persona.
 - Todo va detras del interruptor CUENTAS_ACTIVAS: apagado, cada ruta responde
   404 {"activo": false} y no se crea ni se importa nada de Firestore.
-- Con CUENTAS_UIDS_PERMITIDOS (uids separados por comas) solo esas cuentas
-  entran: es la prueba entre dos telefonos antes de abrirlo a todos.
+- CUENTAS_ACTIVAS=prueba es la prueba entre telefonos antes de abrirlo a
+  todos: solo entran los uids de CUENTAS_UIDS_PERMITIDOS (separados por comas;
+  con la lista vacia no entra nadie), y la app ofrece la cuenta solo a quien
+  abrio el link con #probar-cuentas. CUENTAS_ACTIVAS=1 la abre a todos.
 - Nada de esto consulta ni escribe BigQuery. El cuerpo y el token no se
   registran: en los registros va la ruta, el estado y el uid truncado.
 
@@ -59,8 +61,14 @@ PROVEEDORES = {"google.com", "apple.com"}
 _PACIFICO = ZoneInfo("America/Los_Angeles")  # la capa gratis de Firestore se reinicia a medianoche de ahi
 
 
+def modo() -> str:
+    """"abiertas" (CUENTAS_ACTIVAS=1), "prueba" o "apagadas"."""
+    valor = os.getenv("CUENTAS_ACTIVAS", "")
+    return "abiertas" if valor == "1" else "prueba" if valor == "prueba" else "apagadas"
+
+
 def activas() -> bool:
-    return os.getenv("CUENTAS_ACTIVAS") == "1"
+    return modo() != "apagadas"
 
 
 def ahora_ms() -> int:
@@ -210,8 +218,8 @@ def persona_actual(request: Request, _=Depends(requiere_activas)) -> Persona:
     proveedor = (datos.get("firebase") or {}).get("sign_in_provider")
     if not isinstance(uid, str) or not uid or proveedor not in PROVEEDORES:
         raise falla(401, "sin_sesion", "Iniciá sesión de nuevo con Google o con Apple.")
-    permitidos = _permitidos()
-    if permitidos and uid not in permitidos:
+    # En la prueba, sin lista no entra nadie: un olvido no la abre a todos.
+    if modo() == "prueba" and uid not in _permitidos():
         raise falla(403, "no_habilitada", "Las cuentas todavía no están abiertas para todos.")
     if not pedidos.aceptar(uid):
         log.info("%s 429 pedidos_por_hora %s", request.url.path, uid[:6])
@@ -309,8 +317,9 @@ uso = UsoDiario()
 # ---------------------------------------------------------------------------
 @router.get("/cuenta/estado")
 def estado():
-    """Si la app debe ofrecer la cuenta, y la version vigente del texto de estudios."""
-    return {"activo": activas(), "version_texto_estudios": VERSION_TEXTO_ESTUDIOS}
+    """Si la app debe ofrecer la cuenta (a todos, o solo a quien pidio probarla),
+    y la version vigente del texto de estudios."""
+    return {"activo": modo() == "abiertas", "prueba": modo() == "prueba", "version_texto_estudios": VERSION_TEXTO_ESTUDIOS}
 
 
 def resumen_de_cuenta(al, uid: str, cuenta: dict, nueva: bool = False) -> dict:

@@ -155,6 +155,8 @@ Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. As�
 
 **Módulos e interruptor.** Dos módulos nuevos, `api/cuenta.py` y `api/espacio.py`, con el interruptor `CUENTAS_ACTIVAS`. Apagado, responden 404 `{"activo": false}`. `GET /api/cuenta/estado` le dice al frontend si debe ofrecer la cuenta.
 
+**Modo prueba** (agregado el 05-12, antes del primer deploy). `CUENTAS_ACTIVAS=prueba` deja entrar solo a los uids de `CUENTAS_UIDS_PERMITIDOS`; con la lista vacía no entra nadie, para que un olvido no la abra a todos. `/cuenta/estado` responde `prueba: true` y la app ofrece la cuenta solo en el teléfono que abrió un link con `#probar-cuentas` (queda recordado en ese teléfono). Así los demás no ven botones que después los rechazarían. `CUENTAS_ACTIVAS=1` la abre a todos.
+
 **Endpoints.** Todos son `POST` con el token de Firebase:
 - `/api/cuenta/entrar`: crea o actualiza `cuentas/{uid}` y su espacio personal; devuelve el espacio actual y el estado del consentimiento;
 - `/api/cuenta/nombre` `{nombre}`: el nombre que ven los demás miembros;

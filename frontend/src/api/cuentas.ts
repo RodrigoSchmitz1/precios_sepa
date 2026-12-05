@@ -88,13 +88,29 @@ export async function pedir<T>(ruta: string, cuerpo: unknown = {}, quiere: typeo
   return (await respuesta.json()) as T;
 }
 
+const CLAVE_PRUEBA = "changuito.probar-cuentas.v1";
+
+/**
+ * En la prueba (CUENTAS_ACTIVAS=prueba) la cuenta se ofrece solo en el telefono
+ * que abrio un link con #probar-cuentas; queda recordado en ese telefono.
+ */
+export function quierePrueba(hash = window.location.hash): boolean {
+  try {
+    if (hash === "#probar-cuentas") window.localStorage.setItem(CLAVE_PRUEBA, "1");
+    return window.localStorage.getItem(CLAVE_PRUEBA) === "1";
+  } catch {
+    return hash === "#probar-cuentas";
+  }
+}
+
 /** Si la app debe ofrecer la cuenta. Cualquier falla cuenta como apagado. */
 export async function cuentasActivas(quiere: typeof fetch = fetch): Promise<{ activo: boolean; version_texto_estudios: string | null }> {
   try {
     const r = await quiere(`${API_BASE}/cuenta/estado`);
     if (!r.ok) return { activo: false, version_texto_estudios: null };
     const d = await r.json();
-    return { activo: d?.activo === true, version_texto_estudios: typeof d?.version_texto_estudios === "string" ? d.version_texto_estudios : null };
+    const activo = d?.activo === true || (d?.prueba === true && quierePrueba());
+    return { activo, version_texto_estudios: typeof d?.version_texto_estudios === "string" ? d.version_texto_estudios : null };
   } catch {
     return { activo: false, version_texto_estudios: null };
   }
