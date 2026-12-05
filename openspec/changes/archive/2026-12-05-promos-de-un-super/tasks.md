@@ -18,5 +18,5 @@
 
 ## 3. Después del deploy
 
-- [ ] 3.1 Con la API real, comparar la cantidad de la fila de Día y Carrefour con su página en una zona de CABA y en todo el país; medir el tiempo de la primera página sin zona
-- [ ] 3.2 Archivar el change
+- [x] 3.1 Con la API real (rev 00072), comparar la fila de cada súper con su página: con zona coinciden todas (Caballito y Tandil); sin zona, la Coope, Día y La Anónima pasan el tope y muestran el aviso de recorte, como las categorías. Páginas de 0,3 a 3,3 s
+- [x] 3.2 Archivar el change
