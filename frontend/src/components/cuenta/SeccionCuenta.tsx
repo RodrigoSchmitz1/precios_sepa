@@ -12,6 +12,16 @@ import { TEXTO_ESTUDIOS, VERSION_TEXTO_ESTUDIOS } from "../../utils/textoEstudio
   los estudios (apagados), cerrar sesion y borrar la cuenta.
 */
 
+/** "5 de diciembre a las 12:21", en hora argentina; null si la fecha no se entiende. */
+function fechaYHora(iso: string | null | undefined): string | null {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const zona = { timeZone: "America/Argentina/Buenos_Aires" } as const;
+  const dia = d.toLocaleDateString("es-AR", { ...zona, day: "numeric", month: "long" });
+  const hora = d.toLocaleTimeString("es-AR", { ...zona, hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${dia} a las ${hora}`;
+}
+
 /** "Continuar con Google" y "Continuar con Apple", con la misma jerarquia. */
 export function BotonesInicio() {
   const { iniciar, ocupado } = useCuenta();
@@ -42,24 +52,37 @@ export default function SeccionCuenta() {
   const [nombre, setNombre] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
+  // La casilla de los estudios se guarda al tocarla: sin boton, asi que dice que se guardo y cuando.
+  const [guardandoEstudios, setGuardandoEstudios] = useState(false);
+  const [ultimaDecision, setUltimaDecision] = useState<{ acepta: boolean; fecha: string | null } | null>(null);
   if (activo !== true) return null;
 
-  const llamar = async (accion: () => Promise<api.ResumenCuenta>) => {
+  const llamar = async (accion: () => Promise<api.ResumenCuenta>): Promise<api.ResumenCuenta | null> => {
     setError(null);
     try {
-      aplicarResumen(await accion());
+      const r = await accion();
+      aplicarResumen(r);
       recargar();
-      return true;
+      return r;
     } catch (e) {
       setError(e instanceof api.FallaCuenta && e.estado !== 0 ? e.message : "No se pudo guardar. Probá de nuevo con conexión.");
-      return false;
+      return null;
     }
+  };
+
+  const decidirEstudios = async (acepta: boolean) => {
+    setGuardandoEstudios(true);
+    const r = await llamar(() => api.decidirEstudios(acepta, VERSION_TEXTO_ESTUDIOS));
+    if (r) setUltimaDecision({ acepta: r.estudios.acepta, fecha: r.estudios.fecha });
+    setGuardandoEstudios(false);
   };
 
   const estudios = cuenta?.estudios;
   const aceptaVigente = !!estudios?.acepta && estudios.version === VERSION_TEXTO_ESTUDIOS;
   // El texto de esta version de la app tiene que ser el que la API considera vigente.
   const textoAlDia = !cuenta || cuenta.version_texto_estudios === VERSION_TEXTO_ESTUDIOS;
+  const decision = ultimaDecision ?? (estudios?.fecha ? { acepta: aceptaVigente, fecha: estudios.fecha } : null);
+  const cuando = fechaYHora(decision?.fecha);
 
   return (
     <section id="cuenta" aria-labelledby="titulo-cuenta" className="tarjeta p-5 sm:p-6 mb-4 scroll-mt-24">
@@ -136,9 +159,9 @@ export default function SeccionCuenta() {
               <input
                 type="checkbox"
                 className="mt-1 w-5 h-5 shrink-0"
-                checked={aceptaVigente}
-                disabled={ocupado || !textoAlDia}
-                onChange={(e) => void llamar(() => api.decidirEstudios(e.target.checked, VERSION_TEXTO_ESTUDIOS))}
+                checked={decision?.acepta ?? aceptaVigente}
+                disabled={ocupado || guardandoEstudios || !textoAlDia}
+                onChange={(e) => void decidirEstudios(e.target.checked)}
               />
               <span>
                 <span className="block text-sm font-bold text-tinta">Sumar mis gastos a los estudios de Changuito</span>
@@ -148,6 +171,15 @@ export default function SeccionCuenta() {
                 </Link>
               </span>
             </label>
+            <p role="status" aria-live="polite" className="mt-2 text-sm text-tinta-media">
+              {guardandoEstudios
+                ? "Guardando…"
+                : decision?.acepta
+                  ? `✓ Activado${cuando ? ` el ${cuando}` : ""}. Se guarda solo; podés sacarlo cuando quieras.`
+                  : decision
+                    ? "Apagado: tus gastos no se usan en los estudios."
+                    : null}
+            </p>
             {estudios?.acepta && !aceptaVigente && (
               <p role="status" className="mt-2 text-sm text-tinta">
                 El texto de los estudios cambió: leelo y volvé a activarlo si estás de acuerdo. Mientras tanto, tus gastos no se usan.

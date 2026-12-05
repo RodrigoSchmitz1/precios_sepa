@@ -139,7 +139,7 @@ describe("Tu cuenta", () => {
   });
 
   it("con sesión muestra el nombre, los estudios apagados con su link, y aceptar manda la versión del texto", async () => {
-    vi.mocked(api.decidirEstudios).mockResolvedValue({ ...resumen(null), estudios: { acepta: true, version: "2026-12-04", fecha: "x", vigente: true } });
+    vi.mocked(api.decidirEstudios).mockResolvedValue({ ...resumen(null), estudios: { acepta: true, version: "2026-12-04", fecha: "2026-12-05T15:21:05Z", vigente: true } });
     const recargar = vi.fn();
     await mostrar(<SeccionCuenta />, { cuenta: estadoCuenta(null), recargar });
     expect(texto()).toContain("Rodrigo");
@@ -151,6 +151,9 @@ describe("Tu cuenta", () => {
     expect(api.decidirEstudios).toHaveBeenCalledWith(true, "2026-12-04");
     expect(leerCuenta()?.estudios.acepta).toBe(true);
     expect(recargar).toHaveBeenCalled();
+    // Sin boton de enviar: la casilla dice que quedo guardado y cuando (hora argentina).
+    expect(texto()).toContain("✓ Activado el 5 de diciembre a las 12:21");
+    expect(casilla.checked).toBe(true);
   });
 
   it("cerrar sesión pregunta si deja una copia", async () => {
