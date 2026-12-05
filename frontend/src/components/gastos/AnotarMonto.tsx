@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
 import type { Gasto } from "../../types";
 import { editarGastoAMano, gastoAMano, gastoNoSuper, hoyEnArgentina } from "../../utils/gastos";
-import { formatearNumero } from "../../utils/formato";
 import { leerRubros, nombreRubroNoSuper } from "../../utils/rubrosNoSuper";
-import { leerMonto } from "./monto";
+import { leerMonto, montoParaEscribir } from "./monto";
+import CampoMonto from "./CampoMonto";
 import ConQuePagaste from "./ConQuePagaste";
 import QuienPago from "../hogar/QuienPago";
 import { useQuienPago } from "../../contexto/useQuienPago";
@@ -39,8 +39,7 @@ export default function AnotarMonto({
   const [cadena, setCadena] = useState(gasto?.rubro ? "" : (gasto?.cadena ?? ""));
   const [descripcion, setDescripcion] = useState(gasto?.descripcion ?? "");
   const [fecha, setFecha] = useState(gasto?.fecha ?? hoyEnArgentina());
-  // Sin "$": formatearNumero escribe "450.000" o "1.234,5", que leerMonto lee igual.
-  const [montoTexto, setMontoTexto] = useState(gasto ? formatearNumero(gasto.total) : "");
+  const [montoTexto, setMontoTexto] = useState(gasto ? montoParaEscribir(gasto.total) : "");
   const monto = leerMonto(montoTexto);
   const esSuper = tipo === SUPER;
   const quienHogar = useQuienPago(gasto ? { pago_de: gasto.pago_de ?? undefined, reparto: gasto.reparto ?? null } : undefined);
@@ -102,7 +101,7 @@ export default function AnotarMonto({
         </label>
         <label className="grid gap-1 text-sm text-tinta-media">
           Monto
-          <input inputMode="decimal" value={montoTexto} onChange={(e) => setMontoTexto(e.target.value)} className="campo numero" placeholder="$ 25.000" />
+          <CampoMonto valor={montoTexto} onCambiar={setMontoTexto} className="campo numero" placeholder="$ 25.000" />
         </label>
         {esSuper && <ConQuePagaste valor={entidad} onCambiar={setEntidad} />}
         {quien.valor && <QuienPago miembros={quien.miembros} valor={quien.valor} onCambiar={quien.setValor} problema={quien.problema} />}

@@ -5,7 +5,8 @@ import { formatearPesos } from "../../utils/formato";
 import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, buscarDuplicado, diferenciaConTotal, gastoDeTicket, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
 import { nombreCategoria } from "../../utils/nombres";
-import { leerMonto } from "./monto";
+import { leerMonto, montoParaEscribir } from "./monto";
+import CampoMonto from "./CampoMonto";
 import QuienPago from "../hogar/QuienPago";
 import { useQuienPago } from "../../contexto/useQuienPago";
 import ConQuePagaste from "./ConQuePagaste";
@@ -226,7 +227,7 @@ export function RevisarTicket({
 }) {
   const [cadena, setCadena] = useState(ticket.cadena ?? "");
   const [fecha, setFecha] = useState(ticket.fecha ?? hoyEnArgentina());
-  const [totalTexto, setTotalTexto] = useState(ticket.total != null ? String(ticket.total).replace(".", ",") : "");
+  const [totalTexto, setTotalTexto] = useState(ticket.total != null ? montoParaEscribir(ticket.total) : "");
   const [lineas, setLineas] = useState<LineaGasto[]>(ticket.lineas);
   const [confirmarDuplicado, setConfirmarDuplicado] = useState(false);
   const [entidad, setEntidad] = useState("");
@@ -260,7 +261,7 @@ export function RevisarTicket({
         </label>
         <label className="grid gap-1 text-sm text-tinta-media">
           Total
-          <input inputMode="decimal" value={totalTexto} onChange={(e) => setTotalTexto(e.target.value)} className="campo numero" />
+          <CampoMonto valor={totalTexto} onCambiar={setTotalTexto} className="campo numero" />
         </label>
         <ConQuePagaste valor={entidad} onCambiar={setEntidad} />
         {quien.valor && <QuienPago miembros={quien.miembros} valor={quien.valor} onCambiar={quien.setValor} problema={quien.problema} />}

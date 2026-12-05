@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import CampoMonto from "./gastos/CampoMonto";
+import { leerMonto, montoParaEscribir } from "./gastos/monto";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import type { Gasto } from "../types";
 import { pagoDelGasto } from "../utils/ahorroDelMes";
@@ -20,11 +22,6 @@ type Props = {
   onGuardar?: (gasto: Gasto, entidad?: string) => void;
 };
 
-function aNumero(texto: string): number | null {
-  const limpio = texto.replace(/[^\d,]/g, "").replace(",", ".");
-  const n = Number(limpio);
-  return limpio && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
-}
 
 export default function ConfirmarCompraOnline({ onGuardar }: Props) {
   const [compra, setCompra] = useState<CompraOnline | null>(() => leerPendiente());
@@ -67,7 +64,8 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
 
   function guardar() {
     if (!compra) return;
-    const monto = aNumero(total) ?? compra.total;
+    const leido = leerMonto(total);
+    const monto = leido != null && leido > 0 ? leido : compra.total;
     if (!monto) {
       setError("Poné cuánto pagaste.");
       return;
@@ -102,7 +100,7 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
           <button
             type="button"
             onClick={() => {
-              setTotal(String(compra.total));
+              setTotal(montoParaEscribir(compra.total));
               setPaso("datos");
             }}
             className="rounded-xl px-4 py-2.5 text-sm font-bold min-h-11 fondo-marca text-white"
@@ -121,7 +119,7 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
         <div className="mt-3 grid gap-3">
           <label className="grid gap-1 text-sm text-tinta-media">
             ¿Cuánto pagaste?
-            <input inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} className="campo numero" />
+            <CampoMonto valor={total} onCambiar={setTotal} className="campo numero" />
           </label>
           <label className="grid gap-1 text-sm text-tinta-media">
             Fecha

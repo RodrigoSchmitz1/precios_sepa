@@ -70,7 +70,7 @@ describe("Confirmar una compra online", () => {
     expect(texto()).toContain("2 productos");
     await act(async () => boton("Sí, la hice").click());
     const total = contenedor.querySelector<HTMLInputElement>("input[inputmode='decimal']")!;
-    expect(total.value).toBe("8482");
+    expect(total.value).toBe("8.482");
     await act(async () => escribir(total, "8.300"));
     await act(async () => boton("Guardar en Mis gastos").click());
     const [gasto] = leerGastos();

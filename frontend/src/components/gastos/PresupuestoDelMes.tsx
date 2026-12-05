@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { avancePresupuesto, guardarPresupuesto, leerPresupuesto } from "../../utils/presupuesto";
-import { leerMonto } from "./monto";
+import { leerMonto, montoParaEscribir } from "./monto";
+import CampoMonto from "./CampoMonto";
 
 /*
   Presupuesto del mes (openspec mis-gastos-para-volver): cuanto lleva, cuanto
@@ -41,12 +42,11 @@ function PresupuestoDelMes({ gastado }: { gastado: number }) {
         <label htmlFor="presupuesto" className="text-sm text-tinta">
           Presupuesto del mes
         </label>
-        <input
+        <CampoMonto
           id="presupuesto"
-          inputMode="decimal"
           autoFocus
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          valor={texto}
+          onCambiar={setTexto}
           placeholder="$ 300.000"
           className="w-36 rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base numero"
         />
@@ -73,7 +73,7 @@ function PresupuestoDelMes({ gastado }: { gastado: number }) {
         <span className="text-tinta">
           {porcentajeEntero(Math.min(avance.fraccion, 9.99))} de tu presupuesto de <span className="numero">{formatearPesos(presupuesto)}</span>
         </span>
-        <button type="button" onClick={() => { setTexto(String(presupuesto)); setEditando(true); }} className="text-xs text-tinta-suave underline">
+        <button type="button" onClick={() => { setTexto(montoParaEscribir(presupuesto)); setEditando(true); }} className="text-xs text-tinta-suave underline">
           Cambiar
         </button>
       </div>

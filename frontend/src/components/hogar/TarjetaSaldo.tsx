@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Gasto } from "../../types";
 import { formatearPesos, mesEnPalabras } from "../../utils/formato";
 import { pagoNuevo } from "../../utils/reparto";
-import { leerMonto } from "../gastos/monto";
+import { leerMonto, montoParaEscribir } from "../gastos/monto";
+import CampoMonto from "../gastos/CampoMonto";
 import { fraseDeLoQuePuso, frasesDelSaldo, saldoDelHogar, saldoDelMes, type Miembro, type PagoEntreMiembros, type PagoSugerido } from "../../utils/saldoHogar";
 
 /*
@@ -66,14 +67,14 @@ export default function TarjetaSaldo({
 
 function Saldamos({ sugerido, nombre, onSaldar }: { sugerido: PagoSugerido; nombre: (uid: string) => string; onSaldar: (p: PagoEntreMiembros) => void }) {
   const [abierto, setAbierto] = useState(false);
-  const [texto, setTexto] = useState(String(sugerido.monto).replace(".", ","));
+  const [texto, setTexto] = useState(montoParaEscribir(sugerido.monto));
   const monto = leerMonto(texto);
   if (!abierto) {
     return (
       <button
         type="button"
         onClick={() => {
-          setTexto(String(sugerido.monto).replace(".", ","));
+          setTexto(montoParaEscribir(sugerido.monto));
           setAbierto(true);
         }}
         className="mt-2 bg-ahorro text-white font-bold rounded-2xl min-h-11 px-4"
@@ -94,7 +95,7 @@ function Saldamos({ sugerido, nombre, onSaldar }: { sugerido: PagoSugerido; nomb
     >
       <label className="grid gap-1 text-sm text-tinta-media">
         {nombre(sugerido.de)} le pagó a {nombre(sugerido.a)}
-        <input inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} className="campo numero w-40" aria-label="Monto del pago" />
+        <CampoMonto valor={texto} onCambiar={setTexto} className="campo numero w-40" aria-label="Monto del pago" />
       </label>
       <button type="submit" disabled={monto == null || monto <= 0} className="bg-ahorro text-white font-bold rounded-2xl min-h-11 px-4 disabled:opacity-50">
         Confirmar {monto != null && monto > 0 ? formatearPesos(monto) : ""}

@@ -216,6 +216,16 @@ describe("Mis gastos", () => {
     expect(texto(contenedor)).toContain("Sin detalle");
   });
 
+  it("el monto se escribe con puntos de miles mientras se tipea (pedido del 05-12)", async () => {
+    await mostrar();
+    await tocar("Anotar un monto");
+    const monto = [...contenedor.querySelectorAll<HTMLInputElement>("form input")][2];
+    escribir(monto, "12000000");
+    expect(monto.value).toBe("12.000.000");
+    escribir(monto, "12.000.0005");
+    expect(monto.value).toBe("120.000.005");
+  });
+
   it("anotar un alquiler: suma al mes aparte del súper, sin Con qué pagaste (gastos-compartidos)", async () => {
     guardarGastos([{
       id: "c", origen: "mano", cadena: "Coto", cadenas_sepa: [], sucursal: null, fecha: "2026-11-10", comprobante: null, total: 90000,
