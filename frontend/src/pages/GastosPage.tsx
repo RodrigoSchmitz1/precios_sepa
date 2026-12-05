@@ -29,7 +29,7 @@ import type { Basico, Gasto } from "../types";
 import { descartarEjemplo, ejemploDescartado, gastosDeEjemplo } from "../utils/gastosDeEjemplo";
 import { bajarExcel } from "../utils/excelGastos";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "../utils/formato";
-import { MAXIMO_GASTOS, agregarGasto, borrarTodos, guardarGastos, hoyEnArgentina, leerCoberturaMinima, leerGastos, soloSuper } from "../utils/gastos";
+import { MAXIMO_GASTOS, agregarGasto, borrarTodos, esDelSuper, guardarGastos, hoyEnArgentina, leerCoberturaMinima, leerGastos, soloSuper } from "../utils/gastos";
 import {
   encabezadoDeDia,
   gastoPorDia,
@@ -260,6 +260,40 @@ function GastosPage() {
     setPersonales(nuevos);
     guardarPersonales(nuevos);
     if (!g.solo_en_telefono) marcarPendientes([{ espacio: cuenta.espacio_personal, id: g.id, tipo: "gasto", borrado: true }]);
+    sync.cambio();
+  };
+
+  /*
+    Editar un gasto anotado a mano (bug del 05-12). El ahorro del banco depende
+    del monto y de la fecha: se recalcula como al anotarlo. Sin las promos a
+    mano, se conserva solo si no cambio nada de lo que lo define.
+  */
+  const conPagoEditado = (antes: Gasto, editado: Gasto, entidad?: string): Gasto => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { pago: _pagoViejo, ...sinPago } = editado;
+    let pago: Gasto["pago"];
+    if (entidad && esDelSuper(editado)) {
+      if (estadoPromos && estadoPromos !== "error") pago = pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas);
+      else if (antes.pago?.entidad === entidad && antes.total === editado.total && antes.fecha === editado.fecha) pago = antes.pago;
+    }
+    return pago ? { ...sinPago, pago } : sinPago;
+  };
+
+  const editar = (editado: Gasto, entidad?: string) => {
+    const antes = gastos.find((x) => x.id === editado.id);
+    if (!antes) return;
+    setMesElegido(mesDe(editado.fecha));
+    actualizar(gastos.map((x) => (x.id === editado.id ? conPagoEditado(antes, editado, entidad) : x)));
+  };
+
+  const editarEnMios = (editado: Gasto, entidad?: string) => {
+    const antes = personales.find((x) => x.id === editado.id);
+    if (!enCuenta || !antes) return;
+    const nuevos = personales.map((x) => (x.id === editado.id ? conPagoEditado(antes, editado, entidad) : x));
+    setPersonales(nuevos);
+    if (!guardarPersonales(nuevos)) setSinGuardar(true);
+    if (!editado.solo_en_telefono) marcarPendientes([{ espacio: cuenta.espacio_personal, id: editado.id, tipo: "gasto", borrado: false }]);
+    setMesElegido(mesDe(editado.fecha));
     sync.cambio();
   };
 
@@ -499,6 +533,8 @@ function GastosPage() {
                         onBorrar={verEjemplo ? undefined : mios ? () => borrarDeMios(g) : () => actualizar(gastos.filter((x) => x.id !== g.id))}
                         miembros={mios ? null : miembros}
                         sinSubir={enCuenta && pendientesSinSubir.has(g.id)}
+                        onEditar={verEjemplo ? undefined : mios ? editarEnMios : editar}
+                        conHogar={!mios}
                         onCambiarReparto={
                           miembros && !mios ? (v) => actualizar(gastos.map((x) => (x.id === g.id ? { ...x, ...v, actualizado: Date.now() } : x))) : undefined
                         }

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Gasto, LineaGasto } from "../types";
 import { compraHabitual } from "./compraHabitual";
 import { filasGastos } from "./excelGastos";
-import { gastoAMano, gastoNoSuper, guardarGastos, leerGastos, nombreRubroNoSuper, soloSuper, tituloDelGasto } from "./gastos";
+import { editarGastoAMano, gastoAMano, gastoNoSuper, guardarGastos, leerGastos, nombreRubroNoSuper, soloSuper, tituloDelGasto } from "./gastos";
 import { comprasPorSuper, porRubro, resumirMes, textoInformeDelMes } from "./resumenGastos";
 
 /* Gastos que no son del súper (openspec gastos-compartidos, sección 1). */
@@ -80,5 +80,33 @@ describe("ícono de los rubros de afuera", () => {
     expect(iconoDeRubro("Alquiler y expensas")).toBe("🏠");
     expect(iconoDeRubro("Otros")).toBe("🛒");
     expect(iconoDeRubro("Otros gastos")).toBe("🧾");
+  });
+});
+
+/* Editar un gasto anotado a mano (bug del 05-12: no se podía corregir el monto de un alquiler). */
+describe("editar un gasto a mano", () => {
+  it("cambia monto, rubro y detalle; conserva id, creado y quién pagó", () => {
+    const alquiler = { ...gastoNoSuper("alquiler", "2026-11-01", 450000, "Depto", 2), pago_de: "ro", reparto: { ro: 50, so: 50 } };
+    const editado = editarGastoAMano(alquiler, { rubro: "servicios", cadena: "ignorado", descripcion: "  Luz ", fecha: "2026-11-03", total: 480000.5 }, 9);
+    expect(editado).toMatchObject({
+      id: alquiler.id, creado: 2, origen: "mano", rubro: "servicios", cadena: "", descripcion: "Luz", fecha: "2026-11-03", total: 480000.5,
+      pago_de: "ro", reparto: { ro: 50, so: 50 }, actualizado: 9,
+    });
+    expect(alquiler.total).toBe(450000);
+  });
+
+  it("de súper a otro rubro deja de ser del súper y pierde el ahorro del banco; al revés, pierde el detalle", () => {
+    const delSuper = { ...gastoAMano("Coto", "2026-11-20", 1000, 1), pago: { entidad: "X", tipo: "descuento" as const, porcentaje: 10, ahorro: 100 } };
+    const aServicios = editarGastoAMano(delSuper, { rubro: "servicios", cadena: "Coto", descripcion: null, fecha: "2026-11-20", total: 1000 });
+    expect(soloSuper([aServicios])).toEqual([]);
+    expect(aServicios.pago).toBeUndefined();
+    expect(aServicios.cadena).toBe("");
+    const alSuper = editarGastoAMano(gastoNoSuper("otros", "2026-11-01", 500, "Regalo"), { rubro: null, cadena: " Día ", descripcion: "Regalo", fecha: "2026-11-01", total: 500 });
+    expect(alSuper).toMatchObject({ rubro: null, cadena: "Día", descripcion: null });
+    expect(tituloDelGasto(alSuper)).toBe("Día");
+  });
+
+  it("un gasto de foto no se edita a mano: su total sale de las líneas", () => {
+    expect(() => editarGastoAMano(ticket("t", "2026-11-01", [linea("a", 100)]), { rubro: null, cadena: "Coto", descripcion: null, fecha: "2026-11-01", total: 1 })).toThrow();
   });
 });

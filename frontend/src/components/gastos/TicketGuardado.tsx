@@ -7,7 +7,8 @@ import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { nombreCategoria } from "../../utils/nombres";
 import { InicialDeCadena } from "./GraficosDelMes";
 import { conProductos } from "../../utils/compraOnline";
-import { esDelSuper, iconoRubroNoSuper, tituloDelGasto } from "../../utils/gastos";
+import { esDelSuper, iconoRubroNoSuper, puedeEditarseAMano, tituloDelGasto } from "../../utils/gastos";
+import AnotarMonto from "./AnotarMonto";
 import { textoQuienPago, type QuienPagoValor } from "../../utils/reparto";
 import type { Miembro } from "../../utils/saldoHogar";
 import QuienPago from "../hogar/QuienPago";
@@ -26,6 +27,8 @@ export default function TicketGuardado({
   miembros = null,
   sinSubir = false,
   onCambiarReparto,
+  onEditar,
+  conHogar = true,
 }: {
   gasto: Gasto;
   /** La regla que mando la API al leer un ticket; null: no se compara. */
@@ -39,10 +42,17 @@ export default function TicketGuardado({
   /** Cargado sin conexion: todavia no llego al servidor. */
   sinSubir?: boolean;
   onCambiarReparto?: (v: QuienPagoValor) => void;
+  /** Guardar un gasto anotado a mano ya editado (monto, rubro o super, detalle,
+   *  fecha y quien pago). Sin onEditar no se ofrece: los de ejemplo. */
+  onEditar?: (g: Gasto, entidad?: string) => void;
+  /** false: la edicion no pregunta quien pago (gastos personales). */
+  conHogar?: boolean;
 }) {
   const { zona } = useZona();
   const [comparacion, setComparacion] = useState<Comparacion | "cargando" | "error" | null>(null);
   const [confirmar, setConfirmar] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const editable = !!onEditar && puedeEditarseAMano(gasto);
   const ahorro = gasto.descuentos.reduce((s, d) => s + d.importe, 0);
 
   const cotizar = async () => {
@@ -122,8 +132,25 @@ export default function TicketGuardado({
           </ul>
         )}
         {ahorro > 0 && <p className="mt-2 text-sm text-ahorro font-semibold">Ahorraste {formatearPesos(ahorro)} en promos</p>}
-        {miembros && onCambiarReparto && <EditarQuienPago gasto={gasto} onGuardar={onCambiarReparto} />}
-        {onBorrar && (
+        {/* Los anotados a mano se editan enteros (quien pago incluido); los de foto, solo quien pago. */}
+        {miembros && onCambiarReparto && !editable && <EditarQuienPago gasto={gasto} onGuardar={onCambiarReparto} />}
+        {editando && onEditar && (
+          <AnotarMonto
+            gasto={gasto}
+            conHogar={conHogar}
+            onGuardar={(g, entidad) => {
+              onEditar(g, entidad);
+              setEditando(false);
+            }}
+            onCancelar={() => setEditando(false)}
+          />
+        )}
+        {editable && !editando && (
+          <button type="button" onClick={() => { setEditando(true); setConfirmar(false); }} className="mt-3 text-sm font-semibold text-marca min-h-11 px-1">
+            Editar este gasto
+          </button>
+        )}
+        {onBorrar && !editando && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {confirmar ? (
               <>

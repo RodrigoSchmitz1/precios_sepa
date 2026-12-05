@@ -103,6 +103,8 @@ async function elegirFoto() {
   await act(async () => entrada.dispatchEvent(new Event("change", { bubbles: true })));
 }
 
+const leerMontoDe = (campo: HTMLInputElement) => Number(campo.value.replace(/[$\s.]/g, "").replace(",", "."));
+
 function escribir(campo: HTMLInputElement, valor: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
   act(() => {
@@ -242,6 +244,56 @@ describe("Mis gastos", () => {
     expect(t).toContain("$ 90.000por compra");
     await tocar("Súper");
     expect(texto(contenedor)).not.toContain("Alquiler y expensas1 compra");
+  });
+
+  it("editar un gasto que no es del súper: monto, rubro y detalle, sin cuenta (bug 05-12)", async () => {
+    guardarGastos([{
+      id: "a", origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha: "2026-11-01", comprobante: null, total: 450000,
+      lineas: [], descuentos: [], creado: 7, rubro: "alquiler", descripcion: "Depto",
+    }]);
+    await mostrar();
+    await tocar("Editar este gasto");
+    const formulario = () => contenedor.querySelector<HTMLFormElement>("details form")!;
+    const [detalle, fecha, monto] = [...formulario().querySelectorAll<HTMLInputElement>("input")];
+    // El formulario arranca con lo guardado.
+    expect([detalle.value, fecha.value, leerMontoDe(monto)]).toEqual(["Depto", "2026-11-01", 450000]);
+    expect(formulario().querySelector<HTMLSelectElement>("select")!.value).toBe("alquiler");
+    act(() => {
+      const tipo = formulario().querySelector<HTMLSelectElement>("select")!;
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(tipo, "servicios");
+      tipo.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    escribir(detalle, "Luz");
+    escribir(monto, "480.000");
+    await act(async () => formulario().querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+    const [g] = leerGastos();
+    expect(g).toMatchObject({ id: "a", creado: 7, origen: "mano", cadena: "", rubro: "servicios", descripcion: "Luz", total: 480000, fecha: "2026-11-01" });
+    expect(g.actualizado).toEqual(expect.any(Number));
+    expect(texto(contenedor)).not.toContain("Editar el gasto");
+    expect(texto(contenedor)).toContain("$ 480.000");
+  });
+
+  it("editar un gasto a mano del súper también deja cambiar súper y monto", async () => {
+    guardarGastos([{
+      id: "c", origen: "mano", cadena: "Coto", cadenas_sepa: [], sucursal: null, fecha: "2026-11-10", comprobante: null, total: 90000,
+      lineas: [], descuentos: [], creado: 0,
+    }]);
+    await mostrar();
+    await tocar("Editar este gasto");
+    const [cadena, , monto] = [...contenedor.querySelectorAll<HTMLInputElement>("details form input")];
+    escribir(cadena, "Día");
+    escribir(monto, "95.000");
+    await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
+    expect(leerGastos()[0]).toMatchObject({ id: "c", cadena: "Día", total: 95000, rubro: null });
+  });
+
+  it("los gastos de foto no se editan a mano: su total sale del ticket", async () => {
+    guardarGastos([{
+      id: "f", origen: "foto", cadena: "Coto", cadenas_sepa: ["Coto"], sucursal: null, fecha: "2026-11-10", comprobante: "1", total: 30000,
+      lineas: [linea("LECHE", 30000, "1")], descuentos: [], creado: 0,
+    }]);
+    await mostrar();
+    expect(boton("Editar este gasto")).toBeUndefined();
   });
 
   it("tus rubros: renombrar, agregar, nombre repetido y sacar con confirmación (gastos-compartidos)", async () => {
@@ -664,6 +716,18 @@ describe("Mis gastos", () => {
       const guardado = leerGastos().find((g) => g.total === 15902)!;
       expect(guardado.pago).toEqual({ entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385 });
     });
+
+    it("al editar el monto de un gasto pagado con el banco, el ahorro se recalcula", async () => {
+      window.localStorage.setItem("changuito.tarjetas.v1", JSON.stringify({ entidades: ["Carrefour Banco (Cuenta Digital)"], segmentos: [] }));
+      const pago = { entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento" as const, porcentaje: 15, ahorro: 150 };
+      guardarGastos([{ ...aMano("1", "2026-11-27", 1000), cadena: "Carrefour", pago }]);
+      await mostrar();
+      await tocar("Editar este gasto");
+      const monto = [...contenedor.querySelectorAll<HTMLInputElement>("details form input")][2];
+      escribir(monto, "2.000");
+      await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
+      expect(leerGastos()[0]).toMatchObject({ id: "1", total: 2000, pago: { ...pago, ahorro: 300 } });
+    });
   });
 });
 
@@ -718,6 +782,38 @@ describe("cuenta y hogar", () => {
     await tocar("Sí, borrar");
     expect(leerGastos()).toEqual([]);
     expect(JSON.parse(localStorage.getItem("changuito.pendientes.v1") ?? "[]")).toEqual([{ espacio: "h1", id: "a", tipo: "gasto", borrado: true }]);
+    vi.unstubAllGlobals();
+  });
+
+  it("en un hogar, editar el monto y quién pagó de un alquiler queda pendiente de subir y cambia el saldo (bug 05-12)", async () => {
+    const cuenta = {
+      uid: "ro", nombre: "Rodrigo", espacio: "h1", espacio_personal: "p_ro",
+      hogar: { id: "h1", miembros: [{ uid: "ro", nombre: "Rodrigo" }, { uid: "so", nombre: "Sofía" }] },
+      ultima_version: 0, ultima_vez: null, estudios: { acepta: false, version: null, fecha: null, vigente: false }, version_texto_estudios: "2026-12-04",
+    };
+    localStorage.setItem("changuito.cuenta.v1", JSON.stringify(cuenta));
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("sin red"))));
+    guardarGastos([{
+      id: "a", origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha: "2026-12-01", comprobante: null, total: 400000,
+      lineas: [], descuentos: [], creado: 1, rubro: "alquiler", descripcion: null, pago_de: "ro", reparto: null,
+    }]);
+    await mostrarConCuenta({ activo: true, cuenta });
+    expect(texto(contenedor)).toContain("Sofía le debe $ 200.000 a Rodrigo");
+    // Una sola edición: el formulario completo trae quién pagó; no hace falta el botón aparte.
+    expect(boton("Cambiar quién pagó o el reparto")).toBeUndefined();
+    await tocar("Editar este gasto");
+    const form = contenedor.querySelector<HTMLFormElement>("details form")!;
+    const monto = [...form.querySelectorAll<HTMLInputElement>("input")][2];
+    escribir(monto, "500.000");
+    const quien = [...form.querySelectorAll<HTMLSelectElement>("select")].find((s) => s.closest("label")?.textContent?.includes("¿Quién pagó?"))!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(quien, "so");
+      quien.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => form.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+    expect(leerGastos()[0]).toMatchObject({ id: "a", total: 500000, rubro: "alquiler", pago_de: "so" });
+    expect(JSON.parse(localStorage.getItem("changuito.pendientes.v1") ?? "[]")).toEqual([{ espacio: "h1", id: "a", tipo: "gasto", borrado: false }]);
+    expect(texto(contenedor)).toContain("Rodrigo le debe $ 250.000 a Sofía");
     vi.unstubAllGlobals();
   });
 });

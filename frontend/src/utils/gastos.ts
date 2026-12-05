@@ -154,6 +154,42 @@ export function gastoNoSuper(rubro: string, fecha: string, total: number, descri
   return { ...gastoAMano("", fecha, total, ahora), rubro, descripcion: descripcion?.trim() || null };
 }
 
+/*
+  Editar un gasto anotado a mano (bug del 05-12: no se podia corregir el monto de
+  un alquiler). Se editan los mismos campos que se anotan; el gasto conserva su
+  id y cuando se creo, y "actualizado" cambia para que se suba en un hogar. Los
+  de foto u online no pasan por aca: su total sale de las lineas del ticket.
+*/
+export type CambiosAMano = {
+  /** null: del super. */
+  rubro: string | null;
+  cadena: string;
+  descripcion: string | null;
+  fecha: string;
+  total: number;
+};
+
+export function puedeEditarseAMano(g: Gasto): boolean {
+  return g.origen === "mano";
+}
+
+export function editarGastoAMano(original: Gasto, cambios: CambiosAMano, ahora = Date.now()): Gasto {
+  if (!puedeEditarseAMano(original)) throw new Error("Solo se editan a mano los gastos anotados a mano");
+  const esSuper = !cambios.rubro;
+  const editado: Gasto = {
+    ...original,
+    rubro: esSuper ? null : cambios.rubro,
+    cadena: esSuper ? cambios.cadena.trim() : "",
+    descripcion: esSuper ? null : cambios.descripcion?.trim() || null,
+    fecha: cambios.fecha,
+    total: cambios.total,
+    actualizado: ahora,
+  };
+  // Las promos bancarias son del super: un gasto que deja de serlo no guarda ahorro del banco.
+  if (!esSuper) delete editado.pago;
+  return editado;
+}
+
 export function gastoAMano(cadena: string, fecha: string, total: number, ahora = Date.now()): Gasto {
   return {
     id: nuevoId(),
