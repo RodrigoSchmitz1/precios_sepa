@@ -53,8 +53,8 @@
 ## 5. Puesta en marcha y documentación
 
 - [x] 5.1 Con el OK de Rodrigo: Firebase sobre el proyecto con el proveedor de Google, y Firestore nativo en `us-central1`, con los roles para la cuenta de servicio (`datastore.user` y `firebaseauth.admin`); sin TTL, porque sus borrados no tienen capa gratis
-- [ ] 5.2 Prueba en el sitio desplegado con uids permitidos, entre dos teléfonos reales; medir las lecturas y escrituras por día de un hogar
-- [ ] 5.3 `docs/DECISIONES.md`: por qué cuenta y no el hogar cifrado, por qué Firebase y Firestore, los topes, lo medido y las reglas de las tiendas
+- [x] 5.2 Prueba en el sitio desplegado con uids permitidos, entre dos teléfonos reales; medir las lecturas y escrituras por día de un hogar (05-12: todo anduvo, sin conexión incluido; 138 lecturas y 53 escrituras en el día de prueba)
+- [x] 5.3 `docs/DECISIONES.md`: por qué cuenta y no el hogar cifrado, por qué Firebase y Firestore, los topes, lo medido y las reglas de las tiendas
 - [ ] 5.4 Antes de abrirlo a todos (Rodrigo): registrar la base ante la AAIP; configurar Apple cuando se pague Apple Developer; confirmar las reglas 4.8, 5.1.1 y 5.1.2 en la página vigente de Apple
 
 ## Workflow follow-up

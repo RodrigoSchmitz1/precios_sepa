@@ -2208,6 +2208,106 @@ dos corridas, las comparaciones y la revisión de los extremos.
 depende de la gama y quedó fuera de este change. El histórico guarda solo el
 factor de cada fecha, así que las fechas ya guardadas no se recalculan.
 
+## Mis gastos compartido: cuenta, hogar y saldo
+
+Openspec `gastos-compartidos` (2026-12-04/05). Una pareja que llevaba los gastos
+en un Excel puede compartir Mis gastos entre dos teléfonos: quién pagó, el
+reparto, el saldo con "Saldamos" y los gastos que no son del súper (alquiler,
+servicios, salidas). Sin cuenta, Mis gastos sigue igual: solo en el teléfono.
+
+**Cuenta y no el hogar cifrado.** La primera versión del diseño no tenía
+cuentas: un link con la clave en el fragmento (`#`) y los gastos cifrados en el
+teléfono, así el servidor no podía leerlos. Rodrigo lo cambió el 04-12, al
+decidir que Changuito va a ser una app descargable y que la cuenta es la base de
+Changuito Empresas. Con el hogar cifrado no se podía:
+- recuperar los gastos si se pierde el teléfono (perder el link es perderlo todo);
+- sacar a un miembro sin rotar la clave y volver a cifrar todo;
+- sumar, con permiso, los gastos a los estudios agregados.
+
+El precio es la promesa de privacidad: ya no es "ni nosotros los leemos" sino
+"solo los ven los miembros del hogar, a través de la API". Por eso el registro de
+la base ante la AAIP es requisito para abrirlo a todos.
+
+**Firebase Authentication con Google, y Apple listo.** Es gratis para esos dos
+proveedores, vive en el mismo proyecto de Google Cloud y sirve en la web y
+después en Capacitor con el plugin nativo. Se descartaron Google Identity
+Services y Apple por separado (dos integraciones y el token lo armaríamos
+nosotros) y Auth0 o Clerk (sacan los datos de Google Cloud). No hay mail con
+contraseña ni teléfono: los SMS cuestan. El botón de Apple está hecho y
+escondido hasta pagar Apple Developer (USD 99 por año), que se paga recién al
+publicar.
+
+La API verifica el token con `google-auth`, que ya estaba instalada por
+BigQuery; no hizo falta `firebase-admin`. El usuario de Firebase se borra con la
+REST de Identity Toolkit, por el mismo motivo.
+
+**Siempre con ventana emergente.** La redirección necesita el almacenamiento de
+terceros de `firebaseapp.com`, que Safari y Chrome bloquean cuando el sitio está
+en otro dominio: en el iPhone no terminaba de entrar. Si un navegador dentro de
+otra app bloquea la ventana, Changuito pide abrirlo en Safari o Chrome.
+
+**Firestore, y el navegador nunca le habla.** `(default)` nativo en
+`us-central1`, con reglas que niegan todo. Todo pasa por la API, que valida la
+membresía, los datos y los topes en un solo lugar. Se descartaron Cloud Storage
+(pocas escrituras gratis, y dos teléfonos que escriben a la vez se pisan) y
+BigQuery (prohibido para lo que depende del visitante). El cliente de Firestore
+suma 4,7 MiB a la API y no se importa con las cuentas apagadas.
+
+**Sin TTL: la API purga.** La primera idea era que la política TTL de Firestore
+borrara lápidas e invitaciones viejas. Los borrados por TTL no entran en la capa
+gratis (USD 0,01 cada 100.000). Es poco, pero rompe el costo cero, así que los
+borra la API: la limpieza diaria se lleva las invitaciones vencidas, y la
+primera subida del día de cada espacio borra sus lápidas vencidas (90 días),
+en tandas de 100.
+
+**Topes, en un solo diccionario (`TOPES` en `api/cuenta.py`).** 8 miembros;
+3.000 gastos por espacio y 16 KB por gasto; 50 por tanda; 10 invitaciones por
+cuenta por día; 600 pedidos por cuenta por hora; y 40.000 lecturas y 15.000
+escrituras por día para todo el servicio, contadas en `uso/{fecha}` con la fecha
+del Pacífico, que es cuando se reinicia la capa gratis (50.000 lecturas y 20.000
+escrituras). El tope frena antes de pagar.
+
+**Modo prueba.** `CUENTAS_ACTIVAS=prueba` deja entrar solo a los uids de
+`CUENTAS_UIDS_PERMITIDOS`, y con la lista vacía no entra nadie: un olvido no la
+abre a todos. La app ofrece la cuenta solo en el teléfono que abrió un link con
+`#probar-cuentas`, para que los demás no vean botones que después los
+rechazarían. `CUENTAS_ACTIVAS=1` la abre a todos.
+
+**Probado (05-12).** En producción, con dos cuentas de Google en dos teléfonos:
+crear el hogar, sumarse, cargar en uno y verlo en el otro, quién pagó y el
+reparto, "Saldamos" y cargar sin conexión. Todo anduvo. Salieron dos arreglos
+en el camino: la casilla de los estudios no avisaba que se había guardado (se
+tocó 7 veces; ahora dice "✓ Activado el …") y un teléfono con el sitio abierto
+desde antes de un deploy pedía archivos viejos (ahora recarga una vez).
+
+**Medido (05-12, día de prueba hasta las 13:48).** El contador de la API:
+138 lecturas y 53 escrituras. El monitoreo de Firestore: 169 y 63, que incluyen
+las consultas de verificación hechas a mano. Es el 0,3% de la capa gratis, en un
+día de prueba intensa. El costo lo manda tener la pantalla abierta: la app
+sincroniza una vez por minuto mientras está visible, unas 2 lecturas, o sea
+~120 lecturas por hora de pantalla abierta. Con el tope de 40.000 lecturas
+alcanza para unas 330 horas de pantalla abierta por día entre todos. Un hogar
+que la abre unos minutos por día queda muy por debajo. Si se acerca, se baja
+la frecuencia o se sincroniza solo al volver a la app, antes que pagar.
+
+**Reglas de las tiendas.** Las leyó un agente desde la página de Apple, que se
+cortó, así que hay que confirmarlas antes de publicar:
+- no se puede exigir cuenta para lo que no depende de una (5.1.1(v)): buscar
+  precios, promos y la lista siguen sin cuenta;
+- si se ofrece crear cuenta, hay que poder borrarla desde la app (5.1.1(v)):
+  está hecho, con borrado real por tandas;
+- si se usa Google, hay que ofrecer una alternativa equivalente, en la práctica
+  Apple (4.8): por eso el botón de Apple ya está;
+- compartir datos con terceros necesita permiso y tiene usos limitados (5.1.2):
+  la casilla de los estudios es aparte, opcional y sin premarcar, registra fecha
+  y versión del texto, y los estudios en sí quedan para otro change.
+
+**Lo que falta para abrirlo a todos.** Registrar la base ante la AAIP,
+configurar Apple al pagar Apple Developer, confirmar las reglas en la página
+vigente de Apple y prender `CUENTAS_ACTIVAS=1` junto con la publicación de la
+app. Vuelta atrás: apagar el interruptor; los teléfonos conservan sus copias
+como gastos locales.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se
