@@ -1,37 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ContextoCuenta, type EstadoDeLaCuenta } from "../contexto/cuenta";
 import * as api from "../api/cuentas";
-import { hayInicioDeSesion, sesion, usarRedireccion, type Proveedor, type Usuario } from "../utils/sesion";
+import { esVentanaBloqueada, hayInicioDeSesion, sesion, type Proveedor, type Usuario } from "../utils/sesion";
 import { aplicarResumen, decidirSubida, guardarCuenta, leerCuenta, olvidarCuenta } from "../utils/sincronizar";
 import { leerGastos } from "../utils/gastos";
 
 /*
   La cuenta de la app (openspec gastos-compartidos). El SDK de Firebase se
   descarga recien cuando hace falta: si ya hay una cuenta guardada en este
-  telefono, si se vuelve de una redireccion o al tocar "Continuar con...".
+  telefono o al tocar "Continuar con...".
   Nada bloquea la app: sin cuenta, todo funciona como antes.
 */
-const CLAVE_REDIRECCION = "changuito.redirigiendo.v1";
-
-function vieneDeRedireccion(): boolean {
-  try {
-    return window.sessionStorage.getItem(CLAVE_REDIRECCION) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function marcarRedireccion(si: boolean) {
-  try {
-    if (si) window.sessionStorage.setItem(CLAVE_REDIRECCION, "1");
-    else window.sessionStorage.removeItem(CLAVE_REDIRECCION);
-  } catch {
-    /* sin almacenamiento: la redireccion igual termina en alCambiar */
-  }
-}
-
 export default function ProveedorCuenta({ children }: { children: ReactNode }) {
-  const [consultado, setConsultado] = useState(() => leerCuenta() !== null || vieneDeRedireccion());
+  const [consultado, setConsultado] = useState(() => leerCuenta() !== null);
   const [activo, setActivo] = useState<boolean | null>(null);
   const [escuchar, setEscuchar] = useState(consultado);
   // La copia guardada mientras el SDK confirma la sesion: sin red, se sigue con ella.
@@ -65,7 +46,6 @@ export default function ProveedorCuenta({ children }: { children: ReactNode }) {
     async (usuario: Usuario) => {
       if (entradoPara.current === usuario.uid) return;
       entradoPara.current = usuario.uid;
-      marcarRedireccion(false);
       setOcupado(true);
       try {
         const r = await api.entrar();
@@ -106,7 +86,6 @@ export default function ProveedorCuenta({ children }: { children: ReactNode }) {
         void alEntrar(usuario);
       } else {
         entradoPara.current = null;
-        marcarRedireccion(false);
         // Sin sesion: los datos guardados quedan (pueden tener cambios sin subir)
         // hasta que vuelva a entrar o cierre la sesion desde la app.
         setCuenta(null);
@@ -120,12 +99,14 @@ export default function ProveedorCuenta({ children }: { children: ReactNode }) {
       setOcupado(true);
       setAviso(null);
       try {
-        if (usarRedireccion()) marcarRedireccion(true);
         const usuario = await sesion().iniciar(proveedor);
         if (usuario) await alEntrar(usuario);
-      } catch {
-        marcarRedireccion(false);
-        setAviso("No se pudo iniciar sesión. Probá de nuevo.");
+      } catch (error) {
+        setAviso(
+          esVentanaBloqueada(error)
+            ? "El navegador no dejó abrir la ventana para entrar. Abrí Changuito en Safari o Chrome y probá de nuevo."
+            : "No se pudo iniciar sesión. Probá de nuevo.",
+        );
       } finally {
         setOcupado(false);
       }

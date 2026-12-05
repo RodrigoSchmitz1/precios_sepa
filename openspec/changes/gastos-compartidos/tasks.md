@@ -39,7 +39,7 @@
 
 ## 4. Frontend: cuenta, sincronización y hogar
 
-- [x] 4.1 Firebase Auth web: Google ahora y Apple con su botón listo (oculto mientras falte configurarlo); popup en la computadora y redirect en el celular; cancelar no rompe nada (tests con el SDK simulado)
+- [x] 4.1 Firebase Auth web: Google ahora y Apple con su botón listo (oculto mientras falte configurarlo); ventana emergente en la computadora y en el celular (la redirección no anda con firebaseapp.com en otro dominio); cancelar no rompe nada (tests con el SDK simulado)
 - [x] 4.2 Sección Cuenta (menú Más y Mis gastos): entrar, el nombre, los estudios apagados con su texto y versión, cerrar sesión (con copia o sin copia) y borrar la cuenta con su confirmación (tests)
 - [x] 4.3 Subir los gastos del teléfono al iniciar sesión por primera vez, y "solo en este teléfono" si dice que no (tests)
 - [x] 4.4 `utils/sincronizar.ts`: pendientes, subir en tandas, traer y aplicar, y los casos 401, 403, 404, 429 y sin red. Tests: sin conexión se sube una vez; un borrado llega al otro teléfono; sacado del hogar pasa al espacio personal
@@ -52,7 +52,7 @@
 
 ## 5. Puesta en marcha y documentación
 
-- [ ] 5.1 Con el OK de Rodrigo: Firebase sobre el proyecto con el proveedor de Google, y Firestore nativo en `us-central1`, con el rol para la cuenta de servicio y las políticas TTL sobre `purgar_en` (registros e invitaciones)
+- [x] 5.1 Con el OK de Rodrigo: Firebase sobre el proyecto con el proveedor de Google, y Firestore nativo en `us-central1`, con los roles para la cuenta de servicio (`datastore.user` y `firebaseauth.admin`); sin TTL, porque sus borrados no tienen capa gratis
 - [ ] 5.2 Prueba en el sitio desplegado con uids permitidos, entre dos teléfonos reales; medir las lecturas y escrituras por día de un hogar
 - [ ] 5.3 `docs/DECISIONES.md`: por qué cuenta y no el hogar cifrado, por qué Firebase y Firestore, los topes, lo medido y las reglas de las tiendas
 - [ ] 5.4 Antes de abrirlo a todos (Rodrigo): registrar la base ante la AAIP; configurar Apple cuando se pague Apple Developer; confirmar las reglas 4.8, 5.1.1 y 5.1.2 en la página vigente de Apple

@@ -21,6 +21,11 @@ COPY frontend/ ./
 # origen alcanza con la ruta relativa: no hay que saber el dominio de antemano,
 # asi que la imagen sirve igual en cualquier URL donde se despliegue.
 ENV VITE_API_URL=/api
+# Configuracion web de Firebase (openspec gastos-compartidos). No son secretos:
+# van en el bundle de cualquier app de Firebase. El SDK se descarga recien si
+# la API dice que las cuentas estan activas.
+ENV VITE_FIREBASE_API_KEY=AIzaSyDgSISz2_FYbm0_pfxhiN49qUOd5bAEfvc \
+    VITE_FIREBASE_APP_ID=1:803135877045:web:943467178651b3c687b3fc
 RUN npm run build
 
 

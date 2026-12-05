@@ -1,0 +1,12 @@
+rules_version = '2';
+// Firestore de las cuentas de Changuito (openspec gastos-compartidos).
+// Nadie entra directo desde el navegador o la app: todo pasa por la API, que
+// verifica el token de Firebase y la membresia del hogar, y usa una cuenta de
+// servicio (las cuentas de servicio no pasan por estas reglas).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

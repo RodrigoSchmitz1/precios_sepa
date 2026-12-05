@@ -2,9 +2,11 @@
   Iniciar sesion con Google o con Apple (openspec gastos-compartidos, decision 1).
 
   Firebase Authentication se carga con import() recien cuando hace falta: con
-  las cuentas apagadas, el SDK no se descarga. En la computadora usa una ventana
-  emergente; en el celular, redireccion, porque Safari bloquea las ventanas.
-  Cancelar no es un error: la app sigue sin cuenta.
+  las cuentas apagadas, el SDK no se descarga. Siempre con ventana emergente,
+  tambien en el celular: la redireccion necesita el almacenamiento de terceros
+  de firebaseapp.com, que Safari y Chrome bloquean (es una de las salidas que da
+  la guia de Firebase "signInWithRedirect en navegadores que bloquean el acceso
+  al almacenamiento de terceros"). Cancelar no es un error: la app sigue sin cuenta.
 
   Para el recorrido local (tarea 4.10) hay un proveedor de prueba
   (VITE_CUENTAS_PRUEBA=1) que arma tokens "prueba:<uid>:<nombre>", los que la
@@ -16,7 +18,7 @@ export type Proveedor = "google" | "apple";
 export type Usuario = { uid: string; nombre: string };
 
 export interface Sesion {
-  /** Inicia sesion. null si la persona cancelo; con redireccion la pagina se va. */
+  /** Inicia sesion. null si la persona cancelo. */
   iniciar(proveedor: Proveedor): Promise<Usuario | null>;
   cerrar(): Promise<void>;
   /** El token vigente; forzar=true lo renueva (despues de un 401). null sin sesion. */
@@ -47,21 +49,17 @@ export const appleListo = () => env.VITE_APPLE_ACTIVO === "1" || esDePrueba();
 /** Se puede ofrecer la cuenta en este sitio (ademas del interruptor de la API). */
 export const hayInicioDeSesion = () => esDePrueba() || configuracionFirebase() !== null;
 
-/** Celular: pantalla tactil y angosta. Ahi la ventana emergente se bloquea. */
-export function usarRedireccion(): boolean {
-  try {
-    return window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 900;
-  } catch {
-    return false;
-  }
-}
-
 /** Errores de Firebase que son "la persona cerro la ventana", no fallas. */
 const CANCELADO = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"]);
 
 export function esCancelacion(error: unknown): boolean {
   const codigo = (error as { code?: string } | null)?.code;
   return typeof codigo === "string" && CANCELADO.has(codigo);
+}
+
+/** El navegador no dejo abrir la ventana (pasa en los navegadores dentro de otras apps). */
+export function esVentanaBloqueada(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "auth/popup-blocked";
 }
 
 type Auth = typeof import("firebase/auth");
@@ -74,11 +72,7 @@ export function sesionFirebase(cargar: () => Promise<{ auth: Auth; app: typeof i
       const config = configuracionFirebase();
       if (!config) throw new Error("Falta la configuración de Firebase");
       const appFb = app.getApps()[0] ?? app.initializeApp(config);
-      const instancia = auth.getAuth(appFb);
-      // Vuelve de una redireccion: el resultado llega por alCambiar; aca solo se
-      // traga la cancelacion para que no quede un error sin atender.
-      auth.getRedirectResult(instancia).catch(() => undefined);
-      return { sdk: auth, instancia };
+      return { sdk: auth, instancia: auth.getAuth(appFb) };
     });
     return listo;
   };
@@ -94,10 +88,6 @@ export function sesionFirebase(cargar: () => Promise<{ auth: Auth; app: typeof i
         (p as import("firebase/auth").OAuthProvider).addScope("name");
       }
       try {
-        if (usarRedireccion()) {
-          await sdk.signInWithRedirect(instancia, p);
-          return null;
-        }
         const r = await sdk.signInWithPopup(instancia, p);
         return usuarioDe(r.user);
       } catch (error) {

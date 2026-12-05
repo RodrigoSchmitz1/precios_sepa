@@ -54,6 +54,7 @@ class Base(unittest.TestCase):
         self.al = almacen.AlmacenMemoria()
         cuenta.usar_almacen(self.al)
         cuenta.limpieza = cuenta.Limpieza()
+        espacio.purga = espacio.PurgaDeLapidas()
         self.verificador = mock.patch.object(cuenta, "verificador", verificador_falso)
         self.verificador.start()
         self.firebase = mock.patch.object(cuenta, "borrar_usuario_firebase")
@@ -175,6 +176,30 @@ class TestSincronizar(Base):
         self.assertEqual([(x["id"], x["borrado"], x["datos"]) for x in nuevos], [("g2", True, None)])
         self.assertEqual(self.al.get("espacios", "p_ro")["registros"], 1)
         self.assertIn("purgar_en", self.al.get("espacios/p_ro/registros", "g2"))
+
+    def test_sin_ttl_la_api_purga_lapidas_e_invitaciones_vencidas(self):
+        from datetime import datetime, timedelta, timezone
+        vencido = datetime.now(timezone.utc) - timedelta(days=1)
+        self.entrar("ro")
+        self.subir("ro", "p_ro", reg(gasto("g1")), reg(gasto("g2")))
+        self.subir("ro", "p_ro", {"id": "g1", "tipo": "gasto", "borrado": True}, {"id": "g2", "tipo": "gasto", "borrado": True})
+        lapidas = "espacios/p_ro/registros"
+        self.al.set(lapidas, "g1", {**self.al.get(lapidas, "g1"), "purgar_en": vencido})
+        # Ese dia ya se purgo este espacio: no vuelve a consultar.
+        self.subir("ro", "p_ro", reg(gasto("g3")))
+        self.assertIsNotNone(self.al.get(lapidas, "g1"))
+        espacio.purga = espacio.PurgaDeLapidas()  # otro dia
+        self.subir("ro", "p_ro", reg(gasto("g4")))
+        self.assertIsNone(self.al.get(lapidas, "g1"))
+        self.assertIsNotNone(self.al.get(lapidas, "g2"))  # la lapida que no vencio queda
+        self.assertIsNotNone(self.al.get(lapidas, "g3"))  # un gasto vivo no tiene purgar_en
+        # Las invitaciones vencidas se purgan en la limpieza diaria.
+        self.al.set("invitaciones", "vieja", {"hogar": "h", "purgar_en": vencido})
+        self.al.set("invitaciones", "nueva", {"hogar": "h", "purgar_en": vencido + timedelta(days=30)})
+        cuenta.limpieza = cuenta.Limpieza()
+        self.entrar("ro")
+        self.assertIsNone(self.al.get("invitaciones", "vieja"))
+        self.assertIsNotNone(self.al.get("invitaciones", "nueva"))
 
     def test_datos_invalidos_y_grandes(self):
         self.entrar("ro")

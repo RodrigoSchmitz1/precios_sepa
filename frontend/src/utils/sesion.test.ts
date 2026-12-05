@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { esCancelacion, sesionDePrueba, sesionFirebase } from "./sesion";
+import { esCancelacion, esVentanaBloqueada, sesionDePrueba, sesionFirebase } from "./sesion";
 
 /** Un SDK de Firebase simulado: lo justo que usa sesion.ts. */
 function sdkFalso() {
@@ -8,7 +8,6 @@ function sdkFalso() {
   const instancia = { currentUser: null as typeof usuario | null, authStateReady: async () => undefined };
   const auth = {
     getAuth: vi.fn(() => instancia),
-    getRedirectResult: vi.fn(async () => null),
     GoogleAuthProvider: class {
       id = "google.com";
     },
@@ -50,7 +49,7 @@ afterEach(() => {
 });
 
 describe("sesionFirebase", () => {
-  it("en la computadora inicia con ventana emergente y devuelve el nombre", async () => {
+  it("inicia con ventana emergente y devuelve el nombre", async () => {
     celular(false);
     const sdk = sdkFalso();
     const s = sesionFirebase(sdk.cargar);
@@ -61,12 +60,21 @@ describe("sesionFirebase", () => {
     expect(await s.token(true)).toBe("nuevo");
   });
 
-  it("en el celular usa redirección", async () => {
+  it("en el celular también usa ventana emergente (la redirección no anda con firebaseapp.com)", async () => {
     celular(true);
     const sdk = sdkFalso();
-    expect(await sesionFirebase(sdk.cargar).iniciar("google")).toBeNull();
-    expect(sdk.auth.signInWithRedirect).toHaveBeenCalledOnce();
-    expect(sdk.auth.signInWithPopup).not.toHaveBeenCalled();
+    expect(await sesionFirebase(sdk.cargar).iniciar("google")).toEqual({ uid: "u1", nombre: "Rodrigo" });
+    expect(sdk.auth.signInWithPopup).toHaveBeenCalledOnce();
+    expect(sdk.auth.signInWithRedirect).not.toHaveBeenCalled();
+  });
+
+  it("la ventana bloqueada se informa, no se toma como cancelación", async () => {
+    celular(true);
+    const sdk = sdkFalso();
+    sdk.auth.signInWithPopup.mockRejectedValueOnce(Object.assign(new Error("bloqueada"), { code: "auth/popup-blocked" }));
+    const error = await sesionFirebase(sdk.cargar).iniciar("google").catch((e) => e);
+    expect(esVentanaBloqueada(error)).toBe(true);
+    expect(esCancelacion(error)).toBe(false);
   });
 
   it("cerrar la ventana de Google no es un error: sigue sin cuenta", async () => {

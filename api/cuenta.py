@@ -494,8 +494,8 @@ def borrar(p: Persona = Depends(persona_actual)):
 
 class Limpieza:
     """Una vez por dia y por instancia, al entrar alguien: termina los borrados
-    que quedaron a medias y borra las cuentas sin uso hace 2 años. Asi no hace
-    falta un programador de tareas aparte."""
+    que quedaron a medias, borra las cuentas sin uso hace 2 años y purga las
+    invitaciones vencidas. Asi no hace falta un programador de tareas aparte."""
 
     def __init__(self):
         self._ultima = None
@@ -512,11 +512,27 @@ class Limpieza:
         viejas = [i for i, _ in al.query("cuentas", ("ultimo_uso", "<", limite), limite=3)]
         for uid in dict.fromkeys(pendientes + viejas):
             borrar_cuenta(al, uid)
+        purgar_vencidos(al, "invitaciones")
 
 
 limpieza = Limpieza()
 
 
 def vence_en(dias: int) -> datetime:
-    """Para los campos `purgar_en` que borra la politica TTL de Firestore."""
+    """Para los campos `purgar_en`. No hay politica TTL: sus borrados no tienen
+    capa gratis en Firestore. Los purga la API con borrados comunes (ver
+    purgar_vencidos), que si la tienen."""
     return datetime.now(timezone.utc) + timedelta(days=dias)
+
+
+TANDA_PURGA = 100
+
+
+def purgar_vencidos(al, ruta: str, ahora: datetime | None = None) -> int:
+    """Borra hasta TANDA_PURGA documentos de `ruta` con `purgar_en` vencido.
+    Una sola consulta de rango, sin indice compuesto. Lo que quede, en la proxima."""
+    filas = al.query(ruta, ("purgar_en", "<", ahora or datetime.now(timezone.utc)), limite=TANDA_PURGA)
+    if filas:
+        al.borrar_muchos(ruta, [i for i, _ in filas])
+    uso.registrar(al, lecturas=len(filas) + 1, escrituras=len(filas))
+    return len(filas)

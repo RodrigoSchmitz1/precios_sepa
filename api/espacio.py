@@ -259,6 +259,28 @@ def _ex(esp: dict) -> list[dict]:
     return [{"uid": u, "nombre": esp["nombres"].get(u, "Ex miembro")} for u in esp.get("ex", [])]
 
 
+class PurgaDeLapidas:
+    """Las lapidas vencidas (DIAS_LAPIDA) de un espacio se purgan al subir, una
+    vez por dia por espacio y por instancia: subir es mucho menos frecuente que
+    traer cambios, y una consulta vacia igual cuesta una lectura."""
+
+    def __init__(self):
+        self._dia = ""
+        self._hechos: set[str] = set()
+
+    def quizas(self, al, id_espacio: str, ahora: float | None = None) -> int:
+        dia = c.UsoDiario.fecha(ahora)
+        if dia != self._dia:
+            self._dia, self._hechos = dia, set()
+        if id_espacio in self._hechos:
+            return 0
+        self._hechos.add(id_espacio)
+        return c.purgar_vencidos(al, _registros(id_espacio))
+
+
+purga = PurgaDeLapidas()
+
+
 @router.post("/espacio/subir")
 def subir(espacio: str = Body(...), registros: list = Body(...), p: Persona = Depends(persona_actual)):
     if len(registros) > c.TOPES["por_tanda"]["valor"]:
@@ -273,6 +295,7 @@ def subir(espacio: str = Body(...), registros: list = Body(...), p: Persona = De
     cambios = [validar_registro(r, _conocidos(esp)) for r in registros]
     version = escribir(al, espacio, cambios, autor=p.uid, exigir_miembro=p.uid)
     c.uso.registrar(al, lecturas=len(registros) + 2, escrituras=len(registros) + 1)
+    purga.quizas(al, espacio)
     return {"version": version, "aceptados": len(cambios)}
 
 

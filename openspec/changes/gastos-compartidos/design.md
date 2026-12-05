@@ -39,7 +39,7 @@
 - usar Google Identity Services y Apple por separado: son dos integraciones, y el token lo armaríamos nosotros;
 - Auth0 o Clerk: tienen planes gratis con límites y sacan los datos de Google Cloud.
 
-**Web:** `signInWithPopup` en la computadora y `signInWithRedirect` en el celular, porque Safari bloquea las ventanas emergentes.
+**Web:** `signInWithPopup` en todos lados (cambiado el 05-12). La redirección necesita el almacenamiento de terceros de `firebaseapp.com`, que Safari y Chrome bloquean cuando el sitio está en otro dominio: en el iPhone no terminaría de entrar. La guía de Firebase da la ventana emergente como una de las salidas; las ventanas que abre un toque no se bloquean. Si un navegador dentro de otra app la bloquea (`auth/popup-blocked`), la app pide abrir Changuito en Safari o Chrome. La app de Capacitor usa el inicio de sesión nativo.
 
 **Apple.** Necesita la cuenta de Apple Developer (USD 99 por año) para crear el Services ID y la clave. Se desarrolla y se prueba con Google, con el interruptor apagado. El interruptor se prende recién cuando Apple esté configurado, junto con la publicación en las tiendas. Así se cumple la spec (los dos botones, con el mismo peso) sin gastar antes de tiempo.
 
@@ -210,7 +210,7 @@ Si algo falla a mitad de camino, la cuenta queda marcada `borrando` y un reinten
   - "Pagó X" en cada movimiento;
   - quién pagó y el reparto en el formulario;
   - una sección Hogar plegada, con los miembros, invitar (link, QR y compartir), las invitaciones activas, sacar, salir y borrar.
-- **Al abrir `…/gastos/unirse#c=`:** la pregunta "¿Te sumás al hogar de Rodrigo?", con el inicio de sesión si hace falta. El código se guarda en `sessionStorage` por si el inicio de sesión vuelve con una redirección, y se vuelve a leer si cambia el fragmento (otro link en la misma pestaña).
+- **Al abrir `…/gastos/unirse#c=`:** la pregunta "¿Te sumás al hogar de Rodrigo?", con el inicio de sesión si hace falta. El código se guarda en `sessionStorage` (sobrevive a una recarga), y se vuelve a leer si cambia el fragmento (otro link en la misma pestaña).
 - **Interruptor en el frontend.** El estado de la cuenta se pide recién al abrir Mis gastos, el menú o un link de invitación, o si ya hay una cuenta guardada; y el SDK de Firebase se carga con `import()`. Apagado, no se descarga ni se pide nada más.
 - Todo se diseña a 375–414 px y en formato es-AR.
 
@@ -234,7 +234,7 @@ Si algo falla a mitad de camino, la cuenta queda marcada `borrando` y un reinten
 
 1. Frontend con los rubros que no son de súper, el filtro de análisis y el Excel nuevo. Funciona sin cuenta y se puede desplegar antes.
 2. API con `CUENTAS_ACTIVAS` apagado y las dependencias.
-3. Con el OK de Rodrigo: Firebase sobre el proyecto, con el proveedor de Google, y Firestore nativo en `us-central1`, con el rol `roles/datastore.user` para la cuenta de servicio y las políticas TTL.
+3. Con el OK de Rodrigo: Firebase sobre el proyecto, con el proveedor de Google, y Firestore nativo en `us-central1`, con los roles `roles/datastore.user` y `roles/firebaseauth.admin` (para borrar el usuario de Firebase al borrar la cuenta) para la cuenta de servicio. Sin políticas TTL: los borrados por TTL no tienen capa gratis en Firestore ($0,01 cada 100.000), así que la API purga `purgar_en` con borrados comunes, que sí la tienen (20.000 por día).
 4. Prueba en el sitio desplegado con el interruptor prendido solo para cuentas de prueba, mediante una lista de uids permitidos, entre dos teléfonos.
 5. Antes de abrirlo a todos:
    - registrar la base ante la AAIP;
