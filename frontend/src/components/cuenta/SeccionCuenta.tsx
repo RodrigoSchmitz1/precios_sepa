@@ -55,6 +55,7 @@ export default function SeccionCuenta() {
   // La casilla de los estudios se guarda al tocarla: sin boton, asi que dice que se guardo y cuando.
   const [guardandoEstudios, setGuardandoEstudios] = useState(false);
   const [ultimaDecision, setUltimaDecision] = useState<{ acepta: boolean; fecha: string | null } | null>(null);
+  const [verEstudios, setVerEstudios] = useState(false);
   if (activo !== true) return null;
 
   const llamar = async (accion: () => Promise<api.ResumenCuenta>): Promise<api.ResumenCuenta | null> => {
@@ -83,6 +84,10 @@ export default function SeccionCuenta() {
   const textoAlDia = !cuenta || cuenta.version_texto_estudios === VERSION_TEXTO_ESTUDIOS;
   const decision = ultimaDecision ?? (estudios?.fecha ? { acepta: aceptaVigente, fecha: estudios.fecha } : null);
   const cuando = fechaYHora(decision?.fecha);
+  // Ya aceptado (con el texto vigente), el permiso no ocupa lugar: queda plegado en una linea
+  // y se abre para sacarlo (pedido de Rodrigo del 05-12). Recien tocado, queda abierto para ver
+  // que se guardo; si el texto cambio, tambien, porque hay que leerlo de nuevo.
+  const estudiosPlegados = aceptaVigente && textoAlDia && ultimaDecision === null && !verEstudios;
 
   return (
     <section id="cuenta" aria-labelledby="titulo-cuenta" className="tarjeta p-5 sm:p-6 mb-4 scroll-mt-24">
@@ -154,39 +159,53 @@ export default function SeccionCuenta() {
             <p className="text-xs text-tinta-suave">Es el nombre que ven los demás en tu hogar.</p>
           </div>
 
-          <div className="rounded-2xl border border-linea p-3">
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                className="mt-1 w-5 h-5 shrink-0"
-                checked={decision?.acepta ?? aceptaVigente}
-                disabled={ocupado || guardandoEstudios || !textoAlDia}
-                onChange={(e) => void decidirEstudios(e.target.checked)}
-              />
-              <span>
-                <span className="block text-sm font-bold text-tinta">Sumar mis gastos a los estudios de Changuito</span>
-                <span className="block text-sm text-tinta-media leading-relaxed mt-1">{TEXTO_ESTUDIOS}</span>
-                <Link to="/privacidad#estudios" className="text-sm font-semibold text-marca">
-                  Cómo funcionan los estudios
-                </Link>
-              </span>
-            </label>
-            <p role="status" aria-live="polite" className="mt-2 text-sm text-tinta-media">
-              {guardandoEstudios
-                ? "Guardando…"
-                : decision?.acepta
-                  ? `✓ Activado${cuando ? ` el ${cuando}` : ""}. Se guarda solo; podés sacarlo cuando quieras.`
-                  : decision
-                    ? "Apagado: tus gastos no se usan en los estudios."
-                    : null}
-            </p>
-            {estudios?.acepta && !aceptaVigente && (
-              <p role="status" className="mt-2 text-sm text-tinta">
-                El texto de los estudios cambió: leelo y volvé a activarlo si estás de acuerdo. Mientras tanto, tus gastos no se usan.
+          {estudiosPlegados ? (
+            <div className="rounded-2xl border border-linea px-3 py-1 flex flex-wrap items-center justify-between gap-x-3">
+              <p className="text-sm text-tinta-media py-2">✓ Tus gastos suman a los estudios de Changuito.</p>
+              <button type="button" aria-expanded="false" onClick={() => setVerEstudios(true)} className="text-sm font-semibold text-marca min-h-11">
+                Ver o sacar el permiso
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-linea p-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="mt-1 w-5 h-5 shrink-0"
+                  checked={decision?.acepta ?? aceptaVigente}
+                  disabled={ocupado || guardandoEstudios || !textoAlDia}
+                  onChange={(e) => void decidirEstudios(e.target.checked)}
+                />
+                <span>
+                  <span className="block text-sm font-bold text-tinta">Sumar mis gastos a los estudios de Changuito</span>
+                  <span className="block text-sm text-tinta-media leading-relaxed mt-1">{TEXTO_ESTUDIOS}</span>
+                  <Link to="/privacidad#estudios" className="text-sm font-semibold text-marca">
+                    Cómo funcionan los estudios
+                  </Link>
+                </span>
+              </label>
+              <p role="status" aria-live="polite" className="mt-2 text-sm text-tinta-media">
+                {guardandoEstudios
+                  ? "Guardando…"
+                  : decision?.acepta
+                    ? `✓ Activado${cuando ? ` el ${cuando}` : ""}. Se guarda solo; podés sacarlo cuando quieras.`
+                    : decision
+                      ? "Apagado: tus gastos no se usan en los estudios."
+                      : null}
               </p>
-            )}
-            {!textoAlDia && <p className="mt-2 text-xs text-tinta-suave">Actualizá la app para ver el texto vigente.</p>}
-          </div>
+              {estudios?.acepta && !aceptaVigente && (
+                <p role="status" className="mt-2 text-sm text-tinta">
+                  El texto de los estudios cambió: leelo y volvé a activarlo si estás de acuerdo. Mientras tanto, tus gastos no se usan.
+                </p>
+              )}
+              {!textoAlDia && <p className="mt-2 text-xs text-tinta-suave">Actualizá la app para ver el texto vigente.</p>}
+              {verEstudios && ultimaDecision === null && (
+                <button type="button" aria-expanded="true" onClick={() => setVerEstudios(false)} className="mt-1 text-sm font-semibold text-marca min-h-11">
+                  Ocultar
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-3">
             {cerrando ? (

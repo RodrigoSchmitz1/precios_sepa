@@ -156,6 +156,32 @@ describe("Tu cuenta", () => {
     expect(casilla.checked).toBe(true);
   });
 
+  it("con los estudios ya aceptados, la casilla queda plegada y se abre para sacar el permiso (pedido del 05-12)", async () => {
+    vi.mocked(api.decidirEstudios).mockResolvedValue({ ...resumen(null), estudios: { acepta: false, version: "2026-12-04", fecha: "2026-12-05T18:00:00Z", vigente: false } });
+    const cuenta = { ...estadoCuenta(null), estudios: { acepta: true, version: "2026-12-04", fecha: "2026-12-05T15:21:05Z", vigente: true } };
+    await mostrar(<SeccionCuenta />, { cuenta, recargar: vi.fn() });
+    // Plegada: una línea, sin el texto largo ni la casilla.
+    expect(contenedor.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(texto()).not.toContain("nunca datos tuyos ni de ninguna persona");
+    expect(texto()).toContain("Tus gastos suman a los estudios");
+    expect(boton("Ver o sacar el permiso").getAttribute("aria-expanded")).toBe("false");
+    await tocar("Ver o sacar el permiso");
+    const casilla = contenedor.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(casilla.checked).toBe(true);
+    expect(texto()).toContain("nunca datos tuyos ni de ninguna persona");
+    await act(async () => casilla.click());
+    expect(api.decidirEstudios).toHaveBeenCalledWith(false, "2026-12-04");
+    // Recién sacado: queda abierta para que se vea que se apagó.
+    expect(texto()).toContain("Apagado: tus gastos no se usan en los estudios.");
+  });
+
+  it("si el texto de los estudios cambió, la casilla no se pliega: hay que leerlo de nuevo", async () => {
+    const cuenta = { ...estadoCuenta(null), estudios: { acepta: true, version: "2026-11-01", fecha: "2026-11-05T15:21:05Z", vigente: false } };
+    await mostrar(<SeccionCuenta />, { cuenta });
+    expect(contenedor.querySelector('input[type="checkbox"]')).toBeTruthy();
+    expect(texto()).toContain("El texto de los estudios cambió");
+  });
+
   it("cerrar sesión pregunta si deja una copia", async () => {
     const cerrarSesion = vi.fn(async () => undefined);
     await mostrar(<SeccionCuenta />, { cuenta: estadoCuenta(null), cerrarSesion });
