@@ -17,7 +17,8 @@ export function etiquetaMayorista(p: { mayorista?: boolean; unidades_bulto?: num
 
 /** El titulo de la fila de una cadena en la vidriera. Un mayorista lo dice
  *  adelante y corto ("Mayorista Yaguar hoy"): a 375 px, con "Ver en el mapa"
- *  al lado, "Lo mejor de Yaguar hoy · mayorista" quedaba cortado. */
+ *  al lado ("Ver todas" desde promos-de-un-super), "Lo mejor de Yaguar hoy ·
+ *  mayorista" quedaba cortado. */
 export function tituloFilaCadena(c: { cadena: string; mayorista?: boolean }): string {
   if (!c.mayorista) return `Lo mejor de ${c.cadena} hoy`;
   return /mayorista/i.test(c.cadena) ? `${c.cadena} hoy` : `Mayorista ${c.cadena} hoy`;

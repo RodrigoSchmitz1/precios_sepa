@@ -12,6 +12,7 @@ import { senal } from "../utils/senales";
 import { AvisoDatosAnonimos } from "./DatosAnonimos";
 import PreguntaZona from "./PreguntaZona";
 import { rotuloZona } from "../utils/zona";
+import { slugRubro } from "../utils/rubros";
 import { tituloFilaCadena } from "../utils/mayoristas";
 
 /** Cuantas categorias se ven de entrada; el resto, detras de "Ver todas las categorias". */
@@ -151,7 +152,8 @@ export function FilasDeVidriera({ vidriera }: EstadoVidriera) {
                 titulo={tituloFilaCadena(c)}
                 cantidad={c.cantidad}
                 promos={c.promos}
-                enlace={{ a: "?mapa=1", texto: "Ver en el mapa" }}
+                /* Todas las de esa cadena (openspec promos-de-un-super); antes llevaba al mapa, que no filtra la cadena. */
+                enlace={{ a: `/promos/super/${slugRubro(c.cadena)}`, texto: "Ver todas" }}
               />
             ))}
           </div>

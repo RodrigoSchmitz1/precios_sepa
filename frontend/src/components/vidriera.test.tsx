@@ -3,7 +3,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enviarSenales, obtenerEstadoSenales, obtenerPromosDeProductos, obtenerPromosMapa, obtenerVidriera } from "../api/client";
+import {
+  enviarSenales,
+  obtenerEstadoSenales,
+  obtenerPromosDeProductos,
+  obtenerPromosDeUnSuper,
+  obtenerPromosMapa,
+  obtenerVidriera,
+  SuperNoEncontrado,
+} from "../api/client";
 import { apagarSenales, reiniciarSenalesParaTests, vaciarCola } from "../utils/senales";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
 import type { PromoCerca, PromoMapa, PromoVidriera, Vidriera } from "../types";
@@ -11,6 +19,7 @@ import { alternarAviso } from "../utils/avisos";
 import type { Zona } from "../utils/zona";
 import PromosPage from "../pages/PromosPage";
 import PromosRubroPage from "../pages/PromosRubroPage";
+import PromosSuperPage from "../pages/PromosSuperPage";
 import BotonAvisame from "./BotonAvisame";
 
 /* La vidriera de Promos, los avisos y la pagina de una categoria (openspec promos-navegables-y-mes-en-gastos). */
@@ -18,6 +27,8 @@ import BotonAvisame from "./BotonAvisame";
 vi.mock("../api/client", () => ({
   obtenerVidriera: vi.fn(),
   obtenerPromosMapa: vi.fn(),
+  obtenerPromosDeUnSuper: vi.fn(),
+  SuperNoEncontrado: class SuperNoEncontrado extends Error {},
   obtenerPromosDeProductos: vi.fn(),
   obtenerLugares: vi.fn(() => Promise.resolve([])),
   obtenerEstadoSenales: vi.fn(() => Promise.resolve({ activas: false })),
@@ -91,6 +102,7 @@ async function mostrar(ruta: string, zona: Zona | null = ZONA) {
           <Routes>
             <Route path="/" element={<PromosPage />} />
             <Route path="/promos/:rubro" element={<PromosRubroPage />} />
+            <Route path="/promos/super/:cadena" element={<PromosSuperPage />} />
           </Routes>
         </ContextoZona.Provider>
       </MemoryRouter>,
@@ -117,6 +129,14 @@ describe("Promos como vidriera", () => {
     expect(t).toContain("Coto casi no informa promos en SEPA");
     expect(t).not.toContain("MAPA ABIERTO");
     expect(enlace("Ver todas")?.getAttribute("href")).toBe("/promos/almacen");
+  });
+
+  it("la fila de cada súper lleva a todas sus promos, no al mapa (promos-de-un-super)", async () => {
+    await mostrar("/");
+    const fila = contenedor.querySelector('[aria-labelledby="titulo-cadenas"]')!;
+    // Las tarjetas tambien son links (al producto); el de la fila es "Ver todas".
+    const enlaces = [...fila.querySelectorAll("a")].filter((a) => !a.getAttribute("href")?.startsWith("/mismo-producto"));
+    expect(enlaces.map((a) => [texto(a), a.getAttribute("href")])).toEqual([["Ver todas →", "/promos/super/dia"]]);
   });
 
   it("las categorías que no entran van detrás de un botón", async () => {
@@ -233,6 +253,91 @@ describe("Página de una categoría", () => {
     await act(async () => new Promise((listo) => setTimeout(listo, 10)));
     expect(texto(contenedor)).toContain("No hay promos de Bebés cerca de Caballito");
     expect(enlace("Volver a la vidriera")?.getAttribute("href")).toBe("/");
+  });
+});
+
+describe("Página de un súper (promos-de-un-super)", () => {
+  const esperarPedido = () => act(async () => new Promise((listo) => setTimeout(listo, 10)));
+  const respuesta = (promos: PromoMapa[]) => ({ cadena: "Día", con_zona: true, radio_km: 3, promos, hay_mas: false, sucursales: {} });
+
+  it("trae todas las de la cadena cerca de la zona, con filtro por rubro", async () => {
+    vi.mocked(obtenerPromosDeUnSuper).mockResolvedValue(
+      respuesta([
+        promo("l1"),
+        promo("a1", { rubro: "Almacen", categoria: "Aceites" }),
+        promo("a2", { rubro: "Almacen", categoria: "Fideos" }),
+      ]),
+    );
+    await mostrar("/promos/super/dia");
+    await esperarPedido();
+    expect(obtenerPromosDeUnSuper).toHaveBeenCalledWith(
+      "dia",
+      expect.objectContaining({ cerca: { latitud: ZONA.latitud, longitud: ZONA.longitud } }),
+    );
+    // El nombre sale de la API, con su tilde, y no del slug.
+    expect(texto(contenedor)).toContain("Promos de Día");
+    expect(texto(contenedor)).toContain("Las de hoy cerca de Caballito");
+    expect(texto(contenedor)).toContain("Todas las promos · 3 promos");
+    await act(async () => boton("Almacén · 2")!.click());
+    expect(texto(contenedor)).toContain("Almacén · 2 promos");
+    expect(texto(contenedor)).not.toContain("Producto l1");
+    expect(enlace("Todas las promos")?.getAttribute("href")).toBe("/");
+  });
+
+  it("sin zona: todo el país", async () => {
+    vi.mocked(obtenerPromosDeUnSuper).mockResolvedValue({ ...respuesta([promo("l1")]), con_zona: false });
+    await mostrar("/promos/super/dia", null);
+    await esperarPedido();
+    expect(obtenerPromosDeUnSuper).toHaveBeenCalledWith("dia", expect.objectContaining({ cerca: undefined }));
+    expect(texto(contenedor)).toContain("Las de hoy en todo el país");
+  });
+
+  it("un súper que no existe: lo dice y ofrece volver", async () => {
+    vi.mocked(obtenerPromosDeUnSuper).mockRejectedValue(new SuperNoEncontrado());
+    await mostrar("/promos/super/jumbito");
+    await esperarPedido();
+    expect(texto(contenedor)).toContain("No encontramos el súper “Jumbito”");
+    expect(enlace("Volver a la vidriera")?.getAttribute("href")).toBe("/");
+  });
+
+  it("sin promos hoy: lo dice", async () => {
+    vi.mocked(obtenerPromosDeUnSuper).mockResolvedValue(respuesta([]));
+    await mostrar("/promos/super/dia");
+    await esperarPedido();
+    expect(texto(contenedor)).toContain("No hay promos de Día cerca de Caballito, CABA hoy");
+  });
+
+  describe("al bajar, la lista sigue sola", () => {
+    let avisar: ((entradas: { isIntersecting: boolean }[]) => void) | null = null;
+    beforeEach(() => {
+      avisar = null;
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(cb: (entradas: { isIntersecting: boolean }[]) => void) {
+            avisar = cb;
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("de a 60, sin pedir nada nuevo a la API, hasta la última", async () => {
+      const muchas = Array.from({ length: 150 }, (_, i) => promo(`p${i}`, { descripcion: `PROMO NUMERO ${i}` }));
+      vi.mocked(obtenerPromosDeUnSuper).mockResolvedValue(respuesta(muchas));
+      await mostrar("/promos/super/dia");
+      await esperarPedido();
+      const tarjetas = () => texto(contenedor).match(/Promo numero \d+/g)?.length ?? 0;
+      expect(tarjetas()).toBe(60);
+      await act(async () => avisar!([{ isIntersecting: true }]));
+      expect(tarjetas()).toBe(120);
+      await act(async () => avisar!([{ isIntersecting: true }]));
+      expect(tarjetas()).toBe(150);
+      expect(boton("promos más")).toBeUndefined();
+      expect(obtenerPromosDeUnSuper).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

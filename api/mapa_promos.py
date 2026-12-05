@@ -449,16 +449,15 @@ def _vigente(indice: IndiceMapa, pos: int, hoy: str) -> bool:
     return hasta is None or not hoy or hasta >= hoy
 
 
-def vidriera(
-    indice: IndiceMapa,
-    latitud: float | None = None,
-    longitud: float | None = None,
-    hoy: str = "",
-    radio_km: float = RADIO_CERCA_KM,
-) -> dict:
-    """Promos fuertes, filas por rubro y por cadena, cerca de la zona o en todo
-    el pais. Cada fila de promo trae solo su sucursal mas cercana: la vidriera
-    dice en cuantas sucursales esta, no las lista (eso queda para el mapa)."""
+def _vigentes_cerca(
+    indice: IndiceMapa, latitud: float | None, longitud: float | None, hoy: str, radio_km: float
+) -> tuple[bool, dict[int, float], list[tuple[int, list[int]]]]:
+    """Las promos vigentes de la vidriera, de mayor a menor descuento, con sus
+    sucursales cerca (de la mas cercana a la mas lejana) o todas sin zona.
+
+    La usan la vidriera y la pagina de cada super (promos-de-un-super): las dos
+    tienen que contar lo mismo.
+    """
     con_zona = latitud is not None and longitud is not None
     distancia: dict[int, float] = {}
     if con_zona:
@@ -479,10 +478,37 @@ def vidriera(
             return sorted(por_pos[pos], key=lambda s: distancia[s])
         return list(indice.miembros[indice.inicio[pos] : indice.inicio[pos + 1]])
 
-    # (pos, sucursales) de las vigentes, de mayor a menor descuento.
     vigentes = [(pos, sucursales_de(pos)) for pos in posiciones if _vigente(indice, pos, hoy)]
     if not con_zona:
         vigentes = [(pos, s) for pos, s in vigentes if (indice.rubro[pos] or SIN_RUBRO) not in RUBROS_FUERA_SIN_ZONA]
+    return con_zona, distancia, vigentes
+
+
+def _cadena_de_la_promo(indice: IndiceMapa, sucs: list[int]) -> tuple[str, list[int], bool] | None:
+    """A que fila de super va una promo: (cadena, sucursales sin farmacias,
+    si es mayorista). None si solo esta en farmacias.
+
+    mart_mapa_promos agrupa por comercio y no por bandera, asi que una promo
+    puede estar en sucursales de dos cadenas del mismo comercio: va a la de su
+    primera sucursal (la mas cercana, con zona).
+    """
+    propias = [s for s in sucs if not indice.es_farmacia[s]]
+    if not propias:
+        return None
+    return indice.sucursales[propias[0]]["cadena"] or "", propias, bool(indice.es_mayorista[propias[0]])
+
+
+def vidriera(
+    indice: IndiceMapa,
+    latitud: float | None = None,
+    longitud: float | None = None,
+    hoy: str = "",
+    radio_km: float = RADIO_CERCA_KM,
+) -> dict:
+    """Promos fuertes, filas por rubro y por cadena, cerca de la zona o en todo
+    el pais. Cada fila de promo trae solo su sucursal mas cercana: la vidriera
+    dice en cuantas sucursales esta, no las lista (eso queda para el mapa)."""
+    con_zona, distancia, vigentes = _vigentes_cerca(indice, latitud, longitud, hoy, radio_km)
     # Las promos de mayoristas (openspec sumar-mayoristas) no compiten en las
     # promos fuertes ni en las filas por rubro: son por unidad comprando el
     # bulto. Tienen su fila por cadena, despues de las de super.
@@ -550,11 +576,11 @@ def vidriera(
     por_cadena_fila: dict[str, list] = {}
     por_mayorista: dict[str, list] = {}
     for pos, sucs in vigentes:
-        propias = [s for s in sucs if not indice.es_farmacia[s]]
-        if not propias:
+        destino = _cadena_de_la_promo(indice, sucs)
+        if destino is None:
             continue
-        cadena = cadena_de(propias)
-        if indice.es_mayorista[propias[0]]:
+        cadena, propias, mayorista = destino
+        if mayorista:
             por_mayorista.setdefault(cadena, []).append((pos, propias))
             continue
         if cadena in flojas:
@@ -579,6 +605,91 @@ def vidriera(
         "poco_informan": flojas,
         "sucursales": tabla_de_sucursales(indice, todas),
     }
+
+
+# ---------------------------------------------------------------------------
+# Pagina de cada super (openspec promos-de-un-super)
+#
+# "Ver todas" en la fila de un super abre todas sus promos. Cuenta igual que la
+# vidriera (_vigentes_cerca y _cadena_de_la_promo): si la fila dice "Dia · 312
+# promos", la pagina tiene esas 312.
+# ---------------------------------------------------------------------------
+
+
+def nombre_de_cadena(indice: IndiceMapa, cadena: str) -> str | None:
+    """La cadena tal como la nombra el indice, a partir de su nombre o su slug
+    ("dia" -> "Dia"). None si ninguna sucursal es de esa cadena."""
+    buscado = slug_rubro(cadena)
+    for s in indice.sucursales:
+        if s["cadena"] and slug_rubro(s["cadena"]) == buscado:
+            return s["cadena"]
+    return None
+
+
+def cadenas_del_pais(indice: IndiceMapa, hoy: str) -> dict[str, list[int]]:
+    """Sin zona: las posiciones de las promos de la vidriera de cada cadena.
+
+    Guarda solo posiciones, no listas de sucursales: la API lo arma una vez por
+    dia y por indice, y las sucursales de todo el pais por promo no entran en
+    memoria para tenerlas todo el dia.
+    """
+    _, _, vigentes = _vigentes_cerca(indice, None, None, hoy, RADIO_CERCA_KM)
+    por_cadena: dict[str, list[int]] = {}
+    for pos, sucs in vigentes:
+        destino = _cadena_de_la_promo(indice, sucs)
+        if destino is not None:
+            por_cadena.setdefault(destino[0], []).append(pos)
+    return por_cadena
+
+
+def promos_de_cadena(
+    indice: IndiceMapa,
+    cadena: str,
+    latitud: float | None = None,
+    longitud: float | None = None,
+    hoy: str = "",
+    busqueda: str | None = None,
+    limite: int = 500,
+    del_pais: dict[str, list[int]] | None = None,
+    radio_km: float = RADIO_CERCA_KM,
+) -> tuple[list[dict], bool]:
+    """Las promos de una cadena que cuenta su fila de la vidriera, de mayor a
+    menor descuento, cada una con sus sucursales de esa cadena (cerca, de la
+    mas cercana a la mas lejana, o todas sin zona), y si quedaron mas afuera.
+
+    cadena es el nombre exacto (ver nombre_de_cadena). Sin zona se puede pasar
+    del_pais (cadenas_del_pais) para no recorrer todo el indice en cada pedido.
+    """
+    if latitud is not None and longitud is not None:
+        _, _, vigentes = _vigentes_cerca(indice, latitud, longitud, hoy, radio_km)
+        grupo = (
+            (pos, destino[1])
+            for pos, sucs in vigentes
+            if (destino := _cadena_de_la_promo(indice, sucs)) is not None and destino[0] == cadena
+        )
+    else:
+        if del_pais is None:
+            del_pais = cadenas_del_pais(indice, hoy)
+        grupo = (
+            (pos, [s for s in indice.miembros[indice.inicio[pos] : indice.inicio[pos + 1]] if not indice.es_farmacia[s]])
+            for pos in del_pais.get(cadena, [])
+        )
+
+    if busqueda:
+        palabra = busqueda.lower()
+        grupo = ((pos, sucs) for pos, sucs in grupo if indice.texto[pos] is not None and palabra in indice.texto[pos])
+
+    seleccion = list(islice(grupo, limite + 1))
+    filas = []
+    for pos, sucs in seleccion[:limite]:
+        # Una promo del comercio puede estar tambien en otra bandera: la pagina
+        # de Dia dice en cuantas sucursales de Dia esta.
+        propias = [s for s in sucs if indice.sucursales[s]["cadena"] == cadena] or sucs
+        fila = _fila(indice, pos, propias)
+        fila["requiere_compra_multiple"] = bool(indice.multiple[pos])
+        fila["vigente_hasta"] = indice.vigente_hasta[pos]
+        filas.append(fila)
+    return filas, len(seleccion) > limite
 
 
 def promos_de_lista(

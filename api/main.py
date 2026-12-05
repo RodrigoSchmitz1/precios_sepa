@@ -518,6 +518,58 @@ def obtener_vidriera(
     return JSONResponse(mapa_promos.vidriera(indice, latitud, longitud, hoy=hoy))
 
 
+# Sin zona, que promos de la vidriera son de cada cadena: una vez por indice y
+# por dia, como la vidriera nacional (openspec promos-de-un-super).
+_cadenas_del_pais: dict = {}
+
+
+@api.get("/promos/super/{cadena}")
+def obtener_promos_de_un_super(
+    cadena: str,
+    latitud: Optional[float] = Query(None, ge=-90, le=90, description="Centro de la zona"),
+    longitud: Optional[float] = Query(None, ge=-180, le=180, description="Centro de la zona"),
+    busqueda: Optional[str] = Query(None, max_length=80, description="Buscar en la descripcion del producto"),
+    limite: int = Query(500, ge=1, le=6000, description="Cantidad maxima de resultados"),
+):
+    """Todas las promos de un super que cuenta su fila de la vidriera, cerca de
+    la zona o en todo el pais (openspec promos-de-un-super). La cadena va como
+    nombre o slug ("dia"). Sale del indice del mapa, en memoria: no consulta
+    BigQuery."""
+    if len(cadena) > 80:
+        raise HTTPException(status_code=404, detail="No hay una cadena con ese nombre")
+    indice = _indice_mapa()
+    nombre = mapa_promos.nombre_de_cadena(indice, cadena)
+    if nombre is None:
+        raise HTTPException(status_code=404, detail="No hay una cadena con ese nombre")
+    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d")
+    con_zona = latitud is not None and longitud is not None
+    del_pais = None
+    if not con_zona:
+        if _cadenas_del_pais.get("clave") != (id(indice), hoy):
+            _cadenas_del_pais.update(clave=(id(indice), hoy), valor=mapa_promos.cadenas_del_pais(indice, hoy))
+        del_pais = _cadenas_del_pais["valor"]
+    promos, hay_mas = mapa_promos.promos_de_cadena(
+        indice,
+        nombre,
+        latitud if con_zona else None,
+        longitud if con_zona else None,
+        hoy=hoy,
+        busqueda=busqueda,
+        limite=limite,
+        del_pais=del_pais,
+    )
+    return JSONResponse(
+        {
+            "cadena": nombre,
+            "con_zona": con_zona,
+            "radio_km": mapa_promos.RADIO_CERCA_KM,
+            "promos": promos,
+            "hay_mas": hay_mas,
+            "sucursales": mapa_promos.tabla_de_sucursales(indice, promos),
+        }
+    )
+
+
 @api.get("/promos/productos")
 def obtener_promos_de_productos(
     ids: str = Query(..., min_length=1, max_length=2000, description="id_producto separados por coma"),

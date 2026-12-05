@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import PromoCard from "./PromoCard";
 import BotonAvisame from "./BotonAvisame";
 import type { Seleccion } from "./FiltroCategorias";
@@ -8,6 +8,13 @@ import { EVIDENCIA, NIVELES_EVIDENCIA } from "../utils/evidencia";
 import { nombreCategoria, nombreRubro } from "../utils/nombres";
 
 const TANDA = 60;
+
+/*
+  Cuanto antes del final se pide la tanda siguiente (openspec promos-de-un-super):
+  con mas o menos dos pantallas de celular de margen, quien baja con el dedo no
+  llega a ver el corte.
+*/
+const MARGEN_CARGA_SOLA = "1200px";
 
 type Orden = "sucursales" | "descuento";
 
@@ -74,6 +81,27 @@ function ListadoPromos({
 
   const lote = promosVisibles.slice(0, mostradas);
   const faltan = promosVisibles.length - lote.length;
+
+  /*
+    Al acercarse al final, la tanda siguiente se agrega sola (deslizar
+    infinito, pedido de Rodrigo del 2026-12-05 para ver todas las promos de un
+    super). Las promos ya estan en memoria: no es un pedido nuevo a la API. El
+    boton "Ver N promos mas" queda debajo para teclado, lectores de pantalla y
+    navegadores sin IntersectionObserver.
+  */
+  const finDeLista = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fin = finDeLista.current;
+    if (!fin || faltan <= 0 || typeof IntersectionObserver === "undefined") return;
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) setMostradas((m) => m + TANDA);
+      },
+      { rootMargin: `0px 0px ${MARGEN_CARGA_SOLA} 0px` },
+    );
+    observador.observe(fin);
+    return () => observador.disconnect();
+  }, [faltan, mostradas]);
   const nombreFiltro = filtro ? (filtro.tipo === "rubro" ? nombreRubro(filtro.valor) : nombreCategoria(filtro.valor)) : null;
 
   return (
@@ -181,8 +209,10 @@ function ListadoPromos({
         ))}
       </div>
 
+      <div ref={finDeLista} aria-hidden="true" />
       {faltan > 0 && (
         <button
+          type="button"
           onClick={() => setMostradas(mostradas + TANDA)}
           className="w-full py-3 text-sm font-medium text-tinta-media hover:bg-papel-hundido border-b border-linea transition-colors"
         >

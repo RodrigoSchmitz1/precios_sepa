@@ -120,6 +120,38 @@ export async function obtenerPromosMapa(filtros: FiltrosMapa): Promise<Respuesta
   return leerJson(respuesta);
 }
 
+/** Lo que trae la pagina de un super: sus promos y el nombre de la cadena como lo escribe la API. */
+export type RespuestaPromosSuper = RespuestaMapa & {
+  cadena: string;
+  con_zona: boolean;
+  radio_km: number;
+};
+
+/** Todas las promos de un super que cuenta su fila de la vidriera, cerca de la
+ *  zona o en todo el pais (openspec promos-de-un-super). cadena va como slug. */
+export async function obtenerPromosDeUnSuper(
+  cadena: string,
+  filtros: FiltrosPromos & { cerca?: { latitud: number; longitud: number } },
+): Promise<RespuestaPromosSuper> {
+  const params = new URLSearchParams(armarQuery(filtros));
+  if (filtros.cerca) {
+    params.set("latitud", String(filtros.cerca.latitud));
+    params.set("longitud", String(filtros.cerca.longitud));
+  }
+  const respuesta = await fetch(`${API_BASE}/promos/super/${encodeURIComponent(cadena)}?${params.toString()}`);
+  if (respuesta.status === 404) throw new SuperNoEncontrado();
+  if (!respuesta.ok) await fallar(respuesta, "Error al traer las promos del súper");
+  return leerJson(respuesta);
+}
+
+/** La direccion nombra una cadena que la API no conoce (un link viejo o mal copiado). */
+export class SuperNoEncontrado extends Error {
+  constructor() {
+    super("No encontramos ese súper");
+    this.name = "SuperNoEncontrado";
+  }
+}
+
 /** La portada de Promos: promos fuertes y filas por rubro y por cadena, cerca
  *  de la zona o en todo el pais (openspec promos-navegables-y-mes-en-gastos). */
 export async function obtenerVidriera(zona: Pick<Zona, "latitud" | "longitud"> | null): Promise<Vidriera> {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import ListadoPromos from "../components/ListadoPromos";
 import BuscadorProducto from "../components/BuscadorProducto";
+import ChipFiltro from "../components/ChipFiltro";
 import type { Seleccion } from "../components/FiltroCategorias";
 import { obtenerPromosMapa } from "../api/client";
 import { useZona } from "../contexto/zona";
@@ -128,9 +129,9 @@ function PromosRubroPage() {
 
           {categorias.length > 1 && (
             <div role="group" aria-label={`Filtrar ${nombre}`} className="flex flex-wrap gap-2 mb-5">
-              <Chip activo={filtroVigente === null} onClick={() => setFiltro(null)} texto="Todas" />
+              <ChipFiltro activo={filtroVigente === null} onClick={() => setFiltro(null)} texto="Todas" />
               {categorias.map(([categoria, cantidad]) => (
-                <Chip
+                <ChipFiltro
                   key={categoria}
                   activo={filtroVigente?.valor === categoria}
                   onClick={() =>
@@ -157,21 +158,6 @@ function PromosRubroPage() {
         </>
       )}
     </div>
-  );
-}
-
-function Chip({ activo, onClick, texto }: { activo: boolean; onClick: () => void; texto: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={activo}
-      onClick={onClick}
-      className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
-        activo ? "border-marca bg-marca-tenue text-marca font-semibold" : "border-linea-fuerte text-tinta-media hover:bg-papel-hundido"
-      }`}
-    >
-      {texto}
-    </button>
   );
 }
 

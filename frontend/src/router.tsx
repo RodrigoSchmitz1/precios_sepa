@@ -3,6 +3,7 @@ import AMiCompra from "./components/AMiCompra";
 import Layout from "./components/Layout";
 import PromosPage from "./pages/PromosPage";
 import PromosRubroPage from "./pages/PromosRubroPage";
+import PromosSuperPage from "./pages/PromosSuperPage";
 import MismoProductoPage from "./pages/MismoProductoPage";
 import ListaPage from "./pages/ListaPage";
 import GastosPage from "./pages/GastosPage";
@@ -28,6 +29,8 @@ const router = createBrowserRouter([
           { path: "canasta-personalizada", element: <AMiCompra /> },
           // Las promos de una categoria (openspec promos-navegables-y-mes-en-gastos).
           { path: "promos/:rubro", element: <PromosRubroPage /> },
+          // Todas las promos de un super (openspec promos-de-un-super).
+          { path: "promos/super/:cadena", element: <PromosSuperPage /> },
           { path: "quien-gana", element: <QuienGanaPage /> },
           { path: "mismo-producto", element: <MismoProductoPage /> },
           { path: "lista", element: <ListaPage /> },
