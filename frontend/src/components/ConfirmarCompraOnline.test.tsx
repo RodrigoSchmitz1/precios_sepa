@@ -6,6 +6,8 @@ import { obtenerPromosBancarias } from "../api/client";
 import { reiniciarPromosBancariasParaTests } from "../contexto/usePromosBancarias";
 import { guardarPendiente, leerPendiente, VENCE_MS } from "../utils/compraOnline";
 import { leerGastos } from "../utils/gastos";
+import { ContextoCuenta, CUENTA_APAGADA } from "../contexto/cuenta";
+import { guardarCuenta, leerPendientes, type EstadoCuenta } from "../utils/sincronizar";
 import ConfirmarCompraOnline from "./ConfirmarCompraOnline";
 
 /* "¿Hiciste la compra en {súper}?" (openspec confirmar-compra-online). */
@@ -42,11 +44,27 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function mostrar(onGuardar?: Parameters<typeof ConfirmarCompraOnline>[0]["onGuardar"]) {
+async function mostrar(onGuardar?: Parameters<typeof ConfirmarCompraOnline>[0]["onGuardar"], cuenta: EstadoCuenta | null = null) {
   await act(async () => {
-    raiz.render(<ConfirmarCompraOnline onGuardar={onGuardar} />);
+    raiz.render(
+      <ContextoCuenta.Provider value={cuenta ? { ...CUENTA_APAGADA, activo: true, cuenta } : CUENTA_APAGADA}>
+        <ConfirmarCompraOnline onGuardar={onGuardar} />
+      </ContextoCuenta.Provider>,
+    );
   });
 }
+
+const CUENTA: EstadoCuenta = {
+  uid: "u1",
+  nombre: "Rodrigo",
+  espacio: "hogar-1",
+  espacio_personal: "personal-u1",
+  hogar: { id: "hogar-1", miembros: [{ uid: "u1", nombre: "Rodrigo" }, { uid: "u2", nombre: "Ana" }] },
+  ultima_version: 3,
+  ultima_vez: 1,
+  estudios: { acepta: false, version: null, fecha: null, vigente: false },
+  version_texto_estudios: "1",
+};
 
 const texto = () => (contenedor.textContent ?? "").replace(/\s+/g, " ");
 const boton = (t: string) => [...contenedor.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes(t))!;
@@ -91,6 +109,18 @@ describe("Confirmar una compra online", () => {
     expect(onGuardar).toHaveBeenCalledTimes(1);
     expect(onGuardar.mock.calls[0][0].origen).toBe("online");
     expect(leerGastos()).toHaveLength(0);
+  });
+
+  it("en Mi compra con cuenta y hogar, el gasto queda pendiente de subir y lo pagó quien lo carga", async () => {
+    guardarCuenta(CUENTA);
+    guardarPendiente(COMPRA);
+    await mostrar(undefined, CUENTA);
+    await act(async () => boton("Sí, la hice").click());
+    await act(async () => boton("Guardar en Mis gastos").click());
+    const [gasto] = leerGastos();
+    expect(gasto.pago_de).toBe("u1");
+    expect(gasto.reparto).toEqual({ u1: 50, u2: 50 });
+    expect(leerPendientes()).toEqual([{ espacio: "hogar-1", id: gasto.id, tipo: "gasto", borrado: false }]);
   });
 
   it("No la hice descarta sin guardar", async () => {

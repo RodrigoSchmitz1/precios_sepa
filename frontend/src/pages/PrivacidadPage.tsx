@@ -13,7 +13,7 @@ import { useCuenta } from "../contexto/cuenta";
 
 const RESPONSABLE = "Rodrigo Schmitz";
 const CONTACTO = "rodri.schmitz@gmail.com";
-const ACTUALIZADA = "4 de diciembre de 2026";
+const ACTUALIZADA = "5 de diciembre de 2026";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
@@ -36,6 +36,15 @@ const secciones = (cuentasActivas: boolean): { id?: string; titulo: string; parr
       "Sin cuenta, tu zona, Mi compra, Mis gastos, tus avisos de oferta y tu presupuesto se guardan en el navegador de tu teléfono y no se mandan a ningún servidor para guardarse. Buscar precios, las promos y cargar gastos en el teléfono no necesitan cuenta.",
       "Para mostrarte precios y promos cerca, la app le pide a nuestro servidor los datos de tu zona (el centro del barrio o la localidad que elegiste, no tu ubicación exacta) o los productos de tu lista, y el servidor contesta sin guardarlos en ninguna base.",
       "Podés borrar todo esto cuando quieras: en Mis gastos con \"Borrar todos mis gastos\", o borrando los datos del sitio en tu navegador.",
+    ],
+  },
+  {
+    id: "tarjeta",
+    titulo: "Tu tarjeta de crédito",
+    parrafos: [
+      "Las tarjetas y los consumos que anotás en Tarjeta quedan solo en este teléfono, con o sin cuenta: no se mandan a ningún servidor ni se comparten con tu hogar. No te pedimos el número de la tarjeta, solo un nombre para reconocerla y el día de cierre.",
+      "Un consumo pasa a Mis gastos solo si tocás \"Sumar a Mis gastos\". Desde ahí es un gasto más: con cuenta se guarda en tu cuenta como el resto de tus gastos.",
+      "Para borrarlos, sacá la tarjeta en \"Tus tarjetas\" o borrá los datos del sitio en tu navegador.",
     ],
   },
   {

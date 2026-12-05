@@ -2308,6 +2308,43 @@ vigente de Apple y prender `CUENTAS_ACTIVAS=1` junto con la publicación de la
 app. Vuelta atrás: apagar el interruptor; los teléfonos conservan sus copias
 como gastos locales.
 
+## Tarjeta de crédito: lo que viene, anotado a mano
+
+Openspec `tarjeta-de-credito` (2026-12-05). Pedido de Rodrigo: una sección para
+anotar los consumos con tarjeta y ver cuánto se paga cada mes, por las cuotas.
+
+**Buscar pasa a "Más".** La barra del celular tiene cinco lugares y Rodrigo
+eligió Tarjeta (💳) en el lugar de Buscar (Mismo producto), que queda primera en
+la hoja "Más". La computadora suma Tarjeta al menú; Buscar sigue ahí.
+
+**Sin PDF del resumen: se anota a mano.** Se diseñó leer el PDF en el teléfono,
+y Rodrigo lo descartó el mismo día:
+- un PDF mal leído deja consumos sin registrar, y nadie se entera;
+- un consumo renombrado a mano vuelve como nuevo al cargar el resumen siguiente
+  y se duplica;
+- no son tantos movimientos, y una compra en 12 cuotas se anota una sola vez.
+Para que anotar a mano no canse, el formulario recuerda la última tarjeta y
+avisa si ya hay un consumo con la misma tarjeta, fecha y monto.
+
+**El mes de la primera cuota se guarda y se puede corregir.** Se calcula con el
+día de cierre (hasta el cierre inclusive entra en el resumen de ese mes; la
+cuota 1 se paga el mes siguiente), pero el cierre real se mueve unos días de mes
+a mes: si el resumen dice otra cosa, se corrige en el consumo. Cada cuota es el
+total dividido por las cuotas, en centavos, con el resto en la primera. Los
+dólares van aparte y nunca se convierten.
+
+**Aparte de Mis gastos, con opción de pasar.** Los consumos no suman solos:
+"Sumar a Mis gastos" anota un gasto a mano por el total, en la fecha de compra,
+con `de_tarjeta` = id del consumo. Mientras ese gasto exista, el consumo dice "En
+Mis gastos". Todo queda en el teléfono (`changuito.tarjeta.v1`, tope 2.000), con
+o sin cuenta.
+
+**Bug encontrado de paso.** La compra online confirmada desde Mi compra con una
+cuenta se guardaba sin marcarse pendiente: no subía nunca y una sincronización
+que reemplaza todo la sacaba del teléfono. Ahora Mi compra y Tarjeta usan
+`sumarGastoDesdeAfuera`, que marca el pendiente y pone por defecto, en un hogar,
+"pagó quien lo carga" en partes iguales, igual que Mis gastos.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

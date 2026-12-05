@@ -582,6 +582,8 @@ export type Gasto = {
   reparto?: Record<string, number> | null;
   /** Ultimo cambio (ms desde 1970), para sincronizar. */
   actualizado?: number;
+  /** El consumo de la tarjeta de credito del que salio (openspec tarjeta-de-credito). */
+  de_tarjeta?: string;
   /** Solo en este telefono: la persona eligio no subirlo a su cuenta. No viaja. */
   solo_en_telefono?: boolean;
   /** Quien lo cargo, segun el servidor (para "Borrar todos mis gastos" en un hogar). No viaja. */

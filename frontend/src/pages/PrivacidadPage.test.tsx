@@ -51,3 +51,14 @@ it("tiene las secciones de la cuenta y de los estudios, y dice que todavía no e
   expect(contenedor.textContent).not.toContain("Changuito no tiene cuentas");
   act(() => raiz.unmount());
 });
+
+it("dice que los consumos con tarjeta quedan solo en el teléfono y que no se pide el número (tarjeta-de-credito)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const tarjeta = contenedor.querySelector("#tarjeta")?.textContent ?? "";
+  expect(tarjeta).toContain("quedan solo en este teléfono");
+  expect(tarjeta).toContain("No te pedimos el número de la tarjeta");
+  expect(tarjeta).toContain("Sumar a Mis gastos");
+  act(() => raiz.unmount());
+});

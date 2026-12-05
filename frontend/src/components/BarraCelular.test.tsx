@@ -62,11 +62,11 @@ const etiquetas = () =>
   [...contenedor.querySelectorAll('nav[aria-label="Secciones"] li')].map((li) => li.textContent?.replace(/\d+/g, "").trim());
 
 describe("BarraCelular", () => {
-  it("tiene Promos, Buscar, Anotar, Mi compra y Mis gastos, en ese orden, con la lectura de fotos apagada", async () => {
+  it("tiene Promos, Tarjeta, Anotar, Mi compra y Mis gastos, en ese orden, con la lectura de fotos apagada", async () => {
     mostrar("/");
     await act(async () => {});
     // arreglos-del-consejo: sin lectura de fotos, el boton no muestra una camara.
-    expect(etiquetas()).toEqual(["🔥Promos", "🔎Buscar", "🧾Anotar", "🛒Mi compra", "💸Mis gastos"]);
+    expect(etiquetas()).toEqual(["🔥Promos", "💳Tarjeta", "🧾Anotar", "🛒Mi compra", "💸Mis gastos"]);
   });
 
   it("con la lectura de fotos prendida, el botón dice Ticket con la cámara", async () => {
@@ -110,11 +110,24 @@ describe("BarraCelular", () => {
     expect(mas.getAttribute("aria-current")).toBe("page");
   });
 
-  it("la hoja tiene Más barato, Inflación, Cómo se calcula y Privacidad", () => {
+  it("Buscar está en Más y en /mismo-producto deja Más marcado (tarjeta-de-credito)", () => {
+    mostrar("/mismo-producto");
+    expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBe("page");
+    expect([...contenedor.querySelectorAll('nav[aria-label="Secciones"] a')].some((a) => a.getAttribute("href") === "/mismo-producto")).toBe(false);
+  });
+
+  it("Tarjeta lleva a /tarjeta y queda marcada ahí", () => {
+    mostrar("/tarjeta");
+    const tarjeta = [...contenedor.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent?.includes("Tarjeta"))!;
+    expect(tarjeta.getAttribute("href")).toBe("/tarjeta");
+    expect(tarjeta.className).toContain("text-marca");
+  });
+
+  it("la hoja tiene Buscar, Más barato, Inflación, Cómo se calcula y Privacidad", () => {
     mostrar("/gastos");
     act(() => contenedor.querySelector<HTMLButtonElement>("button[aria-controls='hoja-mas']")!.click());
     const items = [...contenedor.querySelectorAll("#hoja-mas a")].map((a) => a.getAttribute("href"));
-    expect(items).toEqual(["/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
+    expect(items).toEqual(["/mismo-producto", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
   });
 
   it("en Mis gastos marca Mis gastos y no Más", () => {

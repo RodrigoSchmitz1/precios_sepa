@@ -6,7 +6,9 @@ import type { Gasto } from "../types";
 import { pagoDelGasto } from "../utils/ahorroDelMes";
 import { descartarPendiente, gastoDeCompraOnline, leerPendiente, type CompraOnline } from "../utils/compraOnline";
 import { formatearPesos } from "../utils/formato";
-import { agregarGasto, guardarGastos, hoyEnArgentina, leerGastos } from "../utils/gastos";
+import { useCuenta } from "../contexto/cuenta";
+import { hoyEnArgentina } from "../utils/gastos";
+import { sumarGastoDesdeAfuera } from "../utils/sumarGasto";
 import { useTarjetas } from "../utils/tarjetas";
 import ConQuePagaste from "./gastos/ConQuePagaste";
 
@@ -32,6 +34,7 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
   const [error, setError] = useState<string | null>(null);
   const estadoPromos = usePromosBancarias();
   const tarjetas = useTarjetas();
+  const { activo, cuenta } = useCuenta();
 
   useEffect(() => {
     const releer = () => {
@@ -75,8 +78,9 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
       onGuardar(sinPago, entidad || undefined);
     } else {
       const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas) : undefined;
-      const nuevos = agregarGasto(leerGastos(), pago ? { ...sinPago, pago } : sinPago);
-      if (!nuevos || !guardarGastos(nuevos)) {
+      // Con cuenta, queda pendiente de subir; en un hogar, lo pago quien lo carga.
+      const r = sumarGastoDesdeAfuera(pago ? { ...sinPago, pago } : sinPago, activo === true ? cuenta : null);
+      if (!r.ok) {
         setError("No se pudo guardar: Mis gastos está lleno o el navegador no deja guardar.");
         return;
       }

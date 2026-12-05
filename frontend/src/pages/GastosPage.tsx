@@ -51,7 +51,8 @@ import { useSincronizar } from "../contexto/useSincronizar";
 import SeccionCuenta, { PreguntaSubida } from "../components/cuenta/SeccionCuenta";
 import { SeccionHogar, TarjetaCompartir } from "../components/hogar/Hogar";
 import TarjetaSaldo from "../components/hogar/TarjetaSaldo";
-import { fraseDelPago, partesIguales } from "../utils/reparto";
+import { fraseDelPago } from "../utils/reparto";
+import { conHogarPorDefecto } from "../utils/sumarGasto";
 import {
   guardarPagos,
   guardarPersonales,
@@ -305,8 +306,8 @@ function GastosPage() {
     // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
     const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas) : undefined;
     // En un hogar, por defecto paga quien lo carga (y se reparte en partes iguales).
-    const delHogar = hogar && !sinPago.pago_de ? { pago_de: cuenta!.uid, reparto: partesIguales(hogar.miembros) } : {};
-    const gasto = { ...sinPago, ...(pago ? { pago } : {}), ...delHogar, actualizado: Date.now() };
+    // Misma regla que al sumar desde otra pantalla (conHogarPorDefecto).
+    const gasto = { ...conHogarPorDefecto({ ...sinPago, ...(pago ? { pago } : {}) }, enCuenta ? cuenta : null), actualizado: Date.now() };
     const nuevos = agregarGasto(gastos, gasto);
     if (!nuevos) {
       setLleno(true);
