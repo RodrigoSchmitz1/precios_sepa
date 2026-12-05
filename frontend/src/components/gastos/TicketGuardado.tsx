@@ -8,6 +8,10 @@ import { nombreCategoria } from "../../utils/nombres";
 import { InicialDeCadena } from "./GraficosDelMes";
 import { conProductos } from "../../utils/compraOnline";
 import { esDelSuper, iconoRubroNoSuper, tituloDelGasto } from "../../utils/gastos";
+import { textoQuienPago, type QuienPagoValor } from "../../utils/reparto";
+import type { Miembro } from "../../utils/saldoHogar";
+import QuienPago from "../hogar/QuienPago";
+import { useQuienPago } from "../../contexto/useQuienPago";
 
 /*
   Un gasto de la lista del mes, plegado. Al abrirlo se ven sus lineas y, si es
@@ -19,6 +23,9 @@ export default function TicketGuardado({
   coberturaMinima,
   onBorrar,
   comparacionDelMes = null,
+  miembros = null,
+  sinSubir = false,
+  onCambiarReparto,
 }: {
   gasto: Gasto;
   /** La regla que mando la API al leer un ticket; null: no se compara. */
@@ -27,6 +34,11 @@ export default function TicketGuardado({
   onBorrar?: () => void;
   /** La comparacion con la cadena mas barata de la zona, sacada de la cotizacion del mes (app-para-el-usuario). */
   comparacionDelMes?: Comparacion | null;
+  /** Los miembros del hogar: con ellos se muestra quien pago y se puede cambiar (gastos-compartidos). */
+  miembros?: Miembro[] | null;
+  /** Cargado sin conexion: todavia no llego al servidor. */
+  sinSubir?: boolean;
+  onCambiarReparto?: (v: QuienPagoValor) => void;
 }) {
   const { zona } = useZona();
   const [comparacion, setComparacion] = useState<Comparacion | "cargando" | "error" | null>(null);
@@ -74,6 +86,9 @@ export default function TicketGuardado({
               : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ${gasto.origen === "online" ? "🛒 compra online" : "ticket"}`}
             {gasto.pago && ` · 💳 ${gasto.pago.entidad}`}
           </span>
+          {miembros && textoQuienPago(gasto, miembros) && <span className="block text-xs font-semibold text-tinta-media">{textoQuienPago(gasto, miembros)}</span>}
+          {gasto.solo_en_telefono && <span className="block text-xs font-semibold text-tinta-suave">📱 Solo en este teléfono</span>}
+          {sinSubir && !gasto.solo_en_telefono && <span className="block text-xs font-semibold text-alerta">⏳ Sin subir</span>}
         </span>
         <span className="text-right shrink-0">
           <span className="block text-base font-bold text-tinta numero">{formatearPesos(gasto.total)}</span>
@@ -107,11 +122,12 @@ export default function TicketGuardado({
           </ul>
         )}
         {ahorro > 0 && <p className="mt-2 text-sm text-ahorro font-semibold">Ahorraste {formatearPesos(ahorro)} en promos</p>}
+        {miembros && onCambiarReparto && <EditarQuienPago gasto={gasto} onGuardar={onCambiarReparto} />}
         {onBorrar && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {confirmar ? (
               <>
-                <span className="text-sm text-tinta">¿Borrar este gasto?</span>
+                <span className="text-sm text-tinta">{miembros ? "¿Borrar este gasto? Se borra para todo el hogar." : "¿Borrar este gasto?"}</span>
                 <button type="button" onClick={onBorrar} className="text-alerta font-bold min-h-11 px-3">Sí, borrar</button>
                 <button type="button" onClick={() => setConfirmar(false)} className="text-tinta-media font-semibold min-h-11 px-3">No</button>
               </>
@@ -124,6 +140,41 @@ export default function TicketGuardado({
         )}
       </div>
     </details>
+  );
+}
+
+/** Cambiar quien pago y el reparto de un gasto ya guardado. */
+function EditarQuienPago({ gasto, onGuardar }: { gasto: Gasto; onGuardar: (v: QuienPagoValor) => void }) {
+  const quien = useQuienPago({ pago_de: gasto.pago_de ?? undefined, reparto: gasto.reparto ?? null });
+  const [abierto, setAbierto] = useState(false);
+  if (!quien.valor) return null;
+  if (!abierto) {
+    return (
+      <button type="button" onClick={() => setAbierto(true)} className="mt-3 text-sm font-semibold text-marca min-h-11 px-1">
+        Cambiar quién pagó o el reparto
+      </button>
+    );
+  }
+  return (
+    <div className="mt-3 grid gap-2">
+      <QuienPago miembros={quien.miembros} valor={quien.valor} onCambiar={quien.setValor} problema={quien.problema} />
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={!!quien.problema}
+          onClick={() => {
+            onGuardar(quien.valor!);
+            setAbierto(false);
+          }}
+          className="fondo-marca text-white font-bold rounded-2xl min-h-11 px-4 disabled:opacity-50"
+        >
+          Guardar
+        </button>
+        <button type="button" onClick={() => setAbierto(false)} className="text-tinta-media font-semibold min-h-11 px-3">
+          Cancelar
+        </button>
+      </div>
+    </div>
   );
 }
 

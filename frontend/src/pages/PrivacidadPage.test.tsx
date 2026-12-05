@@ -26,3 +26,28 @@ it("dice quién es el responsable, el contacto, adónde van las fotos y la leyen
   expect(t).toContain("todavía no está activa");
   act(() => raiz.unmount());
 });
+
+it("tiene las secciones de la cuenta y de los estudios, y dice que todavía no están activas mientras el interruptor esté apagado", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const cuenta = contenedor.querySelector("#cuenta")?.textContent ?? "";
+  expect(cuenta).toContain("Tu cuenta y tu hogar");
+  expect(cuenta).toContain("Sin cuenta, tus gastos no salen de tu teléfono");
+  expect(cuenta).toContain("solo los ven vos y los miembros de tu hogar");
+  expect(cuenta).toContain("tu nombre, tu mail y un identificador");
+  expect(cuenta).toContain("Google Cloud, en Estados Unidos");
+  expect(cuenta).toContain("menos de 30 días");
+  expect(cuenta).toContain("2 años");
+  expect(cuenta).toContain("sacar a otro o borrar el hogar");
+  expect(cuenta).toContain("todavía no está activa");
+  const estudios = contenedor.querySelector("#estudios")?.textContent ?? "";
+  expect(estudios).toContain("es opcional");
+  expect(estudios).toContain("retirar");
+  expect(estudios).toContain("solo informes agregados");
+  expect(estudios).toContain("mínimo de hogares");
+  expect(estudios).toContain("la fecha y la versión del texto");
+  expect(estudios).toContain("todavía no está activa");
+  expect(contenedor.textContent).not.toContain("Changuito no tiene cuentas");
+  act(() => raiz.unmount());
+});

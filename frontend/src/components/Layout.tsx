@@ -3,6 +3,7 @@ import { Outlet, NavLink } from "react-router";
 import AvisoZona from "./AvisoZona";
 import ProveedorZona from "./ProveedorZona";
 import ProveedorLista from "./ProveedorLista";
+import ProveedorCuenta from "./ProveedorCuenta";
 import AccesoLista from "./AccesoLista";
 import SelectorZona from "./SelectorZona";
 import BarraCelular from "./BarraCelular";
@@ -15,6 +16,7 @@ function Layout() {
   return (
     <ProveedorZona>
     <ProveedorLista>
+    <ProveedorCuenta>
     <div className="min-h-screen bg-lienzo">
       <header className="sticky top-0 z-20 bg-papel shadow-[0_1px_0_var(--color-linea)]">
         {/*
@@ -124,6 +126,7 @@ function Layout() {
         </div>
       </footer>
     </div>
+    </ProveedorCuenta>
     </ProveedorLista>
     </ProveedorZona>
   );

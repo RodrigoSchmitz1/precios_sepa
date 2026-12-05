@@ -136,6 +136,8 @@ Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. As�
 - **Acumulado y del mes** (decidido por Rodrigo el 04-12). El acumulado arrastra la deuda, como el Excel de una pareja, y es el que se salda: "Saldamos" anota un `pago_entre_miembros`. El del mes es la misma función con los gastos de ese mes y sin los pagos, así que saldar no lo cambia y dice siempre cómo se repartió ese mes.
 - **Qué devuelve:** por miembro, lo que puso, lo que le tocaba y el neto; y los pagos sugeridos para quedar en cero.
 - **Ex miembros.** Un miembro que borró su cuenta queda como un registro `ex_miembro`, para que el saldo siga cerrando.
+- **Partes iguales se guarda explícito** (decidido al implementar, 04-12): el reparto por defecto es `{uid: 100/n}` entre los miembros de ese momento, no `null`. Con `null` ("los miembros actuales"), sacar a alguien cambiaba el reparto de los gastos viejos y movía el saldo de los demás, contra la spec. Un `null` heredado se lee como partes iguales entre los miembros activos.
+- **Borrar la cuenta y los pagos.** Al borrar su cuenta, los gastos que cargó la persona se borran, pero los pagos que le hicieron quedan a nombre del ex miembro. Por eso el saldo puede quedar "Ex miembro le debe $ X a Rodrigo": la cuenta cierra, y es lo que pide la spec.
 
 ### 6. Gastos que no son del súper
 
@@ -177,7 +179,7 @@ Cada gasto vive en un espacio: el personal de cada cuenta, o el de su hogar. As�
 
 **Registros del servidor.** No se registran ni el cuerpo ni el token: solo la ruta, el estado y el uid truncado.
 
-**Almacenamiento y pruebas.** `api/almacen.py` define una interfaz mínima de documentos con dos implementaciones: Firestore y una en memoria. La lógica se escribe una sola vez. Los tests y el recorrido local usan la de memoria (`CUENTAS_ALMACEN=memoria`). Solo con esa, `CUENTAS_TOKENS_DE_PRUEBA=1` acepta tokens `prueba:<uid>:<nombre>`, nunca contra Firestore. `google.cloud.firestore` se importa recién al crear el almacén.
+**Almacenamiento y pruebas.** `api/almacen.py` define una interfaz mínima de documentos con dos implementaciones: Firestore y una en memoria. La lógica se escribe una sola vez. Los tests y el recorrido local usan la de memoria (`CUENTAS_ALMACEN=memoria`). Solo con esa, `CUENTAS_TOKENS_DE_PRUEBA=1` acepta tokens `prueba:<uid>:<nombre>`, nunca contra Firestore; el nombre va con `encodeURIComponent`, porque un encabezado HTTP no admite tildes. Con el almacén en memoria tampoco se llama a la API de Firebase para borrar el usuario. `google.cloud.firestore` se importa recién al crear el almacén.
 
 **Texto del consentimiento.** Su versión es una constante única, `VERSION_TEXTO_ESTUDIOS`, que comparten el frontend y la API.
 
@@ -203,12 +205,13 @@ Si algo falla a mitad de camino, la cuenta queda marcada `borrando` y un reinten
   - sin sesión: los botones de Google y de Apple, con el mismo peso;
   - con sesión: el nombre, "Sumar mis gastos a los estudios" (apagado), cerrar sesión y borrar la cuenta.
 - **Primera vez que se inicia sesión con gastos en el teléfono:** "¿Subís tus 12 gastos a tu cuenta?".
-- **Sin hogar,** una tarjeta "Compartir con mi hogar". Con hogar:
+- **Sin hogar,** una tarjeta "Compartir con mi hogar". Sin sesión es un botón que despliega la explicación y los botones de Google y de Apple, para no mostrarlos dos veces en la misma pantalla. Con hogar:
   - la tarjeta de saldo con "Saldamos";
   - "Pagó X" en cada movimiento;
   - quién pagó y el reparto en el formulario;
   - una sección Hogar plegada, con los miembros, invitar (link, QR y compartir), las invitaciones activas, sacar, salir y borrar.
-- **Al abrir `…/gastos/unirse#c=`:** la pregunta "¿Te sumás al hogar de Rodrigo?", con el inicio de sesión si hace falta.
+- **Al abrir `…/gastos/unirse#c=`:** la pregunta "¿Te sumás al hogar de Rodrigo?", con el inicio de sesión si hace falta. El código se guarda en `sessionStorage` por si el inicio de sesión vuelve con una redirección, y se vuelve a leer si cambia el fragmento (otro link en la misma pestaña).
+- **Interruptor en el frontend.** El estado de la cuenta se pide recién al abrir Mis gastos, el menú o un link de invitación, o si ya hay una cuenta guardada; y el SDK de Firebase se carga con `import()`. Apagado, no se descarga ni se pide nada más.
 - Todo se diseña a 375–414 px y en formato es-AR.
 
 ## Risks / Trade-offs

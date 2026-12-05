@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { MENU_MAS, rutaDeMas } from "../utils/secciones";
 import { InterruptorDatosAnonimos } from "./DatosAnonimos";
+import { useCuenta } from "../contexto/cuenta";
 
 /*
   "Mas", arriba a la derecha en el celular (openspec app-para-el-usuario).
@@ -15,6 +16,11 @@ export default function BotonMas() {
   const [abiertaEn, setAbiertaEn] = useState<string | null>(null);
   const abierta = abiertaEn === pathname;
   const enMas = rutaDeMas(pathname);
+  // La cuenta (gastos-compartidos) aparece solo con el interruptor prendido: se pregunta al abrir el menu.
+  const { activo, cuenta, consultar } = useCuenta();
+  useEffect(() => {
+    if (abierta) consultar();
+  }, [abierta, consultar]);
 
   useEffect(() => {
     if (!abierta) return;
@@ -68,6 +74,19 @@ export default function BotonMas() {
                   </NavLink>
                 </li>
               ))}
+              {activo && (
+                <li>
+                  <NavLink
+                    to="/gastos#cuenta"
+                    role="menuitem"
+                    onClick={() => setAbiertaEn(null)}
+                    className="flex items-center gap-3 min-h-12 rounded-2xl px-3 text-base font-semibold text-tinta"
+                  >
+                    <span aria-hidden="true" className="text-xl">👤</span>
+                    {cuenta ? `Tu cuenta · ${cuenta.nombre}` : "Tu cuenta"}
+                  </NavLink>
+                </li>
+              )}
             </ul>
             {/* Las señales anonimas se apagan aca en un toque (openspec senales-anonimas). */}
             <div className="mt-2 pt-2 border-t border-linea">

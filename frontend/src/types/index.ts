@@ -582,6 +582,10 @@ export type Gasto = {
   reparto?: Record<string, number> | null;
   /** Ultimo cambio (ms desde 1970), para sincronizar. */
   actualizado?: number;
+  /** Solo en este telefono: la persona eligio no subirlo a su cuenta. No viaja. */
+  solo_en_telefono?: boolean;
+  /** Quien lo cargo, segun el servidor (para "Borrar todos mis gastos" en un hogar). No viaja. */
+  cargado_por?: string;
 };
 
 /* Mi compra: donde comprar la lista cerca (openspec mi-compra). */

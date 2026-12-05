@@ -10,6 +10,7 @@ import { achicarFoto } from "../utils/fotos";
 import { guardarConstantes, guardarGastos, leerGastos } from "../utils/gastos";
 import type { Zona } from "../utils/zona";
 import GastosPage from "./GastosPage";
+import { ContextoCuenta, CUENTA_APAGADA, type EstadoDeLaCuenta } from "../contexto/cuenta";
 
 /* Mis gastos (openspec mis-gastos-y-barra-nueva). */
 
@@ -663,6 +664,61 @@ describe("Mis gastos", () => {
       const guardado = leerGastos().find((g) => g.total === 15902)!;
       expect(guardado.pago).toEqual({ entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385 });
     });
+  });
+});
+
+/* La cuenta y el hogar en Mis gastos (openspec gastos-compartidos, seccion 4). */
+describe("cuenta y hogar", () => {
+  async function mostrarConCuenta(cuenta: Partial<EstadoDeLaCuenta>) {
+    await act(async () => {
+      raiz.render(
+        <MemoryRouter>
+          <ContextoCuenta.Provider value={{ ...CUENTA_APAGADA, ...cuenta }}>
+            <ContextoZona.Provider value={estadoZona(ZONA)}>
+              <GastosPage />
+            </ContextoZona.Provider>
+          </ContextoCuenta.Provider>
+        </MemoryRouter>,
+      );
+    });
+  }
+
+  it("con el interruptor apagado no hay cuenta ni hogar, y ningún pedido lleva los gastos", async () => {
+    const quiere = vi.fn(() => Promise.resolve(new Response("{}")));
+    vi.stubGlobal("fetch", quiere);
+    guardarGastos([{ id: "a", origen: "mano", cadena: "Día", cadenas_sepa: [], sucursal: null, fecha: "2026-12-01", comprobante: null, total: 1000, lineas: [], descuentos: [], creado: 1 }]);
+    await mostrarConCuenta({});
+    const t = texto(contenedor);
+    expect(t).not.toContain("Tu cuenta");
+    expect(t).not.toContain("Compartir con mi hogar");
+    expect(t).toContain("Tus gastos quedan solo en este teléfono.");
+    await tocar("Borrar este gasto");
+    await tocar("Sí, borrar");
+    expect(quiere).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("en un hogar cada movimiento dice quién pagó, y borrar avisa que es para todo el hogar", async () => {
+    const cuenta = {
+      uid: "ro", nombre: "Rodrigo", espacio: "h1", espacio_personal: "p_ro",
+      hogar: { id: "h1", miembros: [{ uid: "ro", nombre: "Rodrigo" }, { uid: "so", nombre: "Sofía" }] },
+      ultima_version: 0, ultima_vez: null, estudios: { acepta: false, version: null, fecha: null, vigente: false }, version_texto_estudios: "2026-12-04",
+    };
+    localStorage.setItem("changuito.cuenta.v1", JSON.stringify(cuenta));
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("sin red"))));
+    guardarGastos([{ id: "a", origen: "mano", cadena: "Día", cadenas_sepa: [], sucursal: null, fecha: "2026-12-01", comprobante: null, total: 30000, lineas: [], descuentos: [], creado: 1, pago_de: "ro", reparto: null }]);
+    await mostrarConCuenta({ activo: true, cuenta });
+    const t = texto(contenedor);
+    expect(t).toContain("Pagó Rodrigo · mitad y mitad");
+    expect(t).toContain("Saldo del hogar");
+    expect(t).toContain("Sofía le debe $ 15.000 a Rodrigo");
+    expect(t).toContain("Tus gastos se guardan en tu cuenta y los ve tu hogar.");
+    await tocar("Borrar este gasto");
+    expect(texto(contenedor)).toContain("Se borra para todo el hogar");
+    await tocar("Sí, borrar");
+    expect(leerGastos()).toEqual([]);
+    expect(JSON.parse(localStorage.getItem("changuito.pendientes.v1") ?? "[]")).toEqual([{ espacio: "h1", id: "a", tipo: "gasto", borrado: true }]);
+    vi.unstubAllGlobals();
   });
 });
 

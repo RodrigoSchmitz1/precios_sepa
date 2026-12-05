@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import Titular from "../components/Titular";
+import { useCuenta } from "../contexto/cuenta";
 
 /*
   Privacidad (openspec pagina-de-privacidad): la informacion que pide la Ley
@@ -11,9 +13,11 @@ import Titular from "../components/Titular";
 
 const RESPONSABLE = "Rodrigo Schmitz";
 const CONTACTO = "rodri.schmitz@gmail.com";
-const ACTUALIZADA = "24 de noviembre de 2026";
+const ACTUALIZADA = "4 de diciembre de 2026";
+const NO_ACTIVA = "Esta función todavía no está activa.";
 
-const SECCIONES: { titulo: string; parrafos: ReactNode[] }[] = [
+/** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
+const secciones = (cuentasActivas: boolean): { id?: string; titulo: string; parrafos: ReactNode[] }[] => [
   {
     titulo: "Quién es el responsable",
     parrafos: [
@@ -29,7 +33,7 @@ const SECCIONES: { titulo: string; parrafos: ReactNode[] }[] = [
   {
     titulo: "Lo que queda solo en tu teléfono",
     parrafos: [
-      "Changuito no tiene cuentas. Tu zona, Mi compra, Mis gastos, tus avisos de oferta y tu presupuesto se guardan en el navegador de tu teléfono y no se mandan a ningún servidor para guardarse.",
+      "Sin cuenta, tu zona, Mi compra, Mis gastos, tus avisos de oferta y tu presupuesto se guardan en el navegador de tu teléfono y no se mandan a ningún servidor para guardarse. Buscar precios, las promos y cargar gastos en el teléfono no necesitan cuenta.",
       "Para mostrarte precios y promos cerca, la app le pide a nuestro servidor los datos de tu zona (el centro del barrio o la localidad que elegiste, no tu ubicación exacta) o los productos de tu lista, y el servidor contesta sin guardarlos en ninguna base.",
       "Podés borrar todo esto cuando quieras: en Mis gastos con \"Borrar todos mis gastos\", o borrando los datos del sitio en tu navegador.",
     ],
@@ -42,6 +46,28 @@ const SECCIONES: { titulo: string; parrafos: ReactNode[] }[] = [
     ],
   },
   {
+    id: "cuenta",
+    titulo: "Tu cuenta y tu hogar",
+    parrafos: [
+      "Sin cuenta, tus gastos no salen de tu teléfono.",
+      "Si entrás con Google o con Apple, tus gastos se guardan en el servidor de Changuito y solo los ven vos y los miembros de tu hogar. De Google o de Apple recibimos tu nombre, tu mail y un identificador; nunca tu contraseña. Tu nombre lo ven los demás miembros del hogar y lo podés cambiar.",
+      "Los datos de la cuenta se guardan en Google Cloud, en Estados Unidos. Nadie los consulta a mano y solo se llega a ellos a través de la app, que revisa que seas miembro del hogar.",
+      "Cualquier miembro del hogar puede sacar a otro o borrar el hogar. Quien sale, o es sacado, conserva en su cuenta los gastos que cargó.",
+      "Con \"Borrar mi cuenta\" se borran tu cuenta, tus gastos y tu consentimiento de los estudios, en el momento o, si algo falla, en menos de 30 días; la app te dice cuál de los dos pasó. En el hogar, los gastos que cargaron otros quedan, con \"Ex miembro\" en lugar de tu nombre, para que las cuentas sigan cerrando. Una cuenta sin uso durante 2 años se borra sola.",
+      ...(cuentasActivas ? [] : [NO_ACTIVA]),
+    ],
+  },
+  {
+    id: "estudios",
+    titulo: "Estudios de Changuito",
+    parrafos: [
+      "Sumar tus gastos a los estudios de Changuito es opcional: se acepta aparte de entrar con tu cuenta, viene apagado y lo podés retirar cuando quieras desde Tu cuenta. No aceptarlo no cambia nada de la app.",
+      "Con los gastos de quienes aceptan armamos informes para empresas (marcas, supermercados, fabricantes). Las empresas reciben solo informes agregados, nunca datos de una persona, y cada número publicado reúne al menos un mínimo de hogares, para que ningún hogar se pueda reconocer.",
+      "Cada vez que aceptás o retirás, queda registrado con la fecha y la versión del texto que viste. Si el texto cambia, te lo volvemos a pedir, y hasta que lo aceptes tus gastos no se usan.",
+      ...(cuentasActivas ? [] : [NO_ACTIVA]),
+    ],
+  },
+  {
     titulo: "Datos anónimos para estadísticas",
     parrafos: [
       "Cuando estén activos, Changuito va a contar de forma anónima qué categorías de promos se miran, qué se busca (solo la categoría, nunca lo que escribís) y qué productos se piden en los avisos, con la provincia y la localidad de tu zona. Cada teléfono usa un identificador al azar que cambia todos los días, así que no se puede saber qué hizo una misma persona de un día para otro. Sirve para armar estadísticas agrupadas para marcas y supermercados; un grupo de pocas personas no se muestra. Los vas a poder apagar en un toque desde el menú.",
@@ -50,7 +76,7 @@ const SECCIONES: { titulo: string; parrafos: ReactNode[] }[] = [
   {
     titulo: "Registros técnicos del servidor",
     parrafos: [
-      "Como cualquier sitio, el servidor (Google Cloud) registra cada pedido con la dirección IP, la dirección pedida (que puede incluir las coordenadas del centro de tu zona) y el tipo de navegador. Esos registros sirven para que el sitio funcione y para detectar abusos, no se usan para otra cosa y se borran solos a los 30 días.",
+      "Como cualquier sitio, el servidor (Google Cloud) registra cada pedido con la dirección IP, la dirección pedida (que puede incluir las coordenadas del centro de tu zona) y el tipo de navegador. Esos registros sirven para que el sitio funcione y para detectar abusos, no se usan para otra cosa y se borran solos a los 30 días. Los pedidos de la cuenta no registran tus gastos: solo la dirección pedida, si salió bien y una parte de tu identificador.",
     ],
   },
   {
@@ -61,7 +87,7 @@ const SECCIONES: { titulo: string; parrafos: ReactNode[] }[] = [
         <a className="underline" href={`mailto:${CONTACTO}`}>
           {CONTACTO}
         </a>
-        . Como casi todo queda en tu teléfono, lo más rápido suele ser borrarlo desde la app.
+        . Sin cuenta, casi todo queda en tu teléfono y lo más rápido es borrarlo desde la app; con cuenta, podés borrarla desde Tu cuenta.
       </>,
       "La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.",
     ],
@@ -69,6 +95,12 @@ const SECCIONES: { titulo: string; parrafos: ReactNode[] }[] = [
 ];
 
 function PrivacidadPage() {
+  const { activo, consultar } = useCuenta();
+  useEffect(() => consultar(), [consultar]);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: "start" });
+  }, [hash]);
   return (
     <div className="max-w-3xl mx-auto">
       <Titular antetitulo="Privacidad" compacto>
@@ -76,8 +108,8 @@ function PrivacidadPage() {
       </Titular>
       <p className="text-sm text-tinta-suave mb-6">Actualizada el {ACTUALIZADA}.</p>
       <div className="space-y-6">
-        {SECCIONES.map((s) => (
-          <section key={s.titulo} className="tarjeta p-5 sm:p-6">
+        {secciones(activo === true).map((s) => (
+          <section key={s.titulo} id={s.id} className="tarjeta p-5 sm:p-6 scroll-mt-24">
             <h2 className="text-lg font-bold text-tinta mb-2">{s.titulo}</h2>
             <div className="space-y-2 text-base text-tinta-media leading-relaxed">
               {s.parrafos.map((p, i) => (

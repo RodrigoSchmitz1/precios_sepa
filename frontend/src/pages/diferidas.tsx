@@ -10,3 +10,5 @@ export const QuienGanaPage = lazy(() => import("./QuienGanaPage"));
 export const InflacionPage = lazy(() => import("./InflacionPage"));
 export const ComoSeCalculaPage = lazy(() => import("./ComoSeCalculaPage"));
 export const PrivacidadPage = lazy(() => import("./PrivacidadPage"));
+// Sumarse a un hogar con una invitacion (gastos-compartidos): pocas visitas, se descarga aparte.
+export const UnirsePage = lazy(() => import("./UnirsePage"));

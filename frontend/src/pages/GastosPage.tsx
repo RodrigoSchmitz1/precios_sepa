@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
 import { useZona } from "../contexto/zona";
 import Titular from "../components/Titular";
@@ -46,6 +46,23 @@ import {
 import { SemanaASemana } from "../components/gastos/GraficosDelMes";
 import { nombreCategoria } from "../utils/nombres";
 import { conProductos } from "../utils/compraOnline";
+import { useCuenta } from "../contexto/cuenta";
+import { useSincronizar } from "../contexto/useSincronizar";
+import SeccionCuenta, { PreguntaSubida } from "../components/cuenta/SeccionCuenta";
+import { SeccionHogar, TarjetaCompartir } from "../components/hogar/Hogar";
+import TarjetaSaldo from "../components/hogar/TarjetaSaldo";
+import { fraseDelPago, partesIguales } from "../utils/reparto";
+import {
+  guardarPagos,
+  guardarPersonales,
+  leerPagos,
+  leerPendientes,
+  leerPersonales,
+  marcarPendientes,
+  pendientesDeGastos,
+  traerPersonales,
+} from "../utils/sincronizar";
+import type { PagoEntreMiembros } from "../utils/saldoHogar";
 
 /*
   Mis gastos (openspec mis-gastos-y-barra-nueva): el registro de lo que se gasta
@@ -61,10 +78,42 @@ function GastosPage() {
   const [gastos, setGastos] = useState<Gasto[]>(() => leerGastos());
   // Los rubros que no son del super, elegidos por el usuario (gastos-compartidos).
   const [rubrosNoSuper, setRubrosNoSuper] = useState<RubroNoSuper[]>(() => leerRubros());
+  // La cuenta y el hogar (gastos-compartidos). Apagados, todo sigue como antes.
+  const { activo, cuenta, consultar, revision } = useCuenta();
+  const sync = useSincronizar();
+  const [pagos, setPagos] = useState<PagoEntreMiembros[]>(() => leerPagos());
+  const [personales, setPersonales] = useState<Gasto[]>(() => leerPersonales());
+  const [verMios, setVerMios] = useState(false);
+  // Despues de sincronizar (o de una accion del hogar) se vuelve a leer lo guardado.
+  const [revisionLeida, setRevisionLeida] = useState(revision);
+  if (revisionLeida !== revision) {
+    setRevisionLeida(revision);
+    setGastos(leerGastos());
+    setPagos(leerPagos());
+    setPersonales(leerPersonales());
+    setRubrosNoSuper(leerRubros());
+  }
+  useEffect(() => consultar(), [consultar]);
+  const enCuenta = activo === true && cuenta !== null;
+  const hogar = enCuenta ? cuenta.hogar : null;
+  const miembros = hogar?.miembros ?? null;
+  const mios = !!hogar && verMios;
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#cuenta" && activo) document.getElementById("cuenta")?.scrollIntoView?.({ block: "start" });
+  }, [hash, activo]);
+  useEffect(() => {
+    if (!mios) return;
+    let cancelado = false;
+    traerPersonales().then((ok) => ok && !cancelado && setPersonales(leerPersonales()));
+    return () => {
+      cancelado = true;
+    };
+  }, [mios]);
   const { zona } = useZona();
   const [descartado, setDescartado] = useState(ejemploDescartado);
   const [basicos, setBasicos] = useState<Basico[]>([]);
-  const pideEjemplo = gastos.length === 0 && !descartado;
+  const pideEjemplo = gastos.length === 0 && !descartado && !mios;
   useEffect(() => {
     if (!pideEjemplo) return;
     let cancelado = false;
@@ -85,7 +134,8 @@ function GastosPage() {
     [pideEjemplo, basicos, cadenasZona, hoy]
   );
   const verEjemplo = ejemplo.length > 0;
-  const mostrados = verEjemplo ? ejemplo : gastos;
+  // "Solo mios": en un hogar, los gastos personales de antes, aparte del hogar.
+  const mostrados = verEjemplo ? ejemplo : mios ? personales : gastos;
   const [anotando, setAnotando] = useState(false);
   const [sinGuardar, setSinGuardar] = useState(false);
   const [lleno, setLleno] = useState(false);
@@ -179,21 +229,50 @@ function GastosPage() {
   const podias = podiasAhorrar(comparaciones, promosPantallaGastos, tarjetas);
 
   const actualizar = (nuevos: Gasto[]) => {
+    // Con cuenta, lo que cambio queda pendiente de subir (gastos-compartidos).
+    if (enCuenta) marcarPendientes(pendientesDeGastos(gastos, nuevos, cuenta.espacio));
     setGastos(nuevos);
     setSinGuardar(!guardarGastos(nuevos));
+    sync.cambio();
   };
 
   const cambiarRubros = (lista: RubroNoSuper[], gastosNuevos?: Gasto[]) => {
     const ok = guardarRubros(lista);
     setRubrosNoSuper(ok ? leerRubros() : lista);
     if (!ok) setSinGuardar(true);
+    if (enCuenta) marcarPendientes([{ espacio: cuenta.espacio, id: "rubros", tipo: "rubros", borrado: false }]);
     if (gastosNuevos) actualizar(gastosNuevos);
+    else sync.cambio();
   };
+
+  const saldar = (pago: PagoEntreMiembros) => {
+    if (!enCuenta) return;
+    const nuevos = [...pagos, pago];
+    setPagos(nuevos);
+    guardarPagos(nuevos);
+    marcarPendientes([{ espacio: cuenta.espacio, id: pago.id, tipo: "pago_entre_miembros", borrado: false }]);
+    sync.cambio();
+  };
+
+  const borrarDeMios = (g: Gasto) => {
+    if (!enCuenta) return;
+    const nuevos = personales.filter((x) => x.id !== g.id);
+    setPersonales(nuevos);
+    guardarPersonales(nuevos);
+    if (!g.solo_en_telefono) marcarPendientes([{ espacio: cuenta.espacio_personal, id: g.id, tipo: "gasto", borrado: true }]);
+    sync.cambio();
+  };
+
+  // En un hogar, "Borrar todos mis gastos" borra solo los que cargo esta persona.
+  const esMio = (g: Gasto) => !hogar || g.cargado_por === cuenta?.uid || (!g.cargado_por && (!g.pago_de || g.pago_de === cuenta?.uid));
+  const pendientesSinSubir = new Set(leerPendientes().filter((p) => p.tipo === "gasto" && !p.borrado).map((p) => p.id));
 
   const guardar = (sinPago: Gasto, entidad?: string) => {
     // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
     const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas) : undefined;
-    const gasto = pago ? { ...sinPago, pago } : sinPago;
+    // En un hogar, por defecto paga quien lo carga (y se reparte en partes iguales).
+    const delHogar = hogar && !sinPago.pago_de ? { pago_de: cuenta!.uid, reparto: partesIguales(hogar.miembros) } : {};
+    const gasto = { ...sinPago, ...(pago ? { pago } : {}), ...delHogar, actualizado: Date.now() };
     const nuevos = agregarGasto(gastos, gasto);
     if (!nuevos) {
       setLleno(true);
@@ -220,6 +299,44 @@ function GastosPage() {
         <p className="text-base text-tinta-media leading-relaxed mb-6">
           Cargá cada compra del súper. Vas a ver cuánto gastás por mes, en qué súper y en qué categorías,
           cuánto ahorraste en promos y cuánto salía lo mismo en la cadena más barata de tu zona.
+        </p>
+      )}
+
+      <PreguntaSubida />
+      {sync.aviso && (
+        <p role="alert" className="rounded-2xl bg-alerta-tenue text-tinta text-sm p-3 mb-4 flex justify-between gap-2">
+          {sync.aviso}
+          <button type="button" onClick={sync.cerrarAviso} aria-label="Cerrar el aviso" className="font-bold px-1">
+            ✕
+          </button>
+        </p>
+      )}
+      {hogar && (personales.length > 0 || verMios) && (
+        <div className="flex gap-2 mb-3" role="group" aria-label="Qué gastos ver">
+          {[
+            [false, "Hogar"],
+            [true, "Solo míos"],
+          ].map(([valor, etiqueta]) => (
+            <button
+              key={String(etiqueta)}
+              type="button"
+              aria-pressed={verMios === valor}
+              onClick={() => {
+                setVerMios(valor as boolean);
+                setMesElegido(null);
+              }}
+              className={`rounded-full min-h-10 px-4 text-sm font-semibold border ${
+                verMios === valor ? "bg-tinta text-white border-tinta" : "bg-papel text-tinta-media border-linea"
+              }`}
+            >
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+      )}
+      {mios && (
+        <p className="rounded-2xl bg-aviso-tenue text-tinta text-sm p-3 mb-4">
+          Tus gastos personales, de antes del hogar. Solo los ves vos.
         </p>
       )}
 
@@ -293,6 +410,10 @@ function GastosPage() {
         </>
       )}
 
+      {miembros && !mios && gastos.length + pagos.length > 0 && (
+        <TarjetaSaldo gastos={gastos} pagos={pagos} miembros={miembros} mes={mes} onSaldar={saldar} />
+      )}
+
       {verEjemplo && (
         <section role="note" aria-label="Mes de ejemplo" className="rounded-2xl bg-aviso-tenue border border-linea p-4 mb-4 flex gap-3">
           <span aria-hidden="true">👀</span>
@@ -318,7 +439,7 @@ function GastosPage() {
       {/* Una compra llevada al super con "Lleva tu compra": ¿se hizo? (confirmar-compra-online). */}
       <ConfirmarCompraOnline onGuardar={guardar} />
 
-      <div id="cargar-gasto" className="scroll-mt-24">
+      <div id="cargar-gasto" className={`scroll-mt-24 ${mios ? "hidden" : ""}`}>
         {anotando ? (
           <AnotarMonto onGuardar={guardar} onCancelar={() => setAnotando(false)} />
         ) : (
@@ -375,13 +496,35 @@ function GastosPage() {
                             ? compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima)
                             : null
                         }
-                        onBorrar={verEjemplo ? undefined : () => actualizar(gastos.filter((x) => x.id !== g.id))}
+                        onBorrar={verEjemplo ? undefined : mios ? () => borrarDeMios(g) : () => actualizar(gastos.filter((x) => x.id !== g.id))}
+                        miembros={mios ? null : miembros}
+                        sinSubir={enCuenta && pendientesSinSubir.has(g.id)}
+                        onCambiarReparto={
+                          miembros && !mios ? (v) => actualizar(gastos.map((x) => (x.id === g.id ? { ...x, ...v, actualizado: Date.now() } : x))) : undefined
+                        }
                       />
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
+            {miembros && !mios && pagos.some((p) => p.fecha.startsWith(mes)) && (
+              <div>
+                <h3 className="mt-4 mb-1 text-xs font-bold uppercase tracking-wide text-tinta-suave">Pagos entre ustedes</h3>
+                <ul className="divide-y divide-linea">
+                  {pagos
+                    .filter((p) => p.fecha.startsWith(mes))
+                    .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado - a.creado)
+                    .map((p) => (
+                      <li key={p.id} className="flex items-center gap-3 min-h-12 py-2">
+                        <span aria-hidden="true" className="w-10 h-10 rounded-xl grid place-items-center bg-ahorro-tenue text-lg shrink-0">🤝</span>
+                        <span className="flex-1 min-w-0 text-sm font-semibold text-tinta numero">{fraseDelPago(p, miembros)}</span>
+                        <span className="text-xs text-tinta-suave shrink-0">{p.fecha.slice(8, 10)}/{p.fecha.slice(5, 7)}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           <details className="tarjeta p-5 sm:p-6 mb-3 group">
@@ -399,7 +542,7 @@ function GastosPage() {
             />
           </details>
 
-          {!verEjemplo && (
+          {!verEjemplo && !mios && (
             <details className="tarjeta p-5 sm:p-6 mb-3 group">
               <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
                 Presupuesto del mes
@@ -411,7 +554,7 @@ function GastosPage() {
             </details>
           )}
 
-          {!verEjemplo && (
+          {!verEjemplo && !mios && (
             <details className="tarjeta p-5 sm:p-6 mb-3 group">
               <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
                 Tus rubros
@@ -428,7 +571,7 @@ function GastosPage() {
             </details>
           )}
 
-          {!verEjemplo && (
+          {!verEjemplo && !mios && (
             <details className="tarjeta p-5 sm:p-6 mb-6 group">
               <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
                 Excel, compartir y borrar
@@ -437,7 +580,7 @@ function GastosPage() {
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => bajarExcel(gastos, hoyEnArgentina())}
+                onClick={() => bajarExcel(gastos, hoyEnArgentina(), miembros ? { miembros, pagos } : undefined)}
                 className="bg-ahorro text-white font-bold rounded-2xl min-h-12 px-5"
               >
                 Bajar a Excel
@@ -455,13 +598,21 @@ function GastosPage() {
               {racha >= 2 && <p className="w-full text-sm font-semibold text-tinta">🔥 {racha} semanas seguidas cargando tus gastos</p>}
               {confirmarBorrarTodo ? (
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-tinta">¿Borrar todos tus gastos? No se puede deshacer.</span>
+                  <span className="text-sm text-tinta">
+                    {hogar
+                      ? `¿Borrar los ${gastos.filter(esMio).length} gastos que cargaste? Se borran para todo el hogar; los de los demás quedan. No se puede deshacer.`
+                      : "¿Borrar todos tus gastos? No se puede deshacer."}
+                  </span>
                   <button
                     type="button"
                     className="text-alerta font-bold min-h-11 px-3"
                     onClick={() => {
-                      borrarTodos();
-                      setGastos([]);
+                      if (enCuenta) {
+                        actualizar(gastos.filter((g) => !esMio(g)));
+                      } else {
+                        borrarTodos();
+                        setGastos([]);
+                      }
                       setMesElegido(null);
                       setConfirmarBorrarTodo(false);
                     }}
@@ -480,9 +631,21 @@ function GastosPage() {
             </div>
             </details>
           )}
-          <p className="text-xs text-tinta-suave text-center mb-4">Tus gastos quedan solo en este teléfono.</p>
+          <p className="text-xs text-tinta-suave text-center mb-4">
+            {!enCuenta
+              ? "Tus gastos quedan solo en este teléfono."
+              : hogar && !mios
+                ? "Tus gastos se guardan en tu cuenta y los ve tu hogar."
+                : "Tus gastos se guardan en tu cuenta."}
+            {enCuenta && sync.sinSubir > 0 && ` ${sync.sinSubir === 1 ? "Hay 1 gasto sin subir" : `Hay ${sync.sinSubir} gastos sin subir`}: se sube cuando vuelva la conexión.`}
+          </p>
         </>
       )}
+
+      {/* La cuenta y el hogar (gastos-compartidos): solo con el interruptor prendido. */}
+      <SeccionHogar />
+      <TarjetaCompartir />
+      <SeccionCuenta />
 
       <details className="text-sm text-tinta-media mb-6">
         <summary className="cursor-pointer min-h-11 flex items-center font-semibold">Qué pasa con tus fotos y tus gastos</summary>

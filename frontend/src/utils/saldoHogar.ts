@@ -73,7 +73,7 @@ export function partesDelGasto(totalCentavos: number, reparto: Record<string, nu
   return partes;
 }
 
-function repartoPorDefecto(miembros: Miembro[]): Record<string, number> {
+export function repartoPorDefecto(miembros: Miembro[]): Record<string, number> {
   const activos = miembros.filter((m) => !m.ex);
   return Object.fromEntries(activos.map((m) => [m.uid, 1]));
 }
@@ -180,6 +180,8 @@ export function fraseDeLoQuePuso(saldo: Saldo): string {
   const ms = saldo.miembros.filter((m) => m.puso > 0 || m.leTocaba > 0);
   if (ms.length === 0) return "";
   const puso = lista(ms.map((m, i) => (i === 0 ? `${m.nombre} puso ${formatearPesos(m.puso)}` : `${m.nombre} ${formatearPesos(m.puso)}`)));
+  // Con uno solo, "a cada uno" no tiene sentido: si le tocaba lo mismo que puso, no hay mas que decir.
+  if (ms.length === 1) return Math.abs(ms[0].puso - ms[0].leTocaba) < 1 ? puso : `${puso}; le tocaba ${formatearPesos(ms[0].leTocaba)}`;
   const iguales = ms.every((m) => Math.abs(m.leTocaba - ms[0].leTocaba) < 1);
   const toca = iguales
     ? `a cada uno le tocaba ${formatearPesos(ms[0].leTocaba)}`

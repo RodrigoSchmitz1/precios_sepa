@@ -39,16 +39,16 @@
 
 ## 4. Frontend: cuenta, sincronización y hogar
 
-- [ ] 4.1 Firebase Auth web: Google ahora y Apple con su botón listo (oculto mientras falte configurarlo); popup en la computadora y redirect en el celular; cancelar no rompe nada (tests con el SDK simulado)
-- [ ] 4.2 Sección Cuenta (menú Más y Mis gastos): entrar, el nombre, los estudios apagados con su texto y versión, cerrar sesión (con copia o sin copia) y borrar la cuenta con su confirmación (tests)
-- [ ] 4.3 Subir los gastos del teléfono al iniciar sesión por primera vez, y "solo en este teléfono" si dice que no (tests)
-- [ ] 4.4 `utils/sincronizar.ts`: pendientes, subir en tandas, traer y aplicar, y los casos 401, 403, 404, 429 y sin red. Tests: sin conexión se sube una vez; un borrado llega al otro teléfono; sacado del hogar pasa al espacio personal
-- [ ] 4.5 Hogar: crear (sumar los gastos anteriores), invitar (link, QR, compartir y las invitaciones activas), `…/gastos/unirse#c=` con el inicio de sesión si hace falta, sacar, salir y borrar (tests)
-- [ ] 4.6 Quién pagó y el reparto en el formulario y en la edición; "Pagó X" en los movimientos (tests)
-- [ ] 4.7 Tarjeta del saldo: el acumulado con "Saldamos" y el del mes elegido, con lo que puso cada uno y lo que le tocaba (tests)
-- [ ] 4.8 Excel con hogar: quién pagó, la parte de cada miembro y la hoja de pagos (tests)
-- [ ] 4.9 `/privacidad`: secciones "Tu cuenta y tu hogar" y "Estudios de Changuito", con "todavía no está activo" mientras el interruptor esté apagado (tests)
-- [ ] 4.10 Recorrido en iPhone (WebKit, 414 px), con dos contextos como dos teléfonos y la API local con el Firestore y el token falsos: entrar, crear el hogar, sumarse, cargar sin conexión, saldar, sacar, salir y borrar la cuenta, sin desborde
+- [x] 4.1 Firebase Auth web: Google ahora y Apple con su botón listo (oculto mientras falte configurarlo); popup en la computadora y redirect en el celular; cancelar no rompe nada (tests con el SDK simulado)
+- [x] 4.2 Sección Cuenta (menú Más y Mis gastos): entrar, el nombre, los estudios apagados con su texto y versión, cerrar sesión (con copia o sin copia) y borrar la cuenta con su confirmación (tests)
+- [x] 4.3 Subir los gastos del teléfono al iniciar sesión por primera vez, y "solo en este teléfono" si dice que no (tests)
+- [x] 4.4 `utils/sincronizar.ts`: pendientes, subir en tandas, traer y aplicar, y los casos 401, 403, 404, 429 y sin red. Tests: sin conexión se sube una vez; un borrado llega al otro teléfono; sacado del hogar pasa al espacio personal
+- [x] 4.5 Hogar: crear (sumar los gastos anteriores), invitar (link, QR, compartir y las invitaciones activas), `…/gastos/unirse#c=` con el inicio de sesión si hace falta, sacar, salir y borrar (tests)
+- [x] 4.6 Quién pagó y el reparto en el formulario y en la edición; "Pagó X" en los movimientos (tests)
+- [x] 4.7 Tarjeta del saldo: el acumulado con "Saldamos" y el del mes elegido, con lo que puso cada uno y lo que le tocaba (tests)
+- [x] 4.8 Excel con hogar: quién pagó, la parte de cada miembro y la hoja de pagos (tests)
+- [x] 4.9 `/privacidad`: secciones "Tu cuenta y tu hogar" y "Estudios de Changuito", con "todavía no está activo" mientras el interruptor esté apagado (tests)
+- [x] 4.10 Recorrido en iPhone (WebKit, 414 px), con dos contextos como dos teléfonos y la API local con el Firestore y el token falsos: entrar, crear el hogar, sumarse, cargar sin conexión, saldar, sacar, salir y borrar la cuenta, sin desborde
 
 ## 5. Puesta en marcha y documentación
 

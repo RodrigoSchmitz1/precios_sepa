@@ -4,6 +4,8 @@ import { gastoAMano, gastoNoSuper, hoyEnArgentina } from "../../utils/gastos";
 import { leerRubros } from "../../utils/rubrosNoSuper";
 import { leerMonto } from "./monto";
 import ConQuePagaste from "./ConQuePagaste";
+import QuienPago from "../hogar/QuienPago";
+import { useQuienPago } from "../../contexto/useQuienPago";
 
 const SUPERS = ["Carrefour", "Coto", "Día", "Jumbo", "Disco", "Vea", "Changomas", "La Anónima", "Cooperativa Obrera", "Chino del barrio"];
 const SUPER = "super";
@@ -30,7 +32,8 @@ export default function AnotarMonto({
   const [montoTexto, setMontoTexto] = useState("");
   const monto = leerMonto(montoTexto);
   const esSuper = tipo === SUPER;
-  const completo = (!esSuper || cadena.trim() !== "") && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && monto != null && monto > 0;
+  const quien = useQuienPago();
+  const completo = (!esSuper || cadena.trim() !== "") && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && monto != null && monto > 0 && !quien.problema;
 
   return (
     <section className="tarjeta p-5 sm:p-6 mb-6">
@@ -40,8 +43,8 @@ export default function AnotarMonto({
         onSubmit={(e) => {
           e.preventDefault();
           if (!completo) return;
-          if (esSuper) onGuardar(gastoAMano(cadena.trim(), fecha, monto!), entidad || undefined);
-          else onGuardar(gastoNoSuper(tipo, fecha, monto!, descripcion));
+          if (esSuper) onGuardar({ ...gastoAMano(cadena.trim(), fecha, monto!), ...quien.valor }, entidad || undefined);
+          else onGuardar({ ...gastoNoSuper(tipo, fecha, monto!, descripcion), ...quien.valor });
         }}
       >
         <label className="grid gap-1 text-sm text-tinta-media sm:col-span-3">
@@ -78,6 +81,7 @@ export default function AnotarMonto({
           <input inputMode="decimal" value={montoTexto} onChange={(e) => setMontoTexto(e.target.value)} className="campo numero" placeholder="$ 25.000" />
         </label>
         {esSuper && <ConQuePagaste valor={entidad} onCambiar={setEntidad} />}
+        {quien.valor && <QuienPago miembros={quien.miembros} valor={quien.valor} onCambiar={quien.setValor} problema={quien.problema} />}
         <div className="sm:col-span-3 flex flex-wrap gap-2">
           <button type="submit" disabled={!completo} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-5 disabled:opacity-50">
             Guardar

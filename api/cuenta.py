@@ -162,9 +162,12 @@ def _verificar_con_google(token: str) -> dict:
 def _verificar_de_prueba(token: str) -> dict:
     """Tokens "prueba:<uid>:<nombre>" para el recorrido local (tarea 4.10).
 
-    Solo con el almacen en memoria: nunca contra Firestore."""
+    Solo con el almacen en memoria: nunca contra Firestore. El nombre viene
+    con encodeURIComponent: un encabezado HTTP no admite tildes."""
+    from urllib.parse import unquote
+
     _, uid, nombre = token.split(":", 2)
-    return {"sub": uid, "name": nombre, "email": f"{uid}@prueba.local", "firebase": {"sign_in_provider": "google.com"}}
+    return {"sub": uid, "name": unquote(nombre), "email": f"{uid}@prueba.local", "firebase": {"sign_in_provider": "google.com"}}
 
 
 def verificar_token(token: str) -> dict:
@@ -419,7 +422,12 @@ _MENSAJE_BORRANDO = "Tu cuenta se está borrando; termina en menos de 30 días."
 
 
 def _borrar_usuario_firebase_rest(uid: str) -> None:
-    """Borra el usuario de Firebase Authentication con la REST de Identity Toolkit."""
+    """Borra el usuario de Firebase Authentication con la REST de Identity Toolkit.
+
+    Con el almacen en memoria (tests y recorrido local) no hay usuario de
+    Firebase: no se llama a Google."""
+    if os.getenv("CUENTAS_ALMACEN") == "memoria":
+        return
     import google.auth
     from google.auth.transport.requests import AuthorizedSession
 

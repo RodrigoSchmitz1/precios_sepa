@@ -6,6 +6,8 @@ import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, buscarDuplicado, diferenciaConTotal, gastoDeTicket, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
 import { nombreCategoria } from "../../utils/nombres";
 import { leerMonto } from "./monto";
+import QuienPago from "../hogar/QuienPago";
+import { useQuienPago } from "../../contexto/useQuienPago";
 import ConQuePagaste from "./ConQuePagaste";
 
 export const MAXIMO_FOTOS = 3;
@@ -228,10 +230,11 @@ export function RevisarTicket({
   const [lineas, setLineas] = useState<LineaGasto[]>(ticket.lineas);
   const [confirmarDuplicado, setConfirmarDuplicado] = useState(false);
   const [entidad, setEntidad] = useState("");
+  const quien = useQuienPago();
 
   const total = leerMonto(totalTexto);
   const diferencia = total != null ? diferenciaConTotal(lineas, ticket.descuentos, total) : 0;
-  const completo = cadena.trim() !== "" && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && total != null && total > 0;
+  const completo = cadena.trim() !== "" && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && total != null && total > 0 && !quien.problema;
   const duplicado = completo ? buscarDuplicado(gastos, { cadena, comprobante: ticket.comprobante, fecha, total: total! }) : null;
 
   const guardar = () => {
@@ -240,7 +243,7 @@ export function RevisarTicket({
       setConfirmarDuplicado(true);
       return;
     }
-    onGuardar(gastoDeTicket(ticket, { cadena: cadena.trim(), fecha, total: total!, lineas }), entidad || undefined);
+    onGuardar({ ...gastoDeTicket(ticket, { cadena: cadena.trim(), fecha, total: total!, lineas }), ...quien.valor }, entidad || undefined);
   };
 
   return (
@@ -260,6 +263,7 @@ export function RevisarTicket({
           <input inputMode="decimal" value={totalTexto} onChange={(e) => setTotalTexto(e.target.value)} className="campo numero" />
         </label>
         <ConQuePagaste valor={entidad} onCambiar={setEntidad} />
+        {quien.valor && <QuienPago miembros={quien.miembros} valor={quien.valor} onCambiar={quien.setValor} problema={quien.problema} />}
       </div>
 
       {total != null && Math.abs(diferencia) >= 1 && (

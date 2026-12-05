@@ -86,4 +86,9 @@ describe("saldo del mes", () => {
     const mes = saldoDelMes([gasto("ro", 10000, "2026-12-01", { ro: 70, so: 30 })], [RO, SO], "2026-12");
     expect(sinNbsp([fraseDeLoQuePuso(mes)])).toEqual(["Rodrigo puso $ 10.000 y Sofía $ 0; le tocaba $ 7.000 a Rodrigo y $ 3.000 a Sofía"]);
   });
+
+  it("con uno solo no dice 'a cada uno'", () => {
+    const mes = saldoDelMes([gasto("ro", 55000, "2026-12-01", { ro: 100 })], [RO], "2026-12");
+    expect(sinNbsp([fraseDeLoQuePuso(mes)])).toEqual(["Rodrigo puso $ 55.000"]);
+  });
 });
