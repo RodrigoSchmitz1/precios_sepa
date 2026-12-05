@@ -1,17 +1,17 @@
 # navegacion Specification
 
 ## Purpose
-Que en el celular se llegue en un toque a lo que la gente usa (Promos, Buscar,
-Mi compra, Mis gastos y cargar un ticket) y que lo demas quede en el menu Mas,
-sin pesar en la primera carga.
+Que en el celular se llegue en un toque a lo que la gente usa (Promos, Tarjeta,
+Mi compra, Mis gastos y cargar un ticket) y que lo demas, Buscar incluido, quede
+en el menu Mas, sin pesar en la primera carga.
 
 ## Requirements
 
 ### Requirement: Barra del celular con botón de ticket
-En el celular, la barra de abajo SHALL tener, en este orden: "Promos" (la portada), "Buscar" (Mismo producto), un botón central, "Mi compra" (`/lista`, con la cantidad de productos de la lista) y "Mis gastos" (`/gastos`). El botón central SHALL destacarse del resto y llevar a cargar un gasto en Mis gastos. Mientras la lectura de fotos esté apagada, SHALL abrir directamente la carga del monto a mano.
+En el celular, la barra de abajo SHALL tener, en este orden: "Promos" (la portada), "Tarjeta" (`/tarjeta`), un botón central, "Mi compra" (`/lista`, con la cantidad de productos de la lista) y "Mis gastos" (`/gastos`). El botón central SHALL destacarse del resto y llevar a cargar un gasto en Mis gastos. Mientras la lectura de fotos esté apagada, SHALL abrir directamente la carga del monto a mano.
 
 #### Scenario: Ir a la lista desde cualquier página
-- **GIVEN** el usuario tiene 5 productos en su lista y está en Buscar, en el celular
+- **GIVEN** el usuario tiene 5 productos en su lista y está en Tarjeta, en el celular
 - **WHEN** mira la barra de abajo
 - **THEN** ve "Mi compra" con un 5, y tocarla lo lleva a `/lista`
 
@@ -19,6 +19,10 @@ En el celular, la barra de abajo SHALL tener, en este orden: "Promos" (la portad
 - **GIVEN** la lectura de fotos está apagada
 - **WHEN** el usuario mira la barra y toca el botón central
 - **THEN** el botón dice "Anotar", sin cámara, y lo lleva a Mis gastos con la carga del monto a mano abierta
+
+#### Scenario: Tarjeta en lugar de Buscar
+- **WHEN** el usuario mira la barra en el celular
+- **THEN** ve "Tarjeta" con 💳 en el segundo lugar, y no ve "Buscar"
 
 ### Requirement: El botón central dice lo que hace
 Mientras la lectura de fotos esté apagada, el botón central SHALL llamarse "Anotar", con un ícono de anotar y no de cámara. Con la lectura prendida, SHALL llamarse "Ticket" con el ícono de cámara.
@@ -29,7 +33,12 @@ Mientras la lectura de fotos esté apagada, el botón central SHALL llamarse "An
 - **THEN** el botón central dice "Ticket" con el ícono de cámara
 
 ### Requirement: Menú Más arriba a la derecha
-En el celular, el encabezado SHALL tener arriba a la derecha un botón "Más" que abre un menú con Más barato, Inflación, Cómo se calcula y Privacidad. Ese botón SHALL reemplazar al acceso del carrito, porque la lista ya está en la barra. Estas secciones SHALL seguir accesibles desde el menú de la computadora y por su dirección.
+En el celular, el encabezado SHALL tener arriba a la derecha un botón "Más" que abre un menú con Buscar (Mismo producto), Más barato, Inflación, Cómo se calcula y Privacidad, en ese orden. Ese botón SHALL reemplazar al acceso del carrito, porque la lista ya está en la barra. Estas secciones SHALL seguir accesibles desde el menú de la computadora y por su dirección. Con una de ellas abierta, "Más" SHALL verse marcado.
+
+#### Scenario: Buscar desde el menú
+- **GIVEN** el usuario está en el celular
+- **WHEN** toca "Más" y elige "Buscar"
+- **THEN** ve Mismo producto, y "Más" queda marcado
 
 #### Scenario: Más barato desde el menú
 - **GIVEN** el usuario está en el celular

@@ -33,3 +33,17 @@ Ningún pedido de la app a la API SHALL llevar en la dirección (la URL) la list
 - **GIVEN** el usuario tiene 12 productos en la lista y la zona es Palermo
 - **WHEN** Mi compra pide las promos cerca de esos productos
 - **THEN** el pedido es un `POST` con los productos y la zona en el cuerpo, y la dirección no los incluye
+
+### Requirement: Lo que la página dice de la tarjeta de crédito
+`/privacidad` SHALL tener una sección sobre la tarjeta de crédito que diga que los consumos anotados quedan solo en ese teléfono, que no se mandan a ningún servidor y que no se pide el número de la tarjeta.
+
+#### Scenario: Leer la sección
+- **WHEN** alguien abre `/privacidad`
+- **THEN** lee que los consumos con tarjeta quedan solo en el teléfono y que no se pide el número de la tarjeta
+
+### Requirement: Lo que la página dice de los gastos especiales
+`/privacidad` SHALL tener una sección sobre los gastos especiales que diga: que se guardan en el servidor de Changuito (Firestore de Google, en Estados Unidos) los nombres de los participantes y los gastos que anotan; que los ve y los edita cualquiera que tenga el link; que no se piden cuenta, mail ni teléfono; y que se borran a los 180 días sin uso.
+
+#### Scenario: Leer la sección
+- **WHEN** alguien abre `/privacidad`
+- **THEN** lee qué se guarda de un gasto especial, que quien tiene el link lo ve y que se borra a los 180 días sin uso
