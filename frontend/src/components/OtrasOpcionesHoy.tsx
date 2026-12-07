@@ -1,6 +1,6 @@
 import type { PromoBancaria } from "../types";
 import { formatearPesos } from "../utils/formato";
-import { mejorDiaDeCadena, nombreDia, type OpcionCadena, type Tarjetas } from "../utils/promosBancarias";
+import { mejorDiaDeCadena, nombreDia, textoTopeRestante, textoTopeUsado, type OpcionCadena, type Tarjetas } from "../utils/promosBancarias";
 import { InicialDeCadena } from "./gastos/GraficosDelMes";
 import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
 import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
@@ -41,8 +41,13 @@ export default function OtrasOpcionesHoy({
                 <span className="block text-sm font-semibold text-tinta truncate">{o.cadena.cadena}</span>
                 <span className="block text-xs text-tinta-suave">
                   {o.pago && o.promo
-                    ? `Hoy ${o.promo.porcentaje}% con ${o.promo.entidad}`
-                    : dia
+                    ? `Hoy ${o.promo.porcentaje}% con ${o.promo.entidad}${(() => {
+                        const queda = textoTopeRestante(o.promo, o.pago, formatearPesos);
+                        return queda ? ` · ${queda}` : "";
+                      })()}`
+                    : o.topeUsado
+                      ? `${o.topeUsado.promo.entidad}: ${textoTopeUsado(o.topeUsado.periodo)}`
+                      : dia
                       ? `Los ${nombreDia(dia.dia)} con ${dia.promo.entidad}: ${formatearPesos(dia.pago.pagaEnCaja)}${dia.pago.teDevuelven ? ` y te devuelven ${formatearPesos(dia.pago.teDevuelven)}` : ""}`
                       : tarjetas.entidades.length > 0
                         ? "Sin promo con tus tarjetas esta semana"

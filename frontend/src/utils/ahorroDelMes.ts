@@ -5,17 +5,9 @@
   las promos cambian cada mes y un gasto viejo no se recalcula con las nuevas.
 */
 import type { Gasto, PromoBancaria } from "../types";
-import { nombreCadena } from "./nombres";
 import type { Comparacion } from "./comparacionTicket";
 import { diaDeLaSemana, opcionesDeCadena, type Tarjetas } from "./promosBancarias";
-
-const normal = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-
-/** Si una promo vale en la cadena del gasto (nombres de SEPA del ticket o el super anotado). */
-function valeEnElGasto(promo: PromoBancaria, gasto: Gasto): boolean {
-  const delGasto = new Set([...gasto.cadenas_sepa, gasto.cadena].map(normal));
-  return promo.cadenas.some((c) => delGasto.has(normal(c)) || delGasto.has(normal(nombreCadena(c))));
-}
+import { fechasDeAcreditacion, topeRestante, valeEnElGasto } from "./topes";
 
 /**
  * El dato de pago a guardar con un gasto pagado con `entidad`, o undefined si
@@ -23,8 +15,20 @@ function valeEnElGasto(promo: PromoBancaria, gasto: Gasto): boolean {
  * el total anotado, con el tope aplicado. Con un descuento en caja el total del
  * ticket puede ser el ya descontado, y entonces el ahorro real es algo mayor:
  * se elige quedarse corto antes que exagerar lo que ahorraste.
+ *
+ * Con `otros` (los demas gastos) un tope por dia, semana o mes se toma por lo
+ * que dejaron los gastos de ese periodo de la misma persona (`yo`, null sin
+ * hogar), y se guarda una foto de la promo: id, tope y, si es reintegro, entre
+ * que fechas se espera (openspec tope-restante-y-reintegro-esperado).
  */
-export function pagoDelGasto(gasto: Gasto, entidad: string, promos: PromoBancaria[], tarjetas: Tarjetas | null): Gasto["pago"] {
+export function pagoDelGasto(
+  gasto: Gasto,
+  entidad: string,
+  promos: PromoBancaria[],
+  tarjetas: Tarjetas | null,
+  otros: Gasto[] = [],
+  yo: string | null = null
+): Gasto["pago"] {
   const dia = diaDeLaSemana(gasto.fecha);
   const candidatas = promos.filter(
     (p) =>
@@ -41,8 +45,20 @@ export function pagoDelGasto(gasto: Gasto, entidad: string, promos: PromoBancari
   for (const p of candidatas) {
     if (p.compra_minima && gasto.total < p.compra_minima) continue;
     const bruto = Math.round(gasto.total * (p.porcentaje / 100));
-    const ahorro = p.tope ? Math.min(bruto, p.tope) : bruto;
-    if (!mejor || ahorro > mejor.ahorro) mejor = { entidad, tipo: p.tipo, porcentaje: p.porcentaje, ahorro };
+    const tope = topeRestante(p, otros, gasto.fecha, yo, promos, gasto.id) ?? p.tope;
+    const ahorro = tope !== null ? Math.min(bruto, tope) : bruto;
+    if (!mejor || ahorro > mejor.ahorro) {
+      mejor = {
+        entidad,
+        tipo: p.tipo,
+        porcentaje: p.porcentaje,
+        ahorro,
+        promo_id: p.id,
+        tope: p.tope,
+        tope_periodo: p.tope ? p.tope_periodo ?? "compra" : null,
+        ...(p.tipo === "reintegro" ? fechasDeAcreditacion(gasto.fecha, p) : {}),
+      };
+    }
   }
   return mejor;
 }

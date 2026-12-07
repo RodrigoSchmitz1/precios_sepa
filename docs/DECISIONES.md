@@ -2382,6 +2382,38 @@ que sumarlo al registro de la base ante la AAIP (nombres y gastos de personas).
 Se prende con `--update-env-vars ESPECIALES_ACTIVOS=1`, nunca con
 `--set-env-vars`, que pisa las variables de las cuentas.
 
+## Tope restante y reintegros que te tienen que devolver
+
+Openspec `tope-restante-y-reintegro-esperado` (2026-12-07). Sale del informe
+"Qué valoran los usuarios y DeYappa": nadie lleva la cuenta de cuánto tope le
+queda con cada banco o billetera, ni de si llegó el reintegro, y es el primer
+motivo propio del usuario para anotar la compra sin que le paguen.
+
+**Arregla un ahorro exagerado.** Hasta ahora cada gasto guardaba el ahorro del
+banco con el tope entero: dos compras en la misma semana con tope semanal de
+$ 10.000 podían sumar $ 20.000 en "Lo que ahorraste", y Mi compra prometía el
+tope entero aunque ya se hubiera usado. Ahora el tope por día, semana o mes se
+toma por lo que dejaron los gastos de ese período.
+
+**El gasto guarda una foto de la promo.** Con el ahorro van `promo_id`, `tope`,
+`tope_periodo` y, si es reintegro, entre qué fechas se espera. Así el tope y
+el plazo se calculan con lo que valía el día de la compra: las promos vencen
+cada mes. Un gasto viejo sin foto se empareja con una promo vigente solo si
+hay exactamente una candidata; si no, no resta.
+
+**El tope es de cada titular.** En un hogar solo cuenta lo que pagó la persona
+(`pago_de`). La semana va de lunes a domingo, a confirmar en las bases del
+curado de enero.
+
+**Guardar recalcula el período.** Al guardar, editar o borrar, los gastos de la
+misma persona, promo y período se recalculan en orden de fecha con el total y
+el porcentaje guardados, nunca con la promo vigente. Los gastos viejos
+emparejados restan con su ahorro y no se tocan.
+
+**Plazo en un solo lugar.** El "10 a 30 días" que estaba escrito a mano en Mi
+compra pasa a `PLAZO_REINTEGRO_GENERICO`, y cada promo puede traer su plazo
+(`acreditacion_dias`) desde las bases.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

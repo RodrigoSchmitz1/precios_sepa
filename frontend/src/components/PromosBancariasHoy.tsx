@@ -1,6 +1,8 @@
 import { useContext, useState } from "react";
 import { useZona } from "../contexto/zona";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
+import { useTopeRestante } from "../contexto/useTopeRestante";
+import { esPeriodo, sumarDias, textoPeriodo } from "../utils/topes";
 import type { PromoBancaria } from "../types";
 import { formatearPesos } from "../utils/formato";
 import { hoyEnArgentina } from "../utils/gastos";
@@ -14,6 +16,7 @@ import {
   nombreDia,
   promosDelDia,
   proximoDiaConPromos,
+  textoTopeRestante,
   type Tarjetas,
 } from "../utils/promosBancarias";
 import { useTarjetas } from "../utils/tarjetas";
@@ -40,7 +43,18 @@ function nombreFuente(url: string): string {
   }
 }
 
-function TarjetaPromoBancaria({ promo, cadenasZona, tarjetas }: { promo: PromoBancaria; cadenasZona: string[] | null; tarjetas: Tarjetas }) {
+function TarjetaPromoBancaria({
+  promo,
+  cadenasZona,
+  tarjetas,
+  queda,
+}: {
+  promo: PromoBancaria;
+  cadenasZona: string[] | null;
+  tarjetas: Tarjetas;
+  /** Lo que queda del tope del periodo, si la entidad es tuya (tope-restante-y-reintegro-esperado). */
+  queda: number | null;
+}) {
   const cadenas = cadenasZona ? promo.cadenas.filter((c) => cadenasZona.includes(c)) : promo.cadenas;
   // Una promo de un segmento que no marcaste: se ve, pero atenuada.
   const otroSegmento = !!promo.segmento && !tarjetas.segmentos.includes(promo.segmento);
@@ -52,6 +66,14 @@ function TarjetaPromoBancaria({ promo, cadenasZona, tarjetas }: { promo: PromoBa
         <span className="text-sm font-bold text-tinta min-w-0 truncate">{promo.entidad}</span>
       </p>
       <p className="text-xs text-tinta-media">{condicionesDePromo(promo, formatearPesos)}</p>
+      {queda !== null && promo.tope && esPeriodo(promo.tope_periodo) && (
+        <p className={`text-xs font-semibold ${queda > 0 ? "text-ahorro" : "text-tinta-media"}`}>
+          {queda > 0
+            ? `Te quedan ${formatearPesos(queda)} de ${formatearPesos(promo.tope)} ${textoPeriodo(promo.tope_periodo)}`
+            : `Ya usaste el tope de ${textoPeriodo(promo.tope_periodo)}`}
+          <span className="block font-normal text-tinta-suave">según los gastos que anotaste en Changuito</span>
+        </p>
+      )}
       {promo.nota && <p className="text-xs text-tinta-suave">{promo.nota}</p>}
       <p className="text-[11px] text-tinta-suave mt-auto pt-1">
         Fuente:{" "}
@@ -77,6 +99,8 @@ export default function PromosBancariasHoy() {
   const [desplazamiento, setDesplazamiento] = useState(0);
   const [verTodas, setVerTodas] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
+  // El tope que queda el dia elegido, con tus gastos anotados.
+  const topeRestante = useTopeRestante(sumarDias(hoyEnArgentina(), desplazamiento));
   // La misma cotizacion que la tarjeta de tu compra: un solo pedido (diseno-v2).
   const clave = zona && zonaLista ? claveDeCotizacion(lista, zona.cadenas) : "";
   const cotizacion = useCotizacionLista(clave);
@@ -91,7 +115,7 @@ export default function PromosBancariasHoy() {
   // Tu mejor opcion de ese dia: tu lista en la cadena y con la tarjeta que mas conviene.
   const completas = cotizacion && zona ? vistaDeLista(cotizacion, cadenasVisibles(zona)).completas : [];
   const mejor = conTarjetas && completas.length > 0
-    ? cifraConTarjeta(completas, conCadenasDePantalla(promosDelDia(estado.promos, dia, cadenasZona, null)), tarjetas)
+    ? cifraConTarjeta(completas, conCadenasDePantalla(promosDelDia(estado.promos, dia, cadenasZona, null)), tarjetas, topeRestante)
     : null;
   const etiquetaDia = desplazamiento === 0 ? "hoy" : desplazamiento === 1 ? "mañana" : `el ${nombreDia(dia)}`;
 
@@ -125,6 +149,10 @@ export default function PromosBancariasHoy() {
             Tu compra en <strong>{mejor.mejor.cadena.cadena}</strong> con <strong>{mejor.mejor.promo.entidad}</strong>:{" "}
             <strong className="text-ahorro numero">{formatearPesos(mejor.mejor.pago.pagaEnCaja)}</strong>
             {mejor.mejor.pago.teDevuelven > 0 && <> y te devuelven <strong className="numero">{formatearPesos(mejor.mejor.pago.teDevuelven)}</strong></>}
+            {(() => {
+              const queda = textoTopeRestante(mejor.mejor.promo, mejor.mejor.pago, formatearPesos);
+              return queda ? ` (${queda})` : null;
+            })()}
           </p>
           <p className="text-sm text-tinta-media">
             Ahorrás {formatearPesos(mejor.mejor.pago.ahorro)} contra pagar sin promo en {mejor.mejor.cadena.cadena}.
@@ -150,7 +178,7 @@ export default function PromosBancariasHoy() {
       {promosDelDiaElegido.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {promosDelDiaElegido.map((p) => (
-            <TarjetaPromoBancaria key={p.id} promo={p} cadenasZona={cadenasZona} tarjetas={tarjetas} />
+            <TarjetaPromoBancaria key={p.id} promo={p} cadenasZona={cadenasZona} tarjetas={tarjetas} queda={tarjetas.entidades.includes(p.entidad) ? topeRestante(p) : null} />
           ))}
         </ul>
       ) : (

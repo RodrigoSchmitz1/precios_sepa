@@ -52,6 +52,14 @@ Una entrada por promo, con el esquema que valida `api/promos_bancarias.py`:
 - `fuente`: la URL exacta de la página de donde salió.
 - `revisada`: el día en que se miró la página.
 - `nota`: opcional, con palabras propias y pocas.
+- `acreditacion_dias`: opcional, solo en reintegros, `[minimo, maximo]` en días corridos según las bases ("se acredita dentro de los 7 días hábiles" se carga como `[7, 10]`, para cubrir los fines de semana). Sin dato, la app dice "10 a 30 días".
+
+### Topes que la app descuenta sola
+
+Con los gastos que el usuario anotó diciendo con qué pagó, la app calcula cuánto le queda del tope de cada promo con `tope_periodo` `dia`, `semana` (de lunes a domingo) o `mes` (openspec tope-restante-y-reintegro-esperado). Cada gasto guarda el `id` de la promo que usó, así que dos límites conocidos:
+
+- **Topes compartidos entre promos.** Si una entidad tiene un solo tope que abarca varias entradas del archivo (por ejemplo, súper y comercios de cercanía), la app los cuenta por separado y el tope que queda sale alto.
+- **El `id` cambia con el mes.** Una semana que cruza el cambio de mes cuenta aparte los gastos con el `id` de cada mes.
 
 ## Qué no se copia
 

@@ -16,6 +16,8 @@ import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import ConfirmarCompraOnline from "../components/ConfirmarCompraOnline";
 import { useTarjetas } from "../utils/tarjetas";
 import { ahorroDelMes, pagoDelGasto, podiasAhorrar } from "../utils/ahorroDelMes";
+import { reasignarTopes } from "../utils/topes";
+import TeTienenQueDevolver from "../components/gastos/TeTienenQueDevolver";
 import { conCadenasDePantalla } from "../utils/promosBancarias";
 import LoQueAhorraste from "../components/gastos/LoQueAhorraste";
 import LoQueMasCompraste from "../components/gastos/LoQueMasCompraste";
@@ -230,7 +232,16 @@ function GastosPage() {
   const promosPantallaGastos = estadoPromos && estadoPromos !== "error" ? conCadenasDePantalla(estadoPromos.promos) : [];
   const podias = podiasAhorrar(comparaciones, promosPantallaGastos, tarjetas);
 
-  const actualizar = (nuevos: Gasto[]) => {
+  // Topes de las promos (tope-restante-y-reintegro-esperado): las promos crudas
+  // para emparejar gastos viejos, y de quien es el tope (en un hogar, cada titular).
+  const promosCrudas = estadoPromos && estadoPromos !== "error" ? estadoPromos.promos : [];
+  const yo = hogar ? cuenta?.uid ?? null : null;
+  const pagoConTope = (sinPago: Gasto, entidad: string) => pagoDelGasto(sinPago, entidad, promosCrudas, tarjetas, [...gastos, ...personales], yo);
+
+  const actualizar = (cambiados: Gasto[]) => {
+    // Guardar, editar o borrar cambia lo que queda del tope de ese periodo: los
+    // demas gastos del periodo se recalculan en orden.
+    const nuevos = reasignarTopes(cambiados, promosCrudas, true).gastos;
     // Con cuenta, lo que cambio queda pendiente de subir (gastos-compartidos).
     if (enCuenta) marcarPendientes(pendientesDeGastos(gastos, nuevos, cuenta.espacio));
     setGastos(nuevos);
@@ -258,10 +269,15 @@ function GastosPage() {
 
   const borrarDeMios = (g: Gasto) => {
     if (!enCuenta) return;
-    const nuevos = personales.filter((x) => x.id !== g.id);
+    const nuevos = reasignarTopes(
+      personales.filter((x) => x.id !== g.id),
+      promosCrudas,
+      true
+    ).gastos;
     setPersonales(nuevos);
     guardarPersonales(nuevos);
-    if (!g.solo_en_telefono) marcarPendientes([{ espacio: cuenta.espacio_personal, id: g.id, tipo: "gasto", borrado: true }]);
+    // El borrado y los gastos del periodo que se recalcularon quedan pendientes.
+    marcarPendientes(pendientesDeGastos(personales, nuevos, cuenta.espacio_personal));
     sync.cambio();
   };
 
@@ -275,7 +291,11 @@ function GastosPage() {
     const { pago: _pagoViejo, ...sinPago } = editado;
     let pago: Gasto["pago"];
     if (entidad && esDelSuper(editado)) {
-      if (estadoPromos && estadoPromos !== "error") pago = pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas);
+      if (estadoPromos && estadoPromos !== "error") {
+        pago = pagoConTope(sinPago, entidad);
+        // Si sigue siendo la misma promo, lo que el usuario marco del reintegro queda.
+        if (pago && antes.pago?.recibido && antes.pago.promo_id === pago.promo_id) pago = { ...pago, recibido: antes.pago.recibido };
+      }
       else if (antes.pago?.entidad === entidad && antes.total === editado.total && antes.fecha === editado.fecha) pago = antes.pago;
     }
     return pago ? { ...sinPago, pago } : sinPago;
@@ -291,11 +311,33 @@ function GastosPage() {
   const editarEnMios = (editado: Gasto, entidad?: string) => {
     const antes = personales.find((x) => x.id === editado.id);
     if (!enCuenta || !antes) return;
-    const nuevos = personales.map((x) => (x.id === editado.id ? conPagoEditado(antes, editado, entidad) : x));
+    const nuevos = reasignarTopes(
+      personales.map((x) => (x.id === editado.id ? conPagoEditado(antes, editado, entidad) : x)),
+      promosCrudas,
+      true
+    ).gastos;
     setPersonales(nuevos);
     if (!guardarPersonales(nuevos)) setSinGuardar(true);
-    if (!editado.solo_en_telefono) marcarPendientes([{ espacio: cuenta.espacio_personal, id: editado.id, tipo: "gasto", borrado: false }]);
+    marcarPendientes(pendientesDeGastos(personales, nuevos, cuenta.espacio_personal));
     setMesElegido(mesDe(editado.fecha));
+    sync.cambio();
+  };
+
+  // Marcar si llego un reintegro: cambia solo esa marca, sin recalcular el ahorro.
+  const marcarReintegro = (g: Gasto, recibido: "si" | "no" | undefined) => {
+    if (!g.pago) return;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { recibido: _antes, ...pagoSinMarca } = g.pago;
+    const marcado: Gasto = { ...g, pago: recibido ? { ...pagoSinMarca, recibido } : pagoSinMarca, actualizado: Date.now() };
+    if (!mios) {
+      actualizar(gastos.map((x) => (x.id === g.id ? marcado : x)));
+      return;
+    }
+    if (!enCuenta) return;
+    const nuevos = personales.map((x) => (x.id === g.id ? marcado : x));
+    setPersonales(nuevos);
+    if (!guardarPersonales(nuevos)) setSinGuardar(true);
+    marcarPendientes(pendientesDeGastos(personales, nuevos, cuenta.espacio_personal));
     sync.cambio();
   };
 
@@ -305,7 +347,7 @@ function GastosPage() {
 
   const guardar = (sinPago: Gasto, entidad?: string) => {
     // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
-    const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas) : undefined;
+    const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoConTope(sinPago, entidad) : undefined;
     // En un hogar, por defecto paga quien lo carga (y se reparte en partes iguales).
     // Misma regla que al sumar desde otra pantalla (conHogarPorDefecto).
     const gasto = { ...conHogarPorDefecto({ ...sinPago, ...(pago ? { pago } : {}) }, enCuenta ? cuenta : null), actualizado: Date.now() };
@@ -491,6 +533,8 @@ function GastosPage() {
             conPago={ahorro.conPago}
             podias={podias}
           />
+
+          <TeTienenQueDevolver gastos={delMesSuper} hoy={hoyEnArgentina()} promos={promosCrudas} onMarcar={verEjemplo ? undefined : marcarReintegro} />
 
           <EnQueGastaste
             gastos={resumen.gastos}

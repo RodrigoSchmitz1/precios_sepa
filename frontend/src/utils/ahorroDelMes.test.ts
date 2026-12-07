@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Gasto, PromoBancaria } from "../types";
 import { ahorroDelMes, pagoDelGasto, podiasAhorrar } from "./ahorroDelMes";
+import { sumarDias } from "./topes";
 
 /* Lo que ahorraste y con qué pagaste (openspec diseno-v2). */
 
@@ -17,9 +18,24 @@ const gasto = (c: Partial<Gasto>): Gasto => ({
 
 describe("pagoDelGasto", () => {
   it("Cuenta Digital un viernes en Carrefour: 15 % de $ 15.902 son $ 2.385", () => {
-    expect(pagoDelGasto(gasto({}), "Carrefour Banco (Cuenta Digital)", [promo({})], null)).toEqual({
+    expect(pagoDelGasto(gasto({}), "Carrefour Banco (Cuenta Digital)", [promo({})], null)).toMatchObject({
       entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385,
     });
+  });
+
+  it("guarda la foto de la promo y, si es reintegro, cuándo se espera (tope-restante-y-reintegro-esperado)", () => {
+    const p = promo({ tipo: "reintegro", tope: 10000, tope_periodo: "semana", acreditacion_dias: [7, 10] });
+    const pago = pagoDelGasto(gasto({}), "Carrefour Banco (Cuenta Digital)", [p], null);
+    expect(pago).toMatchObject({ promo_id: p.id, tope: 10000, tope_periodo: "semana", ahorro: 2385 });
+    expect(pago?.acredita_desde).toBe(sumarDias(gasto({}).fecha, 7));
+    expect(pago?.acredita_hasta).toBe(sumarDias(gasto({}).fecha, 10));
+  });
+
+  it("la segunda compra de la semana toma lo que dejó la primera", () => {
+    const p = promo({ tipo: "reintegro", tope: 3000, tope_periodo: "semana" });
+    const antes = gasto({ id: "antes", pago: { entidad: "Carrefour Banco (Cuenta Digital)", tipo: "reintegro", porcentaje: 15, ahorro: 2000, promo_id: p.id, tope: 3000, tope_periodo: "semana" } });
+    const pago = pagoDelGasto(gasto({ id: "nuevo" }), "Carrefour Banco (Cuenta Digital)", [p], null, [antes]);
+    expect(pago?.ahorro).toBe(1000);
   });
 
   it("otro día, otra cadena o fuera de vigencia no hay ahorro", () => {

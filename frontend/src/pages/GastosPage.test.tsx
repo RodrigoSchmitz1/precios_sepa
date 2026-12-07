@@ -724,7 +724,29 @@ describe("Mis gastos", () => {
       });
       await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
       const guardado = leerGastos().find((g) => g.total === 15902)!;
-      expect(guardado.pago).toEqual({ entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385 });
+      expect(guardado.pago).toMatchObject({ entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385, promo_id: "cd" });
+    });
+
+    it("al guardar, los gastos de una semana con tope se recalculan en orden (tope-restante-y-reintegro-esperado)", async () => {
+      const conTope = (ahorro: number) => ({ entidad: "MODO", tipo: "reintegro" as const, porcentaje: 20, ahorro, promo_id: "modo-semana", tope: 10000, tope_periodo: "semana" as const });
+      // El del jueves quedo con mas de lo que el tope dejaba despues del lunes.
+      guardarGastos([aMano("1", "2026-11-23", 40000, conTope(8000)), aMano("2", "2026-11-26", 30000, conTope(6000))]);
+      await mostrar();
+      await tocar("Anotar un monto");
+      const campos = contenedor.querySelectorAll<HTMLInputElement>("form input");
+      const poner = (el: HTMLInputElement, valor: string) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      await act(async () => {
+        poner(campos[0], "Coto");
+        poner(campos[1], "2026-11-27");
+        poner(campos[2], "5000");
+      });
+      await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
+      const jueves = leerGastos().find((g) => g.id === "2")!;
+      expect(jueves.pago?.ahorro).toBe(2000);
+      expect(leerGastos().find((g) => g.id === "1")!.pago?.ahorro).toBe(8000);
     });
 
     it("al editar el monto de un gasto pagado con el banco, el ahorro se recalcula", async () => {

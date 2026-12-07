@@ -7,7 +7,7 @@ import { pagoDelGasto } from "../utils/ahorroDelMes";
 import { descartarPendiente, gastoDeCompraOnline, leerPendiente, type CompraOnline } from "../utils/compraOnline";
 import { formatearPesos } from "../utils/formato";
 import { useCuenta } from "../contexto/cuenta";
-import { hoyEnArgentina } from "../utils/gastos";
+import { hoyEnArgentina, leerGastos } from "../utils/gastos";
 import { sumarGastoDesdeAfuera } from "../utils/sumarGasto";
 import { useTarjetas } from "../utils/tarjetas";
 import ConQuePagaste from "./gastos/ConQuePagaste";
@@ -77,7 +77,10 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
     if (onGuardar) {
       onGuardar(sinPago, entidad || undefined);
     } else {
-      const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas) : undefined;
+      const pago =
+        entidad && estadoPromos && estadoPromos !== "error"
+          ? pagoDelGasto(sinPago, entidad, estadoPromos.promos, tarjetas, leerGastos(), activo === true && cuenta?.hogar ? cuenta.uid : null)
+          : undefined;
       // Con cuenta, queda pendiente de subir; en un hogar, lo pago quien lo carga.
       const r = sumarGastoDesdeAfuera(pago ? { ...sinPago, pago } : sinPago, activo === true ? cuenta : null);
       if (!r.ok) {

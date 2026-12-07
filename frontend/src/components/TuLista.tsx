@@ -26,7 +26,8 @@ import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
 import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
 import { useTarjetas } from "../utils/tarjetas";
 import { hoyEnArgentina } from "../utils/gastos";
-import { cifraConTarjeta, conCadenasDePantalla, diaDeLaSemana, opcionesDelDia, promosDelDia } from "../utils/promosBancarias";
+import { cifraConTarjeta, conCadenasDePantalla, diaDeLaSemana, opcionesDelDia, promosDelDia, textoPlazo, textoTopeRestante } from "../utils/promosBancarias";
+import { useTopeRestante } from "../contexto/useTopeRestante";
 
 /*
   Tu lista (2026-10-08): cuanto sale en cada cadena una lista de productos
@@ -199,15 +200,16 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
   // Con tus tarjetas (diseno-v2): la cifra incluye la mejor promo bancaria de hoy.
   const estadoPromos = usePromosBancarias();
   const tarjetas = useTarjetas();
+  const topeRestante = useTopeRestante();
   const [eligiendoTarjetas, setEligiendoTarjetas] = useState(false);
   const promosVigentes = estadoPromos && estadoPromos !== "error" && zona ? estadoPromos.promos : [];
   const promosDeLaZona = zona ? conCadenasDePantalla(promosVigentes.filter((p) => p.cadenas.some((c) => zona.cadenas.includes(c)))) : [];
   const promosDeHoy = zona ? conCadenasDePantalla(promosDelDia(promosVigentes, diaDeLaSemana(hoyEnArgentina()), zona.cadenas, null)) : [];
-  const conTarjeta = enZona ? cifraConTarjeta(completas, promosDeHoy, tarjetas) : null;
+  const conTarjeta = enZona ? cifraConTarjeta(completas, promosDeHoy, tarjetas, topeRestante) : null;
   // La cadena de la cifra: con tu tarjeta, la que gana con la promo; si no, la mas barata.
   const elegida = conTarjeta?.conTarjeta ? conTarjeta.mejor.cadena : barata;
   const misPromosDeHoy = promosDeHoy.filter((p) => tarjetas.entidades.includes(p.entidad));
-  const otrasOpciones = enZona ? opcionesDelDia(completas, misPromosDeHoy, tarjetas).filter((o) => o.cadena.cadena !== elegida?.cadena) : [];
+  const otrasOpciones = enZona ? opcionesDelDia(completas, misPromosDeHoy, tarjetas, topeRestante).filter((o) => o.cadena.cadena !== elegida?.cadena) : [];
   // El precio de cada producto en la cadena de la cifra, y si otra de la zona lo tiene mas barato.
   const productoDe = new Map((r?.productos ?? []).map((p) => [p.id_producto, p]));
   const masBaratoDe = (id: string) => (enZona ? r?.zona?.mas_barato[id] : productoDe.get(id)?.mas_barato);
@@ -312,7 +314,11 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer }: Props)
           </p>
           <p className="text-sm text-white/90">
             pagando con {conTarjeta.mejor.promo.entidad} ({conTarjeta.mejor.promo.porcentaje}%)
-            {conTarjeta.mejor.pago.teDevuelven > 0 && ` y te devuelven ${formatearPesos(conTarjeta.mejor.pago.teDevuelven)} en 10 a 30 días`}
+            {conTarjeta.mejor.pago.teDevuelven > 0 && ` y te devuelven ${formatearPesos(conTarjeta.mejor.pago.teDevuelven)} en ${textoPlazo(conTarjeta.mejor.promo)}`}
+            {(() => {
+              const queda = textoTopeRestante(conTarjeta.mejor.promo, conTarjeta.mejor.pago, formatearPesos);
+              return queda ? ` (${queda})` : null;
+            })()}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <div className="rounded-2xl bg-white/15 border border-white/25 px-3 py-2">

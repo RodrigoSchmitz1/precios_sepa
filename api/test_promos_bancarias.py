@@ -72,6 +72,13 @@ class TestValidar(unittest.TestCase):
         errores = pb.errores_de_promo(promo(dias=["miércoles"], medio="cheque", fuente="http://x"), HOY)
         self.assertEqual(len(errores), 3)
 
+    def test_plazo_de_acreditacion(self):
+        self.assertEqual(pb.errores_de_promo(promo(acreditacion_dias=[7, 10]), HOY), [])
+        self.assertEqual(pb.errores_de_promo(promo(acreditacion_dias=None), HOY), [])
+        for malo in ([10, 7], [5], [-1, 3], [1, 200], "10 a 30", [1.5, 3], [True, 3]):
+            errores = pb.errores_de_promo(promo(acreditacion_dias=malo), HOY)
+            self.assertTrue(any("acreditacion_dias" in e for e in errores), malo)
+
     def test_ids_repetidos(self):
         self.assertIn("dia-modo-miercoles: id repetido", pb.errores_del_archivo([promo(), promo()], HOY))
 

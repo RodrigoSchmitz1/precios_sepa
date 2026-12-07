@@ -552,6 +552,24 @@ export type RespuestaLecturaTicket =
       constantes: { maximo_fotos: number; cobertura_minima_comparacion: number };
     };
 
+/** Con que se pago un gasto y cuanto ahorro el banco. Los campos opcionales
+ *  (openspec tope-restante-y-reintegro-esperado) son una foto de la promo que
+ *  se uso: el tope y el plazo se calculan con lo que valia ese dia. */
+export type PagoDelGasto = {
+  entidad: string;
+  tipo: "descuento" | "reintegro";
+  porcentaje: number;
+  ahorro: number;
+  promo_id?: string;
+  tope?: number | null;
+  tope_periodo?: "compra" | "dia" | "semana" | "mes" | null;
+  /** Reintegro: entre que fechas (AAAA-MM-DD) se espera que llegue. */
+  acredita_desde?: string;
+  acredita_hasta?: string;
+  /** Reintegro: si el usuario marco que llego ("si") o que no ("no"). */
+  recibido?: "si" | "no";
+};
+
 /** Un gasto guardado en el telefono: de una foto o anotado a mano. */
 export type Gasto = {
   id: string;
@@ -570,7 +588,7 @@ export type Gasto = {
   creado: number;
   /** Con que se pago y cuanto ahorro el banco (openspec diseno-v2): se calcula al
    *  guardar y queda congelado. Opcional: los gastos viejos no lo tienen. */
-  pago?: { entidad: string; tipo: "descuento" | "reintegro"; porcentaje: number; ahorro: number };
+  pago?: PagoDelGasto;
   /** Un gasto que no es del super (openspec gastos-compartidos): la clave de
    *  RUBROS_NO_SUPER. Sin rubro (o null), el gasto es del super. */
   rubro?: string | null;
@@ -663,4 +681,7 @@ export type PromoBancaria = {
   fuente: string;
   revisada: string;
   nota?: string | null;
+  /** Dias (minimo, maximo) en que se acredita un reintegro, segun sus bases
+   *  (openspec tope-restante-y-reintegro-esperado). Sin dato: plazo generico. */
+  acreditacion_dias?: [number, number] | null;
 };

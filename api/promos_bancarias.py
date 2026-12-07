@@ -75,6 +75,14 @@ def errores_de_promo(promo: dict, hoy: date) -> list[str]:
         errores.append(f"{nombre}: periodo de tope invalido")
     if promo.get("tope") is not None and (not isinstance(promo["tope"], (int, float)) or promo["tope"] <= 0):
         errores.append(f"{nombre}: el tope tiene que ser un monto positivo")
+    plazo = promo.get("acreditacion_dias")
+    if plazo is not None and not (
+        isinstance(plazo, list)
+        and len(plazo) == 2
+        and all(isinstance(d, int) and not isinstance(d, bool) and 0 <= d <= 120 for d in plazo)
+        and plazo[0] <= plazo[1]
+    ):
+        errores.append(f"{nombre}: acreditacion_dias tiene que ser [minimo, maximo] en dias, de 0 a 120")
     if promo.get("acumula", "no_se_sabe") not in ACUMULA:
         errores.append(f"{nombre}: acumula tiene que ser si, no o no_se_sabe")
     desde, hasta, revisada = _fecha(promo["vigente_desde"]), _fecha(promo["vigente_hasta"]), _fecha(promo["revisada"])

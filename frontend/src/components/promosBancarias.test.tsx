@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { obtenerPromosBancarias } from "../api/client";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
 import { reiniciarPromosBancariasParaTests } from "../contexto/usePromosBancarias";
-import type { PromoBancaria, TotalCadenaLista } from "../types";
+import type { Gasto, PromoBancaria, TotalCadenaLista } from "../types";
 import type { Zona } from "../utils/zona";
 import OtrasOpcionesHoy from "./OtrasOpcionesHoy";
 import { conCadenasDePantalla, opcionesDelDia } from "../utils/promosBancarias";
@@ -16,7 +16,9 @@ import PromosBancariasHoy from "./PromosBancariasHoy";
 
 vi.mock("../api/client", () => ({ obtenerPromosBancarias: vi.fn() }));
 // Hoy es jueves 26 de noviembre de 2026 para estos tests.
-vi.mock("../utils/gastos", () => ({ hoyEnArgentina: () => "2026-11-26" }));
+// Los gastos guardados, para el tope que queda (tope-restante-y-reintegro-esperado).
+const guardados = vi.hoisted(() => ({ gastos: [] as Gasto[] }));
+vi.mock("../utils/gastos", () => ({ hoyEnArgentina: () => "2026-11-26", leerGastos: () => guardados.gastos }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -46,6 +48,7 @@ let raiz: Root;
 
 beforeEach(() => {
   window.localStorage.clear();
+  guardados.gastos = [];
   reiniciarPromosBancariasParaTests();
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
@@ -71,6 +74,33 @@ async function mostrar(nodo: React.ReactNode, z: Zona | null = PALERMO) {
 }
 const texto = () => (contenedor.textContent ?? "").replace(/\s+/g, " ");
 const boton = (t: string) => [...contenedor.querySelectorAll("button")].find((b) => b.textContent?.includes(t))!;
+
+describe("Tope que queda (tope-restante-y-reintegro-esperado)", () => {
+  const gastoDia = (ahorro: number): Gasto => ({
+    id: "g1", origen: "mano", cadena: "Dia", cadenas_sepa: ["Dia"], sucursal: null, fecha: "2026-11-12", comprobante: null, total: 30000,
+    lineas: [], descuentos: [], creado: 1,
+    pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro, promo_id: "dia-modo", tope: 10000, tope_periodo: "mes" },
+  });
+
+  it("con MODO marcado, la promo dice cuánto tope queda este mes", async () => {
+    window.localStorage.setItem("changuito.tarjetas.v1", JSON.stringify({ entidades: ["MODO"], segmentos: [] }));
+    guardados.gastos = [gastoDia(6000)];
+    const t = await mostrar(<PromosBancariasHoy />);
+    expect(t).toContain("Te quedan $ 4.000 de $ 10.000 este mes");
+    expect(t).toContain("según los gastos que anotaste en Changuito");
+  });
+
+  it("sin gastos anotados, el tope entero", async () => {
+    window.localStorage.setItem("changuito.tarjetas.v1", JSON.stringify({ entidades: ["MODO"], segmentos: [] }));
+    expect(await mostrar(<PromosBancariasHoy />)).toContain("Te quedan $ 10.000 de $ 10.000 este mes");
+  });
+
+  it("con el tope usado, Otras opciones hoy lo dice y la promo no cuenta", () => {
+    const opciones = opcionesDelDia([{ cadena: "Día", total: 50000 } as TotalCadenaLista], conCadenasDePantalla([PROMOS[0]]), null, () => 0);
+    expect(opciones[0].pago).toBeNull();
+    expect(opciones[0].topeUsado?.periodo).toBe("mes");
+  });
+});
 
 describe("Promos bancarias de hoy", () => {
   it("un jueves en Palermo: las de las cadenas de la zona, con su fuente", async () => {
