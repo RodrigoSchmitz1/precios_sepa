@@ -380,6 +380,48 @@ def _con_prefijo(vocabulario, variantes: set[str]) -> set[str]:
     return claves
 
 
+def _claves_buscadas(indice: dict, consulta: str) -> tuple[list[set[str]], set[str]]:
+    """Las variantes de cada palabra buscada y los productos que las tienen
+    todas, sin ordenar. Sirve a buscar y a saber si una busqueda encuentra algo
+    sin pagar el orden (el corte del dictado lo pregunta muchas veces)."""
+    buscadas = [_variantes(w) for w in PALABRA.findall(fonetizar(normalizar(consulta)))]
+    if not buscadas:
+        return buscadas, set()
+    vocabulario = _vocabulario(indice)
+    claves: set[str] | None = None
+    for variantes in buscadas:
+        con_esta = _con_prefijo(vocabulario, variantes)
+        claves = con_esta if claves is None else claves & con_esta
+        if not claves:
+            return buscadas, set()
+    return buscadas, claves or set()
+
+
+def hay_resultados(indice: dict, consulta: str, enteras: bool = False) -> bool:
+    """Si la busqueda encuentra algo. Con enteras, cada palabra tiene que estar
+    entera en el nombre visible: "cafe te" no es "FILTRO DE CAFE ... TELA"."""
+    buscadas, claves = _claves_buscadas(indice, consulta)
+    if not enteras or not claves:
+        return bool(claves)
+    return any(all(_es_alguna(indice[c]["_palabras_visibles"], v) for v in buscadas) for c in claves)
+
+
+def nombra_categoria(indice: dict, consulta: str) -> bool:
+    """Si lo buscado nombra entera alguna categoria: "vinagre" (Vinagre) y "cafe"
+    (Cafe) si; "papel" (Papel higienico) no, le falta una palabra."""
+    global _ULTIMAS_CATEGORIAS
+    if _ULTIMAS_CATEGORIAS is None or _ULTIMAS_CATEGORIAS[0] is not indice:
+        nombres = {tuple(w for w in p["_palabras_categoria"] if len(w) > 2) for p in indice.values()}
+        _ULTIMAS_CATEGORIAS = (indice, [n for n in nombres if n])
+    buscadas = [_variantes(w) for w in PALABRA.findall(fonetizar(normalizar(consulta)))]
+    return any(
+        all(any(_variantes(w) & v for v in buscadas) for w in nombre) for nombre in _ULTIMAS_CATEGORIAS[1]
+    )
+
+
+_ULTIMAS_CATEGORIAS = None
+
+
 def buscar(indice: dict, consulta: str, limite: int = 20) -> list[dict]:
     """Productos que tienen TODAS las palabras buscadas, en cualquier orden.
 
@@ -395,16 +437,9 @@ def buscar(indice: dict, consulta: str, limite: int = 20) -> list[dict]:
          "PAÑAL", que sin tilde empieza con "pan";
       4. mas cadenas, y la descripcion mas corta.
     """
-    buscadas = [_variantes(w) for w in PALABRA.findall(fonetizar(normalizar(consulta)))]
-    if not buscadas:
+    buscadas, claves = _claves_buscadas(indice, consulta)
+    if not claves:
         return []
-    vocabulario = _vocabulario(indice)
-    claves: set[str] | None = None
-    for variantes in buscadas:
-        con_esta = _con_prefijo(vocabulario, variantes)
-        claves = con_esta if claves is None else claves & con_esta
-        if not claves:
-            return []
 
     def nivel_categoria(p):
         # 0: lo buscado nombra la categoria entera ("pan" -> Pan); 1: nombra
@@ -530,10 +565,23 @@ _UNIDAD_SIGUIENTE = re.compile(r"^(?:kg|kilo|kilos|g|gr|grs|gramos|l|lt|lts|litr
 _CANTIDAD_ATRAS = re.compile(r"^(.+?)\s*(?:\bx\s*(\d{1,2})|\((\d{1,2})\))\s*$", re.IGNORECASE)
 # Palabras de relleno que no ayudan a buscar y si estorban: "1 docena DE huevos".
 _RELLENO = {"de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "para", "y", "con"}
+# Los envases no dicen que producto es (openspec dictar-la-lista): "un paquete
+# de fideos" se busca como "fideos".
+# "Bolsa" no: "bolsas de residuos" es un producto.
+_ENVASES = {"paquete", "paquetes", "botella", "botellas", "caja", "cajas", "lata", "latas",
+            "sachet", "sachets", "frasco", "frascos", "pack", "packs"}
+_NO_SE_BUSCA = _RELLENO | _ENVASES
+# Los numeros dichos al principio son la cantidad, igual que una cifra: "dos
+# leches". Hasta doce: mas que eso nadie lo dice en una lista.
+_NUMEROS_DICHOS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6,
+                   "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12}
 
 
 def _singular(palabra: str) -> str:
-    if len(palabra) > 4 and palabra.endswith("es"):
+    # "-es" sale entero solo despues de consonante ("panes", "yogures",
+    # "jabones"); si no, sale la "s" sola: "leches" es "leche" y no "lech", que
+    # dejaba "2 leches" sin el basico Leche (dictar-la-lista, 2026-12-05).
+    if len(palabra) > 4 and palabra.endswith("es") and palabra[-3] in "lnrdzj":
         return palabra[:-2]
     if len(palabra) > 3 and palabra.endswith("s"):
         return palabra[:-1]
@@ -554,10 +602,105 @@ def renglones_pegados(texto: str) -> list[str]:
     return lineas[:MAXIMO_RENGLONES_PEGADOS]
 
 
+# Dictar la lista (2026-12-05, openspec dictar-la-lista). El texto dictado no
+# trae renglones y casi nunca comas: "dos leches un paquete de fideos yerba y
+# papel higienico". Se parte por los separadores que si se dicen ("y", comas si
+# el telefono las pone) y cada tramo se corta donde el buscador deja de
+# encontrar productos con todas las palabras juntas.
+_SEPARADOR_DICTADO = re.compile(r"(?<!\d)[,.](?!\d)|[;\r\n]+|\s+(?:y|e|tambi[eé]n|despu[eé]s)\s+", re.IGNORECASE)
+# Despues de un numero, la unidad es el tamano y va con el numero: "un kilo de
+# azucar" (ver _UNIDAD_SIGUIENTE).
+_UNIDADES = {"kg", "kilo", "kilos", "g", "gr", "grs", "gramos", "l", "lt", "lts", "litro", "litros", "ml", "cc",
+             "docena", "docenas"}
+
+
+def _es_numero(palabra: str) -> bool:
+    """Una cantidad: hasta doce, en cifra o dicha. "500" o "1,5" son el tamano."""
+    return (palabra.isdigit() and 0 < int(palabra) <= 12) or palabra in _NUMEROS_DICHOS
+
+
+def _es_tamano(palabra: str) -> bool:
+    return any(c.isdigit() for c in palabra) and not _es_numero(palabra)
+
+
+def _tramos_dictados(indice: dict, tramo: str) -> list[str]:
+    """Corta un tramo sin separadores en items.
+
+    Un numero empieza un item nuevo. Una palabra se suma al item mientras el
+    buscador siga encontrando algo con todas juntas y enteras; si no, y ella
+    sola si encuentra, empieza otro ("fideos yerba" son dos y "papel higienico"
+    uno). Tambien empieza otro si repite una palabra del item ("queso rallado
+    queso cremoso") o si el item y ella nombran cada uno una categoria entera
+    ("vinagre sal", aunque haya almendras sal y vinagre).
+    Un item que no encuentra nada se queda con las palabras que siguen y que
+    tampoco encuentran solas: se muestra entero como "No encontramos".
+    """
+    items: list[tuple[list[str], list[str]]] = []  # (palabras, las que se buscan)
+    for palabra in tramo.split():
+        clave = normalizar(palabra).strip(" ,.-")
+        if not clave:
+            continue
+        actual = items[-1] if items else None
+        if _es_numero(clave):
+            if actual is None or actual[1]:
+                items.append(([palabra], []))
+            else:
+                actual[0].append(palabra)
+            continue
+        if actual is not None and not actual[1] and (clave in _NO_SE_BUSCA or clave in _UNIDADES):
+            # Lo que va entre el numero y el producto: "un paquete de", "un kilo de".
+            actual[0].append(palabra)
+            if clave in _UNIDADES:
+                actual[1].append(palabra)
+            continue
+        if clave in _NO_SE_BUSCA or (_es_tamano(clave) and actual is not None):
+            # El relleno y el tamano van con el item que viene armandose: "fideos
+            # 500", "aceite 1,5".
+            if actual is not None:
+                actual[0].append(palabra)
+            continue
+        if actual is None:
+            items.append(([palabra], [palabra]))
+            continue
+        buscadas = [w for w in actual[1] if normalizar(w) not in _UNIDADES]
+        if not buscadas:
+            actual[0].append(palabra)
+            actual[1].append(palabra)
+            continue
+        # Sin la unidad: "kilo" no es el comienzo de "1kg", y "un kilo de pan"
+        # tiene que seguir sumando "lactal".
+        encuentra = hay_resultados(indice, " ".join(buscadas))
+        repetida = clave in {normalizar(w) for w in buscadas}
+        dos_categorias = nombra_categoria(indice, " ".join(buscadas)) and nombra_categoria(indice, palabra)
+        if (encuentra and not repetida and not dos_categorias
+                and hay_resultados(indice, " ".join(buscadas + [palabra]), enteras=True)):
+            actual[0].append(palabra)
+            actual[1].append(palabra)
+        elif encuentra or hay_resultados(indice, palabra):
+            items.append(([palabra], [palabra]))
+        else:
+            actual[0].append(palabra)
+            actual[1].append(palabra)
+    return [" ".join(p) for p, buscadas in items if buscadas]
+
+
+def frases_dictadas(indice: dict, texto: str) -> list[str]:
+    """Los items de un texto dictado, con los mismos topes que el pegado."""
+    texto = (texto or "")[:MAXIMO_CARACTERES_PEGADOS]
+    items: list[str] = []
+    for tramo in _SEPARADOR_DICTADO.split(texto):
+        if tramo and tramo.strip():
+            items.extend(_tramos_dictados(indice, _SIMBOLOS.sub(" ", tramo)))
+    return items[:MAXIMO_RENGLONES_PEGADOS]
+
+
 def interpretar_renglon(renglon: str) -> tuple[str, int]:
     """(lo que se busca, cantidad) de un renglon de lista."""
     t = _SIMBOLOS.sub(" ", renglon)
     t = _VINETA.sub("", t.strip()).strip()
+    primera, _, resto = t.partition(" ")
+    if resto and primera.lower() in _NUMEROS_DICHOS:
+        t = f"{_NUMEROS_DICHOS[primera.lower()]} {resto.strip()}"
     cantidad = 1
     m = _CANTIDAD_ADELANTE.match(t)
     if m and not _UNIDAD_SIGUIENTE.match(m.group(2)):
@@ -566,11 +709,11 @@ def interpretar_renglon(renglon: str) -> tuple[str, int]:
         m = _CANTIDAD_ATRAS.match(t)
         if m:
             cantidad, t = int(m.group(2) or m.group(3)), m.group(1)
-    consulta = " ".join(w for w in t.split() if w.lower() not in _RELLENO)
+    consulta = " ".join(w for w in t.split() if normalizar(w) not in _NO_SE_BUSCA)
     return consulta.strip(" ,.-"), max(1, min(cantidad, MAXIMO_UNIDADES_POR_PRODUCTO))
 
 
-def interpretar(indice: dict, texto: str, basicos_resueltos: list[dict]) -> list[dict]:
+def interpretar(indice: dict, texto: str, basicos_resueltos: list[dict], dictado: bool = False) -> list[dict]:
     """Un resultado por renglon: el texto original, la cantidad y hasta
     CANDIDATOS_POR_RENGLON productos, el primero el elegido.
 
@@ -580,7 +723,8 @@ def interpretar(indice: dict, texto: str, basicos_resueltos: list[dict]) -> list
     2026-11-19 sobre 30 renglones tipicos: ver DECISIONES.md."""
     por_basico = {_clave_basico(b["nombre"]): b["producto"] for b in basicos_resueltos}
     resultado = []
-    for renglon in renglones_pegados(texto):
+    renglones = frases_dictadas(indice, texto) if dictado else renglones_pegados(texto)
+    for renglon in renglones:
         consulta, cantidad = interpretar_renglon(renglon)
         candidatos: list[dict] = []
         if consulta:

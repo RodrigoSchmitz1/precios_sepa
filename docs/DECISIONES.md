@@ -2414,6 +2414,58 @@ emparejados restan con su ahorro y no se tocan.
 compra pasa a `PLAZO_REINTEGRO_GENERICO`, y cada promo puede traer su plazo
 (`acreditacion_dias`) desde las bases.
 
+## Dictar la lista
+
+Openspec `dictar-la-lista` (2026-12-05). Rodrigo pidió poder decirle a
+Changuito "fideos, leche, yerba", que quede anotado y ver cuánto sale en cada
+súper antes de ir. Eligió sobre la maqueta que se anote directo, con
+"Deshacer", y que por defecto vaya el producto más común.
+
+**La voz la pone el navegador, gratis.** Se usa la Web Speech API
+(`SpeechRecognition` o `webkitSpeechRecognition`, en `es-AR`).
+- **Chrome en Android:** la tiene y pasa la voz a texto en servidores de Google.
+- **Safari en iPhone:** la tiene desde iOS 14.5, con el dictado de Apple. Puede
+  fallar dentro de una app instalada en la pantalla de inicio.
+- **Firefox:** no la tiene.
+- **Sin ella:** queda el campo para escribir, que acepta el micrófono del
+  teclado.
+
+Changuito recibe solo el texto. Se descartaron Gemini y Whisper en el
+navegador: el primero cuesta y el segundo pesa decenas de MB.
+
+**De la frase a los productos, con el mismo intérprete del pegado.** Chrome
+casi no pone comas al dictar. Por eso el modo dictado:
+- parte por "y", "e", "también", "después" y las comas que haya;
+- corta cada tramo donde el buscador deja de encontrar productos con todas las
+  palabras enteras.
+
+Empieza un ítem nuevo cuando:
+- aparece un número dicho;
+- una palabra repite otra del ítem ("queso rallado queso cremoso");
+- el ítem y la palabra nombran cada uno una categoría entera ("vinagre sal",
+  aunque existan unas almendras sal y vinagre).
+
+"Entera" importa: "café té" encontraba un filtro de café de tela. En los dos
+modos, "dos leches" es 2 leches y "un paquete de fideos" es fideos. Todo pasa
+sobre el índice en memoria.
+
+**Medido sobre 30 frases dictadas típicas** contra el buscador real (en
+memoria, sin consultas):
+- **28 se parten bien.** Las dos que no:
+  - "arvejas choclo" queda en un ítem, porque existe una lata de arvejas con
+    choclo;
+  - "comida para el perro" se parte en "comida" y "perro".
+- Las dos se corrigen con "Cambiar" o sacando el ítem.
+
+**Un error que había en el pegado.** "Leches" pasaba al singular como "lech",
+así que "2 leches" no tomaba el básico Leche y traía la Protein. Ahora "-es"
+sale entero solo después de consonante ("panes", "yogures"); en "leches" sale
+solo la "s".
+
+**Queda para después.** "Un pan" trae primero un jabón pan blanqueador. Es el
+orden del buscador y pasa igual al buscar; falta ver por qué no gana la
+categoría Pan.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

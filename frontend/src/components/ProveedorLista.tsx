@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { obtenerBasicos } from "../api/client";
 import { ContextoLista, type EstadoLista } from "../contexto/lista";
 import { elegirEjemplo, guardarMarcaEjemplo, leerMarcaEjemplo, SEGUNDOS_PARA_DESHACER, type MarcaEjemplo } from "../utils/ejemploDeCompra";
-import { agregarALista, CLAVE_LISTA, guardarLista, leerLista, MAXIMO_PRODUCTOS, sumarListas } from "../utils/lista";
+import { agregarALista, cambiarEnLista, CLAVE_LISTA, guardarLista, leerLista, MAXIMO_PRODUCTOS, sumarListas } from "../utils/lista";
 import type { ItemLista } from "../types";
 
 /*
@@ -109,6 +109,13 @@ function ProveedorLista({ children }: { children: ReactNode }) {
     },
     [terminarEjemplo]
   );
+  const cambiarProducto = useCallback(
+    (idViejo: string, nuevo: ItemLista) => {
+      terminarEjemplo();
+      setLista((previa) => cambiarEnLista(previa, idViejo, nuevo));
+    },
+    [terminarEjemplo]
+  );
   const quitarGrupo = useCallback(
     (grupo: string) => setLista((previa) => previa.filter((i) => i.grupo !== grupo)),
     []
@@ -137,6 +144,7 @@ function ProveedorLista({ children }: { children: ReactNode }) {
       vaciar,
       sumar,
       reemplazar,
+      cambiarProducto,
       enLista: (idProducto) => lista.some((i) => i.id_producto === idProducto),
       esEjemplo,
       borrarEjemplo: vaciar,
@@ -144,7 +152,7 @@ function ProveedorLista({ children }: { children: ReactNode }) {
       verEjemplo,
       deshacer: paraDeshacer ? deshacer : null,
     }),
-    [lista, agregar, cambiarCantidad, quitar, vaciar, sumar, reemplazar, esEjemplo, quitarGrupo, verEjemplo, paraDeshacer, deshacer]
+    [lista, agregar, cambiarCantidad, quitar, vaciar, sumar, reemplazar, cambiarProducto, esEjemplo, quitarGrupo, verEjemplo, paraDeshacer, deshacer]
   );
 
   return <ContextoLista.Provider value={estado}>{children}</ContextoLista.Provider>;

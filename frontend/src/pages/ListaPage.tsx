@@ -4,7 +4,7 @@ import Titular from "../components/Titular";
 import TuLista from "../components/TuLista";
 import ArmadoRapido from "../components/ArmadoRapido";
 import ListaRecibida from "../components/ListaRecibida";
-import PegarLista from "../components/PegarLista";
+import DictarLista from "../components/DictarLista";
 import ArmarCompra from "../components/ArmarCompra";
 import DondeComprarLista from "../components/DondeComprarLista";
 import EjemploDeCompra, { BotonVerEjemplo } from "../components/EjemploDeCompra";
@@ -19,7 +19,7 @@ import { listaDelLink } from "../utils/lista";
   en Mismo producto se sigue armando.
 */
 function ListaPage() {
-  const { lista, cambiarCantidad, quitar, vaciar, esEjemplo } = useLista();
+  const { lista, cambiarCantidad, quitar, vaciar, esEjemplo, cambiarProducto } = useLista();
   const navegar = useNavigate();
   const [texto, setTexto] = useState("");
   // Si se entro con la lista vacia, el armado rapido queda abierto toda la
@@ -61,10 +61,13 @@ function ListaPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <Titular antetitulo="Mi compra" compacto>
-        {lista.length > 0 ? "Dónde te conviene la compra de siempre" : "Armá la lista de lo que comprás siempre"}
+        {lista.length > 0 ? "Dónde te conviene la compra" : "¿Qué te falta comprar?"}
       </Titular>
 
       {recibidaAbierta && <ListaRecibida recibidos={recibidos} onListo={cerrarRecibida} />}
+      {/* Dictar o escribir lo que falta (dictar-la-lista): lo primero de Mi
+          compra. Grande con la lista vacia; con productos, una barra. */}
+      <DictarLista compacta={lista.length > 0 && !esEjemplo} />
       <ArmarConLoQueCompras />
 
       {/* Con la lista vacia al entrar, el armado rapido va primero y queda
@@ -118,6 +121,7 @@ function ListaPage() {
           onQuitar={quitar}
           onVaciar={vaciar}
           onVer={(id) => navegar(`/mismo-producto?p=${encodeURIComponent(id)}`)}
+          onCambiarProducto={cambiarProducto}
         />
       )}
       {lista.length > 0 && (
@@ -137,12 +141,6 @@ function ListaPage() {
           </Link>
         </p>
       )}
-      <details className="tarjeta p-5 sm:p-6 mb-6">
-        <summary className="cursor-pointer text-base font-bold text-tinta">Pegar una lista de WhatsApp</summary>
-        <div className="mt-4">
-          <PegarLista />
-        </div>
-      </details>
       {esEjemplo && armarCompra}
       {/* Con productos al entrar, los basicos quedan plegados para no tapar la comparacion. */}
       {!armadoArriba && lista.length > 0 && (

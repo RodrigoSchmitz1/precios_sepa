@@ -1682,6 +1682,9 @@ class TextoPegado(BaseModel):
     # El tope real lo aplica mismo_producto (MAXIMO_CARACTERES_PEGADOS); este
     # corta antes un cuerpo enorme.
     texto: str = Field(..., max_length=10000)
+    # Texto dictado (openspec dictar-la-lista): sin renglones, se parte por "y",
+    # comas y donde el buscador deja de encontrar.
+    dictado: bool = False
 
 
 @api.post("/mismo-producto/interpretar")
@@ -1689,7 +1692,7 @@ def interpretar_lista_pegada(datos: TextoPegado):
     """Una lista escrita (la de un chat) convertida en productos, un renglon por
     producto, con el buscador en memoria y sin IA (openspec
     compartir-y-pegar-la-lista). Antes de /{id_producto}."""
-    return mismo_producto.interpretar(_indice_mismo_producto(), datos.texto, _basicos())
+    return mismo_producto.interpretar(_indice_mismo_producto(), datos.texto, _basicos(), dictado=datos.dictado)
 
 
 @api.get("/mismo-producto/basicos")

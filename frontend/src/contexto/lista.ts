@@ -16,6 +16,8 @@ export type EstadoLista = {
   sumar: (items: ItemLista[]) => void;
   /** La lista recibida pasa a ser la lista. */
   reemplazar: (items: ItemLista[]) => void;
+  /** Cambia un producto por otro en su lugar, con su cantidad y lo pedido (dictar-la-lista). */
+  cambiarProducto: (idViejo: string, nuevo: ItemLista) => void;
   enLista: (idProducto: string) => boolean;
   /** La lista es la compra de ejemplo, pedida con "Ver un ejemplo" (app-para-el-usuario). */
   esEjemplo: boolean;

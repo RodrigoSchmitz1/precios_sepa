@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { ItemLista } from "../types";
-import { agregarALista, listaALink, listaDelLink, MAXIMO_PRODUCTOS, MAXIMO_UNIDADES, sumarListas } from "./lista";
+import { agregarALista, cambiarEnLista, leerLista, listaALink, listaDelLink, MAXIMO_PRODUCTOS, MAXIMO_UNIDADES, sumarListas, textoPedido } from "./lista";
 
 const item = (id: string, cantidad = 1): ItemLista => ({ id_producto: id, nombre: `Producto ${id}`, cantidad });
 
@@ -55,5 +56,50 @@ describe("la lista en un link (openspec compartir-y-pegar-la-lista)", () => {
   it("sumar respeta el tope de productos", () => {
     const llena = Array.from({ length: MAXIMO_PRODUCTOS }, (_, i) => item(String(i)));
     expect(sumarListas(llena, [item("nuevo")])).toHaveLength(MAXIMO_PRODUCTOS);
+  });
+});
+
+describe("lo pedido y cambiar un producto (openspec dictar-la-lista)", () => {
+  const leche: ItemLista = { id_producto: "1", nombre: "Leche", cantidad: 2, categoria: "Leche", pedido: "Leche" };
+  const fideos: ItemLista = { id_producto: "2", nombre: "Lucchetti 500 g", cantidad: 3, categoria: "Fideos", pedido: "Fideos" };
+  const baratos: ItemLista = { id_producto: "3", nombre: "Día 500 g", cantidad: 1, categoria: "Fideos" };
+
+  it("cambia en el mismo lugar con la cantidad y lo pedido del anterior", () => {
+    expect(cambiarEnLista([fideos, leche], "2", baratos)).toEqual([
+      { id_producto: "3", nombre: "Día 500 g", cantidad: 3, categoria: "Fideos", pedido: "Fideos" },
+      leche,
+    ]);
+  });
+
+  it("si el nuevo ya estaba, quedan juntos con la cantidad mayor", () => {
+    const r = cambiarEnLista([fideos, leche, { ...baratos, cantidad: 5 }], "2", baratos);
+    expect(r.map((i) => [i.id_producto, i.cantidad])).toEqual([["3", 5], ["1", 2]]);
+  });
+
+  it("un id que no está no cambia nada", () => {
+    const lista = [leche];
+    expect(cambiarEnLista(lista, "99", baratos)).toBe(lista);
+  });
+
+  it("sumar conserva lo pedido si el que estaba no lo tenía", () => {
+    const sinPedido = { ...leche, pedido: undefined };
+    expect(sumarListas([sinPedido], [leche])[0].pedido).toBe("Leche");
+  });
+
+  it("una lista vieja sin pedido se lee igual y un pedido raro se descarta", () => {
+    window.localStorage.setItem(
+      "changuito.lista.v1",
+      JSON.stringify([
+        { id_producto: "1", nombre: "Leche", cantidad: 1 },
+        { id_producto: "2", nombre: "Fideos", cantidad: 1, pedido: { malo: true } },
+        { id_producto: "3", nombre: "Yerba", cantidad: 1, pedido: "x".repeat(200) },
+      ])
+    );
+    expect(leerLista().map((i) => "pedido" in i)).toEqual([false, false, false]);
+    window.localStorage.removeItem("changuito.lista.v1");
+  });
+
+  it("lo pedido va con mayúscula inicial", () => {
+    expect(textoPedido("  fideos   tirabuzón ")).toBe("Fideos tirabuzón");
   });
 });
