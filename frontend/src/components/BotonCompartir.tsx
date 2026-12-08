@@ -10,11 +10,16 @@ function BotonCompartir({
   datos,
   etiqueta = "Compartir",
   copiarTexto = false,
+  clase = "shrink-0 rounded-full border border-linea text-tinta-media hover:border-tinta hover:text-tinta transition-colors text-sm px-4 py-2 font-medium",
+  claseAviso = "text-xs text-tinta-suave break-all",
 }: {
   datos: () => DatosParaCompartir;
   etiqueta?: string;
   /** Donde no hay menu nativo, copia el texto y el link (Tu lista) y no solo el link. */
   copiarTexto?: boolean;
+  /** Las clases del boton, para ponerlo sobre un fondo de color (resultado-para-compartir). */
+  clase?: string;
+  claseAviso?: string;
 }) {
   const [estado, setEstado] = useState<"" | "copiado" | "fallo">("");
   const [link, setLink] = useState("");
@@ -39,12 +44,12 @@ function BotonCompartir({
       <button
         onClick={tocar}
         aria-live="polite"
-        className="shrink-0 rounded-full border border-linea text-tinta-media hover:border-tinta hover:text-tinta transition-colors text-sm px-4 py-2 font-medium"
+        className={clase}
       >
         {estado === "copiado" ? (copiarTexto ? "✓ Copiada para pegar" : "✓ Link copiado") : etiqueta}
       </button>
       {estado === "fallo" && (
-        <span className="text-xs text-tinta-suave break-all">
+        <span className={claseAviso}>
           {copiarTexto ? "Copiá esto:" : "Copiá este link:"} <span className="select-all">{link}</span>
         </span>
       )}

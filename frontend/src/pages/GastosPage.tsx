@@ -3,7 +3,9 @@ import { useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
 import { useZona } from "../contexto/zona";
 import Titular from "../components/Titular";
-import AnotarMonto from "../components/gastos/AnotarMonto";
+import AnotarMonto, { type OpcionesAlGuardar } from "../components/gastos/AnotarMonto";
+import TusGastosFijos from "../components/gastos/TusGastosFijos";
+import { MAXIMO_FIJOS, fijoDesdeGasto, fijosQueFaltan, guardarFijos, leerFijos, saltearBorrados } from "../utils/gastosFijos";
 import CargarTicket, { TextoAviso } from "../components/gastos/CargarTicket";
 import TicketGuardado from "../components/gastos/TicketGuardado";
 import ElMesEnTuZona from "../components/gastos/ElMesEnTuZona";
@@ -27,7 +29,7 @@ import { MAXIMO_PRODUCTOS } from "../utils/lista";
 import { cadenasVisibles } from "../utils/zona";
 import BotonCompartir from "../components/BotonCompartir";
 import { compraHabitual } from "../utils/compraHabitual";
-import type { Basico, Gasto } from "../types";
+import type { Basico, Gasto, GastoFijo } from "../types";
 import { descartarEjemplo, ejemploDescartado, gastosDeEjemplo } from "../utils/gastosDeEjemplo";
 import { bajarExcel } from "../utils/excelGastos";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "../utils/formato";
@@ -82,6 +84,8 @@ function GastosPage() {
   const [gastos, setGastos] = useState<Gasto[]>(() => leerGastos());
   // Los rubros que no son del super, elegidos por el usuario (gastos-compartidos).
   const [rubrosNoSuper, setRubrosNoSuper] = useState<RubroNoSuper[]>(() => leerRubros());
+  // Los gastos fijos de cada mes (carga-rapida-en-gastos).
+  const [fijos, setFijos] = useState<GastoFijo[]>(() => leerFijos());
   // La cuenta y el hogar (gastos-compartidos). Apagados, todo sigue como antes.
   const { activo, cuenta, consultar, revision } = useCuenta();
   const sync = useSincronizar();
@@ -96,6 +100,7 @@ function GastosPage() {
     setPagos(leerPagos());
     setPersonales(leerPersonales());
     setRubrosNoSuper(leerRubros());
+    setFijos(leerFijos());
   }
   useEffect(() => consultar(), [consultar]);
   const enCuenta = activo === true && cuenta !== null;
@@ -141,6 +146,9 @@ function GastosPage() {
   // "Solo mios": en un hogar, los gastos personales de antes, aparte del hogar.
   const mostrados = verEjemplo ? ejemplo : mios ? personales : gastos;
   const [anotando, setAnotando] = useState(false);
+  // "Repetir hoy": el gasto de base del formulario.
+  const [semilla, setSemilla] = useState<Gasto | null>(null);
+  const [avisoFijos, setAvisoFijos] = useState(false);
   const [sinGuardar, setSinGuardar] = useState(false);
   const [lleno, setLleno] = useState(false);
   const [confirmarBorrarTodo, setConfirmarBorrarTodo] = useState(false);
@@ -258,6 +266,38 @@ function GastosPage() {
     else sync.cambio();
   };
 
+  const cambiarFijos = (lista: GastoFijo[]) => {
+    setFijos(lista);
+    if (!guardarFijos(lista)) setSinGuardar(true);
+    if (enCuenta) marcarPendientes([{ espacio: cuenta.espacio, id: "fijos", tipo: "fijos", borrado: false }]);
+    sync.cambio();
+  };
+
+  // Borrar gastos fijos: su mes queda salteado para que no vuelva a anotarse.
+  const borrarGastos = (borrados: Gasto[]) => {
+    const ids = new Set(borrados.map((g) => g.id));
+    const salteados = saltearBorrados(fijos, borrados);
+    if (salteados) cambiarFijos(salteados);
+    actualizar(gastos.filter((x) => !ids.has(x.id)));
+  };
+
+  // Los meses de los fijos que ya llegaron y no estan (carga-rapida-en-gastos).
+  // Se anotan en el espacio actual, nunca en "Solo mios".
+  useEffect(() => {
+    if (mios || fijos.length === 0) return;
+    const faltan = fijosQueFaltan(fijos, gastos, hoy);
+    if (faltan.length === 0) return;
+    // Con el tope de gastos lleno entran los que caben; el aviso sale al anotar a mano.
+    let nuevos = gastos;
+    for (const g of faltan) nuevos = agregarGasto(nuevos, g) ?? nuevos;
+    // Es sincronizar con algo de afuera (el calendario y los fijos que llegan de
+    // otro telefono): pasa una vez por mes nuevo y la segunda vuelta ya no agrega.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (nuevos !== gastos) actualizar(nuevos);
+    // actualizar cambia en cada render; lo que decide son los fijos, los gastos y el dia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fijos, gastos, hoy, mios]);
+
   const saldar = (pago: PagoEntreMiembros) => {
     if (!enCuenta) return;
     const nuevos = [...pagos, pago];
@@ -301,9 +341,13 @@ function GastosPage() {
     return pago ? { ...sinPago, pago } : sinPago;
   };
 
-  const editar = (editado: Gasto, entidad?: string) => {
+  const editar = (editado: Gasto, entidad?: string, opciones?: OpcionesAlGuardar) => {
     const antes = gastos.find((x) => x.id === editado.id);
     if (!antes) return;
+    // "Usar este monto de aca en adelante": el fijo toma el monto nuevo.
+    if (opciones?.montoEnAdelante && editado.fijo && fijos.some((f) => f.id === editado.fijo)) {
+      cambiarFijos(fijos.map((f) => (f.id === editado.fijo ? { ...f, monto: editado.total, actualizado: Date.now() } : f)));
+    }
     setMesElegido(mesDe(editado.fecha));
     actualizar(gastos.map((x) => (x.id === editado.id ? conPagoEditado(antes, editado, entidad) : x)));
   };
@@ -345,19 +389,26 @@ function GastosPage() {
   const esMio = (g: Gasto) => !hogar || g.cargado_por === cuenta?.uid || (!g.cargado_por && (!g.pago_de || g.pago_de === cuenta?.uid));
   const pendientesSinSubir = new Set(leerPendientes().filter((p) => p.tipo === "gasto" && !p.borrado).map((p) => p.id));
 
-  const guardar = (sinPago: Gasto, entidad?: string) => {
+  const guardar = (sinPago: Gasto, entidad?: string, opciones?: OpcionesAlGuardar) => {
     // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
     const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoConTope(sinPago, entidad) : undefined;
     // En un hogar, por defecto paga quien lo carga (y se reparte en partes iguales).
     // Misma regla que al sumar desde otra pantalla (conHogarPorDefecto).
-    const gasto = { ...conHogarPorDefecto({ ...sinPago, ...(pago ? { pago } : {}) }, enCuenta ? cuenta : null), actualizado: Date.now() };
+    let gasto: Gasto = { ...conHogarPorDefecto({ ...sinPago, ...(pago ? { pago } : {}) }, enCuenta ? cuenta : null), actualizado: Date.now() };
+    // "Se repite todos los meses": el gasto queda como el primer mes de un fijo nuevo.
+    let fijoNuevo: GastoFijo | null = null;
+    const quiereFijo = !!opciones?.fijo && !esDelSuper(gasto);
+    if (quiereFijo && fijos.length < MAXIMO_FIJOS) ({ fijo: fijoNuevo, gasto } = fijoDesdeGasto(gasto));
     const nuevos = agregarGasto(gastos, gasto);
     if (!nuevos) {
       setLleno(true);
       return;
     }
+    setAvisoFijos(quiereFijo && !fijoNuevo);
+    if (fijoNuevo) cambiarFijos([...fijos, fijoNuevo]);
     setLleno(false);
     setAnotando(false);
+    setSemilla(null);
     if (!descartado) {
       descartarEjemplo();
       setDescartado(true);
@@ -426,6 +477,11 @@ function GastosPage() {
       {lleno && (
         <p role="alert" className="rounded-2xl bg-alerta-tenue text-tinta text-sm p-3 mb-4">
           Llegaste a {MAXIMO_GASTOS} gastos guardados. Bajá tus gastos a Excel y borrá los más viejos para seguir cargando.
+        </p>
+      )}
+      {avisoFijos && (
+        <p role="alert" className="rounded-2xl bg-alerta-tenue text-tinta text-sm p-3 mb-4">
+          El gasto quedó anotado, pero ya tenés {MAXIMO_FIJOS} gastos fijos: para que este se repita, dejá de repetir otro.
         </p>
       )}
 
@@ -519,7 +575,16 @@ function GastosPage() {
 
       <div id="cargar-gasto" className={`scroll-mt-24 ${mios ? "hidden" : ""}`}>
         {anotando ? (
-          <AnotarMonto onGuardar={guardar} onCancelar={() => setAnotando(false)} />
+          <AnotarMonto
+            key={semilla?.id ?? "nuevo"}
+            gastos={gastos}
+            semilla={semilla ?? undefined}
+            onGuardar={guardar}
+            onCancelar={() => {
+              setAnotando(false);
+              setSemilla(null);
+            }}
+          />
         ) : (
           <CargarTicket gastos={gastos} onGuardar={guardar} onAnotarAMano={() => setAnotando(true)} />
         )}
@@ -576,10 +641,19 @@ function GastosPage() {
                             ? compararConPrecios(g, preciosVigentes, zonaVisible, coberturaMinima)
                             : null
                         }
-                        onBorrar={verEjemplo ? undefined : mios ? () => borrarDeMios(g) : () => actualizar(gastos.filter((x) => x.id !== g.id))}
+                        onBorrar={verEjemplo ? undefined : mios ? () => borrarDeMios(g) : () => borrarGastos([g])}
                         miembros={mios ? null : miembros}
                         sinSubir={enCuenta && pendientesSinSubir.has(g.id)}
                         onEditar={verEjemplo ? undefined : mios ? editarEnMios : editar}
+                        onRepetir={
+                          verEjemplo || mios
+                            ? undefined
+                            : () => {
+                                setSemilla(g);
+                                setAnotando(true);
+                                document.getElementById("cargar-gasto")?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+                              }
+                        }
                         conHogar={!mios}
                         onCambiarReparto={
                           miembros && !mios ? (v) => actualizar(gastos.map((x) => (x.id === g.id ? { ...x, ...v, actualizado: Date.now() } : x))) : undefined
@@ -623,6 +697,8 @@ function GastosPage() {
               tramoDeHoy={mesDe(hoy) === mes ? Math.min(Math.floor((Number(hoy.slice(8, 10)) - 1) / 7), semanas.length - 1) : null}
             />
           </details>
+
+          {!verEjemplo && !mios && <TusGastosFijos fijos={fijos} onCambiar={cambiarFijos} />}
 
           {!verEjemplo && !mios && (
             <details className="tarjeta p-5 sm:p-6 mb-3 group">
@@ -683,14 +759,21 @@ function GastosPage() {
                   <span className="text-sm text-tinta">
                     {hogar
                       ? `¿Borrar los ${gastos.filter(esMio).length} gastos que cargaste? Se borran para todo el hogar; los de los demás quedan. No se puede deshacer.`
-                      : "¿Borrar todos tus gastos? No se puede deshacer."}
+                      : fijos.length > 0
+                        ? "¿Borrar todos tus gastos y tus gastos fijos? No se puede deshacer."
+                        : "¿Borrar todos tus gastos? No se puede deshacer."}
                   </span>
                   <button
                     type="button"
                     className="text-alerta font-bold min-h-11 px-3"
                     onClick={() => {
-                      if (enCuenta) {
-                        actualizar(gastos.filter((g) => !esMio(g)));
+                      // Sin hogar se borran tambien los fijos (si no, volverian a anotarse);
+                      // en un hogar son de todos: sus meses borrados quedan salteados.
+                      if (!hogar && fijos.length > 0) cambiarFijos([]);
+                      if (hogar) {
+                        borrarGastos(gastos.filter(esMio));
+                      } else if (enCuenta) {
+                        actualizar([]);
                       } else {
                         borrarTodos();
                         setGastos([]);

@@ -18,6 +18,7 @@
 import type { Gasto } from "../types";
 import { leerGastos, guardarGastos } from "./gastos";
 import { guardarRubros, leerRubros, type RubroNoSuper } from "./rubrosNoSuper";
+import { fijosValidos, guardarFijos, leerFijos } from "./gastosFijos";
 import type { Miembro, PagoEntreMiembros } from "./saldoHogar";
 import * as api from "../api/cuentas";
 import { FallaCuenta, type RegistroApi, type RegistroSubida, type ResumenCuenta } from "../api/cuentas";
@@ -161,6 +162,8 @@ export function decidirSubida(subir: boolean): void {
       marcarPendientes(gastos.map((g) => ({ espacio: c.espacio_personal, id: g.id, tipo: "gasto", borrado: false })));
     } else {
       marcarPendientes(gastos.map((g) => ({ espacio: c.espacio, id: g.id, tipo: "gasto", borrado: false })));
+      // Los gastos fijos van con los gastos (carga-rapida-en-gastos).
+      if (leerFijos().length > 0) marcarPendientes([{ espacio: c.espacio, id: "fijos", tipo: "fijos", borrado: false }]);
     }
     return;
   }
@@ -186,6 +189,12 @@ export function entrarAlHogar(r: ResumenCuenta, sumo: boolean, creado: boolean):
   const estado = aplicarResumen(r);
   // La lista de rubros del hogar es la misma para todos: la pone quien lo crea.
   if (creado && r.hogar) marcarPendientes([{ espacio: r.hogar.id, id: "rubros", tipo: "rubros", borrado: false }]);
+  // Los gastos fijos tambien (carga-rapida-en-gastos): quien crea el hogar sube
+  // los suyos; quien se suma recibe los del hogar, y los suyos quedan en su cuenta.
+  if (r.hogar) {
+    if (creado && leerFijos().length > 0) marcarPendientes([{ espacio: r.hogar.id, id: "fijos", tipo: "fijos", borrado: false }]);
+    else if (!creado) guardarFijos([]);
+  }
   return estado;
 }
 
@@ -204,6 +213,8 @@ export function volverAPersonal(r?: ResumenCuenta): EstadoCuenta | null {
   guardarGastos([...soloTelefono, ...propiosSinSubir]);
   guardarPersonales(null);
   guardarPagos([]);
+  // Los fijos eran los del hogar: los de la cuenta vuelven con la sincronizacion.
+  guardarFijos([]);
   guardarPendientes(leerPendientes().filter((p) => p.espacio !== idHogar));
   marcarPendientes(propiosSinSubir.map((g) => ({ espacio: c.espacio_personal, id: g.id, tipo: "gasto", borrado: false })));
   const estado: EstadoCuenta = r
@@ -219,6 +230,8 @@ export function olvidarCuenta(conCopia: boolean): void {
   guardarGastos(conCopia ? [...leerPersonales(), ...leerGastos()].map(limpiarLocal) : []);
   guardarPagos([]);
   guardarPersonales(null);
+  // Sin copia el telefono queda vacio: un fijo que sigue volveria a anotar gastos.
+  if (!conCopia) guardarFijos([]);
   guardarPendientes([]);
   guardarCuenta(null);
 }
@@ -236,6 +249,7 @@ function limpiarLocal(g: Gasto): Gasto {
 function registroDe(p: Pendiente, c: EstadoCuenta): RegistroSubida | null {
   if (p.borrado) return { id: p.id, tipo: p.tipo, borrado: true };
   if (p.tipo === "rubros") return { id: "rubros", tipo: "rubros", datos: { lista: leerRubros() } };
+  if (p.tipo === "fijos") return { id: "fijos", tipo: "fijos", datos: { lista: leerFijos() } };
   if (p.tipo === "pago_entre_miembros") {
     const pago = leerPagos().find((x) => x.id === p.id);
     return pago ? { id: p.id, tipo: p.tipo, datos: pago } : null;
@@ -279,6 +293,7 @@ export function aplicarRegistros(registros: RegistroApi[], reemplazar: boolean):
   );
   const pagos = new Map((reemplazar ? [] : leerPagos()).map((p) => [p.id, p]));
   let rubros: RubroNoSuper[] | null = null;
+  let fijos: unknown = null;
   for (const r of registros) {
     // Lo que este telefono cambio y todavia no subio no se pisa.
     if (pendientes.has(`${r.tipo}|${r.id}`)) continue;
@@ -293,11 +308,15 @@ export function aplicarRegistros(registros: RegistroApi[], reemplazar: boolean):
     } else if (r.tipo === "rubros" && !r.borrado) {
       const lista = (r.datos as { lista?: RubroNoSuper[] } | null)?.lista;
       if (Array.isArray(lista) && lista.length > 0) rubros = lista;
+    } else if (r.tipo === "fijos") {
+      // Una lista vacia es valida: dejaron de repetir todos.
+      fijos = r.borrado ? [] : ((r.datos as { lista?: unknown } | null)?.lista ?? null);
     }
   }
   guardarGastos([...gastos.values()]);
   guardarPagos([...pagos.values()]);
   if (rubros) guardarRubros(rubros);
+  if (fijos !== null) guardarFijos(fijosValidos(fijos));
 }
 
 const MENSAJE_FUERA = "Ya no estás en el hogar: tus gastos quedaron en tu cuenta.";

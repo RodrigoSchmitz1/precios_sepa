@@ -243,6 +243,44 @@ class TestSincronizar(Base):
         self.assertEqual(r[0]["datos"]["lista"][1]["nombre"], "Gimnasio")
 
 
+    def fijo(self, **cambios):
+        f = {"id": "f1", "rubro": "alquiler", "descripcion": "Depto", "monto": 450000, "dia": 10, "desde": "2026-11", "saltear": [], "actualizado": 1}
+        f.update(cambios)
+        return f
+
+    def test_los_gastos_fijos_del_hogar_viajan_como_registro(self):
+        id_hogar = self.hogar_de_dos()
+        lista = {"id": "fijos", "lista": [self.fijo(pago_de="ro", reparto={"ro": 50, "so": 50}, saltear=["2026-12"])]}
+        self.assertEqual(self.subir("ro", id_hogar, reg(lista, tipo="fijos")).status_code, 200)
+        r = self.cambios("so", id_hogar).json()["registros"]
+        self.assertEqual(r[0]["datos"]["lista"][0]["monto"], 450000)
+
+    def test_fijos_que_no_sirven(self):
+        self.entrar("ro")
+        malos = [
+            [self.fijo(id=f"f{i}") for i in range(31)],
+            [self.fijo(dia=0)],
+            [self.fijo(dia=32)],
+            [self.fijo(dia=True)],
+            [self.fijo(monto=-1)],
+            [self.fijo(desde="2026-13")],
+            [self.fijo(saltear=["nov"])],
+            [self.fijo(descripcion="x" * 61)],
+            [self.fijo(reparto={"ro": 60, "so": 60})],
+        ]
+        for lista in malos:
+            with self.subTest(lista=lista[0]):
+                self.assertEqual(self.subir("ro", "p_ro", reg({"id": "fijos", "lista": lista}, tipo="fijos")).status_code, 422)
+        self.assertEqual(self.subir("ro", "p_ro", {"id": "otro", "tipo": "fijos", "datos": {"id": "otro", "lista": []}}).status_code, 422)
+        self.assertEqual(self.subir("ro", "p_ro", reg({"id": "fijos", "lista": [self.fijo()]}, tipo="fijos")).status_code, 200)
+
+    def test_el_tope_de_fijos_es_el_mismo_que_en_el_telefono(self):
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "src", "utils", "gastosFijos.ts")
+        with open(ruta, encoding="utf-8") as f:
+            texto = f.read()
+        self.assertIn(f"export const MAXIMO_FIJOS = {espacio.MAXIMO_FIJOS};", texto)
+
+
 class TestHogar(Base):
     def test_crear_con_lo_anterior_queda_pagado_por_quien_lo_cargo(self):
         self.entrar("ro")

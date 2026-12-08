@@ -4,7 +4,7 @@ import { cotizarLista, obtenerPromosDeLista, obtenerPromosDeProductos } from "..
 import { useZona } from "../contexto/zona";
 import { fechaEnPalabras, formatearPesos } from "../utils/formato";
 import { listaALink, MAXIMO_UNIDADES } from "../utils/lista";
-import { textoDeLista } from "../utils/compartir";
+import { textoDelResultado, type DatosParaCompartir } from "../utils/compartir";
 import { cifraDeLista, productosComparados, vistaDeLista } from "../utils/listaEnZona";
 import { claseCambio, textoCambioLista } from "../utils/cambioPrecio";
 import { promosQueConvienen, resumenPromosDeLista } from "../utils/promosCerca";
@@ -250,6 +250,33 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
     }
   }
 
+  // El mensaje para compartir (resultado-para-compartir): las cadenas de la zona
+  // con la lista completa, solo con la cotizacion de esta misma lista y zona.
+  const datosParaCompartir = (): DatosParaCompartir => ({
+    titulo: "Mi compra del súper",
+    texto: textoDelResultado({
+      items: lista,
+      zona: zona ? rotuloZona(zona) : null,
+      completas: enZona && estado?.clave === clave ? completas : [],
+      comparados,
+      fecha: r?.fecha_datos ?? null,
+      hoy: hoyEnArgentina(),
+      formatearPesos,
+    }),
+    url: `${window.location.origin}/lista?l=${listaALink(lista)}`,
+  });
+  const botonResultado = enZona && (
+    <div className="mt-3">
+      <BotonCompartir
+        etiqueta="📲 Mandar el resultado"
+        copiarTexto
+        datos={datosParaCompartir}
+        clase="rounded-full bg-white text-marca font-bold text-sm px-4 min-h-11"
+        claseAviso="text-xs text-white/90 break-all"
+      />
+    </div>
+  );
+
   return (
     <section aria-labelledby="titulo-lista" className="mb-10 tarjeta p-4 sm:p-6">
       <div className="flex items-baseline justify-between gap-4 mb-4">
@@ -268,15 +295,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
       {/* Mandar la lista por WhatsApp (openspec compartir-y-pegar-la-lista): un
           texto que se entiende sin abrir el link, mas el link que la rearma. */}
       <div className="mb-4">
-        <BotonCompartir
-          etiqueta="Compartir lista"
-          copiarTexto
-          datos={() => ({
-            titulo: "Mi lista del súper",
-            texto: textoDeLista(lista, barata ?? null, zona ? rotuloZona(zona) : null, formatearPesos),
-            url: `${window.location.origin}/lista?l=${listaALink(lista)}`,
-          })}
-        />
+        <BotonCompartir etiqueta="Compartir lista" copiarTexto datos={datosParaCompartir} />
       </div>
 
       {/* Si llevo la compra al super: ¿la hizo? (confirmar-compra-online). */}
@@ -334,6 +353,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
               <p className="text-[11px] text-tinta-media">{conTarjeta.mejor.cadena.cadena} con tu tarjeta</p>
             </div>
           </div>
+          {botonResultado}
         </div>
       ) : barata ? (
         <div className="mb-3 rounded-2xl fondo-marca text-white p-4 sm:p-5 shadow-flotante" aria-label="Dónde te conviene">
@@ -351,6 +371,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
                 : `Casi lo mismo que en ${siguiente.cadena}: ${formatearPesos(diferencia)} de diferencia`}
             </p>
           )}
+          {botonResultado}
         </div>
       ) : null}
       {barata && enZona && promosVigentes.length > 0 && (

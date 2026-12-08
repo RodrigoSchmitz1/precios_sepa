@@ -850,3 +850,112 @@ describe("cuenta y hogar", () => {
   });
 });
 
+
+/* Carga rapida en Mis gastos (openspec carga-rapida-en-gastos). */
+describe("carga rápida", () => {
+  const noSuper = (id: string, rubro: string, descripcion: string, fecha: string, total: number, creado: number, extra: Partial<Gasto> = {}): Gasto => ({
+    id, origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha, comprobante: null, total, lineas: [], descuentos: [], creado, rubro, descripcion, ...extra,
+  });
+  const select = () => contenedor.querySelector<HTMLSelectElement>("#cargar-gasto form select")!;
+  const campos = () => [...contenedor.querySelectorAll<HTMLInputElement>("#cargar-gasto form input")];
+  // Otros tests de este archivo reemplazan HTMLInputElement.prototype.click: las casillas se tocan con un evento.
+  const marcar = (casilla: HTMLInputElement) => act(async () => casilla.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const guardarFormulario = () => act(async () => contenedor.querySelector<HTMLButtonElement>('#cargar-gasto form button[type="submit"]')!.click());
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T15:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("Edenor vuelve a Servicios con el monto anterior de guía", async () => {
+    guardarGastos([noSuper("e", "servicios", "Edenor", "2026-11-05", 18500, 1)]);
+    await mostrar();
+    await tocar("Anotar un monto");
+    const [donde, , monto] = campos();
+    escribir(donde, "edenor");
+    expect(select().value).toBe("servicios");
+    expect(monto.placeholder.replace(/\u00a0/g, " ")).toBe("$ 18.500");
+    expect(monto.value).toBe("");
+    escribir(donde, "Coto");
+    expect(select().value).toBe("super");
+  });
+
+  it("repetir completa con la fecha de hoy y guarda uno nuevo", async () => {
+    guardarGastos([noSuper("d", "delivery", "Pedidos Ya", "2026-12-01", 12000, 1)]);
+    await mostrar();
+    await tocar("Anotar un monto");
+    await tocar("Pedidos Ya");
+    const [donde, fecha, monto] = campos();
+    expect([donde.value, fecha.value, leerMontoDe(monto), select().value]).toEqual(["Pedidos Ya", "2026-12-07", 12000, "delivery"]);
+    await guardarFormulario();
+    expect(leerGastos().map((g) => [g.fecha, g.total, g.descripcion])).toEqual([
+      ["2026-12-01", 12000, "Pedidos Ya"],
+      ["2026-12-07", 12000, "Pedidos Ya"],
+    ]);
+  });
+
+  it("'Repetir hoy' en un gasto abre el formulario completado", async () => {
+    guardarGastos([noSuper("d", "salidas", "Cine", "2026-12-01", 8000, 1)]);
+    await mostrar();
+    await tocar("Repetir hoy");
+    const [donde, fecha] = campos();
+    expect([donde.value, fecha.value]).toEqual(["Cine", "2026-12-07"]);
+  });
+
+  it("un gasto fijo se anota solo el mes siguiente, y borrado no vuelve", async () => {
+    vi.setSystemTime(new Date("2026-11-10T15:00:00Z"));
+    guardarGastos([noSuper("x", "salidas", "Cine", "2026-11-01", 1, 1)]);
+    await mostrar();
+    await tocar("Anotar un monto");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select(), "alquiler");
+      select().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const [donde, , monto] = campos();
+    escribir(donde, "Depto");
+    escribir(monto, "450.000");
+    await marcar(campos().find((c) => c.type === "checkbox")!);
+    await guardarFormulario();
+    expect(texto(contenedor)).toContain("Tus gastos fijos");
+    expect(texto(contenedor)).toContain("el día 10 de cada mes");
+    act(() => raiz.unmount());
+
+    // El 10/12 se anota solo, con la marca de fijo.
+    vi.setSystemTime(new Date("2026-12-10T15:00:00Z"));
+    raiz = createRoot(contenedor);
+    await mostrar();
+    const diciembre = leerGastos().filter((g) => g.fijo && g.fecha === "2026-12-10");
+    expect(diciembre).toHaveLength(1);
+    expect(diciembre[0]).toMatchObject({ rubro: "alquiler", descripcion: "Depto", total: 450000 });
+    expect(texto(contenedor)).toContain("fijo · se anota solo cada mes");
+
+    // Borrarlo no lo vuelve a anotar.
+    await tocar("Borrar este gasto");
+    await tocar("Sí, borrar");
+    act(() => raiz.unmount());
+    raiz = createRoot(contenedor);
+    await mostrar();
+    expect(leerGastos().filter((g) => g.fecha === "2026-12-10")).toEqual([]);
+  });
+
+  it("antes del día no se anota, y 'de acá en adelante' cambia el monto del fijo", async () => {
+    const fijo = { id: "f1", rubro: "alquiler", descripcion: "Expensas", monto: 90000, dia: 5, desde: "2026-11", saltear: [], actualizado: 1 };
+    window.localStorage.setItem("changuito.gastos.fijos.v1", JSON.stringify([{ ...fijo, dia: 8 }]));
+    guardarGastos([noSuper("fijo-f1-2026-11", "alquiler", "Expensas", "2026-11-08", 90000, 1, { fijo: "f1" })]);
+    await mostrar();
+    expect(leerGastos()).toHaveLength(1);
+    act(() => raiz.unmount());
+
+    window.localStorage.setItem("changuito.gastos.fijos.v1", JSON.stringify([fijo]));
+    raiz = createRoot(contenedor);
+    await mostrar();
+    expect(leerGastos().map((g) => g.id)).toEqual(["fijo-f1-2026-11", "fijo-f1-2026-12"]);
+    await tocar("Editar este gasto");
+    const monto = [...contenedor.querySelectorAll<HTMLInputElement>("details form input")][2];
+    escribir(monto, "98.000");
+    await marcar(contenedor.querySelector<HTMLInputElement>('details form input[type="checkbox"]')!);
+    await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
+    expect(JSON.parse(window.localStorage.getItem("changuito.gastos.fijos.v1")!)[0].monto).toBe(98000);
+  });
+});

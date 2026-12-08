@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Gasto } from "../types";
 import { usarSesion, type Sesion } from "./sesion";
 import { gastoAMano, guardarGastos, leerGastos } from "./gastos";
+import { guardarFijos, idDelGastoFijo, leerFijos } from "./gastosFijos";
 import {
   aplicarResumen,
   decidirSubida,
@@ -285,6 +286,43 @@ describe("primera vez, hogar y cerrar sesión", () => {
     expect(srv.espacios.get("h1")!.registros.get("rubros")?.tipo).toBe("rubros");
   });
 
+  it("los gastos fijos suben con el hogar que se crea, y quien se suma recibe los del hogar", async () => {
+    const fijo = { id: "f1", rubro: "alquiler", descripcion: "Depto", monto: 450000, dia: 10, desde: "2026-11", saltear: [], actualizado: 1 };
+    srv.crear("p_ro", "personal", ["ro"]);
+    srv.crear("h1", "hogar", ["ro", "so"]);
+    aplicarResumen(resumen("ro", "p_ro"));
+    guardarFijos([fijo]);
+    entrarAlHogar(resumen("ro", "h1", ["ro", "so"]), false, true);
+    await sincronizar();
+    expect(srv.espacios.get("h1")!.registros.get("fijos")?.datos).toEqual({ lista: [fijo] });
+
+    // El otro miembro, que tenia un fijo propio, ve el del hogar.
+    localStorage.clear();
+    srv.crear("p_so", "personal", ["so"]);
+    quien.actual = "so";
+    aplicarResumen(resumen("so", "p_so"));
+    guardarFijos([{ ...fijo, id: "propio" }]);
+    entrarAlHogar(resumen("so", "h1", ["ro", "so"]), false, false);
+    expect(leerFijos()).toEqual([]);
+    await sincronizar();
+    expect(leerFijos().map((f) => f.id)).toEqual(["f1"]);
+  });
+
+  it("el mismo gasto fijo anotado en dos teléfonos queda uno solo", async () => {
+    srv.crear("h1", "hogar", ["ro", "so"]);
+    aplicarResumen(resumen("ro", "h1", ["ro", "so"]));
+    const id = idDelGastoFijo("f1", "2026-12");
+    guardarYMarcar([{ ...gasto(450000, id), fijo: "f1" }]);
+    await sincronizar();
+    quien.actual = "so";
+    localStorage.clear();
+    aplicarResumen(resumen("so", "h1", ["ro", "so"]));
+    guardarYMarcar([{ ...gasto(450000, id), fijo: "f1" }]);
+    await sincronizar();
+    expect([...srv.espacios.get("h1")!.registros.values()].filter((r) => r.tipo === "gasto")).toHaveLength(1);
+    expect(leerGastos().map((g) => g.id)).toEqual([id]);
+  });
+
   it("cerrar sesión sin copia deja el teléfono vacío; con copia, quedan como gastos sin cuenta", () => {
     aplicarResumen(resumen("ro", "h1", ["ro", "so"]));
     guardarGastos([{ ...gasto(1000, "a"), cargado_por: "so" }]);
@@ -294,8 +332,10 @@ describe("primera vez, hogar y cerrar sesión", () => {
     expect(leerCuenta()).toBeNull();
 
     aplicarResumen(resumen("ro", "p_ro"));
+    guardarFijos([{ id: "f1", rubro: "alquiler", descripcion: null, monto: 1, dia: 1, desde: "2026-11", saltear: [], actualizado: 1 }]);
     olvidarCuenta(false);
     expect(leerGastos()).toEqual([]);
+    expect(leerFijos()).toEqual([]);
     expect(leerPendientes()).toEqual([]);
   });
 });

@@ -271,7 +271,7 @@ describe("Quién pagó y el reparto", () => {
   it("un reparto que no suma 100 no deja guardar", async () => {
     const onGuardar = vi.fn();
     await mostrar(<AnotarMonto onGuardar={onGuardar} onCancelar={() => undefined} />, { cuenta: estadoCuenta([RO, SO]) });
-    await escribir(contenedor.querySelector<HTMLInputElement>('input[placeholder="Coto, Día…"]')!, "Coto");
+    await escribir(contenedor.querySelector<HTMLInputElement>('input[placeholder="Coto, Edenor, alquiler…"]')!, "Coto");
     await escribir(contenedor.querySelector<HTMLInputElement>('input[placeholder="$ 25.000"]')!, "30000");
     await tocar("Porcentajes");
     const [a, b] = [...contenedor.querySelectorAll<HTMLInputElement>("fieldset input")];
@@ -287,7 +287,7 @@ describe("Quién pagó y el reparto", () => {
   it("mitad y mitad se guarda explícito, así sacar a alguien después no cambia el saldo", async () => {
     const onGuardar = vi.fn();
     await mostrar(<AnotarMonto onGuardar={onGuardar} onCancelar={() => undefined} />, { cuenta: estadoCuenta([RO, SO]) });
-    await escribir(contenedor.querySelector<HTMLInputElement>('input[placeholder="Coto, Día…"]')!, "Día");
+    await escribir(contenedor.querySelector<HTMLInputElement>('input[placeholder="Coto, Edenor, alquiler…"]')!, "Día");
     await escribir(contenedor.querySelector<HTMLInputElement>('input[placeholder="$ 25.000"]')!, "9000");
     await tocar("Guardar");
     const g = { ...onGuardar.mock.calls[0][0], pago_de: "so" } as Gasto;

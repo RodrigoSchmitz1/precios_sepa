@@ -8,7 +8,7 @@ import { nombreCategoria } from "../../utils/nombres";
 import { InicialDeCadena } from "./GraficosDelMes";
 import { conProductos } from "../../utils/compraOnline";
 import { esDelSuper, iconoRubroNoSuper, puedeEditarseAMano, tituloDelGasto } from "../../utils/gastos";
-import AnotarMonto from "./AnotarMonto";
+import AnotarMonto, { type OpcionesAlGuardar } from "./AnotarMonto";
 import { textoQuienPago, type QuienPagoValor } from "../../utils/reparto";
 import type { Miembro } from "../../utils/saldoHogar";
 import QuienPago from "../hogar/QuienPago";
@@ -28,6 +28,7 @@ export default function TicketGuardado({
   sinSubir = false,
   onCambiarReparto,
   onEditar,
+  onRepetir,
   conHogar = true,
 }: {
   gasto: Gasto;
@@ -44,7 +45,9 @@ export default function TicketGuardado({
   onCambiarReparto?: (v: QuienPagoValor) => void;
   /** Guardar un gasto anotado a mano ya editado (monto, rubro o super, detalle,
    *  fecha y quien pago). Sin onEditar no se ofrece: los de ejemplo. */
-  onEditar?: (g: Gasto, entidad?: string) => void;
+  onEditar?: (g: Gasto, entidad?: string, opciones?: OpcionesAlGuardar) => void;
+  /** "Repetir hoy" (carga-rapida-en-gastos): abre "Anotar un gasto" con este de base. */
+  onRepetir?: () => void;
   /** false: la edicion no pregunta quien pago (gastos personales). */
   conHogar?: boolean;
 }) {
@@ -89,7 +92,9 @@ export default function TicketGuardado({
         <span className="flex-1 min-w-0">
           <span className="block text-base font-semibold text-tinta truncate">{tituloDelGasto(gasto)}</span>
           <span className="block text-xs text-tinta-suave">
-            {!esDelSuper(gasto)
+            {gasto.fijo
+              ? "fijo · se anota solo cada mes"
+              : !esDelSuper(gasto)
               ? "a mano · no es del súper"
               : gasto.origen === "mano"
               ? "a mano"
@@ -138,17 +143,26 @@ export default function TicketGuardado({
           <AnotarMonto
             gasto={gasto}
             conHogar={conHogar}
-            onGuardar={(g, entidad) => {
-              onEditar(g, entidad);
+            onGuardar={(g, entidad, opciones) => {
+              onEditar(g, entidad, opciones);
               setEditando(false);
             }}
             onCancelar={() => setEditando(false)}
           />
         )}
-        {editable && !editando && (
-          <button type="button" onClick={() => { setEditando(true); setConfirmar(false); }} className="mt-3 text-sm font-semibold text-marca min-h-11 px-1">
-            Editar este gasto
-          </button>
+        {!editando && (editable || (onRepetir && gasto.origen === "mano" && !gasto.fijo)) && (
+          <div className="mt-3 flex flex-wrap gap-x-4">
+            {editable && (
+              <button type="button" onClick={() => { setEditando(true); setConfirmar(false); }} className="text-sm font-semibold text-marca min-h-11 px-1">
+                Editar este gasto
+              </button>
+            )}
+            {onRepetir && gasto.origen === "mano" && !gasto.fijo && (
+              <button type="button" onClick={onRepetir} className="text-sm font-semibold text-marca min-h-11 px-1">
+                Repetir hoy
+              </button>
+            )}
+          </div>
         )}
         {onBorrar && !editando && (
           <div className="mt-3 flex flex-wrap items-center gap-2">

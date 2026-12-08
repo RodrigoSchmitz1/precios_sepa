@@ -610,6 +610,26 @@ export type Gasto = {
   solo_en_telefono?: boolean;
   /** Quien lo cargo, segun el servidor (para "Borrar todos mis gastos" en un hogar). No viaja. */
   cargado_por?: string;
+  /** El gasto fijo del que salio (openspec carga-rapida-en-gastos). */
+  fijo?: string;
+};
+
+/* Un gasto fijo de cada mes (openspec carga-rapida-en-gastos): la plantilla. */
+export type GastoFijo = {
+  id: string;
+  /** Clave de RUBROS_NO_SUPER: los fijos nunca son del super. */
+  rubro: string;
+  descripcion: string | null;
+  monto: number;
+  /** 1 a 31; en un mes mas corto, el ultimo dia. */
+  dia: number;
+  /** Primer mes, "AAAA-MM". */
+  desde: string;
+  /** Meses borrados que no vuelven, "AAAA-MM". */
+  saltear: string[];
+  pago_de?: string | null;
+  reparto?: Record<string, number> | null;
+  actualizado: number;
 };
 
 /* Mi compra: donde comprar la lista cerca (openspec mi-compra). */

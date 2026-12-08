@@ -2466,6 +2466,65 @@ solo la "s".
 orden del buscador y pasa igual al buscar; falta ver por qué no gana la
 categoría Pan.
 
+## Carga rápida en Mis gastos
+
+Openspec `carga-rapida-en-gastos` (2026-12-07). Sale del informe "Qué valoran
+los usuarios y DeYappa" (punto 11): en las apps de gastos, cargar es la
+primera causa de abandono. Antes, cada gasto a mano se cargaba desde cero.
+
+**La memoria sale de los gastos.** "Edenor fue Servicios" no se guarda aparte:
+se arma con los gastos guardados (el súper o el detalle, sin tildes ni
+mayúsculas, y gana el último). No hay otra pieza que sincronizar ni borrar, y
+en un hogar el otro teléfono aprende con los gastos que le llegan. El
+formulario empieza por "¿Dónde o en qué?" para poder usarla. El monto de la
+última vez se muestra de guía, sin completarlo: la luz cambia cada mes.
+
+**Repetir completa, no guarda.** Los botones con lo último anotado a mano y
+"Repetir hoy" llenan el formulario con la fecha de hoy y el monto se puede
+corregir antes de guardar.
+
+**Fijos con id determinista y meses salteados.** Un fijo es una plantilla
+(rubro, detalle, monto, día) y cada mes se anota un gasto con id
+`fijo-<id>-AAAA-MM`. Si dos teléfonos del hogar lo anotan, suben el mismo id y
+queda uno solo. Un mes borrado va a `saltear`, que viaja con el fijo, y no
+vuelve. Un puntero de "último mes anotado" se descartó: con dos teléfonos se
+pisa y no distingue "lo borré" de "todavía no llegó". Al volver después de
+mucho se anotan como mucho los últimos 12 meses. Los fijos son solo de gastos
+que no son del súper, porque las promos y "Con qué pagaste" son del súper.
+
+**En el hogar, como los rubros.** La lista viaja como un registro `fijos`;
+quien crea el hogar sube los suyos y quien se suma recibe los del hogar. El
+tope de 30 vive en `gastosFijos.ts` y la API lo repite con un test que
+compara los dos. Si dos personas cambian la lista a la vez gana la última,
+igual que con los rubros: un mes borrado podría volver una vez. "Borrar todos
+mis gastos" sin hogar borra también los fijos; en un hogar solo saltea los
+meses borrados.
+
+## Resultado para compartir
+
+Openspec `resultado-para-compartir` (2026-12-07). Lo que se comparte en un grupo
+de la familia es el resultado ("sale $ 45.300 en Carrefour y $ 47.900 en Día"),
+no una lista. El texto de "Compartir lista" decía una sola línea con la más
+barata y no decía de qué día eran los precios.
+
+**El mensaje es el resultado.** Con zona y al menos una cadena de la zona con
+la lista completa, nombra hasta 3 cadenas de la más barata a la más cara, con
+cuánto más sale cada una, y la línea "Precios oficiales (SEPA) del domingo 6
+de diciembre" (o "de hoy" si el dato es de hoy). Después van los productos,
+hasta 10. Sin zona no nombra ganadora, como la pantalla. Antes, con una zona
+donde ninguna cadena cerca tenía precios, el texto nombraba a la más barata
+del país con el nombre de la zona: ahora solo cuentan las cadenas de la zona.
+
+**Sin promos en el mensaje.** Los totales son los de góndola. La promo
+bancaria depende de las tarjetas de quien comparte y la de sucursal de dónde
+vive: a quien lo recibe no le sirven, y la ganadora cambiaría según quién
+comparte. Si la cifra de la pantalla es "con tu tarjeta", el mensaje nombra
+igual a la más barata en góndola.
+
+**Dos botones, un texto.** "Compartir lista" sigue arriba y la tarjeta de la
+cifra suma "Mandar el resultado". Los dos usan la misma función
+(`textoDelResultado`).
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

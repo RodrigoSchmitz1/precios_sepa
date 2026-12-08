@@ -36,12 +36,15 @@ DIAS_LAPIDA = 90
 # purgadas: se le manda todo de nuevo para que reemplace su copia.
 DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
-TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros"}
+TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos"}
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
 
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_MES = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+MAXIMO_FIJOS = 30  # el mismo tope que frontend/src/utils/gastosFijos.ts
+MESES_SALTEAR = 13
 
 MENSAJES_INVITACION = {
     "no_existe": "Esta invitación no existe. Pedile un link nuevo a quien te invitó.",
@@ -85,6 +88,11 @@ def _gasto_valido(d: dict, id_reg: str, conocidos: set[str] | None) -> bool:
         return False
     if d.get("descripcion") is not None and not _texto(d["descripcion"], 60):
         return False
+    return _quien_pago_valido(d, conocidos)
+
+
+def _quien_pago_valido(d: dict, conocidos: set[str] | None) -> bool:
+    """pago_de y reparto de un gasto o de un gasto fijo."""
     if d.get("pago_de") is not None and not _uid_valido(d["pago_de"], conocidos):
         return False
     reparto = d.get("reparto")
@@ -126,6 +134,30 @@ def _rubros_validos(d: dict, id_reg: str) -> bool:
     )
 
 
+def _fijos_validos(d: dict, id_reg: str, conocidos: set[str] | None) -> bool:
+    """La lista de gastos fijos del espacio (openspec carga-rapida-en-gastos)."""
+    lista = d.get("lista")
+    if id_reg != "fijos" or not isinstance(lista, list) or len(lista) > MAXIMO_FIJOS:
+        return False
+    for f in lista:
+        if not isinstance(f, dict):
+            return False
+        ok = (
+            isinstance(f.get("id"), str) and bool(_ID.match(f["id"])) and len(f["id"]) <= 20
+            and isinstance(f.get("rubro"), str) and bool(_ID.match(f["rubro"]))
+            and (f.get("descripcion") is None or _texto(f["descripcion"], 60))
+            and _numero(f.get("monto"), 0.01, 1e9)
+            and isinstance(f.get("dia"), int) and not isinstance(f["dia"], bool) and 1 <= f["dia"] <= 31
+            and isinstance(f.get("desde"), str) and bool(_MES.match(f["desde"]))
+            and isinstance(f.get("saltear"), list) and len(f["saltear"]) <= MESES_SALTEAR
+            and all(isinstance(m, str) and _MES.match(m) for m in f["saltear"])
+            and _quien_pago_valido(f, conocidos)
+        )
+        if not ok:
+            return False
+    return True
+
+
 def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | None, bool]:
     """(id, tipo, datos, borrado), o falla con el id que no sirve.
 
@@ -147,6 +179,7 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
     ok = (
         _gasto_valido(datos, id_reg, conocidos) if tipo == "gasto"
         else _pago_valido(datos, id_reg, conocidos) if tipo == "pago_entre_miembros"
+        else _fijos_validos(datos, id_reg, conocidos) if tipo == "fijos"
         else _rubros_validos(datos, id_reg)
     )
     if not ok:
