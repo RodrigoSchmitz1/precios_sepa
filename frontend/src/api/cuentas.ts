@@ -39,11 +39,13 @@ export type ResumenCuenta = {
 
 export type RegistroApi = {
   id: string;
-  tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "ex_miembro";
+  tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "ex_miembro";
   datos: Record<string, unknown> | null;
   borrado: boolean;
   version: number;
   autor?: string | null;
+  /** Quien lo cambio por ultima vez; los registros viejos no lo tienen. */
+  editado_por?: string | null;
 };
 
 export type RespuestaCambios = {
@@ -53,7 +55,7 @@ export type RespuestaCambios = {
   completo: boolean;
 };
 
-export type RegistroSubida = { id: string; tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos"; datos?: unknown; borrado?: boolean };
+export type RegistroSubida = { id: string; tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista"; datos?: unknown; borrado?: boolean };
 
 /** El pedido base. `quiere` permite reemplazar fetch en los tests. */
 export async function pedir<T>(ruta: string, cuerpo: unknown = {}, quiere: typeof fetch = fetch): Promise<T> {
@@ -121,7 +123,7 @@ export const cambiarNombre = (nombre: string) => pedir<ResumenCuenta>("/cuenta/n
 export const decidirEstudios = (acepta: boolean, version: string) => pedir<ResumenCuenta>("/cuenta/estudios", { acepta, version });
 export const borrarCuenta = () => pedir<{ borrada: boolean; mensaje: string }>("/cuenta/borrar");
 
-export const subir = (espacio: string, registros: RegistroSubida[]) => pedir<{ version: number; aceptados: number }>("/espacio/subir", { espacio, registros });
+export const subir = (espacio: string, registros: RegistroSubida[]) => pedir<{ version: number; aceptados: number; rechazados?: string[]; mensaje?: string }>("/espacio/subir", { espacio, registros });
 export const traerCambios = (espacio: string, desde: number, ultima_vez: number | null) =>
   pedir<RespuestaCambios>("/espacio/cambios", { espacio, desde, ultima_vez });
 

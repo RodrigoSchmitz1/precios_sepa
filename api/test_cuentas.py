@@ -281,6 +281,91 @@ class TestSincronizar(Base):
         self.assertIn(f"export const MAXIMO_FIJOS = {espacio.MAXIMO_FIJOS};", texto)
 
 
+class TestListaCompartida(Base):
+    def hogar(self):
+        self.entrar("ro")
+        id_hogar = self.post("/hogar/crear", "ro", sumar_anteriores=False).json()["espacio"]
+        self.entrar("so")
+        codigo = self.post("/hogar/invitar", "ro").json()["codigo"]
+        self.assertEqual(self.post("/hogar/unirse", "so", codigo=codigo, sumar_anteriores=False).status_code, 200)
+        return id_hogar
+
+    def item(self, n=1, **extra):
+        datos = {"id_producto": f"779{n:04d}", "nombre": f"Producto {n}", "cantidad": 1, "tachado": False, "orden": n, **extra}
+        return {"id": f"l-{datos['id_producto']}", "tipo": "item_lista", "datos": datos}
+
+    def test_un_producto_valido_y_los_que_no(self):
+        h_ = self.hogar()
+        self.assertEqual(self.subir("ro", h_, self.item(categoria="Lácteos", pedido="Leche")).status_code, 200)
+        otro_id = {**self.item(), "id": "l-1111"}
+        for malo in (otro_id, self.item(cantidad=0), self.item(cantidad=100), self.item(tachado="si"), self.item(nombre="x" * 121)):
+            self.assertEqual(self.subir("ro", h_, malo).status_code, 422, malo)
+
+    def test_queda_quien_lo_cambio_por_ultima_vez(self):
+        h_ = self.hogar()
+        self.subir("ro", h_, reg(gasto("g1")))
+        self.subir("so", h_, reg(gasto("g1", total=2000)))
+        r = self.cambios("ro", h_).json()["registros"][0]
+        self.assertEqual((r["autor"], r["editado_por"]), ("ro", "so"))
+        self.subir("so", h_, {"id": "g1", "tipo": "gasto", "borrado": True})
+        self.assertEqual(self.cambios("ro", h_).json()["registros"][0]["editado_por"], "so")
+
+    def test_el_tope_rechaza_solo_lo_que_sobra(self):
+        h_ = self.hogar()
+        self.assertEqual(self.subir("ro", h_, *[self.item(n) for n in range(49)]).status_code, 200)
+        r = self.subir("so", h_, self.item(60), self.item(61), reg(gasto("g1"))).json()
+        self.assertEqual(r["rechazados"], ["l-7790061"])
+        self.assertEqual(r["mensaje"], "La lista del hogar llegó a 50 productos.")
+        self.assertEqual(r["aceptados"], 2)
+        ids = {x["id"] for x in self.cambios("ro", h_).json()["registros"]}
+        self.assertIn("g1", ids)
+        self.assertNotIn("l-7790061", ids)
+        # Con la lista llena, cambiar uno por otro entra: el borrado va primero.
+        r = self.subir("ro", h_, self.item(62), {"id": "l-7790000", "tipo": "item_lista", "borrado": True}).json()
+        self.assertNotIn("rechazados", r)
+        # Cambiar la cantidad de uno que ya estaba tampoco cuenta.
+        self.assertNotIn("rechazados", self.subir("ro", h_, self.item(1, cantidad=3)).json())
+
+    def test_el_tope_es_el_mismo_que_en_el_telefono(self):
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "src", "utils", "lista.ts")
+        with open(ruta, encoding="utf-8") as f:
+            texto = f.read()
+        self.assertIn(f"export const MAXIMO_PRODUCTOS = {cuenta.TOPES['items_lista_por_espacio']['valor']};", texto)
+
+    def test_sin_novedades_no_consulta_los_registros(self):
+        h_ = self.hogar()
+        self.subir("ro", h_, self.item())
+        version = self.cambios("ro", h_).json()["espacio"]["version"]
+        antes = self.al.lecturas
+        self.cambios("ro", h_, desde=version, ultima_vez=cuenta.ahora_ms())
+        self.assertEqual(self.al.lecturas - antes, 1)
+        with mock.patch.object(self.al, "query", wraps=self.al.query) as consulta:
+            r = self.cambios("ro", h_, desde=version, ultima_vez=cuenta.ahora_ms()).json()
+            self.assertEqual((r["registros"], r["completo"]), ([], False))
+            consulta.assert_not_called()
+            self.subir("so", h_, self.item(2))
+            self.assertEqual(len(self.cambios("ro", h_, desde=version).json()["registros"]), 1)
+            consulta.assert_called()
+        viejo = cuenta.ahora_ms() - (espacio.DIAS_PARA_TODO_DE_NUEVO + 1) * 86_400_000
+        r = self.cambios("ro", h_, desde=99, ultima_vez=viejo).json()
+        self.assertTrue(r["completo"])
+        self.assertEqual(len(r["registros"]), 2)
+
+    def test_quien_no_es_miembro_no_ve_ni_cambia_la_lista(self):
+        h_ = self.hogar()
+        self.entrar("ca")
+        self.assertEqual(self.cambios("ca", h_).status_code, 403)
+        self.assertEqual(self.subir("ca", h_, self.item()).status_code, 403)
+
+    def test_al_borrar_la_cuenta_su_uid_no_queda_en_la_lista(self):
+        h_ = self.hogar()
+        self.subir("ro", h_, self.item(1), self.item(2))
+        self.subir("so", h_, self.item(1, tachado=True), {"id": "l-7790002", "tipo": "item_lista", "borrado": True})
+        self.assertEqual(self.post("/cuenta/borrar", "so").status_code, 200)
+        registros = self.cambios("ro", h_).json()["registros"]
+        self.assertNotIn("so", [x["editado_por"] for x in registros])
+
+
 class TestHogar(Base):
     def test_crear_con_lo_anterior_queda_pagado_por_quien_lo_cargo(self):
         self.entrar("ro")

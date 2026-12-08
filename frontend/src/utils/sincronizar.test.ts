@@ -14,17 +14,23 @@ import {
   leerPersonales,
   marcarPendientes,
   olvidarCuenta,
+  avisosDeLista,
   pendientesDeGastos,
+  pendientesDeLista,
+  volverAPersonal,
   sincronizar,
   TANDA,
 } from "./sincronizar";
+import { cambiarEnLista, guardarLista, leerLista, tacharEnLista } from "./lista";
+import { guardarMarcaEjemplo } from "./ejemploDeCompra";
+import type { ItemLista } from "../types";
 import type { ResumenCuenta } from "../api/cuentas";
 
 /*
   Un servidor falso con lo justo de api/espacio.py: espacios con miembros y
   versiones, lapidas, 403 al que no es miembro y 404 al espacio borrado.
 */
-type Reg = { id: string; tipo: string; datos: unknown; borrado: boolean; version: number; autor: string };
+type Reg = { id: string; tipo: string; datos: unknown; borrado: boolean; version: number; autor: string; editado_por?: string };
 function servidorFalso() {
   const espacios = new Map<string, { tipo: "personal" | "hogar"; miembros: string[]; version: number; registros: Map<string, Reg> }>();
   const llamadas: { ruta: string; cuerpo: Record<string, unknown>; uid: string }[] = [];
@@ -46,11 +52,18 @@ function servidorFalso() {
     if (!esp.miembros.includes(uid)) return responder(403, { detail: { motivo: "no_miembro", mensaje: "Ya no estás en este hogar." } });
     if (ruta === "/espacio/subir") {
       if (tope) return responder(429, { detail: { motivo: "escrituras_por_dia", mensaje: "La sincronización se reanuda mañana." } });
+      const rechazados: string[] = [];
+      const enLista = () => [...esp.registros.values()].filter((x) => x.tipo === "item_lista" && !x.borrado).length;
       for (const r of cuerpo.registros) {
+        const esAlta = r.tipo === "item_lista" && !r.borrado && (esp.registros.get(r.id)?.borrado ?? true);
+        if (esAlta && enLista() >= 50) {
+          rechazados.push(r.id);
+          continue;
+        }
         esp.version += 1;
-        esp.registros.set(r.id, { id: r.id, tipo: r.tipo, datos: r.borrado ? null : r.datos, borrado: !!r.borrado, version: esp.version, autor: r.borrado ? "" : uid });
+        esp.registros.set(r.id, { id: r.id, tipo: r.tipo, datos: r.borrado ? null : r.datos, borrado: !!r.borrado, version: esp.version, autor: r.borrado ? "" : uid, editado_por: uid });
       }
-      return responder(200, { version: esp.version, aceptados: cuerpo.registros.length });
+      return responder(200, { version: esp.version, aceptados: cuerpo.registros.length - rechazados.length, rechazados, mensaje: "La lista del hogar llegó a 50 productos." });
     }
     const filas = [...esp.registros.values()].filter((r) => r.version > cuerpo.desde).sort((a, b) => a.version - b.version);
     return responder(200, {
@@ -337,5 +350,148 @@ describe("primera vez, hogar y cerrar sesión", () => {
     expect(leerGastos()).toEqual([]);
     expect(leerFijos()).toEqual([]);
     expect(leerPendientes()).toEqual([]);
+  });
+});
+
+describe("la lista del hogar (lista-compartida-en-vivo)", () => {
+  const item = (n: number, extra: Partial<ItemLista> = {}): ItemLista => ({ id_producto: `779${String(n).padStart(4, "0")}`, nombre: `P${n}`, cantidad: 1, orden: n, ...extra });
+  const [leche, pan, yerba] = [item(1, { nombre: "Leche" }), item(2, { nombre: "Pan" }), item(3, { nombre: "Yerba" })];
+  /** Lo que hace ProveedorLista: guardar y dejar pendiente. */
+  const cambiar = (nueva: ItemLista[]) => {
+    const antes = leerLista();
+    guardarLista(nueva);
+    marcarPendientes(pendientesDeLista(antes, nueva, leerCuenta()!.espacio));
+  };
+  const nombres = () => leerLista().map((i) => `${i.nombre}${i.cantidad > 1 ? ` x${i.cantidad}` : ""}${i.tachado ? " ok" : ""}`);
+
+  async function dosEnElHogar(lista: ItemLista[], deSofia: ItemLista[] = []) {
+    const usar = telefonos();
+    srv.crear("p_ro", "personal", ["ro"]);
+    srv.crear("p_so", "personal", ["so"]);
+    srv.crear("h1", "hogar", ["ro", "so"]);
+    const con = async (uid: string) => {
+      usar(uid);
+      quien.actual = uid;
+      return sincronizar();
+    };
+    usar("ro");
+    guardarLista(lista);
+    entrarAlHogar(resumen("ro", "h1", ["ro", "so"]), false, true);
+    await con("ro");
+    usar("so");
+    guardarLista(deSofia);
+    entrarAlHogar(resumen("so", "h1", ["ro", "so"]), false, false);
+    const alEntrar = await con("so");
+    return { usar, con, alEntrar };
+  }
+
+  it("pendientes: altas, cambios y borrados; cambiar un producto conserva el lugar", () => {
+    const despues = cambiarEnLista([leche, pan], leche.id_producto, item(9));
+    expect(despues[0]).toMatchObject({ id_producto: item(9).id_producto, orden: 1 });
+    expect(pendientesDeLista([leche, pan], despues, "h1").map((p) => [p.id, p.borrado])).toEqual([
+      ["l-7790009", false],
+      ["l-7790001", true],
+    ]);
+    expect(pendientesDeLista([leche], [leche], "h1")).toEqual([]);
+  });
+
+  it("al entrar se suman las dos listas, con la cantidad mayor y sin avisos", async () => {
+    const { con, alEntrar } = await dosEnElHogar([leche, pan], [{ ...leche, cantidad: 2 }, yerba]);
+    expect(alEntrar).toEqual({ estado: "ok" });
+    expect(nombres()).toEqual(["Leche x2", "Pan", "Yerba"]);
+    await con("ro");
+    expect(nombres()).toEqual(["Leche x2", "Pan", "Yerba"]);
+  });
+
+  it("cada uno tacha uno distinto y quedan los dos, con aviso de lo del otro", async () => {
+    const { usar, con } = await dosEnElHogar([leche, pan]);
+    usar("ro");
+    cambiar(tacharEnLista(leerLista(), leche.id_producto));
+    usar("so");
+    cambiar(tacharEnLista(leerLista(), pan.id_producto));
+    await con("ro");
+    expect(await con("so")).toEqual({ estado: "ok", delHogar: "RO tachó Leche" });
+    expect(nombres()).toEqual(["Leche ok", "Pan ok"]);
+    expect(await con("ro")).toEqual({ estado: "ok", delHogar: "SO tachó Pan" });
+    expect(nombres()).toEqual(["Leche ok", "Pan ok"]);
+  });
+
+  it("48 más 5 deja 50 y dice que 3 no entraron", async () => {
+    const delHogar = Array.from({ length: 48 }, (_, n) => item(n + 100));
+    const { alEntrar } = await dosEnElHogar(delHogar, [1, 2, 3, 4, 5].map((n) => item(n)));
+    expect(leerLista()).toHaveLength(50);
+    expect(alEntrar).toEqual({ estado: "ok", lista: "3 de tus productos no entraron: la lista llegó a 50." });
+  });
+
+  it("lo que el servidor rechaza por el tope sale de la lista y de los pendientes", async () => {
+    const { usar, con } = await dosEnElHogar(Array.from({ length: 49 }, (_, n) => item(n + 100)));
+    usar("ro");
+    cambiar([...leerLista(), item(1)]);
+    usar("so");
+    cambiar([...leerLista(), item(2)]);
+    await con("ro");
+    expect(await con("so")).toMatchObject({ lista: "La lista del hogar llegó a 50 productos." });
+    expect(leerLista()).toHaveLength(50);
+    expect(leerLista().some((i) => i.id_producto === item(2).id_producto)).toBe(false);
+    expect(leerPendientes()).toEqual([]);
+  });
+
+  it("al salir del hogar el teléfono se queda con la lista, y gana sobre la personal vieja", async () => {
+    const { usar, con } = await dosEnElHogar([leche, pan]);
+    usar("so");
+    // En su cuenta habia quedado algo viejo.
+    srv.espacios.get("p_so")!.registros.set("l-7790003", { id: "l-7790003", tipo: "item_lista", datos: yerba, borrado: false, version: 1, autor: "so", editado_por: "so" });
+    srv.espacios.get("p_so")!.version = 1;
+    volverAPersonal();
+    expect(await con("so")).toEqual({ estado: "ok" });
+    expect(nombres()).toEqual(["Leche", "Pan"]);
+    expect(srv.espacios.get("p_so")!.registros.get("l-7790003")!.borrado).toBe(true);
+    usar("ro");
+    cambiar([...leerLista(), yerba]);
+    await con("ro");
+    await con("so");
+    expect(nombres()).toEqual(["Leche", "Pan"]);
+  });
+
+  it("al cerrar sesión la lista queda y no hay pendientes", async () => {
+    await dosEnElHogar([leche]);
+    cambiar([leche, pan]);
+    olvidarCuenta(false);
+    expect(nombres()).toEqual(["Leche", "Pan"]);
+    expect(leerPendientes()).toEqual([]);
+  });
+
+  it("la lista de ejemplo no se sube", async () => {
+    srv.crear("p_ro", "personal", ["ro"]);
+    guardarLista([leche, pan]);
+    guardarMarcaEjemplo("activo");
+    aplicarResumen(resumen("ro", "p_ro"));
+    await sincronizar();
+    expect(srv.espacios.get("p_ro")!.registros.size).toBe(0);
+    expect(nombres()).toEqual(["Leche", "Pan"]);
+  });
+
+  it("un cambio sin subir no se pisa con lo que llega", async () => {
+    const { usar, con } = await dosEnElHogar([leche]);
+    usar("so");
+    cambiar([{ ...leche, cantidad: 4 }]);
+    await con("so");
+    usar("ro");
+    cambiar([{ ...leche, cantidad: 2 }]);
+    srv.tope = true;
+    await con("ro");
+    expect(nombres()).toEqual(["Leche x2"]);
+  });
+
+  it("los avisos: sumó y sacó agrupados, y nada por cantidad ni por lo propio", () => {
+    const reg = (i: ItemLista, borrado = false, por = "so") => ({ id: `l-${i.id_producto}`, tipo: "item_lista" as const, datos: borrado ? null : { ...i }, borrado, version: 1, editado_por: por });
+    const miembros = [{ uid: "so", nombre: "Sofía" }];
+    const t = (i: ItemLista) => ({ ...i, tachado: true });
+    expect(avisosDeLista([leche, pan, yerba], [reg(t(leche)), reg(t(pan)), reg(t(yerba))], "ro", miembros)).toBe("Sofía tachó Leche y 2 más");
+    expect(avisosDeLista([], [reg(yerba)], "ro", miembros)).toBe("Sofía sumó Yerba");
+    expect(avisosDeLista([pan], [reg(pan, true)], "ro", miembros)).toBe("Sofía sacó Pan");
+    expect(avisosDeLista([pan], [reg({ ...pan, cantidad: 3 })], "ro", miembros)).toBeNull();
+    expect(avisosDeLista([], [reg(pan, false, "ro")], "ro", miembros)).toBeNull();
+    expect(avisosDeLista([], [reg(pan, false, "otro")], "ro", miembros)).toBe("Alguien del hogar sumó Pan");
   });
 });

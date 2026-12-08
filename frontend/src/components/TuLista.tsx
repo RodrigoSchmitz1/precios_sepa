@@ -3,7 +3,8 @@ import MayoristasDeTuLista from "./MayoristasDeTuLista";
 import { cotizarLista, obtenerPromosDeLista, obtenerPromosDeProductos } from "../api/client";
 import { useZona } from "../contexto/zona";
 import { fechaEnPalabras, formatearPesos } from "../utils/formato";
-import { listaALink, MAXIMO_UNIDADES } from "../utils/lista";
+import { dondeSeGuarda, listaALink, MAXIMO_UNIDADES } from "../utils/lista";
+import { useCuenta } from "../contexto/cuenta";
 import { textoDelResultado, type DatosParaCompartir } from "../utils/compartir";
 import { cifraDeLista, productosComparados, vistaDeLista } from "../utils/listaEnZona";
 import { claseCambio, textoCambioLista } from "../utils/cambioPrecio";
@@ -67,6 +68,9 @@ type Props = {
   onCambiarCantidad: (id: string, cantidad: number) => void;
   onQuitar: (id: string) => void;
   onVaciar: () => void;
+  /** Tachar lo que ya esta en el changuito (lista-compartida-en-vivo). */
+  onTachar?: (idProducto: string) => void;
+  onTerminar?: () => void;
   onVer: (id: string) => void;
   /** Cambiar un producto por otro en su lugar (openspec dictar-la-lista). */
   onCambiarProducto?: (idViejo: string, nuevo: ItemLista) => void;
@@ -79,7 +83,8 @@ type EstadoConPromos = { clave: string; datos: PromosDeLista | null };
 /** Las incompletas suelen ser muchas y valen menos: se muestran las primeras. */
 const INCOMPLETAS_VISIBLES = 4;
 
-function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambiarProducto }: Props) {
+function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambiarProducto, onTachar, onTerminar }: Props) {
+  const { cuenta } = useCuenta();
   const [cambiando, setCambiando] = useState<ItemLista | null>(null);
   // La lista serializada: es la dependencia del efecto (un arreglo nuevo en cada
   // render dispararia una cotizacion por render) y lleva todo lo que se cotiza.
@@ -399,10 +404,29 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
       )}
       {estado?.error && <p className="text-sm text-alerta mb-4">{estado.error}</p>}
 
+      {onTerminar && lista.some((i) => i.tachado) && (
+        <button type="button" onClick={onTerminar} className="mb-3 w-full sm:w-auto rounded-xl fondo-marca text-white text-sm font-bold px-4 min-h-11">
+          Terminé la compra
+        </button>
+      )}
       <ul className="divide-y divide-linea border-y border-linea mb-5">
         {lista.map((item) => (
           <li key={item.id_producto} className="py-2.5 flex gap-3">
-            <FotoProducto idProducto={item.id_producto} tam={48} />
+            {onTachar && (
+              // La casilla mide 24 px y lo que se toca, 32 x 48.
+              <label className="shrink-0 w-8 h-12 grid place-items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={item.tachado === true}
+                  onChange={() => onTachar(item.id_producto)}
+                  aria-label={`${item.nombre}, en el changuito`}
+                  className="w-6 h-6 accent-marca cursor-pointer"
+                />
+              </label>
+            )}
+            <div className={item.tachado ? "shrink-0 opacity-50" : "shrink-0"}>
+              <FotoProducto idProducto={item.id_producto} tam={48} />
+            </div>
             <div className="flex-1 min-w-0">
             {/* Lo que se dijo o escribio al anotarlo (dictar-la-lista): "Fideos". */}
             {item.pedido && <p className="text-[11px] font-extrabold uppercase tracking-wide text-marca">{item.pedido}</p>}
@@ -410,7 +434,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
             <div className="flex items-start gap-2">
               <button
                 onClick={() => onVer(item.id_producto)}
-                className="flex-1 min-w-0 text-left text-sm text-tinta line-clamp-2 hover:text-marca"
+                className={`flex-1 min-w-0 text-left text-sm line-clamp-2 hover:text-marca ${item.tachado ? "line-through text-tinta-suave" : "text-tinta"}`}
               >
                 {item.nombre}
               </button>
@@ -639,7 +663,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
       <p className="text-xs text-tinta-suave leading-relaxed">
         El precio de cada cadena es la mediana entre todas sus sucursales del país
         {r?.fecha_datos && `, con precios del ${fechaEnPalabras(r.fecha_datos)}`}. En tu sucursal puede variar. Solo
-        cuentan los precios que coinciden con el resto del mercado. La lista se guarda en este navegador.
+        cuentan los precios que coinciden con el resto del mercado. {dondeSeGuarda(cuenta !== null)}
       </p>
       <AtribucionFotos />
     </section>

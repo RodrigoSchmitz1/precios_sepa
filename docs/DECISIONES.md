@@ -2525,6 +2525,38 @@ igual a la más barata en góndola.
 cifra suma "Mandar el resultado". Los dos usan la misma función
 (`textoDelResultado`).
 
+## Lista compartida en vivo
+
+Openspec `lista-compartida-en-vivo` (2026-12-08). Para compartir la lista había
+que mandar un link y cada uno se quedaba con su copia: en el súper, el otro no
+se enteraba de lo ya comprado.
+
+**Un registro por producto.** Un solo registro con la lista entera haría que
+gane el último que la escribe: si dos tachan productos distintos a la vez, se
+pierde uno. Con `item_lista` por producto, gana el último solo dentro del mismo
+producto.
+
+**Preguntar cada 10 s, no escuchar Firestore.** Las escuchas en vivo serían
+instantáneas, pero abren Firestore al navegador con reglas que duplican la
+membresía, suman el SDK a la app y sacan los topes del lugar único donde se
+cuentan. Con `/lista` a la vista se pregunta cada 10 s, en el resto cada 60 s,
+y en segundo plano no.
+
+**Sin novedades, 1 lectura.** Si la versión del espacio no se movió, la API no
+consulta los registros (antes eran 2 lecturas). Con el tope de 40.000 por día
+de todo el servicio y 360 por hora y por teléfono, son unas 110 horas de lista
+abierta por día.
+
+**La primera vez en un espacio, se junta.** Entrar a un hogar, o iniciar sesión
+en un teléfono que ya tenía lista, suma las dos sin borrar. Al volver de un
+hogar a lo personal manda el teléfono.
+
+**Medido** (local, dos teléfonos WebKit a 375 y 414 px): lo que tacha uno llega
+al otro en unos 11 s (2 s para subir y hasta 10 s para traer), sin
+desplazamiento horizontal; con `/lista` abierta, 12 pedidos en 2 minutos reales (360 por hora), y con el
+reloj adelantado más de una hora seguida sin rechazos.
+Falta probarlo entre dos teléfonos reales.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

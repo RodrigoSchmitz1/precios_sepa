@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { devolverSacados, sacarTachados, tacharEnLista } from "./lista";
 import { describe, expect, it } from "vitest";
 import type { ItemLista } from "../types";
 import { agregarALista, cambiarEnLista, leerLista, listaALink, listaDelLink, MAXIMO_PRODUCTOS, MAXIMO_UNIDADES, sumarListas, textoPedido } from "./lista";
@@ -101,5 +102,26 @@ describe("lo pedido y cambiar un producto (openspec dictar-la-lista)", () => {
 
   it("lo pedido va con mayúscula inicial", () => {
     expect(textoPedido("  fideos   tirabuzón ")).toBe("Fideos tirabuzón");
+  });
+});
+
+describe("tachar (lista-compartida-en-vivo)", () => {
+  const dos = [
+    { id_producto: "7790001", nombre: "Leche", cantidad: 1 },
+    { id_producto: "7790002", nombre: "Pan", cantidad: 2 },
+  ];
+  it("va y vuelve, y no viaja en el link ni al sumar", () => {
+    const tachada = tacharEnLista(dos, "7790001");
+    expect(tachada[0].tachado).toBe(true);
+    expect(tacharEnLista(tachada, "7790001")).toEqual(dos);
+    expect(listaALink(tachada)).toBe(listaALink(dos));
+    expect(sumarListas([], tachada)).toEqual(dos);
+    expect(sacarTachados(tachada)).toEqual([dos[1]]);
+    expect(devolverSacados(tachada, [dos[1]], (i) => !!i.tachado)).toEqual(tachada);
+    expect(devolverSacados(tachada, [], () => true)).toEqual(tachada);
+  });
+  it("una lista vieja se abre sin tachados y un valor raro se descarta", () => {
+    window.localStorage.setItem("changuito.lista.v1", JSON.stringify([dos[0], { ...dos[1], tachado: "si" }]));
+    expect(leerLista()).toEqual(dos);
   });
 });

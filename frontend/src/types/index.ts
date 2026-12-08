@@ -424,6 +424,11 @@ export type ItemLista = {
    *  arriba del producto (openspec dictar-la-lista). Opcional: las listas de
    *  antes no lo tienen, y no viaja en el link para compartir. */
   pedido?: string;
+  /** "Ya esta en el changuito" (openspec lista-compartida-en-vivo). */
+  tachado?: boolean;
+  /** Cuando se sumo (ms), para que todos los telefonos del hogar vean el mismo
+   *  orden. Solo con cuenta. */
+  orden?: number;
 };
 
 /** Tu canasta en cada cadena (POST /canasta-personalizada/por-cadena). */

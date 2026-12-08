@@ -80,6 +80,7 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: 
     parrafos: [
       "Sin cuenta, tus gastos no salen de tu teléfono.",
       "Si entrás con Google o con Apple, tus gastos se guardan en el servidor de Changuito y solo los ven vos y los miembros de tu hogar. De Google o de Apple recibimos tu nombre, tu mail y un identificador; nunca tu contraseña. Tu nombre lo ven los demás miembros del hogar y lo podés cambiar.",
+      "Con cuenta, tu lista del súper también se guarda en el servidor de Changuito (Firestore de Google, en Estados Unidos): cada producto, su cantidad, si está tachado y quién lo cambió por última vez. La ven y la cambian los miembros de tu hogar. Sin cuenta, la lista queda solo en tu navegador.",
       "Los datos de la cuenta se guardan en Google Cloud, en Estados Unidos. Nadie los consulta a mano y solo se llega a ellos a través de la app, que revisa que seas miembro del hogar.",
       "Cualquier miembro del hogar puede sacar a otro o borrar el hogar. Quien sale, o es sacado, conserva en su cuenta los gastos que cargó.",
       "Con \"Borrar mi cuenta\" se borran tu cuenta, tus gastos y tu consentimiento de los estudios, en el momento o, si algo falla, en menos de 30 días; la app te dice cuál de los dos pasó. En el hogar, los gastos que cargaron otros quedan, con \"Ex miembro\" en lugar de tu nombre, para que las cuentas sigan cerrando. Una cuenta sin uso durante 2 años se borra sola.",

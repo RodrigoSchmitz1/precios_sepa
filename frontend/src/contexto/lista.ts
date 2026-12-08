@@ -18,6 +18,10 @@ export type EstadoLista = {
   reemplazar: (items: ItemLista[]) => void;
   /** Cambia un producto por otro en su lugar, con su cantidad y lo pedido (dictar-la-lista). */
   cambiarProducto: (idViejo: string, nuevo: ItemLista) => void;
+  /** "Ya esta en el changuito", y su vuelta (lista-compartida-en-vivo). */
+  tachar: (idProducto: string) => void;
+  /** Saca los tachados; durante unos segundos se puede deshacer. */
+  terminarCompra: () => void;
   enLista: (idProducto: string) => boolean;
   /** La lista es la compra de ejemplo, pedida con "Ver un ejemplo" (app-para-el-usuario). */
   esEjemplo: boolean;
@@ -27,8 +31,9 @@ export type EstadoLista = {
   quitarGrupo: (grupo: string) => void;
   /** Carga la compra de ejemplo a pedido ("Ver un ejemplo"). Falso si no se pudo armar. */
   verEjemplo: () => Promise<boolean>;
-  /** Mientras se puede: vuelve el ejemplo que un producto propio acaba de reemplazar. */
+  /** Mientras se puede: deshace "Termine la compra" o devuelve el ejemplo que se reemplazo. */
   deshacer: (() => void) | null;
+  textoDeshacer: string;
 };
 
 export const ContextoLista = createContext<EstadoLista | null>(null);

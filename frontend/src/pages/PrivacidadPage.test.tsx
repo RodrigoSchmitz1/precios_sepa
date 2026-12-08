@@ -87,3 +87,15 @@ it("explica qué se guarda de un gasto especial, quién lo ve y cuándo se borra
   expect(t).toContain("todavía no está activa");
   act(() => raiz.unmount());
 });
+
+it("dice qué se guarda de la lista con cuenta (openspec lista-compartida-en-vivo)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const cuenta = contenedor.querySelector("#cuenta")?.textContent ?? "";
+  expect(cuenta).toContain("tu lista del súper también se guarda en el servidor");
+  expect(cuenta).toContain("quién lo cambió por última vez");
+  expect(cuenta).toContain("La ven y la cambian los miembros de tu hogar");
+  expect(cuenta).toContain("Sin cuenta, la lista queda solo en tu navegador");
+  act(() => raiz.unmount());
+});

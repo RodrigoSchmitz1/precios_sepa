@@ -25,6 +25,8 @@ export function leerLista(): ItemLista[] {
         const item = { ...x, cantidad: Math.min(Math.max(x.cantidad, 1), MAXIMO_UNIDADES) };
         // Lo pedido (dictar-la-lista) es opcional: si no es un texto corto, se descarta.
         if (!pedidoValido(item.pedido)) delete item.pedido;
+        if (item.tachado !== true) delete item.tachado;
+        if (!Number.isFinite(item.orden)) delete item.orden;
         return item;
       })
       .slice(0, MAXIMO_PRODUCTOS);
@@ -42,6 +44,10 @@ export function guardarLista(lista: ItemLista[]): void {
 }
 
 export const CLAVE_LISTA = CLAVE;
+
+/** Donde queda la lista, segun haya cuenta o no (lista-compartida-en-vivo). */
+export const dondeSeGuarda = (conCuenta: boolean) =>
+  conCuenta ? "La lista se guarda en tu cuenta; en un hogar, la ven y la cambian sus miembros." : "La lista se guarda en este navegador.";
 
 /** Lo que dijo o escribio la persona ("Fideos"): hasta 60 caracteres. */
 export const MAXIMO_PEDIDO = 60;
@@ -73,6 +79,9 @@ export function cambiarEnLista(lista: ItemLista[], idViejo: string, nuevo: ItemL
     ...(pedido ? { pedido } : {}),
   };
   if (!reemplazo.pedido) delete reemplazo.pedido;
+  // Queda en el mismo lugar tambien en los otros telefonos del hogar.
+  if (viejo.orden !== undefined) reemplazo.orden = viejo.orden;
+  delete reemplazo.tachado;
   delete reemplazo.grupo;
   return lista
     .filter((i) => i.id_producto !== nuevo.id_producto)
@@ -127,7 +136,35 @@ export function sumarListas(propia: ItemLista[], recibida: ItemLista[]): ItemLis
       existente.cantidad = Math.max(existente.cantidad, item.cantidad);
       if (!existente.pedido && item.pedido) existente.pedido = item.pedido;
     }
-    else if (resultado.length < MAXIMO_PRODUCTOS) resultado.push({ ...item });
+    else if (resultado.length < MAXIMO_PRODUCTOS) {
+      const nuevo = { ...item };
+      delete nuevo.tachado;
+      resultado.push(nuevo);
+    }
   }
   return resultado;
+}
+
+/** Tacha o destacha un producto (openspec lista-compartida-en-vivo). */
+export function tacharEnLista(lista: ItemLista[], idProducto: string): ItemLista[] {
+  return lista.map((i) => {
+    if (i.id_producto !== idProducto) return i;
+    const copia: ItemLista = { ...i, tachado: true };
+    if (i.tachado) delete copia.tachado;
+    return copia;
+  });
+}
+
+/** "Termine la compra": quedan los que no estaban tachados. */
+export function sacarTachados(lista: ItemLista[]): ItemLista[] {
+  return lista.filter((i) => !i.tachado);
+}
+
+/** "Deshacer" de "Termine la compra" y de "vaciar": lo que se saco vuelve a su
+ *  lugar, sin perder lo que haya cambiado mientras tanto. */
+export function devolverSacados(antes: ItemLista[], actual: ItemLista[], seSaco: (i: ItemLista) => boolean): ItemLista[] {
+  const ahora = new Map(actual.map((i) => [i.id_producto, i]));
+  const estaban = new Set(antes.map((i) => i.id_producto));
+  const vuelven = antes.flatMap((i) => ahora.get(i.id_producto) ?? (seSaco(i) ? [i] : []));
+  return [...vuelven, ...actual.filter((i) => !estaban.has(i.id_producto))].slice(0, MAXIMO_PRODUCTOS);
 }

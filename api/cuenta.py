@@ -48,6 +48,8 @@ VERSION_TEXTO_ESTUDIOS = "2026-12-04"
 TOPES: dict[str, dict] = {
     "miembros_por_hogar": {"valor": 8, "mensaje": "Un hogar puede tener hasta 8 personas."},
     "gastos_por_espacio": {"valor": 3000, "mensaje": "Llegaste a 3.000 gastos en la nube. Borrá algunos viejos para seguir sumando; los nuevos quedan guardados en el teléfono."},
+    # El mismo tope que MAXIMO_PRODUCTOS en frontend/src/utils/lista.ts.
+    "items_lista_por_espacio": {"valor": 50, "mensaje": "La lista del hogar llegó a 50 productos."},
     "bytes_por_gasto": {"valor": 16 * 1024, "mensaje": "Ese gasto es demasiado grande para subirlo a la nube. Queda guardado en el teléfono."},
     "por_tanda": {"valor": 50, "mensaje": "Se suben hasta 50 gastos por vez."},
     "invitaciones_por_dia": {"valor": 10, "mensaje": "Ya hiciste 10 invitaciones hoy. Probá de nuevo mañana."},

@@ -36,13 +36,14 @@ DIAS_LAPIDA = 90
 # purgadas: se le manda todo de nuevo para que reemplace su copia.
 DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
-TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos"}
+TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista"}
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
 
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _MES = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+_ID_PRODUCTO = re.compile(r"^[0-9]{4,14}$")
 MAXIMO_FIJOS = 30  # el mismo tope que frontend/src/utils/gastosFijos.ts
 MESES_SALTEAR = 13
 
@@ -158,6 +159,20 @@ def _fijos_validos(d: dict, id_reg: str, conocidos: set[str] | None) -> bool:
     return True
 
 
+def _item_lista_valido(d: dict, id_reg: str) -> bool:
+    """Un producto de la lista compartida (openspec lista-compartida-en-vivo)."""
+    id_producto, cantidad = d.get("id_producto"), d.get("cantidad")
+    return (
+        isinstance(id_producto, str) and bool(_ID_PRODUCTO.match(id_producto)) and id_reg == f"l-{id_producto}"
+        and _texto(d.get("nombre"), 120)
+        and isinstance(cantidad, int) and not isinstance(cantidad, bool) and 1 <= cantidad <= 99
+        and (d.get("categoria") is None or _texto(d["categoria"], 80))
+        and (d.get("pedido") is None or _texto(d["pedido"], 60))
+        and isinstance(d.get("tachado"), bool)
+        and _numero(d.get("orden"), 0, 1e14)
+    )
+
+
 def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | None, bool]:
     """(id, tipo, datos, borrado), o falla con el id que no sirve.
 
@@ -180,6 +195,7 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
         _gasto_valido(datos, id_reg, conocidos) if tipo == "gasto"
         else _pago_valido(datos, id_reg, conocidos) if tipo == "pago_entre_miembros"
         else _fijos_validos(datos, id_reg, conocidos) if tipo == "fijos"
+        else _item_lista_valido(datos, id_reg) if tipo == "item_lista"
         else _rubros_validos(datos, id_reg)
     )
     if not ok:
@@ -200,11 +216,20 @@ def _vivo(reg: dict | None) -> bool:
     return bool(reg) and not reg.get("borrado") and reg.get("tipo") in CUENTAN_PARA_EL_TOPE
 
 
-def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, bool]], autor: str, exigir_miembro: str | None = None) -> int:
+def _en_lista(reg: dict | None) -> bool:
+    return bool(reg) and not reg.get("borrado") and reg.get("tipo") == "item_lista"
+
+
+def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, bool]], autor: str, exigir_miembro: str | None = None,
+             rechazados: list[str] | None = None) -> int:
     """Escribe registros con la version siguiente, en una transaccion. Devuelve la version final.
 
     cambios: (id, tipo, datos, borrado). exigir_miembro: el uid que tiene que
-    ser miembro (None en las copias que hace el servidor)."""
+    ser miembro (None en las copias que hace el servidor). rechazados: se llena
+    con los productos de la lista que no entraron por el tope; el resto de la
+    tanda se escribe igual."""
+    # Los borrados de la lista van primero: cambiar un producto por otro con la lista llena entra.
+    cambios = sorted(cambios, key=lambda x: not (x[1] == "item_lista" and x[3]))
 
     def correr(t):
         esp = t.get("espacios", id_espacio)
@@ -217,15 +242,22 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
         version = esp.get("version", 0)
         ahora = c.ahora_ms()
         escrituras = []
+        en_lista = esp.get("items_lista", 0)
+        afuera = []
         for id_reg, tipo, datos, borrado in cambios:
             anterior = anteriores[id_reg]
             if borrado and anterior is None:
                 continue  # borrar lo que nunca subio: nada que avisar
             # Una lapida no guarda quien cargo el gasto: solo avisa que ya no esta.
             nuevo = {"tipo": tipo, "datos": None if borrado else datos, "borrado": borrado,
-                     "autor": None if borrado else ((anterior or {}).get("autor") or autor), "actualizado": ahora}
+                     "autor": None if borrado else ((anterior or {}).get("autor") or autor), "actualizado": ahora, "editado_por": autor}
             if borrado:
                 nuevo["purgar_en"] = c.vence_en(DIAS_LAPIDA)
+            suma = int(_en_lista(nuevo)) - int(_en_lista(anterior))
+            if suma > 0 and en_lista >= c.TOPES["items_lista_por_espacio"]["valor"]:
+                afuera.append(id_reg)
+                continue
+            en_lista += suma
             vivos += int(_vivo(nuevo)) - int(_vivo(anterior))
             anteriores[id_reg] = nuevo
             version += 1
@@ -236,8 +268,10 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
         for id_reg, nuevo in escrituras:
             t.set(_registros(id_espacio), id_reg, nuevo)
         if escrituras:
-            esp.update(version=version, registros=vivos)
+            esp.update(version=version, registros=vivos, items_lista=en_lista)
             t.set("espacios", id_espacio, esp)
+        if rechazados is not None:
+            rechazados[:] = afuera  # la transaccion puede reintentarse
         return version
 
     return al.transaccion(correr)
@@ -326,10 +360,14 @@ def subir(espacio: str = Body(...), registros: list = Body(...), p: Persona = De
     if p.uid not in esp.get("miembros", []):
         raise falla(403, "no_miembro", "Ya no estás en este hogar.")
     cambios = [validar_registro(r, _conocidos(esp)) for r in registros]
-    version = escribir(al, espacio, cambios, autor=p.uid, exigir_miembro=p.uid)
+    rechazados: list[str] = []
+    version = escribir(al, espacio, cambios, autor=p.uid, exigir_miembro=p.uid, rechazados=rechazados)
     c.uso.registrar(al, lecturas=len(registros) + 2, escrituras=len(registros) + 1)
     purga.quizas(al, espacio)
-    return {"version": version, "aceptados": len(cambios)}
+    respuesta = {"version": version, "aceptados": len(cambios) - len(rechazados)}
+    if rechazados:
+        respuesta.update(rechazados=rechazados, mensaje=c.TOPES["items_lista_por_espacio"]["mensaje"])
+    return respuesta
 
 
 @router.post("/espacio/cambios")
@@ -344,12 +382,17 @@ def cambios(espacio: str = Body(...), desde: int = Body(0), ultima_vez: int | No
     completo = False
     if desde > 0 and ultima_vez is not None and c.ahora_ms() - ultima_vez > DIAS_PARA_TODO_DE_NUEVO * 86_400_000:
         desde, completo = 0, True
-    filas = al.query(_registros(espacio), ("version", ">", max(0, desde)), orden="version", limite=PAGINA)
+    # Sin novedades no se consultan los registros: el espacio ya dice la version.
+    if desde > 0 and not completo and esp.get("version", 0) <= desde:
+        filas = []
+    else:
+        filas = al.query(_registros(espacio), ("version", ">", max(0, desde)), orden="version", limite=PAGINA)
     c.uso.registrar(al, lecturas=len(filas) + 1)
     return {
         "espacio": {"id": espacio, "tipo": esp["tipo"], "miembros": _miembros(esp), "ex": _ex(esp), "version": esp.get("version", 0)},
         "registros": [
-            {"id": i, "tipo": r["tipo"], "datos": r.get("datos"), "borrado": bool(r.get("borrado")), "version": r["version"], "autor": r.get("autor")}
+            {"id": i, "tipo": r["tipo"], "datos": r.get("datos"), "borrado": bool(r.get("borrado")), "version": r["version"], "autor": r.get("autor"),
+             "editado_por": r.get("editado_por")}
             for i, r in filas
         ],
         "hay_mas": len(filas) == PAGINA,
@@ -624,7 +667,11 @@ def quitar_por_borrado(al, id_hogar: str, uid: str) -> None:
     ex_uid = f"ex_{n_ex}"
     cambios: list[tuple[str, str, dict | None, bool]] = []
     for id_reg, reg in filas:
+        # Su uid tampoco queda como "quien lo cambio por ultima vez".
+        edito = reg.get("editado_por") == uid
         if reg.get("borrado"):
+            if edito:
+                cambios.append((id_reg, reg["tipo"], None, True))
             continue
         if reg.get("autor") == uid:
             cambios.append((id_reg, reg["tipo"], None, True))
@@ -633,6 +680,8 @@ def quitar_por_borrado(al, id_hogar: str, uid: str) -> None:
         nuevo = json.loads(json.dumps(d).replace(json.dumps(uid), json.dumps(ex_uid))) if uid in json.dumps(d) else None
         if nuevo is not None and nuevo != d:
             cambios.append((id_reg, reg["tipo"], nuevo, False))
+        elif edito:
+            cambios.append((id_reg, reg["tipo"], d, False))
     cambios.append((ex_uid, "ex_miembro", {"id": ex_uid, "nombre": f"Ex miembro {n_ex}" if n_ex > 1 else "Ex miembro"}, False))
     for i in range(0, len(cambios), TANDA_COPIA):
         escribir(al, id_hogar, cambios[i : i + TANDA_COPIA], autor="")

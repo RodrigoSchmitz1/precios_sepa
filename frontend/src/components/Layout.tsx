@@ -4,6 +4,8 @@ import AvisoZona from "./AvisoZona";
 import ProveedorZona from "./ProveedorZona";
 import ProveedorLista from "./ProveedorLista";
 import ProveedorCuenta from "./ProveedorCuenta";
+import ProveedorSincronizar from "./ProveedorSincronizar";
+import AvisoDelHogar from "./AvisoDelHogar";
 import AccesoLista from "./AccesoLista";
 import SelectorZona from "./SelectorZona";
 import BarraCelular from "./BarraCelular";
@@ -15,8 +17,9 @@ import { SECCIONES } from "../utils/secciones";
 function Layout() {
   return (
     <ProveedorZona>
-    <ProveedorLista>
     <ProveedorCuenta>
+    <ProveedorLista>
+    <ProveedorSincronizar>
     <div className="min-h-screen bg-lienzo">
       <header className="sticky top-0 z-20 bg-papel shadow-[0_1px_0_var(--color-linea)]">
         {/*
@@ -100,6 +103,7 @@ function Layout() {
 
       <BarraCelular />
       <AvisoDeshacer />
+      <AvisoDelHogar />
       <HojaDatosAnonimos />
 
       <footer className="mt-16 bg-papel pb-20 sm:pb-0">
@@ -126,8 +130,9 @@ function Layout() {
         </div>
       </footer>
     </div>
-    </ProveedorCuenta>
+    </ProveedorSincronizar>
     </ProveedorLista>
+    </ProveedorCuenta>
     </ProveedorZona>
   );
 }

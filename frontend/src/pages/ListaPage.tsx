@@ -11,7 +11,8 @@ import EjemploDeCompra, { BotonVerEjemplo } from "../components/EjemploDeCompra"
 import ArmarConLoQueCompras from "../components/ArmarConLoQueCompras";
 import BotonEscanear from "../components/BotonEscanear";
 import { useLista } from "../contexto/lista";
-import { listaDelLink } from "../utils/lista";
+import { dondeSeGuarda, listaDelLink } from "../utils/lista";
+import { useCuenta } from "../contexto/cuenta";
 
 /*
   Tu lista en su pagina (openspec lista-a-mano). Antes vivia solo al fondo de
@@ -19,7 +20,8 @@ import { listaDelLink } from "../utils/lista";
   en Mismo producto se sigue armando.
 */
 function ListaPage() {
-  const { lista, cambiarCantidad, quitar, vaciar, esEjemplo, cambiarProducto } = useLista();
+  const { lista, cambiarCantidad, quitar, vaciar, esEjemplo, cambiarProducto, tachar, terminarCompra } = useLista();
+  const { cuenta } = useCuenta();
   const navegar = useNavigate();
   const [texto, setTexto] = useState("");
   // Si se entro con la lista vacia, el armado rapido queda abierto toda la
@@ -88,7 +90,7 @@ function ListaPage() {
           <ArmadoRapido />
           <p className="text-base text-tinta leading-relaxed mt-6">
             Buscá los productos que comprás siempre y tocá <strong>+ Lista</strong>. Acá vas a ver cuánto sale la compra
-            entera en cada cadena de tu zona. La lista se guarda en este navegador.
+            entera en cada cadena de tu zona. {dondeSeGuarda(cuenta !== null)}
           </p>
           <form onSubmit={buscar} className="mt-4 flex items-center gap-2 bg-papel rounded-2xl p-1.5 pl-4 shadow-flotante">
             <span aria-hidden="true" className="text-lg">
@@ -122,6 +124,8 @@ function ListaPage() {
           onVaciar={vaciar}
           onVer={(id) => navegar(`/mismo-producto?p=${encodeURIComponent(id)}`)}
           onCambiarProducto={cambiarProducto}
+          onTachar={tachar}
+          onTerminar={terminarCompra}
         />
       )}
       {lista.length > 0 && (
