@@ -27,7 +27,9 @@ const CATEGORIAS_A_LA_VISTA = 6;
   que queda detras de "Ver en el mapa".
 */
 export function PromosDelDia({ vidriera, error }: EstadoVidriera) {
-  const { zona } = useZona();
+  const { zona, lista, previa } = useZona();
+  // Las promos pueden llegar antes que la lista de zonas: el nombre sale de la guardada.
+  const lugar = lista ? zona : (previa ?? null);
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState("");
 
@@ -39,7 +41,7 @@ export function PromosDelDia({ vidriera, error }: EstadoVidriera) {
     navigate(texto ? `?mapa=1&q=${encodeURIComponent(texto)}` : "?mapa=1");
   }
 
-  const donde = zona ? `cerca de ${rotuloZona(zona)}` : "en todo el país";
+  const donde = lugar ? `cerca de ${rotuloZona(lugar)}` : "en todo el país";
 
   return (
     <div>
@@ -55,7 +57,7 @@ export function PromosDelDia({ vidriera, error }: EstadoVidriera) {
               promo fuerte estan en docs/DECISIONES.md. */}
           {donde.charAt(0).toUpperCase() + donde.slice(1)}
           {/* Sin zona, el conteo del pais no le dice nada a nadie (arreglos-del-consejo). */}
-          {vidriera && zona && (
+          {vidriera && lugar && (
             <>
               {" · "}
               <span className="numero">{formatearNumero(vidriera.total)}</span> promos vigentes
@@ -134,7 +136,7 @@ export function FilasDeVidriera({ vidriera }: EstadoVidriera) {
             <button
               type="button"
               onClick={() => setTodasLasCategorias(!todasLasCategorias)}
-              className="mt-4 text-sm font-medium text-marca hover:underline"
+              className="mt-4 py-1 text-sm font-medium text-marca hover:underline"
             >
               {todasLasCategorias ? "Ver menos categorías" : `Ver todas las categorías (${categorias.length})`}
             </button>
@@ -189,7 +191,7 @@ function Fila({
             {formatearNumero(cantidad)} {cantidad === 1 ? "promo" : "promos"}
           </span>
         </h3>
-        <Link to={enlace.a} className="shrink-0 text-sm font-medium text-marca hover:underline">
+        <Link to={enlace.a} className="shrink-0 py-1 text-sm font-medium text-marca hover:underline">
           {enlace.texto} →
         </Link>
       </div>

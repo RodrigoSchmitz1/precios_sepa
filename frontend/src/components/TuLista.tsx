@@ -292,7 +292,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
           {lista.length} {lista.length === 1 ? "producto" : "productos"}
           {unidades > lista.length && ` · ${unidades} unidades`}
           {" · "}
-          <button onClick={onVaciar} className="underline underline-offset-2 hover:text-tinta">
+          <button onClick={onVaciar} className="py-1 underline underline-offset-2 hover:text-tinta">
             vaciar
           </button>
         </p>
@@ -434,7 +434,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
             <div className="flex items-start gap-2">
               <button
                 onClick={() => onVer(item.id_producto)}
-                className={`flex-1 min-w-0 text-left text-sm line-clamp-2 hover:text-marca ${item.tachado ? "line-through text-tinta-suave" : "text-tinta"}`}
+                className={`flex-1 min-w-0 min-h-6 text-left text-sm line-clamp-2 hover:text-marca ${item.tachado ? "line-through text-tinta-suave" : "text-tinta"}`}
               >
                 {item.nombre}
               </button>
@@ -446,7 +446,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
                 ×
               </button>
             </div>
-            <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <span className="flex items-center gap-1 shrink-0" role="group" aria-label={`Cantidad de ${item.nombre}`}>
                 <button
                   onClick={() => onCambiarCantidad(item.id_producto, item.cantidad - 1)}
@@ -466,7 +466,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
                   +
                 </button>
               </span>
-              <span className="flex items-center gap-2.5">
+              <span className="ml-auto flex items-center gap-2.5">
                 {onCambiarProducto && (
                   <button
                     type="button"

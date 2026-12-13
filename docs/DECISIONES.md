@@ -2721,3 +2721,234 @@ estimó.
   Tampoco usa la cuota de consultas: se factura aparte, con 300 TiB gratis
   por mes, y cada carga lee unas decenas de MB. Si falla al arrancar, vuelve
   a `list_rows`.
+
+## Arranque en frío (openspec arranque-en-frio-rapido)
+
+La API deja en los logs una línea por etapa del arranque
+(`arranque etapa=... segundos=... desde_inicio=...`) y
+`node scripts/medir_portada.mjs --frio` mide la primera visita pedido por
+pedido. En `leer_<tabla>` los segundos son solo de traer las filas; en
+`indice_*` incluyen la lectura, que pasa mientras el índice se arma.
+
+### Imports más caros (local, 13-12, `python -X importtime`)
+
+`import main` tarda 2,8 s. Los tiempos son acumulados: un módulo incluye a los
+que importa, así que las filas no se suman.
+
+| Módulo | ms |
+|---|---|
+| `google.genai` | 1.235 |
+| `google.genai.interactions` (dentro de genai) | 622 |
+| `fastapi` | 546 |
+| `google.cloud.bigquery` | 509 |
+| `fastapi.routing` (dentro de fastapi) | 501 |
+| `google.genai.types` (dentro de genai) | 487 |
+| `google.cloud._helpers` (dentro de bigquery) | 249 |
+| `google.auth.transport.requests` | 240 |
+| `google.api_core.exceptions` | 155 |
+| `cuenta` | 109 |
+
+### Qué pide la portada en frío
+
+Ningún pedido usa `cliente_bq.query`: la primera visita no consume cuota.
+
+| Pedido | De dónde sale |
+|---|---|
+| `/api/zonas`, `/api/promos/vidriera`, `/api/cadenas/origen` | índice del mapa (`leer_tabla`) |
+| `/api/mismo-producto/buscar`, `/api/mismo-producto/{id}`, `/api/gastos/estado`, `/api/datos/cadenas-de-otro-dia` | índice de Mismo producto (`leer_tabla`) |
+| `/api/canasta-personalizada/por-cadena` | índice de precios por sucursal y el de Mismo producto (`leer_tabla`) |
+| `/api/canasta/composicion` | `list_rows` de una seed chica |
+| `/api/promos-bancarias`, `/api/senales/estado` | archivo y variable de entorno |
+
+### Medición local (PC, 13-12, solo referencia)
+
+La portada carga los tres índices a la vez: mapa listo a los 10 s, sucursales
+(499 mil filas) y Mismo producto (255 mil) a los 19 s desde que arranca el
+proceso. Promos del día a los 8,3 s de pedida la página; los pedidos de Mismo
+producto y de la canasta, a los 16 s. La línea de base que vale es la de
+producción.
+
+### Línea de base en producción (13-12, revisión 00081, solo instrumentación)
+
+Medida unos 18 s después de que arrancó la instancia del deploy, así que no es
+un arranque desde cero pedido por una visita: el HTML salió en 0,36 s porque el
+servidor ya estaba arriba. Las promos del día tardaron 20,6 s (umbral 10 s).
+
+| Etapa | Segundos | Lista a los (desde que se importa `main`) | Local |
+|---|---|---|---|
+| instancia nueva → empieza el import | ~1,3 | | |
+| imports | 5,99 | 6,0 | 2,3 |
+| cliente de Storage | 6,70 | 14,3 | 0,02 |
+| leer mapa_sucursales | 12,09 | 18,3 | 2,6 |
+| índice del mapa | 23,05 | 29,2 | 7,1 |
+| zonas | 3,47 | 32,8 | 0,25 |
+| vidriera nacional | 7,83 | 37,1 | 1,4 |
+| índice de sucursales | 28,17 | 46,6 | 13,4 |
+| índice de Mismo producto | 27,23 | 48,4 | 12,8 |
+
+| Pedido de la portada | Tardó |
+|---|---|
+| `/api/zonas` | 15,3 s |
+| `/api/promos/vidriera` (empieza cuando llegan las zonas) | 4,2 s |
+| Mismo producto, canasta, estado de gastos | 31 a 32 s |
+
+- **La CPU recortada fuera de los pedidos se confirma:** entre que el servidor
+  quedó listo y la primera visita (10 s sin pedidos) el precalentado solo creó
+  el cliente de Storage, que en local tarda 0,02 s.
+- **El piso de la plataforma (~1,3 s) está lejos de los umbrales** (5 s / 10 s),
+  así que no se cambian (tarea 1.6). El peso está en importar (6 s) y en armar
+  tres índices a la vez en una vCPU.
+
+#### Desde cero (13-12, misma revisión, tras 20 minutos sin tráfico)
+
+La primera visita levanta la instancia. Es la línea de base que vale.
+
+| Qué | Tardó |
+|---|---|
+| HTML (umbral 5 s) | 7,5 s (4,4 s en el servidor) |
+| Promos del día (umbral 10 s) | 23,3 s |
+| `/api/zonas` | 12,3 s |
+| Mismo producto, canasta, estado de gastos | 26 a 27 s |
+| imports | 3,2 s |
+| plataforma hasta que empieza el import | ~1,4 s |
+
+Las etapas van más rápido que en el arranque del deploy (cliente de Storage
+0,13 s contra 6,70), porque acá siempre hubo un pedido esperando y la CPU no se
+recortó. El servicio **ya tiene `startup-cpu-boost`** activado: el paso D5 /
+tarea 6.1 del change no tiene nada que sumar.
+
+### Cambios (13-12)
+
+- **`google.genai` se importa recién al usar Gemini.** `import main` bajó de
+  2,8 s a 1,7 s en la PC. El resto de los imports caros los usa la portada o
+  pesa menos de 0,2 s.
+- **Los índices se cargan de a uno y en orden** (mapa, zonas, vidriera, Mismo
+  producto, sucursales). Un pedido que llega antes espera su turno en vez de
+  empezar otra carga. La página y sus archivos ya no usan los hilos donde
+  esperan esos pedidos.
+- **La vidriera no espera a `/api/zonas`** cuando ya se sabe qué pedir. El
+  navegador guarda también las coordenadas de la zona; quien tenía una guardada
+  de antes espera una sola vez.
+- **Memoria:** con todo precargado y los cálculos derivados, pico de 425 MiB
+  en local (límite 1 GiB).
+
+En local, en frío: promos del día de 8,3 s a 7,0 s. **A cambio, los precios
+tardan más en la PC:** Mismo producto de 16 a 18 s y la canasta por cadena de 16
+a 23 s, porque en una PC con varios núcleos cargar en paralelo terminaba antes.
+En Cloud Run hay una sola vCPU; falta medirlo ahí.
+
+### Antes y después en producción (13-12)
+
+Las dos son primeras visitas a una instancia levantada por el propio pedido, a
+375 px. "Antes" es la revisión 00081 (solo medición); "después", la 00084 (con
+estos cambios).
+
+| Qué | Antes | Después | Umbral |
+|---|---|---|---|
+| HTML | 7,5 s | 8,3 s | 5 s |
+| Promos del día | 23,3 s | 14,8 s | 10 s |
+| `/api/zonas` | 12,3 s | 4,3 s | |
+| Mismo producto y estado de gastos | 26 a 27 s | 17 s | |
+| Canasta por cadena | 26 s | 21 s | |
+| Con la API caliente, promos (00082) | | 1,2 s | 2,5 s |
+
+- **Los dos umbrales de la primera visita siguen sin cumplirse.**
+- **Cargar de a uno es mejor en Cloud Run** (al revés que en la PC): el índice de
+  Mismo producto pasó de 27 s a 10 s y el de sucursales de 28 s a 4 s.
+- **El HTML depende de importar el código**, que en producción varió entre 1,5 y
+  6 s según el arranque (4,2 s en la medición "después"). Diferir Gemini ayuda,
+  pero esa variación lo tapa. A eso se suma ~1,1 s de la plataforma.
+- Memoria: máximo 48 % de 1 GiB (métrica de Cloud Run, revisión 00082).
+
+## Arranque en frío, segunda vuelta (openspec arranque-en-frio-segunda-vuelta)
+
+Probado en local y desplegado el 13-12 (revisión 00090):
+
+- `api/entrada.py` abre el puerto y sirve la página mientras importa `main`;
+  `/` contestó antes de que terminara el import. Los pedidos a `/api` esperan.
+- Las dos tablas del mapa se leen a la vez (solo se adelanta el primer lote de
+  promos, para no juntarlas en memoria).
+- En frío, promos del día en 6,4 s (antes 7,0 s en la PC); pico de memoria
+  424 MiB.
+- El HTML en local no sirve de comparación: la medición empieza con el puerto
+  ya abierto. El número que importa es el de producción.
+
+### Producción, desde cero (13-12)
+
+Una visita de cada lado, a 375 px, con la instancia levantada por esa visita.
+
+| Qué | 00081 (solo medición) | 00084 (primera vuelta) | 00090 (segunda) | Umbral |
+|---|---|---|---|---|
+| HTML | 7,5 s | 8,3 s | 4,5 s (1,4 s en el servidor) | 5 s |
+| Promos del día | 23,3 s | 14,8 s | 14,6 s | 10 s |
+| `/api/zonas` | 12,3 s | 4,3 s | 6,2 s | |
+| Mismo producto y estado de gastos | 26 a 27 s | 17 s | 24 a 25 s | |
+| Canasta por cadena | 26 s | 21 s | 29 s | |
+| Con la API caliente, promos | | 1,2 s | 1,2 s | 2,5 s |
+
+- **El HTML cumple; las promos no.** Las promos esperan los imports (2,1 s), el
+  índice del mapa (4,4 s) y la vidriera (3,0 s), más ~1,5 s de la plataforma.
+- **Los precios tardaron más que en la 00084.** Armar Mismo producto llevó
+  13,5 s contra 9,6. Con una sola muestra por revisión no se puede separar si es
+  por el cambio o por la variación entre arranques.
+- **Parte del tiempo que ve la medición es de la PC que mide:** con la API
+  caliente, la primera visita dio 2,6 s de HTML con 0,2 s de espera; la segunda,
+  0,24 s.
+- En el arranque de un deploy (sin pedidos) los imports tardaron 13,8 s: como
+  el puerto abre enseguida, el impulso de CPU termina y la carga de fondo queda
+  con la CPU recortada.
+
+### Lo que queda para las promos (tarea 4.5, sin decidir)
+
+- **Guardar en Cloud Storage la vidriera sin zona** (un JSON chico) y servirla
+  desde `entrada.py` sin esperar la API: la visita sin zona quedaría cerca de
+  6 s (estimado). Necesita un bucket y permiso para la cuenta de servicio.
+- **Guardar el índice del mapa armado:** sirve también con zona, pero ahorra
+  ~3 s y dejaría las promos alrededor de 11 s (estimado).
+- **Subir el umbral a 15 s** y no sumar infraestructura.
+
+## Recorridos completos (openspec recorrido-completo-probado)
+
+`npm run e2e` recorre el ciclo de compra entero como una persona, en iPhone y
+Android, y falla ante errores de consola, respuestas 4xx/5xx, elementos más
+anchos que la pantalla, controles de menos de 24 px y violaciones graves de axe.
+
+Dos cosas que no salieron como decía el diseño:
+
+- **La API local sí podía gastar BigQuery:** varios endpoints consultan. La
+  suite levanta `api/servidor_e2e.py`, que es `main.app` con las consultas
+  bloqueadas: si una pantalla llega a consultar, falla en vez de gastar.
+- **La lectura falsa de tickets** está en `api/fixtures/ticket_leido.json`
+  (junto a los otros tickets de prueba) y sus tests son de `unittest`, como el
+  resto de la API.
+
+### Primera corrida (13-12-2026)
+
+Los pasos funcionales andan en los dos dispositivos: los 8 del ciclo, el ticket
+(los 3 productos reconocidos) y el saldo del hogar. La suite queda **en rojo**
+por esto, que es real:
+
+| Pantalla | Regla | Qué pasa | Captura |
+|---|---|---|---|
+| Mi compra, Mis tarjetas (375 px) | más ancho que la pantalla | la fila de cada producto llega a 376 px y el precio queda cortado; el campo "Escribí lo que falta" llega a 379 px | [fila](recorridos-2026-12-13/fila-mas-ancha-375.png) |
+| Todas | control de menos de 24 px | 20 controles distintos: los links del pie (17 px), "Ver todas →" (20), "vaciar" (16), "Cambiar" del presupuesto (16), "Marcá tus tarjetas" (20), el nombre del producto en la lista (20) | [portada](recorridos-2026-12-13/portada-controles-y-gris-375.png) |
+| Lista del hogar | en menos de 5 s | la app sincroniza cada 10 s (`CADA_EN_LA_LISTA_MS`) más 2 s de espera después de un cambio | |
+
+Exceptuado en `frontend/e2e/excepciones-axe.ts`, con fecha, por ser anterior a
+la suite: el contraste del gris suave sobre fondos claros (casi todas las
+pantallas), la etiqueta azul de promos, el verde sobre lila y los botones $ y
+US$ de Tarjeta. La excepción es por par de colores: un color nuevo con poco
+contraste hace fallar.
+
+Se vio de paso, sin que la suite lo marque: quien se suma a un hogar sin gastos
+propios ve el mes de ejemplo hasta que llega la primera sincronización.
+
+### Arreglos (13-12-2026)
+
+Las tres filas de la tabla quedaron resueltas, sin excepciones nuevas. En Mi
+compra, cuando "Cambiar" y el precio no entran al lado de la cantidad (375 px),
+bajan de renglón. Los controles chicos ganaron relleno hasta los 24 px.
+
+Para la lista del hogar, el change pasó a pedir 15 s en vez de 5: la app
+sincroniza cada 10 s y hacerlo más seguido sumaba lecturas de Firestore. Con eso
+la suite completa queda en verde (18 de 18).

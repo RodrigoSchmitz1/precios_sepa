@@ -113,16 +113,16 @@ function Layout() {
             href="https://datos.produccion.gob.ar/dataset/sepa-precios"
             target="_blank"
             rel="noreferrer"
-            className="underline underline-offset-2 hover:text-tinta-media"
+            className="py-1 underline underline-offset-2 hover:text-tinta-media"
           >
             SEPA (Secretaría de Comercio)
           </a>
           . Precios de referencia, pueden diferir de la góndola.{" "}
-          <NavLink to="/como-se-calcula" className="underline underline-offset-2 hover:text-tinta-media">
+          <NavLink to="/como-se-calcula" className="py-1 underline underline-offset-2 hover:text-tinta-media">
             Cómo se calcula cada número
           </NavLink>
           .{" "}
-          <NavLink to="/privacidad" className="underline underline-offset-2 hover:text-tinta-media">
+          <NavLink to="/privacidad" className="py-1 underline underline-offset-2 hover:text-tinta-media">
             Privacidad
           </NavLink>
           .

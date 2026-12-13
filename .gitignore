@@ -28,3 +28,7 @@ orquestacion/estado/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Salida de los recorridos de Playwright
+frontend/test-results/
+frontend/playwright-report/

@@ -179,7 +179,7 @@ export default function SeccionCuenta() {
                 <span>
                   <span className="block text-sm font-bold text-tinta">Sumar mis gastos a los estudios de Changuito</span>
                   <span className="block text-sm text-tinta-media leading-relaxed mt-1">{TEXTO_ESTUDIOS}</span>
-                  <Link to="/privacidad#estudios" className="text-sm font-semibold text-marca">
+                  <Link to="/privacidad#estudios" className="py-1 text-sm font-semibold text-marca">
                     Cómo funcionan los estudios
                   </Link>
                 </span>

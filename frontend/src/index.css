@@ -272,3 +272,9 @@ body .leaflet-container {
   margin: 14px 16px;
 }
 
+/* Los creditos del mapa, tocables como el resto (24 px). */
+.leaflet-control-attribution a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}

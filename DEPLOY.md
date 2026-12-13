@@ -117,6 +117,25 @@ GitHub Actions y llega el mail. Es preferible eso a una factura.
 
 ---
 
+## Antes de desplegar: los recorridos en local
+
+```bash
+cd frontend && npm run e2e
+```
+
+Recorre el ciclo de compra, el ticket por foto y dos teléfonos del mismo hogar
+en iPhone (WebKit, 414 px) y Android (Chromium, 375 px), en unos 4 minutos.
+Levanta sola la API (puerto 8011, con cuentas en memoria y ticket falso) y el
+frontend (5191). Necesita `api/credenciales.json` para leer los marts; las
+consultas a BigQuery están bloqueadas, así que no gasta cuota. La primera vez
+en una PC: `npm install` y `npx playwright install webkit chromium`.
+
+**Con la suite en rojo no se despliega**, salvo que el motivo quede anotado en
+`docs/DECISIONES.md`. El detalle y las capturas de cada pantalla que falló:
+`npx playwright show-report`.
+
+---
+
 ## 1. Desplegar
 
 Todo va en **un solo servicio de Cloud Run**: la misma imagen compila el
@@ -170,14 +189,39 @@ Detalles que importan:
 - `VITE_API_URL` no se configura en ningún lado. El Dockerfile la fija en `/api`
   al compilar, así que la imagen funciona en cualquier URL donde se despliegue.
 
-Para actualizar el sitio después de un cambio, se repite sólo el `gcloud run
-deploy`.
+Para actualizar el sitio después de un cambio alcanza con esto, que conserva las
+variables, los secretos y la memoria que el servicio ya tiene:
+
+```bash
+gcloud run deploy precios-sepa-api --source . --region us-central1 --no-traffic --tag nueva
+curl -f https://nueva---precios-sepa-api-803135877045.us-central1.run.app/api/health
+curl -f -o /dev/null "https://nueva---precios-sepa-api-803135877045.us-central1.run.app/api/promos/vidriera?renovar=1"
+gcloud run services update-traffic precios-sepa-api --region us-central1 --to-latest
+```
+
+**El tráfico se pasa recién si `/api/health` responde.** La página sale antes de
+que la API termine de importar (`api/entrada.py`), así que una revisión con la
+API rota abre el puerto igual y Cloud Run la daría por buena. Si el `curl` falla,
+no correr el `update-traffic`: el sitio sigue en la revisión anterior.
+
+El pedido de la vidriera deja guardadas las promos sin zona de la revisión nueva
+en `gs://proyecto-precios-504221-portada` (openspec vidriera-guardada). El bucket
+es privado, borra a los 7 días y la cuenta del servicio tiene
+`roles/storage.objectUser` solo sobre él. La variable se pone una vez, con
+`--update-env-vars BUCKET_VIDRIERA=proyecto-precios-504221-portada`; para apagar,
+`--remove-env-vars BUCKET_VIDRIERA`.
+
+`--source` sube la carpeta como está, con los cambios sin commitear: mirar `git
+status` antes.
+
+El comando largo de arriba es para crear el servicio de cero. **No repetirlo en
+un servicio que ya existe:** `--set-env-vars` borra las variables que no estén en
+la lista (hoy, `CUENTAS_ACTIVAS` y `CUENTAS_UIDS_PERMITIDOS`).
 
 ### Interruptores que se prenden con una variable
 
-`--set-env-vars` **reemplaza todas** las variables del servicio: para prender
-algo hay que sumarlo a la misma lista, separado por comas, y repetirlo en cada
-deploy. Sin la variable, la función queda apagada.
+Sin la variable, la función queda apagada. Para prender una sin tocar las
+demás se usa `--update-env-vars` (`--set-env-vars` **reemplaza todas**).
 
 - `FOTOS_DE_TICKETS=1`: Mis gastos lee fotos de tickets con Gemini. Prender
   solo con Gemini pago: con la API gratis Google puede usar las fotos, y el
@@ -190,7 +234,7 @@ deploy. Sin la variable, la función queda apagada.
   `sepa_senales` (con expiración de 400 días) la primera vez que sube eventos.
 
 ```bash
-gcloud run deploy precios-sepa-api --source . --region us-central1 --allow-unauthenticated --service-account dbt-788@proyecto-precios-504221.iam.gserviceaccount.com --set-env-vars USAR_CREDENCIALES_DEL_ENTORNO=1,SENALES_ACTIVAS=1 --set-secrets GEMINI_API_KEY=gemini-api-key:latest --memory 1Gi --max-instances 3
+gcloud run services update precios-sepa-api --region us-central1 --update-env-vars SENALES_ACTIVAS=1
 ```
 
 ---
@@ -206,7 +250,14 @@ Y en el navegador: abrir la URL raíz y recorrer las cinco secciones, incluyendo
 recargar la página estando en una sección que no sea la portada (eso ejercita el
 fallback a `index.html` que necesita el router del frontend).
 
-Después, medir la portada (tarda un minuto; solo lee):
+Después, los recorridos contra producción (solo lee: sin cuentas, sin fotos y
+sin escribir en el servidor):
+
+```bash
+cd frontend && npm run e2e:prod
+```
+
+Y después, medir la portada (tarda un minuto; solo lee):
 
 ```bash
 cd frontend && node scripts/medir_portada.mjs
@@ -216,6 +267,20 @@ Falla si con la API caliente las promos del día tardan más de 2,5 s, o si la
 portada descarga algo del mapa. La primera vez en una PC: `npm install` y
 `npx playwright install chromium`. Anotar los tiempos en `docs/DECISIONES.md`
 si cambiaron.
+
+Y la primera visita, **después de 20 minutos sin tráfico** (así levanta una
+instancia nueva; recién desplegado ya hay una arrancada):
+
+```bash
+cd frontend && node scripts/medir_portada.mjs --frio
+```
+
+Falla si el HTML tarda más de 5 s o las promos del día más de 10 s. El detalle
+del arranque queda en los logs:
+
+```bash
+gcloud logging read 'resource.type="cloud_run_revision" AND textPayload:"arranque etapa="' --freshness=1h --order=asc --format="value(timestamp,textPayload)"
+```
 
 ---
 

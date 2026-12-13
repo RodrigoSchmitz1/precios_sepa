@@ -32,7 +32,7 @@ function PresupuestoDelMes({ gastado }: { gastado: number }) {
   if (editando || presupuesto === null) {
     if (!editando) {
       return (
-        <button type="button" onClick={() => setEditando(true)} className="mt-3 text-sm font-semibold text-marca underline underline-offset-2">
+        <button type="button" onClick={() => setEditando(true)} className="mt-3 py-1 text-sm font-semibold text-marca underline underline-offset-2">
           Ponerte un presupuesto para el mes
         </button>
       );
@@ -73,7 +73,7 @@ function PresupuestoDelMes({ gastado }: { gastado: number }) {
         <span className="text-tinta">
           {porcentajeEntero(Math.min(avance.fraccion, 9.99))} de tu presupuesto de <span className="numero">{formatearPesos(presupuesto)}</span>
         </span>
-        <button type="button" onClick={() => { setTexto(montoParaEscribir(presupuesto)); setEditando(true); }} className="text-xs text-tinta-suave underline">
+        <button type="button" onClick={() => { setTexto(montoParaEscribir(presupuesto)); setEditando(true); }} className="py-1 text-xs text-tinta-suave underline">
           Cambiar
         </button>
       </div>

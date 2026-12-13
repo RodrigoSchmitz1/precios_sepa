@@ -77,7 +77,7 @@ function TarjetaPromoBancaria({
       {promo.nota && <p className="text-xs text-tinta-suave">{promo.nota}</p>}
       <p className="text-[11px] text-tinta-suave mt-auto pt-1">
         Fuente:{" "}
-        <a href={promo.fuente} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+        <a href={promo.fuente} target="_blank" rel="noreferrer" className="py-[5px] underline underline-offset-2">
           página de {nombreFuente(promo.fuente)}
         </a>{" "}
         · revisada el {fechaCorta(promo.revisada)}
@@ -162,11 +162,11 @@ export default function PromosBancariasHoy() {
       <p className="text-sm text-tinta-media mb-3">
         {zona ? `Promos de ${etiquetaDia} en los súper cerca de tu zona.` : "Elegí tu zona arriba para ver las de los súper que tenés cerca."}{" "}
         {conTarjetas ? (
-          <button type="button" onClick={() => setVerTodas((v) => !v)} className="font-semibold text-marca underline underline-offset-2">
+          <button type="button" onClick={() => setVerTodas((v) => !v)} className="py-1 font-semibold text-marca underline underline-offset-2">
             {verTodas ? "Ver solo las de mis tarjetas" : "Ver todas"}
           </button>
         ) : null}{" "}
-        <button type="button" onClick={() => setEligiendo((v) => !v)} className="font-semibold text-marca underline underline-offset-2">
+        <button type="button" onClick={() => setEligiendo((v) => !v)} className="py-1 font-semibold text-marca underline underline-offset-2">
           {conTarjetas ? "Cambiar mis tarjetas" : "Marcá tus tarjetas"}
         </button>
       </p>

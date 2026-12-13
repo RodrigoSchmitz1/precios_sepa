@@ -122,7 +122,7 @@ export default function TarjetaPage() {
                 Tus consumos
               </h2>
               <p className="text-xs text-tinta-media mb-2">
-                No suman solos a <Link to="/gastos" className="underline">Mis gastos</Link>: tocá uno para sumarlo.
+                No suman solos a <Link to="/gastos" className="py-1 underline">Mis gastos</Link>: tocá uno para sumarlo.
               </p>
               <ul className="grid gap-2">
                 {mostrados.map((c) => (

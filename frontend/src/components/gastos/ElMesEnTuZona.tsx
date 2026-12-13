@@ -119,7 +119,7 @@ function ElMesEnTuZona({ gastos, mes, coberturaMinima }: { gastos: Gasto[]; mes:
             Mezclando <strong>{listarConY(c.mezcla.partes.map((p) => p.cadena))}</strong> salían{" "}
             <strong className="numero">{formatearPesos(c.mezcla.total)}</strong>,{" "}
             <strong className="numero text-ahorro">{formatearPesos(c.mezcla.ahorroContraUna)} menos</strong> que solo en {c.cadena}.{" "}
-            <button type="button" onClick={() => setVerPartes(!verPartes)} aria-expanded={verPartes} className="text-marca font-semibold underline">
+            <button type="button" onClick={() => setVerPartes(!verPartes)} aria-expanded={verPartes} className="py-1 text-marca font-semibold underline">
               {verPartes ? "Ocultar" : "Qué llevar de cada uno"}
             </button>
           </p>

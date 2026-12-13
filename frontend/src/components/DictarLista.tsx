@@ -121,7 +121,7 @@ function DictarLista({ compacta = false }: { compacta?: boolean }) {
   );
 
   const campo = (
-    <form onSubmit={enviar} className="w-full flex items-stretch gap-2">
+    <form onSubmit={enviar} className="w-full min-w-0 flex items-stretch gap-2">
       <label htmlFor="lo-que-falta" className="sr-only">
         Escribí lo que falta
       </label>

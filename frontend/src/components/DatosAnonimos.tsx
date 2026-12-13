@@ -78,7 +78,7 @@ export function LinkDatosAnonimos() {
   return (
     <>
       {" "}
-      <button type="button" onClick={abrirHojaSenales} className="underline underline-offset-2 hover:text-tinta-media">
+      <button type="button" onClick={abrirHojaSenales} className="py-1 underline underline-offset-2 hover:text-tinta-media">
         Datos anónimos
       </button>
       .

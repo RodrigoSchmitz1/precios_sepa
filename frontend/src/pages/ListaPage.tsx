@@ -140,7 +140,7 @@ function ListaPage() {
       {lista.length > 0 && (
         <p className="-mt-6 mb-10 text-base text-tinta-media">
           ¿Y lo que ya gastaste este mes?{" "}
-          <Link to="/gastos" className="font-bold text-marca underline underline-offset-2">
+          <Link to="/gastos" className="py-1 font-bold text-marca underline underline-offset-2">
             Mirá Mis gastos
           </Link>
         </p>
