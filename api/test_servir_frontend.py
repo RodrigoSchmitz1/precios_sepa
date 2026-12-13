@@ -13,6 +13,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 import main
+import paginas
 
 
 class TestServirFrontend(unittest.TestCase):
@@ -23,12 +24,12 @@ class TestServirFrontend(unittest.TestCase):
             f.write("<html></html>")
         with open(os.path.join(carpeta, "assets", "index-abc123.js"), "w") as f:
             f.write("console.log(1)")
-        self.original = main.ESTATICOS
-        main.ESTATICOS = carpeta
+        self.original = paginas.ESTATICOS
+        paginas.ESTATICOS = carpeta
         self.cliente = TestClient(main.app)
 
     def tearDown(self):
-        main.ESTATICOS = self.original
+        paginas.ESTATICOS = self.original
 
     def test_la_pagina_se_revalida_en_cada_visita(self):
         # Sin esto un index.html de antes de un deploy seguia pidiendo el bundle viejo.

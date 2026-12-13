@@ -9,8 +9,6 @@ import json
 import os
 
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
 
 from modelos import MODELO_GEMINI
 
@@ -212,6 +210,10 @@ def _cliente_gemini():
     importar (tests, el endpoint de categorias) sin necesitar la API key."""
     global _cliente
     if _cliente is None:
+        # Aca y no arriba: google.genai tarda mas en importarse que todo lo demas
+        # junto, y la portada no lo usa (openspec arranque-en-frio-rapido).
+        from google import genai
+
         _cliente = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
     return _cliente
 
@@ -340,6 +342,8 @@ def armar_canasta(datos: dict) -> dict:
 
 
 def interpretar_descripcion(descripcion: str) -> dict:
+    from google.genai import types
+
     respuesta = _cliente_gemini().models.generate_content(
         model=MODELO,
         contents=construir_prompt(descripcion),

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { useLocation, useNavigate } from "react-router";
 import { obtenerZonas } from "../api/client";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
-import { guardarZona, leerZonaGuardada, searchConZona, zonaInicial, zonaMasCercana, type Zona } from "../utils/zona";
+import { guardarZona, leerZonaGuardada, searchConZona, zonaAntesDeLaLista, zonaInicial, zonaMasCercana, type Zona } from "../utils/zona";
 
 /*
   La zona del usuario para todo el sitio (openspec/changes/zona-compartida).
@@ -24,6 +24,7 @@ function ProveedorZona({ children }: { children: ReactNode }) {
   const [errorUbicacion, setErrorUbicacion] = useState<string | null>(null);
   // El search con el que se abrio el sitio: la zona del link se lee de ahi.
   const [searchInicial] = useState(ubicacion.search);
+  const [previa] = useState(() => zonaAntesDeLaLista(ubicacion.search));
 
   useEffect(() => {
     let cancelado = false;
@@ -90,6 +91,7 @@ function ProveedorZona({ children }: { children: ReactNode }) {
       zona,
       zonas,
       lista,
+      previa,
       aviso,
       elegir,
       usarUbicacion,
@@ -97,7 +99,7 @@ function ProveedorZona({ children }: { children: ReactNode }) {
       errorUbicacion,
       cerrarAviso: () => setAviso(null),
     }),
-    [zona, zonas, lista, aviso, elegir, usarUbicacion, ubicando, errorUbicacion]
+    [zona, zonas, lista, previa, aviso, elegir, usarUbicacion, ubicando, errorUbicacion]
   );
 
   return <ContextoZona.Provider value={estado}>{children}</ContextoZona.Provider>;

@@ -42,6 +42,8 @@ export type Zona = {
 export const RADIO_CERCA_KM = 3;
 
 const CLAVE_STORAGE = "changuito.zona";
+/** Las coordenadas de la guardada, para pedir las promos sin esperar la lista. */
+const CLAVE_PUNTO = "changuito.zona.punto";
 export const PARAMETRO_URL = "zona";
 
 export function rotuloZona(zona: Pick<Zona, "nombre" | "provincia">): string {
@@ -106,8 +108,14 @@ export function searchConZona(search: string, zona: Pick<Zona, "nombre" | "provi
 // la zona dura lo que la pagina abierta y nada se rompe.
 export function guardarZona(zona: Zona | null): void {
   try {
-    if (zona) window.localStorage.setItem(CLAVE_STORAGE, JSON.stringify(zonaAParametro(zona)));
-    else window.localStorage.removeItem(CLAVE_STORAGE);
+    if (zona) {
+      const { nombre, provincia, latitud, longitud } = zona;
+      window.localStorage.setItem(CLAVE_STORAGE, JSON.stringify(zonaAParametro(zona)));
+      window.localStorage.setItem(CLAVE_PUNTO, JSON.stringify({ nombre, provincia, latitud, longitud }));
+    } else {
+      window.localStorage.removeItem(CLAVE_STORAGE);
+      window.localStorage.removeItem(CLAVE_PUNTO);
+    }
   } catch {
     // Sin almacenamiento: la zona queda solo en memoria.
   }
@@ -119,6 +127,32 @@ export function leerZonaGuardada(): Pick<Zona, "nombre" | "provincia"> | null {
     return crudo ? parametroAZona(JSON.parse(crudo)) : null;
   } catch {
     return null;
+  }
+}
+
+export type ZonaPrevia = Pick<Zona, "nombre" | "provincia" | "latitud" | "longitud">;
+
+/**
+ * Lo que se sabe de la zona antes de que llegue la lista (openspec
+ * arranque-en-frio-rapido): la guardada con sus coordenadas, null si no hay
+ * ninguna (ni guardada ni en el link) o undefined si hay que esperar la lista
+ * (un link con otra zona, o una guardada sin coordenadas).
+ */
+export function zonaAntesDeLaLista(search: string): ZonaPrevia | null | undefined {
+  const delLink = parametroAZona(new URLSearchParams(search).get(PARAMETRO_URL));
+  const guardada = leerZonaGuardada();
+  if (!guardada) return delLink ? undefined : null;
+  if (delLink && zonaAParametro(delLink) !== zonaAParametro(guardada)) return undefined;
+  try {
+    const punto = JSON.parse(window.localStorage.getItem(CLAVE_PUNTO) ?? "null") as ZonaPrevia | null;
+    const sirve =
+      punto &&
+      zonaAParametro(punto) === zonaAParametro(guardada) &&
+      Number.isFinite(punto.latitud) &&
+      Number.isFinite(punto.longitud);
+    return sirve ? punto : undefined;
+  } catch {
+    return undefined;
   }
 }
 

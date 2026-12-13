@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 
 import compartir
 import main
+import paginas
 from mismo_producto import armar_indice
 from test_mismo_producto import producto
 
@@ -69,12 +70,12 @@ class TestPaginas(unittest.TestCase):
     def setUp(self):
         self.carpeta = tempfile.mkdtemp()
         shutil.copy(INDEX_REAL, os.path.join(self.carpeta, "index.html"))
-        self.estaticos, main.ESTATICOS = main.ESTATICOS, self.carpeta
+        self.estaticos, paginas.ESTATICOS = paginas.ESTATICOS, self.carpeta
         self.cache = main._cache.pop(CLAVE_INDICE, None)
         self.cliente = TestClient(main.app, base_url="https://changuito.test")
 
     def tearDown(self):
-        main.ESTATICOS = self.estaticos
+        paginas.ESTATICOS = self.estaticos
         main._cache.pop(CLAVE_INDICE, None)
         if self.cache:
             main._cache[CLAVE_INDICE] = self.cache

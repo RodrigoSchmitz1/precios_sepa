@@ -48,5 +48,7 @@ COPY --from=frontend /frontend/dist ./static
 # Cloud Run inyecta el puerto en $PORT y espera que el proceso escuche en
 # 0.0.0.0. Fijarlo a 127.0.0.1 haria que el contenedor arranque bien y falle
 # igual el health check.
+# entrada.py abre el puerto y sirve la pagina antes de importar la API
+# (openspec arranque-en-frio-segunda-vuelta). Ver DEPLOY.md antes de desplegar.
 ENV PORT=8080
-CMD exec uvicorn main:app --host 0.0.0.0 --port ${PORT}
+CMD exec uvicorn entrada:app --host 0.0.0.0 --port ${PORT}

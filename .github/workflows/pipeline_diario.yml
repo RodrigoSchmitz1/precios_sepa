@@ -150,6 +150,15 @@ jobs:
         if: steps.chequeo.outputs.correr == 'true'
         run: python capturar_log.py
 
+      # Las promos sin zona quedan guardadas con los datos de hoy, para las
+      # instancias nuevas (openspec vidriera-guardada). Con un parametro a
+      # proposito: sin el, una instancia nueva contesta la guardada y no calcula.
+      # Corre haya o no datos nuevos (cambia la fecha) y no hace fallar nada.
+      - name: Renovar la vidriera guardada
+        if: always()
+        continue-on-error: true
+        run: curl -fsS --max-time 180 -o /dev/null "https://precios-sepa-api-803135877045.us-central1.run.app/api/promos/vidriera?renovar=1"
+
       - name: Limpiar credenciales
         if: always()
         run: rm -f credenciales.json

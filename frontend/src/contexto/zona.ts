@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Zona } from "../utils/zona";
+import type { Zona, ZonaPrevia } from "../utils/zona";
 
 /*
   El estado de la zona que comparten todas las paginas. Lo arma ProveedorZona,
@@ -12,6 +12,8 @@ export type EstadoZona = {
   zonas: Zona[];
   /** true cuando ya se sabe si hay zona (la lista cargo, o fallo). */
   lista: boolean;
+  /** Mientras lista es false: ver zonaAntesDeLaLista. */
+  previa?: ZonaPrevia | null;
   /** Un aviso para mostrar, como un link con una zona que ya no existe. */
   aviso: string | null;
   elegir: (zona: Zona | null) => void;

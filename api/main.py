@@ -1,20 +1,26 @@
+import time
+
+# Desde aca se cuenta el arranque (openspec arranque-en-frio-rapido): va antes
+# que los demas imports para que lo que tardan quede adentro.
+_INICIO = time.perf_counter()
+
 import functools
+import itertools
 import json
-import mimetypes
+import logging
 import os
 import threading
-import time
-from contextlib import asynccontextmanager
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager, contextmanager
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from google.api_core.exceptions import GoogleAPICallError
 from google.cloud import bigquery
-from google.genai import errors as genai_errors
 from google.oauth2 import service_account
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -28,10 +34,36 @@ import especial
 import espacio
 import fotos
 import mismo_producto
+import paginas
 import promos_bancarias
 import precios_por_sucursal
 import senales
 import tickets
+import vidriera_guardada
+
+
+def anotar_etapa(nombre: str, segundos: float, **datos) -> None:
+    """Una linea por etapa del arranque, para leerla en Cloud Logging
+    (openspec arranque-en-frio-rapido). desde_inicio cuenta desde que se empezo
+    a importar este modulo."""
+    extra = "".join(f" {clave}={valor}" for clave, valor in datos.items())
+    print(
+        f"arranque etapa={nombre} segundos={segundos:.2f} "
+        f"desde_inicio={time.perf_counter() - _INICIO:.2f}{extra}",
+        flush=True,
+    )
+
+
+@contextmanager
+def etapa(nombre: str):
+    empezo = time.perf_counter()
+    try:
+        yield
+    finally:
+        anotar_etapa(nombre, time.perf_counter() - empezo)
+
+
+anotar_etapa("imports", time.perf_counter() - _INICIO)
 
 api = FastAPI(title="precios_sepa API")
 
@@ -96,7 +128,8 @@ def _crear_cliente_bq() -> bigquery.Client:
 
     return bigquery.Client.from_service_account_json("credenciales.json")
 
-cliente_bq = _crear_cliente_bq()
+with etapa("cliente_bigquery"):
+    cliente_bq = _crear_cliente_bq()
 
 # ---------------------------------------------------------------------------
 # Cache en memoria
@@ -315,6 +348,19 @@ def obtener_promos(
 # ---------------------------------------------------------------------------
 _candado_mapa = threading.Lock()
 
+# Cargas que el precalentado del arranque todavia no hizo (openspec
+# arranque-en-frio-rapido). Un pedido que necesita una espera a que le llegue el
+# turno en vez de empezarla por su cuenta: varias tablas cargandose a la vez se
+# pelean la unica vCPU y ninguna termina antes. Vacio fuera del arranque.
+_turnos: dict[str, threading.Event] = {}
+_hilo = threading.local()
+
+
+def _esperar_turno(carga: str) -> None:
+    turno = _turnos.get(carga)
+    if turno and not getattr(_hilo, "precalienta", False):
+        turno.wait()
+
 
 # Filas por pagina cuando leer_tabla (abajo) tiene que caer a list_rows.
 #
@@ -353,36 +399,81 @@ def leer_tabla(tabla, campos=None):
     deshabilitada), se vuelve a list_rows, que anda igual pero lento. Una falla
     a mitad de camino se propaga: reintentar desde cero duplicaria filas.
     """
+    lectura = {"segundos": 0.0, "filas": 0}
+    for tanda in _tandas(tabla, campos, lectura):
+        lectura["filas"] += len(tanda)
+        yield from tanda
+        del tanda
+    nombre = getattr(tabla, "table_id", None) or str(tabla).rsplit(".", 1)[-1]
+    anotar_etapa(f"leer_{nombre}", lectura["segundos"], filas=lectura["filas"])
+
+
+def _tandas(tabla, campos, lectura):
+    """Las filas del mart en listas, sumando en lectura["segundos"] solo lo que
+    tarda traerlas: quien las consume arma su indice entre una y otra."""
+    empezo = time.perf_counter()
     try:
         lotes = cliente_bq.list_rows(tabla, selected_fields=campos).to_arrow_iterable(
             bqstorage_client=_cliente_storage())
         primer_lote = next(lotes, None)
     except Exception as error:  # noqa: BLE001 - cualquier falla aca tiene el mismo remedio
         print(f"Storage Read API no disponible para {tabla} ({error!r}); uso list_rows")
-        yield from (dict(f) for f in cliente_bq.list_rows(tabla, selected_fields=campos, page_size=FILAS_POR_PAGINA))
+        filas = iter(cliente_bq.list_rows(tabla, selected_fields=campos, page_size=FILAS_POR_PAGINA))
+        # De a una pagina: juntar el mart entero en una lista no entra en memoria.
+        while tanda := [dict(f) for f in itertools.islice(filas, FILAS_POR_PAGINA)]:
+            lectura["segundos"] += time.perf_counter() - empezo
+            yield tanda
+            empezo = time.perf_counter()
+        lectura["segundos"] += time.perf_counter() - empezo
         return
-    if primer_lote is not None:
-        yield from primer_lote.to_pylist()
-    for lote in lotes:
-        yield from lote.to_pylist()
+    lote = primer_lote
+    while lote is not None:
+        tanda = lote.to_pylist()
+        lectura["segundos"] += time.perf_counter() - empezo
+        yield tanda
+        del tanda  # que no convivan dos lotes convertidos en memoria
+        empezo = time.perf_counter()
+        lote = next(lotes, None)
+    lectura["segundos"] += time.perf_counter() - empezo
+
+
+_candado_storage = threading.Lock()
+
+
+def _cliente_storage():
+    # Las dos tablas del mapa se leen a la vez: sin el candado se crearian dos clientes.
+    with _candado_storage:
+        return _crear_cliente_storage()
 
 
 @functools.lru_cache(maxsize=1)
-def _cliente_storage():
-    from google.cloud import bigquery_storage
+def _crear_cliente_storage():
+    with etapa("cliente_storage"):
+        from google.cloud import bigquery_storage
 
-    return bigquery_storage.BigQueryReadClient(credentials=cliente_bq._credentials)
+        return bigquery_storage.BigQueryReadClient(credentials=cliente_bq._credentials)
 
 
 @cachear
 def _cargar_indice_mapa():
     # leer_tabla no es una consulta y no consume la cuota.
-    sucursales = leer_tabla(f"{PROYECTO}.dbt_precios.mart_mapa_sucursales")
-    promos = leer_tabla(f"{PROYECTO}.dbt_precios.mart_mapa_promos")
-    return mapa_promos.armar_indice(sucursales, promos)
+    with etapa("indice_mapa"):
+        promos = leer_tabla(f"{PROYECTO}.dbt_precios.mart_mapa_promos")
+        # Las dos lecturas son espera de red: mientras un hilo trae las
+        # sucursales (pocas), se abre la de promos y llega su primer lote. Las
+        # promos siguen entrando de a un lote, sin juntarlas en memoria.
+        with ThreadPoolExecutor(max_workers=1) as hilo:
+            sucursales = hilo.submit(
+                lambda: list(leer_tabla(f"{PROYECTO}.dbt_precios.mart_mapa_sucursales")))
+            primera = next(promos, None)
+            sucursales = sucursales.result()
+        if primera is not None:
+            promos = itertools.chain([primera], promos)
+        return mapa_promos.armar_indice(sucursales, promos)
 
 
 def _indice_mapa():
+    _esperar_turno("mapa")
     # Sin el candado, dos pedidos a una instancia recien levantada cargarian todo dos veces.
     with _candado_mapa:
         indice = _cargar_indice_mapa()
@@ -428,11 +519,13 @@ def obtener_zonas():
     zona". Sale del indice del mapa, que ya esta en memoria: no consulta
     BigQuery.
     """
+    _esperar_turno("zonas")
     # Se arma una vez por indice del mapa (cadenas-cerca-de-tu-zona): sumar las
     # cadenas cercanas recorre las sucursales de cada lugar.
     indice = _indice_mapa()
     if _zonas_armadas.get("indice") is not indice:
-        _zonas_armadas.update(indice=indice, zonas=mapa_promos.lugares(indice, con_cadenas=True))
+        with etapa("zonas"):
+            _zonas_armadas.update(indice=indice, zonas=mapa_promos.lugares(indice, con_cadenas=True))
     return _zonas_armadas["zonas"]
 
 
@@ -487,7 +580,7 @@ _candado_vidriera = threading.Lock()
 
 
 def _hoy_en_argentina() -> str:
-    return datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d")
+    return vidriera_guardada.hoy_en_argentina()
 
 
 def _calcular_vidriera_nacional() -> dict:
@@ -498,14 +591,39 @@ def _calcular_vidriera_nacional() -> dict:
         guardada = _vidriera_nacional.get("entrada")
         if guardada and guardada["indice"] is indice and guardada["hoy"] == hoy:
             return guardada
-        entrada = {
-            "indice": indice,
-            "hoy": hoy,
-            "valor": mapa_promos.vidriera(indice, hoy=hoy),
-            "del_pais": mapa_promos.cadenas_del_pais(indice, hoy),
-        }
+        with etapa("vidriera"):
+            entrada = {
+                "indice": indice,
+                "hoy": hoy,
+                "valor": mapa_promos.vidriera(indice, hoy=hoy),
+                "del_pais": mapa_promos.cadenas_del_pais(indice, hoy),
+            }
         _vidriera_nacional["entrada"] = entrada
+        # Adentro del calculo: hay un pedido esperando y la CPU no esta recortada.
+        _guardar_vidriera(entrada)
         return entrada
+
+
+def _guardar_vidriera(entrada: dict) -> None:
+    """Deja la vidriera sin zona para las instancias nuevas, la de hoy y la de
+    manana (openspec vidriera-guardada). Sin bucket configurado no hace nada."""
+    if not vidriera_guardada.activa():
+        return
+    try:
+        hoy, manana = entrada["hoy"], vidriera_guardada.dia_siguiente(entrada["hoy"])
+        guardados = vidriera_guardada.leer() or {}
+        # Como sale del JSON, para comparar con lo leido.
+        valor = json.loads(json.dumps(entrada["valor"]))
+        if guardados.get(hoy) == valor and manana in guardados:
+            return
+        vidriera_guardada.guardar({hoy: valor, manana: mapa_promos.vidriera(entrada["indice"], hoy=manana)})
+    except Exception as error:  # noqa: BLE001 - la respuesta no depende de guardarla
+        print(f"No se pudo guardar la vidriera ({error!r})")
+
+
+def tiene_vidriera() -> bool:
+    """Si ya hay una en memoria; hasta entonces entrada.py sirve la guardada."""
+    return "entrada" in _vidriera_nacional
 
 
 def _precalentar_vidriera():
@@ -526,6 +644,7 @@ def _vidriera_nacional_al_dia() -> dict:
     segundo plano. Solo se calcula en el momento si no hay ninguna."""
     guardada = _vidriera_nacional.get("entrada")
     if guardada is None:
+        _esperar_turno("vidriera")
         return _calcular_vidriera_nacional()
     cargado = _cache.get(("_cargar_indice_mapa", (), ()))
     indice_viejo = cargado is not None and (
@@ -1270,6 +1389,8 @@ class CalcularCanastaRequest(BaseModel):
 
 @api.post("/canasta-personalizada/interpretar")
 def interpretar_canasta_personalizada(datos: DescripcionCanasta):
+    from google.genai import errors as genai_errors  # tarda en importar: recien al usar Gemini
+
     # El plan gratuito de Gemini admite 15 pedidos por minuto. Pasado eso
     # responde 429, que sin esto llegaba al usuario como un error 500 generico.
     try:
@@ -1318,10 +1439,12 @@ MAXIMO_ITEMS_OPTIMIZAR = 80
 
 @cachear
 def _cargar_indice_sucursales():
-    return precios_por_sucursal.armar_indice(leer_tabla(f"{PROYECTO}.dbt_precios.mart_precio_categoria_sucursal"))
+    with etapa("indice_sucursales"):
+        return precios_por_sucursal.armar_indice(leer_tabla(f"{PROYECTO}.dbt_precios.mart_precio_categoria_sucursal"))
 
 
 def _indice_sucursales():
+    _esperar_turno("sucursales")
     with _candado_sucursales:
         return _cargar_indice_sucursales()
 
@@ -1403,7 +1526,8 @@ def _localidades_canasta():
     tabla = cliente_bq.get_table(f"{PROYECTO}.dbt_precios.mart_precio_categoria_localidad")
     campos = [c for c in tabla.schema if c.name in ("localidad", "provincia", "categoria", "fecha_datos")]
     filas = list(leer_tabla(tabla, campos))
-    return armar_localidades(filas, CATEGORIAS_MINIMAS_LOCALIDAD)
+    with etapa("indice_localidades"):
+        return armar_localidades(filas, CATEGORIAS_MINIMAS_LOCALIDAD)
 
 
 def armar_localidades(filas, categorias_minimas: int) -> list[dict]:
@@ -1455,9 +1579,9 @@ _candado_mismo_producto = threading.Lock()
 def _cargar_indice_mismo_producto():
     # leer_tabla no es una consulta y no consume la cuota. El mart tiene solo el
     # ultimo dia, asi que no hace falta filtrar por fecha.
-    return mismo_producto.armar_indice(
-        leer_tabla(f"{PROYECTO}.dbt_precios.mart_mismo_producto"), _cargar_cambios_de_precio()
-    )
+    cambios = _cargar_cambios_de_precio()
+    with etapa("indice_mismo_producto"):
+        return mismo_producto.armar_indice(leer_tabla(f"{PROYECTO}.dbt_precios.mart_mismo_producto"), cambios)
 
 
 def _cargar_cambios_de_precio() -> dict:
@@ -1474,6 +1598,7 @@ def _cargar_cambios_de_precio() -> dict:
 
 
 def _indice_mismo_producto():
+    _esperar_turno("mismo_producto")
     # Sin el candado, dos pedidos a una instancia recien levantada cargarian la tabla dos veces.
     with _candado_mismo_producto:
         return _cargar_indice_mismo_producto()
@@ -1623,6 +1748,29 @@ def _ip_del_pedido(request: Request) -> str:
     return reenviada.split(",")[0].strip() or (request.client.host if request.client else "")
 
 
+# Lectura falsa para la suite de recorridos (openspec recorrido-completo-probado):
+# con TICKETS_FALSOS=1 devuelve una lectura fija sin llamar a Gemini. En Cloud
+# Run (K_SERVICE) no vale, asi que no se puede prender en produccion.
+_TICKET_FALSO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "ticket_leido.json")
+
+
+def tickets_falsos() -> bool:
+    return os.getenv("TICKETS_FALSOS") == "1" and not os.getenv("K_SERVICE")
+
+
+if os.getenv("TICKETS_FALSOS") == "1" and os.getenv("K_SERVICE"):
+    logging.getLogger("tickets").error(
+        "TICKETS_FALSOS esta presente en Cloud Run: se ignora. Sacar la variable del servicio.")
+
+
+def _leer_ticket_falso() -> dict:
+    with open(_TICKET_FALSO, encoding="utf-8") as archivo:
+        lectura = json.load(archivo)
+    # La fecha es la de hoy: asi el gasto cae en el mes que Mis gastos muestra.
+    lectura["fecha"] = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date().isoformat()
+    return lectura
+
+
 class FotosDeTicket(BaseModel):
     fotos: list[str]
 
@@ -1694,15 +1842,20 @@ def leer_ticket(datos: FotosDeTicket, request: Request):
             "detail": "Hoy se leyeron muchos tickets y llegamos al tope del día. Probá mañana, "
                       "o anotá el monto a mano."})
 
-    cliente = _cliente_gemini_tickets()
+    from google.genai import errors as genai_errors  # tarda en importar: recien al usar Gemini
+
+    falso = tickets_falsos()
+    cliente = None if falso else _cliente_gemini_tickets()
+
+    def elegir(pendientes, categorias):
+        return {} if falso else tickets.elegir_con_gemini(cliente, pendientes, categorias)
+
     try:
-        lectura = tickets.limpiar_lectura(tickets.leer_con_gemini(cliente, fotos))
+        crudo = _leer_ticket_falso() if falso else tickets.leer_con_gemini(cliente, fotos)
+        lectura = tickets.limpiar_lectura(crudo)
         if not lectura["legible"]:
             return {"legible": False}
-        ticket = tickets.vincular(
-            lectura, _indice_mismo_producto(), _tabla_cuit(),
-            lambda pendientes, categorias: tickets.elegir_con_gemini(cliente, pendientes, categorias),
-        )
+        ticket = tickets.vincular(lectura, _indice_mismo_producto(), _tabla_cuit(), elegir)
     except genai_errors.APIError as error:
         if error.code == 429:
             return JSONResponse(status_code=503, content={
@@ -1819,26 +1972,57 @@ def obtener_mismo_producto(id_producto: str):
 
 
 # ---------------------------------------------------------------------------
-# App exterior: sirve el frontend compilado y monta la API bajo /api.
-#
-# Todo vive en un solo servicio de Cloud Run en vez de separar frontend y API en
-# dos plataformas. Al ser el mismo origen no hay CORS que configurar, que es la
-# fuente de errores mas comun al desplegar un SPA con su API, y hay una sola URL
-# que recordar y mantener.
-#
-# El prefijo /api no es cosmetico: las rutas de la API y las pantallas del
-# frontend se pisaban. "/canasta", "/quien-gana" y "/inflacion" eran las dos
-# cosas a la vez, y sin separarlas el navegador recibiria JSON donde espera una
-# pagina.
+# Arranque y app exterior: se precargan los indices y se monta la API bajo /api,
+# junto con el frontend (paginas.py). En Cloud Run esto lo levanta entrada.py.
 # ---------------------------------------------------------------------------
+def _arrancar_precalentado() -> threading.Thread:
+    """Carga en un solo hilo lo que pide la portada, en el orden en que se ve:
+    primero lo de las promos del dia y despues los dos indices de los precios."""
+    pasos = (
+        ("mapa", _indice_mapa),
+        ("zonas", obtener_zonas),
+        ("vidriera", _calcular_vidriera_nacional),
+        ("mismo_producto", _indice_mismo_producto),
+        ("sucursales", _indice_sucursales),
+    )
+    # Antes de que arranque el hilo: el primer pedido ya tiene que ver los turnos.
+    for carga, _ in pasos:
+        _turnos[carga] = threading.Event()
+    hilo = threading.Thread(target=_precalentar, args=(pasos,), daemon=True)
+    hilo.start()
+    return hilo
+
+
+def _precalentar(pasos) -> None:
+    _hilo.precalienta = True
+    for carga, cargar in pasos:
+        try:
+            cargar()
+        except Exception as error:  # noqa: BLE001 - la hace el primer pedido que la necesite
+            print(f"No se pudo precargar {carga} ({error!r})")
+        finally:
+            _turnos.pop(carga).set()
+
+
+def al_arrancar() -> None:
+    """Lo que hay que hacer una vez importado el modulo. Lo llama el ciclo de
+    vida de abajo, o entrada.py, que importa este modulo en un hilo."""
+    # Los indices se cargan en un hilo, sin demorar el arranque: la instancia
+    # atiende enseguida.
+    anotar_etapa("ciclo_de_vida", 0.0)
+    _arrancar_precalentado()
+
+
+def al_apagar() -> None:
+    # Se suben las señales que quedaron en memoria.
+    _buffer_senales.vaciar()
+
+
 @asynccontextmanager
 async def _ciclo_de_vida(_app):
-    # El indice del mapa y la vidriera se cargan en un hilo, sin demorar el
-    # arranque: la instancia atiende enseguida.
-    threading.Thread(target=_precalentar_vidriera, daemon=True).start()
+    al_arrancar()
     yield
-    # Al apagarse la instancia se suben las señales que quedaron en memoria.
-    _buffer_senales.vaciar()
+    al_apagar()
 
 
 app = FastAPI(title="precios_sepa", lifespan=_ciclo_de_vida)
@@ -1850,27 +2034,6 @@ app.mount("/api", api)
 # que cubra tambien el bundle del frontend, que pasa los 500 KB.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-ESTATICOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-# El manifest de la app (compartir-por-whatsapp): sin esto mimetypes no conoce
-# la extension y FileResponse lo sirve como application/octet-stream.
-mimetypes.add_type("application/manifest+json", ".webmanifest")
-CACHE_INMUTABLE = "public, max-age=31536000, immutable"
-
-
-_plantilla_index: dict = {}
-
-
-def _leer_index(ruta_index: str) -> str:
-    """El index.html compilado, leido una vez por version (se relee si cambia)."""
-    modificado = os.path.getmtime(ruta_index)
-    guardado = _plantilla_index.get(ruta_index)
-    if guardado and guardado[0] == modificado:
-        return guardado[1]
-    with open(ruta_index, encoding="utf-8") as archivo:
-        texto = archivo.read()
-    _plantilla_index[ruta_index] = (modificado, texto)
-    return texto
-
 
 def _indice_si_esta_cargado():
     """El indice de Mismo producto si ya esta en memoria, o None.
@@ -1881,7 +2044,7 @@ def _indice_si_esta_cargado():
     guardado = _cache.get(("_cargar_indice_mismo_producto", (), ()))
     if guardado:
         return guardado[1]
-    if not _candado_mismo_producto.locked():
+    if "mismo_producto" not in _turnos and not _candado_mismo_producto.locked():
         threading.Thread(target=_precargar_mismo_producto, daemon=True).start()
     return None
 
@@ -1893,63 +2056,14 @@ def _precargar_mismo_producto():
         print(f"No se pudo precargar Mismo producto para las tarjetas ({error!r})")
 
 
-def _pagina_con_tarjeta(ruta_index: str, ruta: str, request: Request) -> str:
-    """index.html con el titulo, la descripcion y la imagen de la pagina pedida
-    (openspec compartir-por-whatsapp). Ver api/compartir.py."""
-    id_producto = request.query_params.get("p")
-    producto = None
-    if ruta.strip("/") == "mismo-producto" and id_producto:
-        indice = _indice_si_esta_cargado()
-        producto = indice.get(str(id_producto)) if indice else None
-    titulo, descripcion, canonica = compartir.tarjeta(ruta, id_producto, producto, request.query_params.get("l"))
-    origen = compartir.origen_del_pedido(str(request.base_url), request.headers.get("x-forwarded-proto"))
-    return compartir.completar_head(_leer_index(ruta_index), origen, titulo, descripcion, canonica)
+def _producto_de_la_tarjeta(id_producto: str):
+    indice = _indice_si_esta_cargado()
+    return indice.get(str(id_producto)) if indice else None
 
 
+# async: asi la pagina y sus archivos no hacen cola detras de los pedidos que
+# esperan un indice, que ocupan los hilos (arranque-en-frio-rapido).
 @app.get("/{ruta:path}")
-def servir_frontend(ruta: str, request: Request):
-    """Sirve el frontend, con el fallback que necesita cualquier SPA.
-
-    Si la ruta corresponde a un archivo real (el bundle, el css, el favicon) se
-    devuelve ese archivo. Si no, se devuelve index.html: las rutas como
-    /canasta-personalizada no existen en el disco, las resuelve el router de
-    React una vez que la pagina cargo. Sin este fallback, entrar directo a una
-    URL que no sea la raiz, o recargar estando en una seccion, daria 404.
-    """
-    archivo = os.path.normpath(os.path.join(ESTATICOS, ruta))
-    # Se verifica que el archivo resuelto siga dentro de la carpeta de estaticos:
-    # sin esto, una ruta con ".." serviria cualquier archivo del contenedor.
-    if ruta and archivo.startswith(ESTATICOS) and os.path.isfile(archivo):
-        # Lo de assets/ lleva el hash del contenido en el nombre (lo pone Vite):
-        # si cambia el archivo cambia el nombre, asi que se puede guardar para
-        # siempre. El resto (favicon, etc.) queda con la heuristica del navegador.
-        if ruta.startswith("assets/"):
-            return FileResponse(archivo, headers={"Cache-Control": CACHE_INMUTABLE})
-        return FileResponse(archivo)
-
-    # Un asset que no existe es un 404, no la pagina. Antes caia en el fallback
-    # de abajo y devolvia index.html con 200: el navegador intentaba ejecutar
-    # HTML como JavaScript y el sitio quedaba en blanco, sin un error claro.
-    # Pasa con un index.html viejo (de antes de un deploy) que pide el bundle
-    # anterior, y paso el 2026-09-24 durante el traspaso entre revisiones.
-    if ruta.startswith("assets/"):
-        return JSONResponse(status_code=404, content={"detalle": "Ese archivo no existe."})
-
-    indice = os.path.join(ESTATICOS, "index.html")
-    if not os.path.isfile(indice):
-        # Desarrollo local: el frontend lo sirve Vite en otro puerto y la carpeta
-        # static/ solo existe dentro de la imagen. Se responde algo util en vez
-        # de reventar con un error de archivo no encontrado.
-        return JSONResponse(
-            status_code=404,
-            content={
-                "detalle": "El frontend compilado no esta en esta instancia.",
-                "sugerencia": "En desarrollo usa el dev server de Vite; la API vive bajo /api.",
-            },
-        )
-    # no-cache: sin esto el navegador aplicaba su heuristica y podia seguir
-    # usando el index.html de antes de un deploy, que pide un bundle que ya no
-    # existe. Safari en iPhone es de los que mas lo guardan. Desde que cada
-    # pagina lleva su tarjeta (compartir-por-whatsapp) el HTML se arma en cada
-    # pedido y ya no hay ETag ni 304: son ~3 KB, menos con gzip.
-    return HTMLResponse(_pagina_con_tarjeta(indice, ruta, request), headers={"Cache-Control": "no-cache"})
+async def servir_frontend(ruta: str, request: Request):
+    """El frontend compilado, ver paginas.py."""
+    return paginas.responder(ruta, request, _producto_de_la_tarjeta)

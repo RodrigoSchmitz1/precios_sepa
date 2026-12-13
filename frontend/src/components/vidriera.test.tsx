@@ -116,7 +116,7 @@ const enlace = (t: string) => [...contenedor.querySelectorAll("a")].find((a) => 
 describe("Promos como vidriera", () => {
   it("abre con las promos del día y filas por categoría y por súper, sin el mapa", async () => {
     await mostrar("/");
-    expect(obtenerVidriera).toHaveBeenCalledWith(ZONA);
+    expect(obtenerVidriera).toHaveBeenCalledWith({ latitud: ZONA.latitud, longitud: ZONA.longitud });
     expect(obtenerPromosMapa).not.toHaveBeenCalled();
     const t = texto(contenedor);
     expect(t).toContain("Las promos del día");
