@@ -250,8 +250,7 @@
       "cadenas": [
         "Carrefour",
         "Market (Carrefour)",
-        "Express (Carrefour)",
-        "Maxi (Carrefour)"
+        "Express (Carrefour)"
       ],
       "entidad": "Carrefour Banco (Cuenta Digital)",
       "medio": "debito",
@@ -272,6 +271,32 @@
       "vigente_hasta": "2026-12-31",
       "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
       "revisada": "2026-12-01",
+      "nota": "con algunas exclusiones"
+    },
+    {
+      "id": "carrefour-maxi-cuenta-digital-finde-2026-12",
+      "cadenas": [
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Carrefour Banco (Cuenta Digital)",
+      "medio": "debito",
+      "dias": [
+        "sabado",
+        "domingo"
+      ],
+      "porcentaje": 10,
+      "tipo": "descuento",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=maxi",
+      "revisada": "2026-12-13",
       "nota": "con algunas exclusiones"
     },
     {
@@ -390,8 +415,7 @@
       "cadenas": [
         "Carrefour",
         "Market (Carrefour)",
-        "Express (Carrefour)",
-        "Maxi (Carrefour)"
+        "Express (Carrefour)"
       ],
       "entidad": "Cuenta DNI",
       "medio": "billetera",
@@ -413,12 +437,35 @@
       "revisada": "2026-12-01"
     },
     {
+      "id": "carrefour-maxi-cuenta-dni-miercoles-2026-12",
+      "cadenas": [
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Cuenta DNI",
+      "medio": "billetera",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 10,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=maxi",
+      "revisada": "2026-12-13"
+    },
+    {
       "id": "carrefour-cuenta-dni-jubilados-miercoles-2026-12",
       "cadenas": [
         "Carrefour",
         "Market (Carrefour)",
-        "Express (Carrefour)",
-        "Maxi (Carrefour)"
+        "Express (Carrefour)"
       ],
       "entidad": "Cuenta DNI",
       "medio": "billetera",
@@ -438,6 +485,31 @@
       "vigente_hasta": "2026-12-31",
       "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
       "revisada": "2026-12-01",
+      "nota": "adicional al 10 %"
+    },
+    {
+      "id": "carrefour-maxi-cuenta-dni-jubilados-miercoles-2026-12",
+      "cadenas": [
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Cuenta DNI",
+      "medio": "billetera",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 5,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 5000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "jubilados",
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=maxi",
+      "revisada": "2026-12-13",
       "nota": "adicional al 10 %"
     },
     {
@@ -465,6 +537,31 @@
       "vigente_hasta": "2026-12-31",
       "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
       "revisada": "2026-12-01",
+      "nota": "con dinero en cuenta"
+    },
+    {
+      "id": "carrefour-maxi-mercado-pago-viernes-2026-12",
+      "cadenas": [
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Mercado Pago",
+      "medio": "billetera",
+      "dias": [
+        "viernes"
+      ],
+      "porcentaje": 10,
+      "tipo": "descuento",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=maxi",
+      "revisada": "2026-12-13",
       "nota": "con dinero en cuenta"
     },
     {
@@ -813,6 +910,31 @@
       "revisada": "2026-12-01"
     },
     {
+      "id": "coto-visa-nfc-jueves-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Visa",
+      "medio": "debito",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-13",
+      "nota": "Visa débito desde el celular (NFC), bancos seleccionados"
+    },
+    {
       "id": "coto-patagonia-jueves-2026-12",
       "cadenas": [
         "Coto"
@@ -860,6 +982,32 @@
       "vigente_hasta": "2026-12-31",
       "fuente": "https://www.coto.com.ar/descuentos",
       "revisada": "2026-12-01"
+    },
+    {
+      "id": "coto-mercado-pago-finde-2026-12",
+      "cadenas": [
+        "Coto"
+      ],
+      "entidad": "Mercado Pago",
+      "medio": "billetera",
+      "dias": [
+        "sabado",
+        "domingo"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.coto.com.ar/descuentos",
+      "revisada": "2026-12-13",
+      "nota": "pagando desde la app"
     },
     {
       "id": "coto-ciudad-lunes-2026-12",
@@ -1072,6 +1220,33 @@
       "nota": "también débito Visa Naranja X"
     },
     {
+      "id": "cenco-naranja-online-jueves-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "jueves"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": 15000,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=4",
+      "revisada": "2026-12-13",
+      "nota": "en las webs de Jumbo, Disco y Vea"
+    },
+    {
       "id": "cenco-cencopay-galletitas-jueves-2026-12",
       "cadenas": [
         "Jumbo",
@@ -1125,11 +1300,11 @@
         "Galletitas",
         "Cervezas"
       ],
-      "acumula": "no_se_sabe",
+      "acumula": "no",
       "vigente_desde": "2026-12-01",
       "vigente_hasta": "2026-12-31",
       "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=5",
-      "revisada": "2026-12-01",
+      "revisada": "2026-12-13",
       "nota": "y otros productos seleccionados"
     },
     {
@@ -1356,6 +1531,105 @@
       "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
       "revisada": "2026-12-01",
       "nota": "con Visa crédito vinculada, pagando con NFC"
+    },
+    {
+      "id": "dia-cuenta-dni-lunes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Cuenta DNI",
+      "medio": "billetera",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 10,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-04-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-13",
+      "nota": "con dinero en cuenta y Clave DNI"
+    },
+    {
+      "id": "dia-cuenta-dni-jubilados-lunes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Cuenta DNI",
+      "medio": "billetera",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 5,
+      "tipo": "reintegro",
+      "canal": "sucursal",
+      "tope": 5000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "jubilados",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-04-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-13",
+      "nota": "adicional al 10 %"
+    },
+    {
+      "id": "dia-naranja-plan-z-lunes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Naranja X",
+      "medio": "credito",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 20,
+      "tipo": "reintegro",
+      "canal": "online",
+      "tope": 15000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": "Plan Z",
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-14",
+      "vigente_hasta": "2026-12-28",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-13"
+    },
+    {
+      "id": "dia-credicoop-martes-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Banco Credicoop",
+      "medio": "credito",
+      "dias": [
+        "martes"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 15000,
+      "tope_periodo": "semana",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-08-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-13",
+      "nota": "Cabal, con MODO o la app del banco"
     }
   ]
 }
