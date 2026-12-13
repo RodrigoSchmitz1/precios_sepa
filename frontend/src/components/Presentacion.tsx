@@ -79,9 +79,9 @@ type DatosZona = {
   canasta?: { alcance: "zona" | "pais"; datos?: CanastaPorCadena };
 };
 
-/** compacta: la del celular (openspec portada-rapida-en-el-celular), con una
- *  frase que la presenta, la cifra y las mismas tres cadenas sin barras, para
- *  que entre en el primer tramo de la portada. */
+/** compacta: la del celular (openspec portada-rapida-en-el-celular), un solo
+ *  renglon con la frase, el producto y la cifra. Con las tres cadenas empujaba
+ *  "Las promos del dia" fuera de la primera pantalla (spec portada). */
 export function TarjetaEjemplo({
   producto,
   zona,
@@ -105,22 +105,21 @@ export function TarjetaEjemplo({
   const destino = `/mismo-producto?p=${encodeURIComponent(producto.id_producto)}`;
   const detalle = `según dónde la compres${alcance} · ${ejemplo.deZona ? ejemplo.cadenas : producto.cadenas} cadenas${nacionalConZona}`;
   if (compacta) {
+    // De donde sale la cifra, si hay zona: cerca o de todo el pais.
+    const lugar = ejemplo.deZona ? "cerca tuyo" : zona ? "en todo el país" : "";
     return (
-      <Link to={destino} className="block rounded-2xl bg-white/12 border border-white/25 p-4 text-white">
-        <p className="text-base font-bold">Mismo producto, distinto precio</p>
-        <p className="text-xs text-white/85 line-clamp-1">{nombre}</p>
-        <p className="flex items-center gap-3 mt-2">
-          <span className="font-display text-4xl leading-none shrink-0">+{Math.round(pct)}%</span>
-          <span className="text-xs font-semibold text-white/85">{detalle}</span>
-        </p>
-        <ul className="mt-2 space-y-1">
-          {filas.map((p) => (
-            <li key={p.cadena} className="flex justify-between gap-3 text-sm font-semibold">
-              <span className="truncate">{p.cadena}</span>
-              <span className="numero shrink-0">{formatearPesos(p.precio_mediano)}</span>
-            </li>
-          ))}
-        </ul>
+      <Link
+        to={destino}
+        className="flex items-center justify-between gap-2 rounded-2xl bg-white/12 border border-white/25 px-3 py-2.5 text-white"
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-bold leading-snug">Mismo producto, distinto precio</span>
+          <span className="flex gap-1 text-xs text-white/85">
+            <span className="truncate">{nombre}</span>
+            {lugar && <span className="shrink-0">· {lugar}</span>}
+          </span>
+        </span>
+        <span className="font-display text-2xl leading-none shrink-0">+{Math.round(pct)}%</span>
       </Link>
     );
   }

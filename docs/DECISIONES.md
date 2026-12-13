@@ -2565,9 +2565,11 @@ Falta probarlo entre dos teléfonos reales.
   arrancar** la instancia, en un hilo que no demora el arranque. Cuando cambia
   el día o vence el índice, se sirve la anterior y se rehace en segundo plano.
   Las dos se guardan junto con el índice del que salieron.
-- **El ejemplo de la Coca Cola sube en el celular**, compacto, debajo de "¿Dónde
-  te conviene tu compra?". Al final de la página casi nadie lo veía. En WebKit
-  a 375 y 414 px termina a los 690 px, dentro de la primera pantalla y media.
+- **El ejemplo de la Coca Cola sube en el celular**, en un renglón, debajo de
+  "¿Dónde te conviene tu compra?". Al final de la página casi nadie lo veía.
+  La primera versión mostraba tres cadenas (194 px) y con zona dejaba "Las
+  promos del día" a 842 px en una pantalla de 812, contra la spec `portada`.
+  Se vio recién al archivar. Con un renglón (57 px) el título queda a 705 px.
 - **Medición:** `node scripts/medir_portada.mjs` desde `frontend/`.
 
 | Cuándo | Dónde | Primera visita | API caliente |

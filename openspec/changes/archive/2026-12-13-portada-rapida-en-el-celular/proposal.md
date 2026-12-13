@@ -9,7 +9,7 @@ En el celular, la tarjeta de ejemplo (Coca Cola 2,25 L, "+63 % según dónde lo 
 ## What Changes
 
 - La vidriera nacional de promos y sus filas por súper se calculan al arrancar cada instancia de la API, y cada vez que llega un índice nuevo o cambia el día, en segundo plano. La primera visita deja de esperar ese cálculo.
-- En el celular, la tarjeta de ejemplo pasa al primer tramo de la portada, debajo del buscador y de "¿Dónde te conviene tu compra?", en una versión compacta y con una frase que la presenta. Deja de estar al final.
+- En el celular, la tarjeta de ejemplo pasa al primer tramo de la portada, debajo del buscador y de "¿Dónde te conviene tu compra?", en una versión de un renglón con una frase que la presenta. Deja de estar al final.
 - Se mide y se deja escrito cuánto tarda la portada en frío y en caliente (celular y escritorio), con un umbral que se vigila en cada deploy.
 - El mapa no se saca: se comprobó que no pesa en la portada. Se confirma que siga cargándose solo donde se usa.
 

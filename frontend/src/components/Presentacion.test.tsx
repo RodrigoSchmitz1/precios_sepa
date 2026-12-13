@@ -56,11 +56,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function mostrar() {
+async function mostrar(estado: EstadoZona = SIN_ZONA) {
   await act(async () => {
     raiz.render(
       <MemoryRouter>
-        <ContextoZona.Provider value={SIN_ZONA}>
+        <ContextoZona.Provider value={estado}>
           <Presentacion enMedio={<p>PROMOS DEL DIA</p>} despues={<p>FILAS</p>} />
         </ContextoZona.Provider>
       </MemoryRouter>,
@@ -72,10 +72,17 @@ async function mostrar() {
 const compacta = () => [...contenedor.querySelectorAll("a")].filter((a) => a.textContent?.includes(FRASE));
 
 describe("Presentacion en el celular", () => {
-  it("la compacta muestra 3 cadenas aunque haya 17", async () => {
+  it("la compacta es un renglón: frase, producto y cifra, sin lista de cadenas", async () => {
     await mostrar();
-    expect(compacta()[0].querySelectorAll("li")).toHaveLength(3);
+    expect(compacta()[0].querySelectorAll("li")).toHaveLength(0);
+    expect(compacta()[0].textContent).toContain("Coca");
     expect(compacta()[0].textContent).toContain("+63%");
+  });
+
+  it("con una zona sin cadenas que comparar, dice que la cifra es del país", async () => {
+    const zona = { nombre: "Rafaela", provincia: "AR-S", latitud: -31.25, longitud: -61.49, cadenas: ["La Anonima"] };
+    await mostrar({ ...SIN_ZONA, zona });
+    expect(compacta()[0].textContent).toContain("en todo el país");
   });
 
   it("va una sola vez, después de tu compra y antes de las promos, solo en el celular", async () => {

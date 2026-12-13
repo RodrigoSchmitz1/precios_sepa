@@ -19,6 +19,10 @@
 - [x] 3.2 Comprobar con el script que la portada no pide archivos de Leaflet ni teselas. Verificar que el script falla si aparece alguno.
 - [x] 3.3 Agregar a `DEPLOY.md` el paso "correr medir_portada.mjs después del deploy" y anotar en `docs/DECISIONES.md` los tiempos antes (3,5 s en frío, 0,23 s en caliente, medidos el 12-12) y después. Verificar que los dos archivos tienen la sección nueva.
 
+## 4. Corrección antes de archivar
+
+- [x] 4.1 Achicar la variante compacta a un renglón (frase, producto y cifra). Verificar con el test de componente y midiendo que con zona, a 375 × 812, "Las promos del día" queda en la primera pantalla; desplegar y volver a medir en producción.
+
 ## Workflow follow-up
 
 - Deploy con OK de Rodrigo; después, correr `medir_portada.mjs` y revisar Memory limit en los logs.
