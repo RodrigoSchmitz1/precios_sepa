@@ -2557,6 +2557,44 @@ desplazamiento horizontal; con `/lista` abierta, 12 pedidos en 2 minutos reales 
 reloj adelantado más de una hora seguida sin rechazos.
 Falta probarlo entre dos teléfonos reales.
 
+## Portada rápida en el celular
+
+(openspec `portada-rapida-en-el-celular`, 2026-12-13)
+
+- **La vidriera nacional y las promos de cada súper sin zona se calculan al
+  arrancar** la instancia, en un hilo que no demora el arranque. Cuando cambia
+  el día o vence el índice, se sirve la anterior y se rehace en segundo plano.
+  Las dos se guardan junto con el índice del que salieron.
+- **El ejemplo de la Coca Cola sube en el celular**, compacto, debajo de "¿Dónde
+  te conviene tu compra?". Al final de la página casi nadie lo veía. En WebKit
+  a 375 y 414 px termina a los 690 px, dentro de la primera pantalla y media.
+- **Medición:** `node scripts/medir_portada.mjs` desde `frontend/`.
+
+| Cuándo | Dónde | Primera visita | API caliente |
+|---|---|---|---|
+| 12-12, antes | producción, `/api/promos/vidriera` | 3,5 s | 0,23 s |
+| 13-12, antes | producción, instancia fría, 375 px: promos listas | 29,9 s (la página sola, 14,6 s) | 1,5 s |
+| 13-12, después | local, vidriera ya calculada | 0,02 s | 0,02 s |
+| 13-12, después | local, vidriera con zona (-34.58, -58.43) | 0,10 s | 0,04 s |
+| 13-12, después | producción (rev 00079), 375 px: promos listas | 15,0 s (la página sola, 1,0 s) | 1,55 s |
+
+- **Las dos primeras visitas de producción no se comparan directo.** En la de
+  "después" el contenedor ya había arrancado por el deploy (unos 10 s antes),
+  así que la página no pagó los 14,6 s. Lo comparable: `/api/zonas` tardó 11,0 s
+  antes y 10,6 s después, y la vidriera (que la portada pide recién cuando
+  llegan las zonas) 4,2 s antes y 3,1 s después. **En una instancia recién
+  levantada el precalentado ahorra cerca de 1 s**, porque el visitante llega
+  mientras todavía se calcula. El beneficio entero es para la instancia que ya
+  arrancó y todavía nadie visitó.
+
+- El precalentado local tarda unos 9 s (índice 7,4 s, vidriera y súper 1,3 s):
+  un pedido que llegue antes lo espera, como hasta ahora.
+- **Pendiente:** el arranque en frío. Este cambio ahorra el cálculo de la
+  vidriera, pero no los 14,6 s de levantar la instancia ni los ~25 s que
+  tardaron los primeros pedidos a la API en la medición del 13-12
+  (mismo producto, canasta, cadenas de otro día y estado de gastos: unos 26 s
+  también después del deploy).
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

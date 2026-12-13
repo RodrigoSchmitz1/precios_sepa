@@ -79,7 +79,18 @@ type DatosZona = {
   canasta?: { alcance: "zona" | "pais"; datos?: CanastaPorCadena };
 };
 
-function TarjetaEjemplo({ producto, zona }: { producto: ProductoDetalle; zona: Zona | null }) {
+/** compacta: la del celular (openspec portada-rapida-en-el-celular), con una
+ *  frase que la presenta, la cifra y las mismas tres cadenas sin barras, para
+ *  que entre en el primer tramo de la portada. */
+export function TarjetaEjemplo({
+  producto,
+  zona,
+  compacta = false,
+}: {
+  producto: ProductoDetalle;
+  zona: Zona | null;
+  compacta?: boolean;
+}) {
   // Con zona, las cadenas cerca; si no alcanzan, las del país y lo dice
   // (arreglos-segundo-explore, utils/ejemploPortada).
   const ejemplo = ejemploDePortada(producto.precios, zona ? cadenasVisibles(zona) : null);
@@ -91,16 +102,36 @@ function TarjetaEjemplo({ producto, zona }: { producto: ProductoDetalle; zona: Z
   const maximo = filas[filas.length - 1].precio_mediano;
   const tamano = tamanoQueFalta(producto.descripcion, producto.cantidad_normalizada, producto.unidad_normalizada);
   const nombre = nombreLegible(producto.descripcion, producto.marca) + (tamano ? ` (${tamano})` : "");
+  const destino = `/mismo-producto?p=${encodeURIComponent(producto.id_producto)}`;
+  const detalle = `según dónde la compres${alcance} · ${ejemplo.deZona ? ejemplo.cadenas : producto.cadenas} cadenas${nacionalConZona}`;
+  if (compacta) {
+    return (
+      <Link to={destino} className="block rounded-2xl bg-white/12 border border-white/25 p-4 text-white">
+        <p className="text-base font-bold">Mismo producto, distinto precio</p>
+        <p className="text-xs text-white/85 line-clamp-1">{nombre}</p>
+        <p className="flex items-center gap-3 mt-2">
+          <span className="font-display text-4xl leading-none shrink-0">+{Math.round(pct)}%</span>
+          <span className="text-xs font-semibold text-white/85">{detalle}</span>
+        </p>
+        <ul className="mt-2 space-y-1">
+          {filas.map((p) => (
+            <li key={p.cadena} className="flex justify-between gap-3 text-sm font-semibold">
+              <span className="truncate">{p.cadena}</span>
+              <span className="numero shrink-0">{formatearPesos(p.precio_mediano)}</span>
+            </li>
+          ))}
+        </ul>
+      </Link>
+    );
+  }
   return (
     <Link
-      to={`/mismo-producto?p=${encodeURIComponent(producto.id_producto)}`}
+      to={destino}
       className="block rounded-[1.75rem] bg-white/12 border border-white/25 backdrop-blur-md p-5 sm:p-6 text-white hover:bg-white/16 transition-colors"
     >
       <p className="text-sm font-semibold text-white/85 line-clamp-1">{nombre}</p>
       <p className="font-display text-5xl sm:text-6xl leading-none mt-2">+{Math.round(pct)}%</p>
-      <p className="text-sm font-semibold text-white/85 mt-1">
-        según dónde la compres{alcance} · {ejemplo.deZona ? ejemplo.cadenas : producto.cadenas} cadenas{nacionalConZona}
-      </p>
+      <p className="text-sm font-semibold text-white/85 mt-1">{detalle}</p>
       <ul className="mt-4 space-y-3">
         {filas.map((p) => (
           <li key={p.cadena}>
@@ -260,8 +291,13 @@ function Presentacion({ enMedio, despues }: { enMedio?: ReactNode; despues?: Rea
             </form>
             {/* Si hay lista guardada, la portada arranca por ahi (lista-en-el-centro). */}
             <TarjetaTuLista />
+            {/* En el celular el ejemplo va aca, compacto: al final de la pagina no lo veia casi nadie. */}
+            {datos.ejemplo && (
+              <div className="mt-3 lg:hidden">
+                <TarjetaEjemplo producto={datos.ejemplo} zona={zona} compacta />
+              </div>
+            )}
           </div>
-          {/* En el celular el ejemplo baja debajo de las promos: arriba ocupaba media pantalla. */}
           {datos.ejemplo && (
             <div className="hidden lg:block">
               <TarjetaEjemplo producto={datos.ejemplo} zona={zona} />
@@ -298,13 +334,6 @@ function Presentacion({ enMedio, despues }: { enMedio?: ReactNode; despues?: Rea
 
       {enMedio && <div className="mt-10">{enMedio}</div>}
       {despues}
-
-      {/* En el celular el ejemplo va al final, despues de todas las promos. */}
-      {datos.ejemplo && (
-        <div className="lg:hidden mt-10 fondo-marca rounded-[2rem] p-1">
-          <TarjetaEjemplo producto={datos.ejemplo} zona={zona} />
-        </div>
-      )}
     </section>
   );
 }

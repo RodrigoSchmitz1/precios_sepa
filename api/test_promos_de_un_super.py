@@ -138,7 +138,6 @@ class TestEndpoint(unittest.TestCase):
             promo("lavandina", 25.0, ["10-1"], rubro="Limpieza", leyenda=LEJOS),
         ])
         main._indice_mapa = lambda: indice
-        main._cadenas_del_pais.clear()
         main._vidriera_nacional.clear()
 
     def tearDown(self):

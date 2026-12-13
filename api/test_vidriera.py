@@ -5,6 +5,8 @@ promos-navegables-y-mes-en-gastos), sin BigQuery.
     cd api && SIN_BIGQUERY=1 python -m unittest test_vidriera -v
 """
 
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -58,6 +60,14 @@ SUCURSALES = DIAS + [
     suc("90-1", "Farmacity", formato="farmacia"),
 ]
 TODAS_DIA = [s["sucursal"] for s in DIAS]
+
+
+def esperar(condicion, segundos=5):
+    limite = time.time() + segundos
+    while not condicion():
+        if time.time() > limite:
+            raise AssertionError("no paso a tiempo")
+        time.sleep(0.01)
 
 
 class TestPromosFuertes(unittest.TestCase):
@@ -262,6 +272,57 @@ class TestEndpoint(unittest.TestCase):
     def test_mapa_con_rubro(self):
         r = self.cliente.get("/api/promos/mapa", params={"rubro": "limpieza"})
         self.assertEqual([p["id_producto"] for p in r.json()["promos"]], ["lavandina"])
+
+
+class TestVidrieraLista(unittest.TestCase):
+    """openspec portada-rapida-en-el-celular: la vidriera se calcula al arrancar
+    y se rehace en segundo plano."""
+
+    def setUp(self):
+        self.cliente = TestClient(main.app)
+        self.original = main._indice_mapa
+        lejos = "Vigencia desde el 10/11/2026 al 31/12/2099"
+        self.indice = armar_indice(SUCURSALES, [promo("aceite", 35.0, TODAS_DIA, leyenda=lejos)])
+        main._indice_mapa = lambda: self.indice
+        main._vidriera_nacional.clear()
+
+    def tearDown(self):
+        main._indice_mapa = self.original
+        main._vidriera_nacional.clear()
+
+    def test_la_vieja_sale_sin_esperar_y_despues_queda_la_nueva(self):
+        vieja = {"indice": self.indice, "hoy": "2000-01-01", "valor": {"de": "ayer"}, "del_pais": {}}
+        main._vidriera_nacional["entrada"] = vieja
+        seguir = threading.Event()
+        calcular = main.mapa_promos.vidriera
+
+        def lenta(*args, **kwargs):
+            seguir.wait(5)
+            return calcular(*args, **kwargs)
+
+        with mock.patch.object(main.mapa_promos, "vidriera", side_effect=lenta):
+            r = self.cliente.get("/api/promos/vidriera")
+            self.assertEqual(r.json(), {"de": "ayer"})
+            seguir.set()
+            with main._candado_vidriera:
+                pass
+            esperar(lambda: main._vidriera_nacional["entrada"] is not vieja)
+        self.assertFalse(self.cliente.get("/api/promos/vidriera").json()["con_zona"])
+
+    def test_el_arranque_no_espera_y_deja_la_vidriera_guardada(self):
+        seguir = threading.Event()
+
+        def indice_lento():
+            seguir.wait(5)
+            return self.indice
+
+        main._indice_mapa = indice_lento
+        with TestClient(main.app):
+            # El arranque termino con el indice todavia cargando.
+            self.assertNotIn("entrada", main._vidriera_nacional)
+            seguir.set()
+            esperar(lambda: "entrada" in main._vidriera_nacional)
+        self.assertIs(main._vidriera_nacional["entrada"]["indice"], self.indice)
 
 
 if __name__ == "__main__":

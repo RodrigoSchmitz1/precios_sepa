@@ -375,7 +375,13 @@ def _cargar_indice_mapa():
 def _indice_mapa():
     # Sin el candado, dos pedidos a una instancia recien levantada cargarian todo dos veces.
     with _candado_mapa:
-        return _cargar_indice_mapa()
+        indice = _cargar_indice_mapa()
+    # Si el indice se renovo por otro pedido (el mapa), la vidriera guardada se
+    # rehace ya: mientras no, el indice viejo sigue ocupando memoria.
+    guardada = _vidriera_nacional.get("entrada")
+    if guardada and guardada["indice"] is not indice:
+        _recalcular_vidriera_en_segundo_plano()
+    return indice
 
 
 @api.get("/cadenas/origen")
@@ -460,9 +466,64 @@ def obtener_promos_mapa(
     )
 
 
-# La vidriera de todo el pais es una sola por indice y por dia: se guarda. La
-# de cada zona no, como /promos/mapa (cada combinacion quedaria guardada).
+# La vidriera de todo el pais y las promos de cada super sin zona son una sola
+# por indice y por dia: se guardan juntas, con el indice del que salieron (las
+# posiciones de del_pais solo valen en ese indice). La de cada zona no, como
+# /promos/mapa (cada combinacion quedaria guardada). Se calculan al arrancar la
+# instancia (openspec portada-rapida-en-el-celular): en frio, la primera visita
+# esperaba 3,5 s.
 _vidriera_nacional: dict = {}
+_candado_vidriera = threading.Lock()
+
+
+def _hoy_en_argentina() -> str:
+    return datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d")
+
+
+def _calcular_vidriera_nacional() -> dict:
+    """La entrada de hoy con el indice actual, calculandola si falta."""
+    with _candado_vidriera:
+        indice = _indice_mapa()
+        hoy = _hoy_en_argentina()
+        guardada = _vidriera_nacional.get("entrada")
+        if guardada and guardada["indice"] is indice and guardada["hoy"] == hoy:
+            return guardada
+        entrada = {
+            "indice": indice,
+            "hoy": hoy,
+            "valor": mapa_promos.vidriera(indice, hoy=hoy),
+            "del_pais": mapa_promos.cadenas_del_pais(indice, hoy),
+        }
+        _vidriera_nacional["entrada"] = entrada
+        return entrada
+
+
+def _precalentar_vidriera():
+    try:
+        _calcular_vidriera_nacional()
+    except Exception as error:  # noqa: BLE001 - sin vidriera, la calcula el primer pedido
+        print(f"No se pudo calcular la vidriera en segundo plano ({error!r})")
+
+
+def _recalcular_vidriera_en_segundo_plano():
+    if not _candado_vidriera.locked():
+        threading.Thread(target=_precalentar_vidriera, daemon=True).start()
+
+
+def _vidriera_nacional_al_dia() -> dict:
+    """La vidriera guardada, sin hacer esperar a nadie: si quedo vieja (cambio el
+    dia, llego otro indice o vencio su cache) se devuelve igual y se rehace en
+    segundo plano. Solo se calcula en el momento si no hay ninguna."""
+    guardada = _vidriera_nacional.get("entrada")
+    if guardada is None:
+        return _calcular_vidriera_nacional()
+    cargado = _cache.get(("_cargar_indice_mapa", (), ()))
+    indice_viejo = cargado is not None and (
+        cargado[1] is not guardada["indice"] or time.time() - cargado[0] >= TTL_CACHE_SEGUNDOS
+    )
+    if indice_viejo or guardada["hoy"] != _hoy_en_argentina():
+        _recalcular_vidriera_en_segundo_plano()
+    return guardada
 
 
 # Promos de bancos y billeteras (openspec promos-bancarias): un archivo curado,
@@ -511,18 +572,9 @@ def obtener_vidriera(
     """La portada de Promos: promos fuertes y filas por rubro y por cadena, cerca
     de la zona o en todo el pais (openspec promos-navegables-y-mes-en-gastos).
     Sale del indice del mapa, en memoria: no consulta BigQuery."""
-    indice = _indice_mapa()
-    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d")
     if latitud is None or longitud is None:
-        if _vidriera_nacional.get("clave") != (id(indice), hoy):
-            _vidriera_nacional.update(clave=(id(indice), hoy), valor=mapa_promos.vidriera(indice, hoy=hoy))
-        return JSONResponse(_vidriera_nacional["valor"])
-    return JSONResponse(mapa_promos.vidriera(indice, latitud, longitud, hoy=hoy))
-
-
-# Sin zona, que promos de la vidriera son de cada cadena: una vez por indice y
-# por dia, como la vidriera nacional (openspec promos-de-un-super).
-_cadenas_del_pais: dict = {}
+        return JSONResponse(_vidriera_nacional_al_dia()["valor"])
+    return JSONResponse(mapa_promos.vidriera(_indice_mapa(), latitud, longitud, hoy=_hoy_en_argentina()))
 
 
 @api.get("/promos/super/{cadena}")
@@ -539,17 +591,15 @@ def obtener_promos_de_un_super(
     BigQuery."""
     if len(cadena) > 80:
         raise HTTPException(status_code=404, detail="No hay una cadena con ese nombre")
-    indice = _indice_mapa()
+    con_zona = latitud is not None and longitud is not None
+    if con_zona:
+        indice, hoy, del_pais = _indice_mapa(), _hoy_en_argentina(), None
+    else:
+        guardada = _vidriera_nacional_al_dia()
+        indice, hoy, del_pais = guardada["indice"], guardada["hoy"], guardada["del_pais"]
     nombre = mapa_promos.nombre_de_cadena(indice, cadena)
     if nombre is None:
         raise HTTPException(status_code=404, detail="No hay una cadena con ese nombre")
-    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d")
-    con_zona = latitud is not None and longitud is not None
-    del_pais = None
-    if not con_zona:
-        if _cadenas_del_pais.get("clave") != (id(indice), hoy):
-            _cadenas_del_pais.update(clave=(id(indice), hoy), valor=mapa_promos.cadenas_del_pais(indice, hoy))
-        del_pais = _cadenas_del_pais["valor"]
     promos, hay_mas = mapa_promos.promos_de_cadena(
         indice,
         nombre,
@@ -1773,6 +1823,9 @@ def obtener_mismo_producto(id_producto: str):
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def _ciclo_de_vida(_app):
+    # El indice del mapa y la vidriera se cargan en un hilo, sin demorar el
+    # arranque: la instancia atiende enseguida.
+    threading.Thread(target=_precalentar_vidriera, daemon=True).start()
     yield
     # Al apagarse la instancia se suben las señales que quedaron en memoria.
     _buffer_senales.vaciar()

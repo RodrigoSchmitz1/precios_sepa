@@ -206,6 +206,17 @@ Y en el navegador: abrir la URL raíz y recorrer las cinco secciones, incluyendo
 recargar la página estando en una sección que no sea la portada (eso ejercita el
 fallback a `index.html` que necesita el router del frontend).
 
+Después, medir la portada (tarda un minuto; solo lee):
+
+```bash
+cd frontend && node scripts/medir_portada.mjs
+```
+
+Falla si con la API caliente las promos del día tardan más de 2,5 s, o si la
+portada descarga algo del mapa. La primera vez en una PC: `npm install` y
+`npx playwright install chromium`. Anotar los tiempos en `docs/DECISIONES.md`
+si cambiaron.
+
 ---
 
 ## Desarrollo local
