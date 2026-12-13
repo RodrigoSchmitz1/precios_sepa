@@ -5,11 +5,14 @@ Una vez por dia abre cada pagina fuente con un navegador sin ventana, guarda una
 huella del contenido de las promos y avisa si cambio desde la ultima revision, si
 no se pudo leer dos dias seguidos o si hay promos cargadas que vencen.
 
-SOLO AVISA: no escribe en api/datos/promos_bancarias.json (lo lee para mirar
-vencimientos), no hace commits y no despliega.
+No escribe en api/datos/promos_bancarias.json (lo lee para mirar vencimientos),
+no hace commits y no despliega. Lo unico que publica son las FECHAS en que cada
+fuente se confirmo igual, para que la app muestre la revision al dia. Una fuente
+empieza a confirmarse sola despues de que una persona la marco una vez.
 
     python vigilar_promos.py                     chequear todo
     python vigilar_promos.py --revisado coto     ya mire esa pagina (o "jumbo", o "todas")
+    python vigilar_promos.py --pendientes        que falta mirar a mano hoy
     python vigilar_promos.py --simular-cambio carrefour-hyper   probar el aviso
 """
 
@@ -33,6 +36,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 ARCHIVO_PROMOS = RAIZ / "api" / "datos" / "promos_bancarias.json"
 CARPETA_ESTADO = RAIZ / "orquestacion" / "estado"
 CARPETA_LOGS = Path(__file__).resolve().parent / "logs"
+CREDENCIALES = RAIZ / "orquestacion" / "credenciales.json"
 
 LIMITE_SEGUNDOS = 60
 DIAS_DE_AVISO_DE_VENCIMIENTO = 3
@@ -210,19 +214,72 @@ def diferencias(antes: dict, ahora: dict) -> list[str]:
 
 
 def marcar_revisado(estado: dict, cual: str, hoy: date) -> tuple[list[str], list[str]]:
-    """Pasa lo visto a referencia. Devuelve (marcadas, sin poder marcar)."""
+    """Lo confirma una persona: lo visto pasa a referencia y la fuente queda
+    confirmada hoy. Una pagina que no se pudo leer solo se marca nombrandola (se
+    miro a mano). Devuelve (marcadas, sin poder marcar)."""
     ids = [p["id"] for p in PAGINAS if cual in ("todas", p["id"], p["id"].split("-")[0])]
     if not ids:
         raise SystemExit(f"No conozco la pagina '{cual}'. Son: {', '.join(p['id'] for p in PAGINAS)} o todas.")
     marcadas, sin_vista = [], []
     for id_ in ids:
-        p = estado.get("paginas", {}).get(id_, {})
+        p = estado.setdefault("paginas", {}).setdefault(id_, {})
         if p.get("vista"):
             p["referencia"] = {**p["vista"], "fecha": hoy.isoformat()}
-            marcadas.append(id_)
-        else:
+        elif cual != id_:
             sin_vista.append(id_)
+            continue
+        p.update(por_persona=True, confirmada=hoy.isoformat())
+        marcadas.append(id_)
     return marcadas, sin_vista
+
+
+def confirmar_sin_cambios(estado: dict, hoy: date) -> None:
+    for p in estado.get("paginas", {}).values():
+        if p.get("por_persona") and situacion(p) == "sin cambios":
+            p["confirmada"] = hoy.isoformat()
+
+
+def fechas_confirmadas(estado: dict) -> dict:
+    """{url de la fuente: fecha}, lo que lee la API."""
+    paginas = estado.get("paginas", {})
+    return {
+        pagina["url"]: paginas[pagina["id"]]["confirmada"]
+        for pagina in PAGINAS
+        if paginas.get(pagina["id"], {}).get("confirmada")
+    }
+
+
+def publicar(estado: dict) -> str | None:
+    """Sube las fechas confirmadas a Firestore. Devuelve el error, si lo hubo."""
+    fechas = fechas_confirmadas(estado)
+    if not fechas:
+        return None
+    try:
+        from google.cloud import firestore
+
+        cliente = firestore.Client.from_service_account_json(str(CREDENCIALES))
+        cliente.collection("estado").document("promos_confirmadas").set({"fuentes": fechas}, timeout=30)
+    except Exception as error:
+        return (str(error).splitlines() or [type(error).__name__])[0]
+    return None
+
+
+def pendientes(estado: dict, hoy: date) -> str:
+    """Lo que hoy necesita a una persona, en texto."""
+    renglones = []
+    for pagina in PAGINAS:
+        p = estado.get("paginas", {}).get(pagina["id"], {})
+        if p.get("confirmada") == hoy.isoformat():
+            continue
+        como = situacion(p)
+        if como == "sin cambios" and p.get("por_persona"):
+            continue
+        motivo = {"sin cambios": "nunca la confirmaste", "sin referencia": "nunca la confirmaste"}.get(como, como)
+        renglones.append(f"- {pagina['id']}: {motivo} · {pagina['url']}")
+        if como == "cambió":
+            renglones += [f"    {linea[:300]}" for linea in diferencias(p["referencia"], p["vista"])[:30]]
+    aviso = "" if estado.get("chequeado") == hoy.isoformat() else "OJO: el vigilante todavia no corrio hoy.\n"
+    return aviso + ("\n".join(renglones) or "Nada para revisar a mano.")
 
 
 def vencimientos(promos: list[dict], hoy: date) -> list[str]:
@@ -351,15 +408,23 @@ def main(argumentos=None) -> int:
     opciones = parser.add_mutually_exclusive_group()
     opciones.add_argument("--revisado", metavar="PAGINA|todas")
     opciones.add_argument("--simular-cambio", metavar="PAGINA")
+    opciones.add_argument("--pendientes", action="store_true")
     args = parser.parse_args(argumentos)
 
     hoy = hoy_en_argentina()
     ruta_estado = CARPETA_ESTADO / "vigilancia_promos.json"
     estado = leer_estado(ruta_estado)
 
+    if args.pendientes:
+        print(pendientes(estado, hoy))
+        return 0
+
     if args.revisado:
         marcadas, sin_vista = marcar_revisado(estado, args.revisado, hoy)
         guardar_estado(ruta_estado, estado)
+        error = publicar(estado)
+        if error:
+            print(f"No se pudo publicar en la app (se reintenta en el proximo chequeo): {error}")
         print(f"Revisadas: {', '.join(marcadas) or 'ninguna'}")
         if sin_vista:
             print(f"Sin lectura para marcar (mirarlas a mano): {', '.join(sin_vista)}")
@@ -374,10 +439,16 @@ def main(argumentos=None) -> int:
                       "lineas": p["referencia"]["lineas"] + ["cambio simulado: tope de $ 1"]}
     else:
         actualizar(estado, leer_todas(PAGINAS), hoy)
+        confirmar_sin_cambios(estado, hoy)
+        estado["chequeado"] = hoy.isoformat()
         guardar_estado(ruta_estado, estado)
 
     promos = json.loads(ARCHIVO_PROMOS.read_text(encoding="utf-8")).get("promos", [])
     informe, titulo = armar_informe(estado, vencimientos(promos, hoy), hoy)
+    error = None if args.simular_cambio else publicar(estado)
+    if error:
+        informe += f"\nNo se pudieron publicar las fechas en la app: {error}\n"
+        titulo = ", ".join(filter(None, [titulo, "no se publicaron las fechas"]))
     carpeta = CARPETA_ESTADO / "informes_promos"
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta_informe = carpeta / f"{hoy.isoformat()}{'-simulacion' if args.simular_cambio else ''}.md"

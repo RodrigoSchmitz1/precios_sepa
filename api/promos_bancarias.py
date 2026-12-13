@@ -13,7 +13,10 @@ otros agregadores.
 from __future__ import annotations
 
 import json
+import os
 import re
+import threading
+import time
 from datetime import date
 from pathlib import Path
 
@@ -34,8 +37,8 @@ DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"
 MEDIOS = {"credito", "debito", "qr", "billetera", "prepaga"}
 TIPOS = {"descuento", "reintegro"}
 CANALES = {"sucursal", "online", "ambos"}
-# Con mas dias que estos sin revisar, la app y /health lo dicen (openspec
-# vigilar-promos-bancarias). El frontend lee revision_vieja de la respuesta.
+# Con mas dias que estos sin revisar, /health lo dice (openspec
+# vigilar-promos-bancarias). Es un aviso para quien cura, no para el usuario.
 DIAS_REVISION_VIEJA = 10
 PERIODOS_TOPE = {"compra", "dia", "semana", "mes", None}
 ACUMULA = {"si", "no", "no_se_sabe"}
@@ -115,12 +118,59 @@ def leer(ruta: Path = RUTA) -> list[dict]:
     return datos.get("promos", [])
 
 
-def vigentes(promos: list[dict], hoy: date) -> dict:
+# Las fechas en que cada fuente se confirmo igual (openspec
+# vigilar-promos-bancarias). Las escribe el vigilante en Firestore, asi la
+# revision avanza sin desplegar. Apagado sin PROMOS_CONFIRMADAS=1.
+TTL_CONFIRMADAS_SEGUNDOS = 900
+ESPERA_CONFIRMADAS_SEGUNDOS = 2
+_confirmadas: dict = {"fuentes": {}, "pedido": None}
+_candado_confirmadas = threading.Lock()
+
+
+def _pedir_confirmadas() -> dict:
+    import almacen
+    import cuenta
+
+    documento = almacen.AlmacenFirestore(cuenta.PROYECTO, cuenta._credenciales()).get("estado", "promos_confirmadas")
+    return (documento or {}).get("fuentes", {})
+
+
+def _refrescar_confirmadas() -> None:
+    try:
+        _confirmadas["fuentes"] = _pedir_confirmadas()
+    except Exception as error:  # sin esto se muestran las fechas del archivo
+        print(f"promos: no se pudieron leer las confirmadas: {error}", flush=True)
+
+
+def confirmadas() -> dict:
+    """{url de la fuente: "AAAA-MM-DD"}. Se vuelve a pedir cada 15 minutos y
+    nunca demora un pedido mas de 2 segundos ni lo rompe."""
+    if os.getenv("PROMOS_CONFIRMADAS") != "1":
+        return {}
+    with _candado_confirmadas:
+        ultimo = _confirmadas["pedido"]
+        if ultimo is None or time.monotonic() - ultimo >= TTL_CONFIRMADAS_SEGUNDOS:
+            _confirmadas["pedido"] = time.monotonic()
+            hilo = threading.Thread(target=_refrescar_confirmadas, daemon=True)
+            hilo.start()
+            hilo.join(ESPERA_CONFIRMADAS_SEGUNDOS)
+    return _confirmadas["fuentes"]
+
+
+def _revisada(promo: dict, fechas: dict, hoy: date) -> str:
+    """La del archivo o la confirmacion posterior de su fuente."""
+    confirmada = _fecha(fechas.get(promo.get("fuente")))
+    if confirmada and confirmada <= hoy:
+        return max(promo["revisada"], confirmada.isoformat())
+    return promo["revisada"]
+
+
+def vigentes(promos: list[dict], hoy: date, fechas: dict | None = None) -> dict:
     """Las promos vigentes hoy, la revision mas vieja entre ellas y hace cuantos
     dias fue. hoy es la fecha de la Argentina."""
     hoy_texto = hoy.isoformat()
     lista = [
-        {**p, "acumula": p.get("acumula", "no_se_sabe")}
+        {**p, "acumula": p.get("acumula", "no_se_sabe"), "revisada": _revisada(p, fechas or {}, hoy)}
         for p in promos
         if p["vigente_desde"] <= hoy_texto <= p["vigente_hasta"]
     ]

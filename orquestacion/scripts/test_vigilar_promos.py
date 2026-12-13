@@ -86,15 +86,52 @@ class TestEstado(unittest.TestCase):
         v.actualizar(self.estado, {"coto": "Timeout"}, HOY)
         self.assertIsNone(self.informe()[1])
 
-    def test_no_se_marca_lo_que_no_se_leyo(self):
-        v.actualizar(self.estado, {"coto": "Timeout"}, HOY)
-        self.assertEqual(v.marcar_revisado(self.estado, "coto", HOY), ([], ["coto"]))
-
     def test_marcar_un_grupo(self):
         v.actualizar(self.estado, {"jumbo-0": foto(), "jumbo-1": foto()}, HOY)
         marcadas, sin_vista = v.marcar_revisado(self.estado, "jumbo", HOY)
         self.assertEqual(marcadas, ["jumbo-0", "jumbo-1"])
-        self.assertEqual(len(sin_vista), 5)
+        self.assertEqual(len(sin_vista), 5)  # los que un grupo no puede dar por mirados
+
+
+class TestConfirmadas(unittest.TestCase):
+    def setUp(self):
+        self.estado = {}
+        v.actualizar(self.estado, {"dia": foto(), "coto": "Timeout"}, date(2026, 12, 12))
+
+    def fecha(self, id_):
+        return self.estado["paginas"][id_].get("confirmada")
+
+    def chequear(self, dia=None):
+        v.actualizar(self.estado, {"dia": dia or foto(), "coto": "Timeout"}, HOY)
+        v.confirmar_sin_cambios(self.estado, HOY)
+
+    def test_nada_se_confirma_solo_antes_de_que_lo_mire_una_persona(self):
+        self.estado["paginas"]["dia"]["referencia"] = foto()
+        self.chequear()
+        self.assertEqual(v.fechas_confirmadas(self.estado), {})
+        self.assertIn("dia: nunca la confirmaste", v.pendientes(self.estado, HOY))
+
+    def test_sin_cambios_avanza_sola(self):
+        v.marcar_revisado(self.estado, "dia", date(2026, 12, 12))
+        self.chequear()
+        self.assertEqual(self.fecha("dia"), "2026-12-13")
+        self.assertNotIn("- dia:", v.pendientes(self.estado, HOY))
+
+    def test_si_cambio_no_avanza_y_queda_pendiente_con_el_detalle(self):
+        v.marcar_revisado(self.estado, "dia", date(2026, 12, 12))
+        self.chequear(foto(TEXTO.replace("15.000", "10.000")))
+        self.assertEqual(self.fecha("dia"), "2026-12-12")
+        texto = v.pendientes(self.estado, HOY)
+        self.assertIn("dia: cambió", texto)
+        self.assertIn("+ tope de devolución: $ 10.000.", texto)
+
+    def test_lo_ilegible_se_confirma_nombrandolo(self):
+        self.chequear()
+        self.assertIn("coto: no se pudo leer", v.pendientes(self.estado, HOY))
+        self.assertNotIn("coto", v.marcar_revisado(self.estado, "todas", HOY)[0])
+        self.assertEqual(v.marcar_revisado(self.estado, "coto", HOY), (["coto"], []))
+        self.assertEqual(v.fechas_confirmadas(self.estado)[COTO["url"]], "2026-12-13")
+        self.assertNotIn("- coto:", v.pendientes(self.estado, HOY))
 
 
 class TestVencimientos(unittest.TestCase):
@@ -121,6 +158,7 @@ class TestPrograma(unittest.TestCase):
                 mock.patch.object(v, "CARPETA_ESTADO", Path(carpeta)), \
                 mock.patch.object(v, "CARPETA_LOGS", Path(carpeta) / "logs"), \
                 mock.patch.object(v, "leer_todas", return_value={"coto": foto()}), \
+                mock.patch.object(v, "publicar", return_value=None), \
                 mock.patch.object(v, "notificar") as notificar:
             v.main([])
             v.main(["--revisado", "coto"])

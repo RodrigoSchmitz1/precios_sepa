@@ -141,21 +141,11 @@ describe("Promos bancarias de hoy", () => {
   });
 });
 
-describe("Revisión vieja a la vista (vigilar-promos-bancarias)", () => {
-  it("con doce días sin revisar lo dice en la línea de fuente", async () => {
-    vi.mocked(obtenerPromosBancarias).mockResolvedValue({
-      promos: PROMOS, revisadas_hasta: "2026-11-14", dias_desde_revision: 12, revision_vieja: true,
-    });
-    expect(await mostrar(<PromosBancariasHoy />)).toContain("Promos revisadas hace 12 días");
-  });
-
-  it("con la revisión al día, solo la fecha", async () => {
-    vi.mocked(obtenerPromosBancarias).mockResolvedValue({
-      promos: PROMOS, revisadas_hasta: "2026-11-21", dias_desde_revision: 5, revision_vieja: false,
-    });
+describe("Lo atrasado de la revisión no es cosa del usuario (vigilar-promos-bancarias)", () => {
+  it("cada promo dice cuándo se revisó, sin cartel de antigüedad", async () => {
     const t = await mostrar(<PromosBancariasHoy />);
     expect(t).toContain("revisada el 27/11");
-    expect(t).not.toContain("revisadas hace");
+    expect(t).not.toMatch(/revisadas hace/i);
   });
 });
 

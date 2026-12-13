@@ -2613,7 +2613,7 @@ Falta probarlo entre dos teléfonos reales.
   (mismo producto, canasta, cadenas de otro día y estado de gastos: unos 26 s
   también después del deploy).
 
-## El vigilante de promos avisa y no edita (openspec vigilar-promos-bancarias)
+## El vigilante de promos no edita las promos (openspec vigilar-promos-bancarias)
 
 Las promos bancarias se curan a mano y el 12-12 la revisión más vieja ya tenía
 11 días sin que nadie se enterara. Ahora un script abre una vez por día las
@@ -2628,6 +2628,14 @@ Medido el 13-12: 12 de 13 páginas se leen y dos corridas seguidas dan la misma
 huella. Coto responde error a un navegador automático y no se esquiva: se mira a
 mano. El código está en `orquestacion/scripts/vigilar_promos.py` y sus tests en
 `test_vigilar_promos.py`.
+
+**Sin cartel de "revisadas hace N días".** Se publicó el 13-12 y se sacó el mismo
+día: con un chequeo diario, el atraso es un pendiente de quien cura y no algo para
+el usuario. Para que las fechas no envejezcan solas, el vigilante publica en
+Firestore la fecha de cada fuente sin cambios (nunca el contenido), y la API la
+toma sin deploy. Una fuente no se confirma sola hasta que una persona la marcó una
+vez: la primera referencia no prueba que lo cargado coincida con la página. Lo que
+no se puede leer lo pregunta una tarea diaria de Claude.
 
 ## Tests
 

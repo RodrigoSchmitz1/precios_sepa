@@ -19,6 +19,14 @@
 - [x] 3.1 Actualizar `docs/promos-bancarias.md`: la revisión pasa a ser diaria y parte del informe (reemplaza "Cada lunes" y el "se vuelve a mirar el lunes" de `vigente_hasta`), cómo marcar la revisión y qué hacer cuando una página no se puede leer. Verificar que el documento tiene la sección y que los comandos que cita corren.
 - [x] 3.2 Anotar en `docs/DECISIONES.md` por qué el vigilante solo avisa y no edita el archivo. Verificar que la entrada existe.
 
+## 4. Sin cartel y con fecha al día (pedido del 13-12)
+
+- [x] 4.1 Sacar el cartel de antigüedad del frontend, con test.
+- [x] 4.2 La API usa la confirmación de cada fuente como fecha de revisión, con tests.
+- [x] 4.3 El vigilante confirma y publica las fuentes, y `--pendientes`, con tests.
+- [x] 4.4 Tarea diaria de Claude "Revisar promos bancarias".
+- [ ] 4.5 Desplegar con `PROMOS_CONFIRMADAS=1` (OK de Rodrigo) y verificar que una confirmación cambia la fecha en la app.
+
 ## Workflow follow-up
 
 - Revisar los informes de la primera semana y ajustar las regex de ruido.

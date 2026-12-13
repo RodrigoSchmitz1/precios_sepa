@@ -29,41 +29,40 @@ Todas estas páginas necesitan un navegador: leídas sin JavaScript vienen vací
 
 - **Principio de mes:** carga completa. La mayoría de las promos cambian con el mes.
 - **Todos los días:** la revisión parte del informe del vigilante (abajo).
-- La app muestra "revisada el …" en cada promo. Si la revisión más vieja tiene más de 10 días, dice además "Promos revisadas hace N días" y `/api/health` lo informa.
+- La app muestra "revisada el …" en cada promo. Que una revisión se atrase es asunto nuestro, no del usuario: no hay cartel en la app. Si la más vieja pasa de 10 días, lo informa `/api/health`.
 
 ## La revisión de cada día
 
-A las 9:00 la tarea "Vigilar promos" de la notebook de ingesta abre cada página,
-compara con lo último revisado y deja un informe en
-`orquestacion/estado/informes_promos/AAAA-MM-DD.md`. Si hay algo para mirar,
-además muestra una notificación de Windows. El vigilante **solo avisa**: no toca
-el archivo de promos, no commitea y no despliega.
+A las 9:00 la tarea de Windows "Vigilar promos" abre cada página, la compara con
+lo último revisado, deja un informe en
+`orquestacion/estado/informes_promos/AAAA-MM-DD.md` y sube a Firestore
+(`estado/promos_confirmadas`) la fecha de cada fuente que sigue igual. La API la
+usa como fecha de revisión, **sin deploy**.
 
-1. Abrir el informe de hoy.
-2. **Cambió:** abrir solo esa página (el informe muestra qué líneas cambiaron),
-   corregir `api/datos/promos_bancarias.json` y marcar la revisión.
-3. **No se pudo leer:** mirarla a mano en Chrome. Coto no deja entrar a un
-   navegador automático (13-12-2026), así que figura acá todos los días y hay que
-   mirarla a mano; no se intenta esquivar el bloqueo. Si le pasa a otra página
-   dos días seguidos, revisar también el selector en `vigilar_promos.py`.
-4. **Vencimientos:** renovar o cerrar las que vencen.
-5. **Sin cambios en todas y nada por vencer:** ese día no hay que hacer nada
-   (salvo Coto, mientras no se pueda leer).
+Cerca de las 9:30 la tarea de Claude "Revisar promos bancarias" te lista lo que
+necesita que alguien lo mire: lo que cambió, lo que no se pudo leer (Coto, todos
+los días: no deja entrar a un navegador automático y no se esquiva) y lo que
+nunca confirmaste. Contestás "sigue igual" o qué cambió. Si no hay nada, no hay
+nada que hacer.
 
-Para marcar la revisión, desde `orquestacion/scripts`:
+A mano, desde `orquestacion/scripts`:
 
 ```powershell
-.\venv\Scripts\python.exe vigilar_promos.py --revisado carrefour-hyper
+.\venv\Scripts\python.exe vigilar_promos.py --pendientes
 ```
 
-En vez de una página vale un grupo (`carrefour`, `jumbo`) o `todas`. Marcar no
-cambia el campo `revisada` del archivo: ese lo pone quien corrige, y la app recién
-lo ve con un deploy. **Si nada cambia, `revisada` no se mueve sola** y pasados 10
-días la app avisa: hay que actualizar la fecha de lo que se confirmó y desplegar.
+```powershell
+.\venv\Scripts\python.exe vigilar_promos.py --revisado coto
+```
 
-Otros comandos: `python vigilar_promos.py` (chequear ahora) y
-`--simular-cambio carrefour-hyper` (probar el aviso sin tocar el estado). La tarea
-se instala con `instalar_vigilancia.ps1`.
+- `--revisado` es "lo miré y lo cargado está bien". Vale una página, un grupo
+  (`carrefour`, `jumbo`) o `todas`; una que no se pudo leer hay que nombrarla.
+- Una fuente empieza a confirmarse sola recién después de que la marcaste una vez.
+- **Si cambió:** corregir `api/datos/promos_bancarias.json`, desplegar y
+  **después** marcar. Al revés, la app diría "revisada hoy" sobre datos viejos.
+- Vencimientos: renovar o cerrar las que vencen.
+- Probar el aviso de Windows: `--simular-cambio carrefour-hyper`. Instalar:
+  `instalar_vigilancia.ps1` (y `PROMOS_CONFIRMADAS=1` en Cloud Run).
 
 **Qué entra y qué no.** Entran los descuentos y reintegros de bancos y billeteras. No entran las cuotas sin interés (no son un ahorro), los clubes de diarios ni los programas propios de cada cadena (Mi Carrefour, ANSES y similares): pueden sumarse más adelante.
 

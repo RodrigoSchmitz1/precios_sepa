@@ -34,10 +34,25 @@ El vigilante SHALL avisar cuando hay promos cargadas que vencen en los próximos
 - **WHEN** corre el vigilante el 29-12
 - **THEN** el aviso dice que 40 promos vencen en 2 días y que el 01-01 toca la carga del mes
 
-### Requirement: Solo avisa
-El vigilante SHALL no modificar `api/datos/promos_bancarias.json`, no hacer commits y no desplegar. SHALL dejar un informe fechado legible y el estado de las huellas para el chequeo siguiente.
+### Requirement: No toca las promos
+El vigilante SHALL NOT modificar `api/datos/promos_bancarias.json`, hacer commits ni desplegar. SHALL dejar un informe fechado legible y el estado de las huellas. Lo único que publica SHALL ser la fecha de confirmación de cada fuente.
 
 #### Scenario: Después de una revisión manual
 - **GIVEN** Rodrigo actualizó el archivo de promos por un cambio que detectó el vigilante
 - **WHEN** marca la revisión como hecha con el comando del vigilante
 - **THEN** la huella nueva queda como referencia y el aviso deja de repetirse
+
+### Requirement: Confirmación de fuentes
+Una fuente sin cambios SHALL quedar confirmada en la fecha del chequeo solo si una persona ya la marcó revisada alguna vez. Una fuente que cambió o no se pudo leer SHALL avanzar únicamente cuando una persona la marca; las que no se pudieron leer, nombrándolas una por una.
+
+#### Scenario: Primera vez
+- **GIVEN** una fuente que ninguna persona marcó
+- **WHEN** el chequeo la ve igual que antes
+- **THEN** no publica fecha y la lista como pendiente
+
+### Requirement: Pendientes por Claude
+Una tarea diaria de Claude SHALL listarle a Rodrigo lo que hay que mirar a mano, esperar su respuesta y registrar "sigue igual" o el cambio. SHALL NOT desplegar ni commitear sin su OK.
+
+#### Scenario: Coto ilegible
+- **WHEN** Rodrigo contesta que Coto sigue igual
+- **THEN** Coto queda confirmada hoy y la app lo muestra sin deploy

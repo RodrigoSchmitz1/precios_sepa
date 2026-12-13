@@ -571,7 +571,7 @@ def obtener_foto(id_producto: str):
 def obtener_promos_bancarias():
     """Las promos bancarias vigentes hoy en la Argentina, con la revision mas vieja."""
     hoy = date.fromisoformat(datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d"))
-    return promos_bancarias.vigentes(_promos_bancarias_del_archivo(), hoy)
+    return promos_bancarias.vigentes(_promos_bancarias_del_archivo(), hoy, promos_bancarias.confirmadas())
 
 
 @api.get("/promos/vidriera")

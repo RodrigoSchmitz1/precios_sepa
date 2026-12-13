@@ -2,18 +2,22 @@
 
 ## ADDED Requirements
 
-### Requirement: Revisión vieja a la vista
-Cuando la revisión más vieja de las promos vigentes tiene más de 10 días, la línea de fuente de las promos bancarias SHALL decir hace cuántos días se revisaron ("revisadas hace 12 días"), y el chequeo de salud de la API SHALL informarlo. Con 10 días o menos, SHALL seguir diciendo la fecha como hoy.
+### Requirement: Fecha de revisión al día
+La app SHALL mostrar como fecha de revisión de cada promo la más nueva entre la del archivo y la última confirmación de su fuente, sin necesidad de desplegar. La app SHALL NOT mostrar al usuario avisos sobre la antigüedad de la revisión. Con más de 10 días, lo SHALL informar el chequeo de salud de la API.
 
-#### Scenario: Doce días sin revisar
+#### Scenario: Fuente sin cambios
+- **GIVEN** una promo revisada el 01-12 cuya fuente se confirmó el 13-12
+- **WHEN** un usuario la mira el 13-12
+- **THEN** la línea de fuente dice "revisada el 13/12"
+
+#### Scenario: Revisión atrasada
 - **GIVEN** la revisión más vieja de las promos vigentes es del 01-12
-- **WHEN** un usuario mira las promos bancarias el 13-12
-- **THEN** la línea de fuente dice "revisadas hace 12 días"
-
-#### Scenario: Revisión al día
-- **GIVEN** la revisión más vieja es del 08-12
 - **WHEN** un usuario las mira el 13-12
-- **THEN** la línea de fuente dice la fecha de revisión, sin aviso de antigüedad
+- **THEN** ve la fecha de cada una y ningún cartel de antigüedad
+
+#### Scenario: No se pueden leer las confirmaciones
+- **WHEN** la API no puede leerlas
+- **THEN** muestra las promos con la fecha del archivo
 
 ## MODIFIED Requirements
 

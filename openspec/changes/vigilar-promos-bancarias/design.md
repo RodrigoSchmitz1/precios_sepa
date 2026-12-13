@@ -27,6 +27,9 @@
 6. **Tarea programada propia, "Vigilar promos"**, a las 9:00, separada de la ingesta: si una página cuelga, no frena el pipeline.
 7. **Antigüedad en la API.** `promos_bancarias.vigentes` agrega `dias_desde_revision` calculado con la fecha de la Argentina. Un umbral `DIAS_REVISION_VIEJA = 10` en un solo lugar lo leen la API, el frontend (por la respuesta) y los tests.
 
+8. **Confirmaciones en Firestore** (`estado/promos_confirmadas`, `{fuentes: {url: fecha}}`), que la app ya usa para las cuentas: capa gratis, sin infraestructura nueva. La API las relee cada 15 minutos con 2 s de espera como máximo. Reemplaza el aviso al usuario de la decisión 7 (queda solo en el chequeo de salud).
+   - Descartado: desplegar cada día para mover `revisada`.
+
 ## Risks / Trade-offs
 
 - [Falsos "cambió" por banners o carruseles] → El selector apunta solo al contenedor de promos, hay regex de ruido por cadena y se ajusta con la primera semana de informes. Un falso positivo cuesta un vistazo.

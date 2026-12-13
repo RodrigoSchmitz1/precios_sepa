@@ -127,6 +127,33 @@ class TestAntiguedad(unittest.TestCase):
         self.assertEqual((r["dias_desde_revision"], r["revision_vieja"]), (None, False))
 
 
+class TestConfirmadas(unittest.TestCase):
+    HOY = date(2026, 12, 13)
+
+    def _revisada(self, fechas):
+        p = promo(vigente_hasta="2026-12-31", revisada="2026-12-01")
+        return pb.vigentes([p], self.HOY, fechas)["promos"][0]["revisada"]
+
+    def test_la_confirmacion_de_su_fuente_mueve_la_fecha(self):
+        self.assertEqual(self._revisada({promo()["fuente"]: "2026-12-13"}), "2026-12-13")
+
+    def test_otra_fuente_una_vieja_o_una_futura_no(self):
+        for fechas in ({"https://otra": "2026-12-13"}, {promo()["fuente"]: "2026-11-01"},
+                       {promo()["fuente"]: "2027-01-01"}, {promo()["fuente"]: "ayer"}):
+            self.assertEqual(self._revisada(fechas), "2026-12-01", fechas)
+
+    def test_apagado_no_toca_firestore(self):
+        with mock.patch.dict("os.environ", {}, clear=True), mock.patch.object(pb, "_pedir_confirmadas") as pedir:
+            self.assertEqual(pb.confirmadas(), {})
+        pedir.assert_not_called()
+
+    def test_si_firestore_falla_quedan_las_del_archivo(self):
+        limpio = {"fuentes": {}, "pedido": None}
+        with mock.patch.dict("os.environ", {"PROMOS_CONFIRMADAS": "1"}), mock.patch.dict(pb._confirmadas, limpio), \
+                mock.patch.object(pb, "_pedir_confirmadas", side_effect=RuntimeError("sin red")):
+            self.assertEqual(pb.confirmadas(), {})
+
+
 class TestSalud(unittest.TestCase):
     def _salud(self, hace_dias):
         revisada = (date.today() - timedelta(days=hace_dias)).isoformat()

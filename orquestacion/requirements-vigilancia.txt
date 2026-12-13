@@ -2,3 +2,4 @@
 # requirements.txt: GitHub Actions no lo usa.
 playwright==1.66.0
 tzdata
+google-cloud-firestore==2.34.2
