@@ -8,7 +8,7 @@ impide que una promo mal cargada llegue a la app.
 """
 
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -102,6 +102,56 @@ class TestVigentes(unittest.TestCase):
         p = promo()
         del p["acumula"]
         self.assertEqual(pb.vigentes([p], HOY)["promos"][0]["acumula"], "no_se_sabe")
+
+
+class TestAntiguedad(unittest.TestCase):
+    HOY = date(2026, 12, 13)
+
+    def _vigentes(self, revisada):
+        return pb.vigentes([promo(vigente_hasta="2026-12-31", revisada=revisada)], self.HOY)
+
+    def test_doce_dias_es_vieja(self):
+        r = self._vigentes("2026-12-01")
+        self.assertEqual((r["dias_desde_revision"], r["revision_vieja"]), (12, True))
+
+    def test_cinco_dias_no(self):
+        r = self._vigentes("2026-12-08")
+        self.assertEqual((r["dias_desde_revision"], r["revision_vieja"]), (5, False))
+
+    def test_el_limite_de_diez(self):
+        self.assertFalse(self._vigentes("2026-12-03")["revision_vieja"])
+        self.assertTrue(self._vigentes("2026-12-02")["revision_vieja"])
+
+    def test_sin_vigentes(self):
+        r = pb.vigentes([], self.HOY)
+        self.assertEqual((r["dias_desde_revision"], r["revision_vieja"]), (None, False))
+
+
+class TestSalud(unittest.TestCase):
+    def _salud(self, hace_dias):
+        revisada = (date.today() - timedelta(days=hace_dias)).isoformat()
+        cargadas = [promo(vigente_desde="2020-01-01", vigente_hasta="2099-12-31", revisada=revisada)]
+        main._promos_bancarias.clear()
+        with mock.patch.object(pb, "leer", return_value=cargadas):
+            r = TestClient(main.app).get("/api/health")
+        main._promos_bancarias.clear()
+        return r.json()
+
+    def test_lo_informa_con_doce_dias(self):
+        # 13 y no 12: date.today() es el de la maquina y la API usa la Argentina.
+        salud = self._salud(13)
+        self.assertEqual(salud["status"], "ok")
+        self.assertIn(salud["promos_bancarias_sin_revisar_dias"], (12, 13))
+
+    def test_no_lo_informa_con_cinco(self):
+        self.assertEqual(self._salud(5), {"status": "ok"})
+
+    def test_un_archivo_roto_no_lo_tira(self):
+        main._promos_bancarias.clear()
+        with mock.patch.object(pb, "leer", side_effect=ValueError("roto")):
+            r = TestClient(main.app).get("/api/health")
+        main._promos_bancarias.clear()
+        self.assertEqual((r.status_code, r.json()), (200, {"status": "ok"}))
 
 
 class TestEndpoint(unittest.TestCase):

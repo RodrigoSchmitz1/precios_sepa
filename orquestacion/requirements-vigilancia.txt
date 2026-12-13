@@ -1,0 +1,4 @@
+# Solo la notebook de ingesta (openspec vigilar-promos-bancarias). No va en
+# requirements.txt: GitHub Actions no lo usa.
+playwright==1.66.0
+tzdata

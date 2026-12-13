@@ -28,8 +28,42 @@ Todas estas páginas necesitan un navegador: leídas sin JavaScript vienen vací
 ## Cada cuánto
 
 - **Principio de mes:** carga completa. La mayoría de las promos cambian con el mes.
-- **Cada lunes:** repaso de cada página. Hay que sumar lo nuevo, corregir lo que cambió y cerrar lo que ya no está.
-- La app muestra "revisada el …" en cada promo. Si la revisión más vieja tiene más de 10 días, toca revisar.
+- **Todos los días:** la revisión parte del informe del vigilante (abajo).
+- La app muestra "revisada el …" en cada promo. Si la revisión más vieja tiene más de 10 días, dice además "Promos revisadas hace N días" y `/api/health` lo informa.
+
+## La revisión de cada día
+
+A las 9:00 la tarea "Vigilar promos" de la notebook de ingesta abre cada página,
+compara con lo último revisado y deja un informe en
+`orquestacion/estado/informes_promos/AAAA-MM-DD.md`. Si hay algo para mirar,
+además muestra una notificación de Windows. El vigilante **solo avisa**: no toca
+el archivo de promos, no commitea y no despliega.
+
+1. Abrir el informe de hoy.
+2. **Cambió:** abrir solo esa página (el informe muestra qué líneas cambiaron),
+   corregir `api/datos/promos_bancarias.json` y marcar la revisión.
+3. **No se pudo leer:** mirarla a mano en Chrome. Coto no deja entrar a un
+   navegador automático (13-12-2026), así que figura acá todos los días y hay que
+   mirarla a mano; no se intenta esquivar el bloqueo. Si le pasa a otra página
+   dos días seguidos, revisar también el selector en `vigilar_promos.py`.
+4. **Vencimientos:** renovar o cerrar las que vencen.
+5. **Sin cambios en todas y nada por vencer:** ese día no hay que hacer nada
+   (salvo Coto, mientras no se pueda leer).
+
+Para marcar la revisión, desde `orquestacion/scripts`:
+
+```powershell
+.\venv\Scripts\python.exe vigilar_promos.py --revisado carrefour-hyper
+```
+
+En vez de una página vale un grupo (`carrefour`, `jumbo`) o `todas`. Marcar no
+cambia el campo `revisada` del archivo: ese lo pone quien corrige, y la app recién
+lo ve con un deploy. **Si nada cambia, `revisada` no se mueve sola** y pasados 10
+días la app avisa: hay que actualizar la fecha de lo que se confirmó y desplegar.
+
+Otros comandos: `python vigilar_promos.py` (chequear ahora) y
+`--simular-cambio carrefour-hyper` (probar el aviso sin tocar el estado). La tarea
+se instala con `instalar_vigilancia.ps1`.
 
 **Qué entra y qué no.** Entran los descuentos y reintegros de bancos y billeteras. No entran las cuotas sin interés (no son un ahorro), los clubes de diarios ni los programas propios de cada cadena (Mi Carrefour, ANSES y similares): pueden sumarse más adelante.
 
@@ -48,7 +82,7 @@ Una entrada por promo, con el esquema que valida `api/promos_bancarias.py`:
 - `compra_minima` en pesos, o `null`.
 - `rubros`: solo si la promo vale para algunos rubros, por ejemplo `["Galletitas", "Gaseosas"]`. Si no, `null`.
 - `acumula`: `si`, `no` o `no_se_sabe`, según si se suma a las promos de góndola. Ante la duda, `no_se_sabe`.
-- `vigente_desde` y `vigente_hasta` (AAAA-MM-DD). Si la página no dice hasta cuándo, el último día del mes, y se vuelve a mirar el lunes.
+- `vigente_desde` y `vigente_hasta` (AAAA-MM-DD). Si la página no dice hasta cuándo, el último día del mes, y el informe del vigilante la avisa 3 días antes.
 - `fuente`: la URL exacta de la página de donde salió.
 - `revisada`: el día en que se miró la página.
 - `nota`: opcional, con palabras propias y pocas.
@@ -69,7 +103,7 @@ Con los gastos que el usuario anotó diciendo con qué pagó, la app calcula cu�
 
 ## Cuando una promo ya no aparece
 
-Si en el repaso una promo cargada ya no figura en la página de la cadena, se
+Si en la revisión del día una promo cargada ya no figura en la página de la cadena, se
 cierra: `vigente_hasta` pasa a ser ese día. No se borra enseguida, así queda en
 el historial de git. Las vencidas de más de un mes se pueden borrar en la carga
 de principio de mes.
@@ -87,6 +121,7 @@ revés o si la fecha de revisión está en el futuro.
 
 ## Lo que viene
 
-- Lectores automáticos de cada página, una vez por día, en otro change. Antes hay
-  que leer los términos y el robots.txt de cada sitio y consultarlo legalmente.
+- Extraer las promos solas al archivo. El vigilante abre las páginas una vez por
+  día y solo compara; el robots.txt de los cuatro sitios no prohíbe esas páginas
+  (13-12-2026). Falta leer los términos de cada sitio y consultarlo legalmente.
 - Cuánto tope te queda este mes, usando Mis gastos (con qué pagaste cada ticket).

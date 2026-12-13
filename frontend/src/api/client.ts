@@ -466,8 +466,16 @@ export async function obtenerEjemplosPorCategoria(): Promise<Record<string, stri
   return respuesta.json();
 }
 
+export interface RespuestaPromosBancarias {
+  promos: PromoBancaria[];
+  revisadas_hasta: string | null;
+  dias_desde_revision?: number | null;
+  /** La API decide cuando es vieja (openspec vigilar-promos-bancarias). */
+  revision_vieja?: boolean;
+}
+
 /** Las promos de bancos y billeteras vigentes hoy (openspec promos-bancarias). */
-export async function obtenerPromosBancarias(): Promise<{ promos: PromoBancaria[]; revisadas_hasta: string | null }> {
+export async function obtenerPromosBancarias(): Promise<RespuestaPromosBancarias> {
   const respuesta = await fetch(`${API_BASE}/promos-bancarias`);
   if (!respuesta.ok) await fallar(respuesta, "No se pudieron traer las promos bancarias");
   return leerJson(respuesta);

@@ -227,7 +227,17 @@ def solo_ultima_fecha(tabla: str) -> str:
 
 @api.get("/health")
 def health():
-    return {"status": "ok"}
+    """Ok mientras el servidor responda. Si las promos bancarias llevan demasiado
+    sin revisar lo agrega (openspec vigilar-promos-bancarias), sin dejar de estar ok."""
+    respuesta = {"status": "ok"}
+    try:
+        promos = obtener_promos_bancarias()
+    except Exception as error:  # un archivo roto no puede tirar el chequeo
+        print(f"health: no se pudieron leer las promos bancarias: {error}", flush=True)
+        return respuesta
+    if promos["revision_vieja"]:
+        respuesta["promos_bancarias_sin_revisar_dias"] = promos["dias_desde_revision"]
+    return respuesta
 
 
 @api.get("/promos")

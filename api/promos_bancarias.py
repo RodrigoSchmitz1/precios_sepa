@@ -34,6 +34,9 @@ DIAS = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"
 MEDIOS = {"credito", "debito", "qr", "billetera", "prepaga"}
 TIPOS = {"descuento", "reintegro"}
 CANALES = {"sucursal", "online", "ambos"}
+# Con mas dias que estos sin revisar, la app y /health lo dicen (openspec
+# vigilar-promos-bancarias). El frontend lee revision_vieja de la respuesta.
+DIAS_REVISION_VIEJA = 10
 PERIODOS_TOPE = {"compra", "dia", "semana", "mes", None}
 ACUMULA = {"si", "no", "no_se_sabe"}
 OBLIGATORIOS = (
@@ -113,11 +116,19 @@ def leer(ruta: Path = RUTA) -> list[dict]:
 
 
 def vigentes(promos: list[dict], hoy: date) -> dict:
-    """Las promos vigentes hoy y la revision mas vieja entre ellas."""
+    """Las promos vigentes hoy, la revision mas vieja entre ellas y hace cuantos
+    dias fue. hoy es la fecha de la Argentina."""
     hoy_texto = hoy.isoformat()
     lista = [
         {**p, "acumula": p.get("acumula", "no_se_sabe")}
         for p in promos
         if p["vigente_desde"] <= hoy_texto <= p["vigente_hasta"]
     ]
-    return {"promos": lista, "revisadas_hasta": min((p["revisada"] for p in lista), default=None)}
+    revisadas_hasta = min((p["revisada"] for p in lista), default=None)
+    dias = (hoy - date.fromisoformat(revisadas_hasta)).days if revisadas_hasta else None
+    return {
+        "promos": lista,
+        "revisadas_hasta": revisadas_hasta,
+        "dias_desde_revision": dias,
+        "revision_vieja": dias is not None and dias > DIAS_REVISION_VIEJA,
+    }

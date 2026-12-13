@@ -2613,6 +2613,22 @@ Falta probarlo entre dos teléfonos reales.
   (mismo producto, canasta, cadenas de otro día y estado de gastos: unos 26 s
   también después del deploy).
 
+## El vigilante de promos avisa y no edita (openspec vigilar-promos-bancarias)
+
+Las promos bancarias se curan a mano y el 12-12 la revisión más vieja ya tenía
+11 días sin que nadie se enterara. Ahora un script abre una vez por día las
+páginas fuente y compara una huella del texto y las imágenes. No escribe el
+archivo de promos ni despliega, por tres razones: extraer el contenido quedaría a
+un paso de copiarlo (la curaduría pide hechos y palabras propias); un selector
+roto o una página a medio cargar publicaría promos falsas, que se usan para decir
+con qué pagar; y el archivo viaja dentro del contenedor, así que renovar fechas
+exigiría un deploy automático.
+
+Medido el 13-12: 12 de 13 páginas se leen y dos corridas seguidas dan la misma
+huella. Coto responde error a un navegador automático y no se esquiva: se mira a
+mano. El código está en `orquestacion/scripts/vigilar_promos.py` y sus tests en
+`test_vigilar_promos.py`.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

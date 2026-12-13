@@ -188,6 +188,9 @@ export default function PromosBancariasHoy() {
         </p>
       )}
       <p className="text-xs text-tinta-suave mt-3">
+        {estado.sinRevisarDias !== null && (
+          <strong className="font-semibold text-tinta-media">Promos revisadas hace {estado.sinRevisarDias} días. </strong>
+        )}
         Las promos cambian seguido: confirmá en la app de tu banco o billetera antes de pagar.
       </p>
     </section>
