@@ -31,6 +31,7 @@ id_comercio,id_bandera,nombre_comercial,formato,informe_diario,origen
 62,1,Basualdo,mayorista,true,sepa
 63,1,Maxiconsumo,mayorista,true,sepa
 64,1,Yaguar,mayorista,true,sepa
+65,1,Diarco,mayorista,true,sepa
 66,1,Nini,mayorista,true,sepa
 70,1,La Agricola Regional (mayorista),mayorista,false,sepa
 9001,1,Monarca,supermercado,false,tienda_online
