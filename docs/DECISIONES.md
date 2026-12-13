@@ -2089,10 +2089,26 @@ los marts toman el último día de SEPA, y Monarca en otra fecha quedaría afuer
 Se descartó cargar con la fecha del reloj y arrastrar el último precio en dbt:
 era una regla nueva para una sola fuente.
 
-**Cuándo se baja.** Solo en la corrida que carga un día nuevo de SEPA, o si a ese
-día le falta Monarca porque su descarga falló. No en cada reintento de la tarea
-programada: cada carga dispara dbt, y dbt es lo que gasta cuota. Una falla de
-Monarca se anota y no corta SEPA, ni al revés.
+**Cuándo se baja** (cambiado el 13-12, openspec `monarca-en-tandil`). Una vez
+por día aunque SEPA no publique, y siempre a la fecha más nueva de SEPA (los
+marts toman ese día). Antes solo se bajaba cuando entraba SEPA, y el 09 y el
+11-12 quedó sin actualizar. Una huella de precios y promos evita cargar y
+correr dbt si nada cambió en esa fecha. Con 2 días seguidos sin descarga buena
+aparece una ventana de aviso en Windows (`msg.exe`: la tarea corre como S4U y
+una notificación de Windows no se vería). El estado vive en
+`orquestacion/estado/tiendas_online.json`. Una falla de Monarca se anota y no
+corta SEPA, ni al revés. El 13-12 la corrida completa (con SEPA nuevo) costó 13,5 GiB: 10,75 de `dbt run`
+y 2,74 de `dbt test` (metadata de jobs por `dbt_invocation_id`). La de un día
+sin SEPA, con solo Monarca, todavía no se midió. Si SEPA se atrasa 3 días o más, el crudo ya venció y no
+hay fecha donde cargar.
+
+**Estado el 13-12.** `/api/cadenas/origen` en producción responde
+`{"tienda_online":[]}` (interruptor apagado). El test
+`sin_tiendas_online_con_el_interruptor_apagado` pasó en la corrida 49113356303,
+pero esa corrida, como las otras que corrieron dbt desde el 08-12, terminó en
+rojo en `dbt test` por `sucursales_mayoristas_con_coordenadas`: el comercio 65,
+sucursal 412 (Av. San Martín 2824, Caseros) no tiene coordenadas. Del log de las
+anteriores no se leyó qué test falló.
 
 **Interruptor.** `tiendas_online_activas` (dbt) une el crudo y los seeds solo
 encendido. Apagado, un test verifica que no entra ninguna fila de tiendas

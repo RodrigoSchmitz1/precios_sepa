@@ -21,6 +21,8 @@ __pycache__/
 orquestacion/scripts/sepa*/
 orquestacion/scripts/mayorista*/
 orquestacion/scripts/tiendas_online/
+# Estado local de la ingesta (openspec monarca-en-tandil)
+orquestacion/estado/
 *.zip
 
 # Sistema

@@ -10,10 +10,13 @@ aritmetica, que es donde una equivocacion no se nota hasta que falta un dia en
 el historico y ya no se puede recuperar.
 """
 
+import tempfile
 import unittest
 from datetime import date
+from pathlib import Path
 from unittest import mock
 
+import estado_tiendas
 import ingesta_backfill
 
 from ingesta_backfill import (
@@ -163,38 +166,88 @@ class TestTiendasOnline(unittest.TestCase):
     """openspec sumar-monarca: a que particion va Monarca y cuando se baja."""
 
     D1, D2, D3 = date(2026, 12, 2), date(2026, 12, 3), date(2026, 12, 4)
+    HOY = date(2026, 12, 4)
 
-    def test_va_a_la_fecha_mas_nueva_de_sepa(self):
-        # SEPA cargo hoy el 4: Monarca va al 4 aunque ya estuviera en el 3.
-        self.assertEqual(fecha_para_tiendas_online({self.D2, self.D3}, {self.D2}, [self.D3]), self.D3)
+    def setUp(self):
+        # Ni el estado ni los archivos de Monarca reales: una carpeta temporal.
+        self.carpeta = Path(tempfile.mkdtemp())
+        for parche in (
+            mock.patch.object(estado_tiendas, "RUTA", self.carpeta / "estado.json"),
+            mock.patch.object(ingesta_backfill.descargar_monarca, "CARPETA", self.carpeta),
+        ):
+            parche.start()
+            self.addCleanup(parche.stop)
 
-    def test_sepa_atrasado_no_mueve_la_fecha_al_reloj(self):
-        # Sin SEPA nuevo y con el 3 ya cargado, no se vuelve a bajar.
-        self.assertIsNone(fecha_para_tiendas_online({self.D1, self.D2}, {self.D2}, []))
+    def destino(self, en_crudo, en_tiendas, cargadas, descargada=None):
+        """Con la ultima descarga buena de HOY, salvo que se diga otra."""
+        return fecha_para_tiendas_online(en_crudo, en_tiendas, cargadas,
+                                         (descargada or self.HOY).isoformat(), self.HOY)
 
-    def test_sepa_falla_y_monarca_igual_se_recupera(self):
-        # La descarga de Monarca fallo en la corrida que cargo el 3: el reintento,
-        # sin nada nuevo de SEPA, la carga en el 3.
-        self.assertEqual(fecha_para_tiendas_online({self.D1, self.D2}, {self.D1}, []), self.D2)
-
-    def test_sin_sepa_no_hay_donde_cargar(self):
-        self.assertIsNone(fecha_para_tiendas_online(set(), set(), []))
-
-    def test_monarca_falla_y_no_toca_sepa(self):
+    def procesar(self, huella, fecha, en_tiendas=frozenset(), falla=None):
+        """Corre procesar_tiendas_online con los scripts simulados."""
         llamadas = []
 
         def correr(script, *extra):
             llamadas.append(script)
-            return script != "descargar_monarca.py"
+            if script == "descargar_monarca.py" and script != falla:
+                (self.carpeta / "huella.txt").write_text(huella)
+            return script != falla
         with mock.patch.object(ingesta_backfill, "correr", side_effect=correr):
-            self.assertEqual(ingesta_backfill.procesar_tiendas_online(self.D3), "error")
+            resultado = ingesta_backfill.procesar_tiendas_online(fecha, en_tiendas, self.HOY)
+        return resultado, llamadas
+
+    def test_va_a_la_fecha_mas_nueva_de_sepa(self):
+        # SEPA cargo hoy el 4: Monarca va al 4 aunque ya estuviera en el 3.
+        self.assertEqual(self.destino({self.D2, self.D3}, {self.D2}, [self.D3]), self.D3)
+
+    def test_sepa_atrasado_no_mueve_la_fecha_al_reloj(self):
+        # Sin SEPA nuevo, con el 3 cargado y ya bajada hoy, no se vuelve a bajar.
+        self.assertIsNone(self.destino({self.D1, self.D2}, {self.D2}, []))
+
+    def test_sepa_atrasado_igual_se_baja_una_vez_por_dia(self):
+        # Spec: SEPA quedo en el 10-12, Monarca se cargo ese dia y hoy es 13-12.
+        diez, trece = date(2026, 12, 10), date(2026, 12, 13)
+        self.assertEqual(fecha_para_tiendas_online({diez}, {diez}, [], diez.isoformat(), trece), diez)
+        # Reintento del mismo dia.
+        self.assertIsNone(fecha_para_tiendas_online({diez}, {diez}, [], trece.isoformat(), trece))
+        # Sin estado (primera vez o archivo roto) tambien se baja.
+        self.assertEqual(fecha_para_tiendas_online({diez}, {diez}, [], None, trece), diez)
+
+    def test_sepa_falla_y_monarca_igual_se_recupera(self):
+        # La descarga de Monarca fallo en la corrida que cargo el 3: el reintento,
+        # sin nada nuevo de SEPA, la carga en el 3.
+        self.assertEqual(self.destino({self.D1, self.D2}, {self.D1}, []), self.D2)
+
+    def test_sin_sepa_no_hay_donde_cargar(self):
+        self.assertIsNone(fecha_para_tiendas_online(set(), set(), [], None, self.HOY))
+
+    def test_monarca_falla_y_no_toca_sepa(self):
+        resultado, llamadas = self.procesar("a", self.D3, falla="descargar_monarca.py")
+        self.assertEqual(resultado, "error")
+        self.assertEqual(estado_tiendas.leer("monarca")["fallas"], 1)
         # No intenta cargar si no bajo: queda el ultimo dia que entro.
         self.assertEqual(llamadas, ["descargar_monarca.py"])
 
     def test_monarca_ok_carga_en_la_particion(self):
         with mock.patch.object(ingesta_backfill, "correr", return_value=True) as correr:
-            self.assertEqual(ingesta_backfill.procesar_tiendas_online(self.D3), "ok")
+            self.assertEqual(ingesta_backfill.procesar_tiendas_online(self.D3, hoy=self.HOY), "ok")
         correr.assert_called_with("cargar_datos.py", "--fecha", "2026-12-04", "--tiendas-online")
+
+    def test_sin_cambios_en_la_misma_fecha_no_se_carga(self):
+        self.assertEqual(self.procesar("a", self.D2)[0], "ok")
+        resultado, llamadas = self.procesar("a", self.D2, {self.D2})
+        self.assertEqual(resultado, "sin_cambios")
+        self.assertEqual(llamadas, ["descargar_monarca.py"])
+
+    def test_se_carga_si_cambio_algo_la_fecha_o_la_tabla(self):
+        self.assertEqual(self.procesar("a", self.D2)[0], "ok")
+        self.assertEqual(self.procesar("b", self.D2, {self.D2})[0], "ok")      # cambio un precio
+        self.assertEqual(self.procesar("b", self.D3, {self.D2})[0], "ok")      # SEPA avanzo
+        self.assertEqual(self.procesar("b", self.D3, {self.D2})[0], "ok")      # la tabla la perdio
+
+    def test_una_carga_fallida_no_se_da_por_hecha(self):
+        self.assertEqual(self.procesar("a", self.D2, falla="cargar_datos.py")[0], "error")
+        self.assertEqual(self.procesar("a", self.D2, {self.D2})[0], "ok")
 
     def test_retiene_lo_mismo_que_el_minorista(self):
         self.assertIn(TABLA_CRUDA_TIENDAS, [t for _, t in tablas_con_retencion()])

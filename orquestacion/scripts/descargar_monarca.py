@@ -15,6 +15,8 @@ Salida en tiendas_online/monarca/ (gitignored):
     AAAA-MM-DD/pagina_N.json   respuesta cruda, para depurar (se borra a los 7 dias)
     productos.csv              filas listas para cargar_datos.py --tiendas-online
     ultima_buena.json          cuantos productos con EAN trajo la ultima descarga buena
+    huella.txt                 huella de precios y promos de productos.csv
+    motivo.txt                 por que no se pudo cargar (solo si fallo)
 
 Codigos de salida: 0 ok, 1 error de red, 3 catalogo incompleto o API cambiada.
 Con 1 o 3 no se escribe productos.csv: queda el ultimo dia cargado en BigQuery.
@@ -22,6 +24,7 @@ Con 1 o 3 no se escribe productos.csv: queda el ultimo dia cargado en BigQuery.
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import shutil
@@ -81,6 +84,19 @@ COLUMNAS = [
 ]
 
 SALIDA_OK, SALIDA_RED, SALIDA_INVALIDA = 0, 1, 3
+
+# Lo que, si cambia, obliga a cargar de nuevo (openspec monarca-en-tandil).
+# Afuera descargado_en, que cambia siempre.
+CAMPOS_HUELLA = (
+    "id_bandera",
+    "id_sucursal",
+    "id_producto",
+    "productos_precio_lista",
+    "productos_precio_unitario_promo1",
+    "productos_leyenda_promo1",
+    "productos_precio_unitario_promo2",
+    "productos_leyenda_promo2",
+)
 
 
 class CatalogoInvalido(Exception):
@@ -212,6 +228,12 @@ def convertir(productos, sucursales, ahora):
     return filas
 
 
+def huella(filas):
+    """SHA-256 de precios y promos, sin importar el orden en que los dio la API."""
+    claves = sorted([f[c] for c in CAMPOS_HUELLA] for f in filas)
+    return hashlib.sha256(json.dumps(claves, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 # --- Validacion ---
 
 def validar(productos, total_declarado, ultima_buena):
@@ -315,6 +337,13 @@ def correr(fecha, carpeta=CARPETA, sesion=None, ahora=None, pausa=PAUSA_ENTRE_PA
     salida_csv = carpeta / "productos.csv"
     # Sin descarga buena hoy no queda un CSV viejo que la carga pueda tomar por nuevo.
     salida_csv.unlink(missing_ok=True)
+    for viejo in ("huella.txt", "motivo.txt"):
+        (carpeta / viejo).unlink(missing_ok=True)
+
+    def anotar_motivo(motivo):
+        carpeta.mkdir(parents=True, exist_ok=True)
+        (carpeta / "motivo.txt").write_text(motivo, encoding="utf-8")
+
     try:
         sucursales = leer_sucursales()
         productos, total = bajar_catalogo(carpeta / fecha.isoformat(), sesion=sesion, pausa=pausa)
@@ -322,11 +351,14 @@ def correr(fecha, carpeta=CARPETA, sesion=None, ahora=None, pausa=PAUSA_ENTRE_PA
         filas = convertir(productos, sucursales, ahora)
     except CatalogoInvalido as e:
         print(f"  MONARCA NO SE CARGA: {e}")
+        anotar_motivo(str(e))
         return SALIDA_INVALIDA
     except ConnectionError as e:
         print(f"  MONARCA NO SE CARGA (red): {e}")
+        anotar_motivo(f"red: {e}")
         return SALIDA_RED
     escribir_csv(filas, salida_csv)
+    (carpeta / "huella.txt").write_text(huella(filas), encoding="utf-8")
     (carpeta / "ultima_buena.json").write_text(
         json.dumps({"con_ean": con_ean, "productos": len(productos), "fecha": fecha.isoformat()}), encoding="utf-8")
     reconocidas = sum(1 for f in filas[::len(sucursales)] if f["productos_unidad_medida_presentacion"] != "UNI")

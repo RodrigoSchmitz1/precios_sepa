@@ -118,6 +118,22 @@ class TestConvertir(unittest.TestCase):
         self.assertEqual(filas[0]["productos_precio_lista"], "1234.5")
 
 
+class TestHuella(unittest.TestCase):
+    def filas(self, productos, ahora=AHORA):
+        return dm.convertir(productos, SUCURSALES, ahora)
+
+    def test_igual_salvo_la_hora_de_descarga_y_el_orden(self):
+        a = [producto(), producto(barcode="7790070433114")]
+        despues = AHORA.replace(hour=18)
+        self.assertEqual(dm.huella(self.filas(a)), dm.huella(self.filas(a[::-1], despues)))
+
+    def test_cambia_con_un_precio_o_una_promo(self):
+        base = dm.huella(self.filas([producto()]))
+        self.assertNotEqual(base, dm.huella(self.filas([producto(price=2700)])))
+        con_promo = producto(promotions=[promo("PERCENTAGE_OFF", "2000", "2000")])
+        self.assertNotEqual(base, dm.huella(self.filas([con_promo])))
+
+
 class TestValidar(unittest.TestCase):
     def catalogo(self, n):
         return [producto(barcode=f"779{i:010d}") for i in range(n)]
@@ -178,6 +194,7 @@ class TestCorrer(unittest.TestCase):
             self.assertEqual(len(list(csv.DictReader(f))), 8)
         self.assertEqual(json.loads((self.tmp / "ultima_buena.json").read_text())["con_ean"], 2)
         self.assertTrue((self.tmp / "2026-12-03" / "pagina_1.json").exists())
+        self.assertEqual(len((self.tmp / "huella.txt").read_text()), 64)
 
     def test_incompleto_no_deja_csv(self):
         (self.tmp / "productos.csv").write_text("viejo")
@@ -186,6 +203,8 @@ class TestCorrer(unittest.TestCase):
         codigo = dm.correr(date(2026, 12, 3), carpeta=self.tmp, sesion=sesion, ahora=AHORA, pausa=0)
         self.assertEqual(codigo, dm.SALIDA_INVALIDA)
         self.assertFalse((self.tmp / "productos.csv").exists())
+        self.assertFalse((self.tmp / "huella.txt").exists())
+        self.assertIn("100", (self.tmp / "motivo.txt").read_text(encoding="utf-8"))
         self.assertEqual(json.loads((self.tmp / "ultima_buena.json").read_text())["con_ean"], 100)
 
     def test_respuesta_sin_products(self):

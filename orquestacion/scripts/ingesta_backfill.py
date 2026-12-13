@@ -38,12 +38,14 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from google.cloud import bigquery
 from google.cloud.exceptions import NotFound
 
+import descargar_monarca
 import disparar_pipeline
+import estado_tiendas
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 CREDENCIALES = "credenciales.json"
@@ -274,38 +276,82 @@ def fechas_mayoristas_faltantes(en_crudo, en_crudo_mayoristas, ya_procesadas=fro
     return sorted(set(en_crudo) - set(en_crudo_mayoristas) - set(ya_procesadas))
 
 
-def fecha_para_tiendas_online(en_crudo, en_crudo_tiendas, cargadas_hoy):
+def hoy_en_argentina():
+    return datetime.now(descargar_monarca.HORA_ARGENTINA).date()
+
+
+def fecha_para_tiendas_online(en_crudo, en_crudo_tiendas, cargadas_hoy, ultima_descarga, hoy):
     """
     La particion donde cargar las tiendas online en esta corrida, o None si no
     hace falta (openspec sumar-monarca).
 
     Siempre la fecha mas nueva de SEPA: los marts toman el ultimo dia, y en otra
-    fecha nadie la leeria. Se baja solo si esta corrida cargo SEPA nuevo o si a
-    esa fecha le falta la tienda (la descarga anterior fallo). Bajarla en cada
-    reintento del dia dispararia dbt de nuevo por nada, y dbt es lo que cuesta
-    cuota; SEPA publica todos los dias, asi que igual se actualiza una vez por dia.
+    fecha nadie la leeria. Se baja si esta corrida cargo SEPA nuevo, si a esa
+    fecha le falta la tienda (la descarga anterior fallo) o si la ultima descarga
+    buena no es de hoy: SEPA se atrasa y las promos de la tienda vencen igual
+    (openspec monarca-en-tandil). Un reintento del mismo dia no vuelve a bajar.
+    ultima_descarga es la fecha_descarga del estado local (texto) o None.
     """
     fechas = set(en_crudo) | set(cargadas_hoy)
     if not fechas:
         return None
     ultima = max(fechas)
-    if cargadas_hoy or ultima not in set(en_crudo_tiendas):
+    if cargadas_hoy or ultima not in set(en_crudo_tiendas) or ultima_descarga != hoy.isoformat():
         return ultima
     return None
 
 
-def procesar_tiendas_online(fecha):
-    """Baja y carga las tiendas online en la particion `fecha`. 'ok' o 'error';
-    una falla no toca SEPA (ya cargado) y queda el ultimo dia que entro."""
+def leer_texto(ruta):
+    try:
+        return ruta.read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def procesar_tiendas_online(fecha, en_crudo_tiendas=frozenset(), hoy=None):
+    """
+    Baja y carga las tiendas online en la particion `fecha`. Devuelve 'ok',
+    'sin_cambios' (mismos precios y promos que ya estan ahi: no se carga ni hay
+    que correr dbt) o 'error'; una falla no toca SEPA (ya cargado) y queda el
+    ultimo dia que entro.
+    """
+    hoy = hoy or hoy_en_argentina()
+    cadena = descargar_monarca.CADENA_ONLINE
     print(f"\n--- Tiendas online (particion {fecha}) ---")
     if not correr("descargar_monarca.py"):
         print("  ERROR: no se bajo Monarca (ver el motivo arriba); queda el ultimo dia cargado")
+        motivo = leer_texto(descargar_monarca.CARPETA / "motivo.txt") or "la descarga se corto (ver el log)"
+        estado_tiendas.avisar_si_corresponde(cadena, motivo, hoy)
         return "error"
+    huella = leer_texto(descargar_monarca.CARPETA / "huella.txt")
+    anterior = estado_tiendas.leer(cadena)
+    # Las tres condiciones: mismo catalogo, misma particion y la tabla la sigue
+    # teniendo (si se vencio o se borro, se carga de nuevo).
+    if (huella and huella == anterior.get("huella") and anterior.get("fecha_datos") == fecha.isoformat()
+            and fecha in en_crudo_tiendas):
+        estado_tiendas.registrar_ok(cadena, hoy, fecha, huella)
+        print(f"  Monarca sin cambios desde la ultima carga en {fecha}: no se carga")
+        return "sin_cambios"
     if not correr("cargar_datos.py", "--fecha", fecha.isoformat(), "--tiendas-online"):
         print(f"  ERROR en la carga de Monarca en {fecha}")
+        estado_tiendas.avisar_si_corresponde(cadena, "fallo la carga en BigQuery (ver el log)", hoy)
         return "error"
+    estado_tiendas.registrar_ok(cadena, hoy, fecha, huella)
     print(f"  OK: Monarca cargado en {fecha}")
     return "ok"
+
+
+def tiendas_online_del_dia(cliente, en_crudo, cargadas_hoy):
+    """Decide si toca y, si toca, la baja y la carga. Devuelve (resultado, fecha o None)."""
+    en_crudo_tiendas = fechas_con_particion(
+        cliente, TABLA_CRUDA_TIENDAS, min(set(en_crudo) | set(cargadas_hoy), default=date.today())
+    )
+    hoy = hoy_en_argentina()
+    ultima_descarga = estado_tiendas.leer(descargar_monarca.CADENA_ONLINE).get("fecha_descarga")
+    destino = fecha_para_tiendas_online(en_crudo, en_crudo_tiendas, cargadas_hoy, ultima_descarga, hoy)
+    if destino is None:
+        return "sin_cambios", None
+    return procesar_tiendas_online(destino, en_crudo_tiendas, hoy), destino
 
 
 def ajustar_retencion(cliente, en_riesgo, hoy):
@@ -495,18 +541,12 @@ def main():
         # Se ajusta igual: si un backfill anterior dejo la ventana abierta y dbt
         # ya capturo esas fechas, este es el momento en que se cierra sola.
         ajustar_retencion(cliente, fechas_en_riesgo(en_crudo, en_historico), hoy)
-        # La tienda online puede faltar en el ultimo dia (fallo su descarga en
-        # la corrida que cargo SEPA): se recupera sola en el reintento.
-        destino = fecha_para_tiendas_online(
-            en_crudo, fechas_con_particion(cliente, TABLA_CRUDA_TIENDAS, min(en_crudo, default=hoy)), []
-        )
-        if destino is None:
-            return 0
-        if procesar_tiendas_online(destino) == "ok":
+        # La tienda online se baja una vez por dia aunque SEPA no tenga nada nuevo.
+        tiendas, _ = tiendas_online_del_dia(cliente, en_crudo, [])
+        if tiendas == "ok":
             print("\nDisparando la transformacion para que entre Monarca...")
             disparar_pipeline.disparar_si_hay_token()
-            return 0
-        return 1
+        return 1 if tiendas == "error" else 0
 
     # La ventana se abre ANTES de cargar y contando las fechas que estan por
     # entrar. Si se abriera despues no serviria de nada: el barrido de
@@ -545,10 +585,7 @@ def main():
     ajustar_retencion(cliente, fechas_en_riesgo(en_crudo, en_historico, ok), hoy)
 
     # Tiendas online al final y aparte: una falla no toca lo que ya entro de SEPA.
-    destino_tiendas = fecha_para_tiendas_online(
-        en_crudo, fechas_con_particion(cliente, TABLA_CRUDA_TIENDAS, min(en_crudo | set(ok), default=hoy)), ok
-    )
-    tiendas = procesar_tiendas_online(destino_tiendas) if destino_tiendas else "sin_cambios"
+    tiendas, destino_tiendas = tiendas_online_del_dia(cliente, en_crudo, ok)
 
     def listar(fechas):
         return [str(f) for f in fechas] or "ninguna"
