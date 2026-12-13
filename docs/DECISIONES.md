@@ -2898,7 +2898,10 @@ Una visita de cada lado, a 375 px, con la instancia levantada por esa visita.
   el puerto abre enseguida, el impulso de CPU termina y la carga de fondo queda
   con la CPU recortada.
 
-### Lo que queda para las promos (tarea 4.5, sin decidir)
+### Lo que queda para las promos (tarea 4.5)
+
+Se eligió la primera opción, guardar la vidriera (ver "La vidriera sin zona
+guardada"). Las opciones que se presentaron:
 
 - **Guardar en Cloud Storage la vidriera sin zona** (un JSON chico) y servirla
   desde `entrada.py` sin esperar la API: la visita sin zona quedaría cerca de
@@ -2952,3 +2955,30 @@ bajan de renglón. Los controles chicos ganaron relleno hasta los 24 px.
 Para la lista del hogar, el change pasó a pedir 15 s en vez de 5: la app
 sincroniza cada 10 s y hacerlo más seguido sumaba lecturas de Firestore. Con eso
 la suite completa queda en verde (18 de 18).
+
+## La vidriera sin zona guardada (openspec vidriera-guardada, 13-12)
+
+Se eligió guardarla en Cloud Storage en vez de subir el umbral. Desplegada en la
+revisión 00092; la medición en frío tocó la 00094 (desplegada después desde otra
+sesión, con este cambio adentro).
+
+| En frío, 375 px, sin zona | 00090 | 00094 | Umbral |
+|---|---|---|---|
+| Promos del día | 14,6 s | 7,5 s | 10 s |
+| `/api/promos/vidriera` (desde que se pide) | 9,1 s | 0,25 s | |
+| HTML | 4,5 s | 6,3 s (3,3 s en el servidor) | 5 s |
+
+- **Las promos cumplen.** La guardada salió antes de que terminaran los imports.
+- **El HTML no cumplió en esta medición.** Este cambio no toca cómo se sirve la
+  página; el puerto abrió a los 1,2 s (antes 0,3). Es una sola muestra: queda por
+  repetir.
+- Con zona, y en el resto de los pedidos, nada cambia: Mismo producto sigue en
+  ~26 s y la canasta por cadena en ~30 s.
+- Con la API caliente, promos en 1,2 a 2,1 s (00092).
+
+### Segunda medición en frío (13-12, misma revisión 00094)
+
+Tras 20 minutos sin pedidos: **HTML en 4,4 s** (2,1 s de espera) y **promos en
+5,5 s**, las dos dentro del umbral. El puerto abrió a los 0,4 s. Lo que no usa
+la vidriera sigue lento: Mismo producto en ~31 s y la canasta por cadena en 36 s.
+

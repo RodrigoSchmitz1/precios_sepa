@@ -20,4 +20,4 @@
 - [x] 4.2 Con el OK de Rodrigo, desplegar sin tráfico, comprobar `/api/health` en la URL etiquetada y pasar el tráfico (design D2). Verificar: `/api/health` 200 antes de pasar.
 - [x] 4.3 Medir en frío después de 20 minutos sin ningún pedido (confirmar en los logs que la instancia la levantó esa visita) y en caliente. Verificar: tabla antes/después en `docs/DECISIONES.md`; caliente < 2,5 s.
 - [x] 4.4 Actualizar `DEPLOY.md` con el deploy de D2.
-- [ ] 4.5 Si las promos siguen sobre 10 s, presentarle a Rodrigo las opciones de D4 con los números. Verificar: decisión anotada en `docs/DECISIONES.md`.
+- [x] 4.5 Si las promos siguen sobre 10 s, presentarle a Rodrigo las opciones de D4 con los números. Verificar: decisión anotada en `docs/DECISIONES.md`.

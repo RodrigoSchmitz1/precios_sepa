@@ -33,7 +33,7 @@
 
 ## 6. Impulso de CPU (solo si hace falta y con OK)
 
-- [ ] 6.1 (No aplica: el servicio ya tiene `startup-cpu-boost`, ver docs/DECISIONES.md.) Si después del grupo 5 la primera visita sigue sobre los umbrales: desplegar una revisión sin tráfico con `--cpu-boost` (`--no-traffic --tag frio`), medir `--frio` contra su URL etiquetada y estimar el costo con el tráfico actual. Verificar: números en `docs/DECISIONES.md` y pregunta a Rodrigo con el costo; no pasar tráfico sin su OK.
+- [x] 6.1 (No aplica: el servicio ya tiene `startup-cpu-boost`, ver docs/DECISIONES.md.) Si después del grupo 5 la primera visita sigue sobre los umbrales: desplegar una revisión sin tráfico con `--cpu-boost` (`--no-traffic --tag frio`), medir `--frio` contra su URL etiquetada y estimar el costo con el tráfico actual. Verificar: números en `docs/DECISIONES.md` y pregunta a Rodrigo con el costo; no pasar tráfico sin su OK.
 
 ## Workflow follow-up
 
