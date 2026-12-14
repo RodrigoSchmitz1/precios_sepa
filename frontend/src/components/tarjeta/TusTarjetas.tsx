@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ComoSeCalcula from "../paneles/ComoSeCalcula";
 import { CIERRE_POR_DEFECTO, LARGO_NOMBRE_TARJETA, type TarjetaCredito } from "../../utils/tarjetaCredito";
 
 /*
@@ -43,9 +44,12 @@ export function AgregarTarjeta({ onAgregar, onCancelar, primera }: { onAgregar: 
         Día de cierre
         <SelectorCierre valor={cierre} onCambiar={setCierre} />
       </label>
-      <p className="text-xs text-tinta-media sm:col-span-2">
-        El cierre está en tu resumen. Sirve para saber en qué mes pagás cada compra. No te pedimos el número de la tarjeta.
-      </p>
+      <div className="sm:col-span-2">
+        <p className="text-xs text-tinta-media">No te pedimos el número de la tarjeta.</p>
+        <ComoSeCalcula>
+          <p>El cierre está en tu resumen. Sirve para saber en qué mes pagás cada compra, y todo queda solo en tu teléfono.</p>
+        </ComoSeCalcula>
+      </div>
       <div className="flex flex-wrap gap-2 sm:col-span-2">
         <button type="submit" disabled={!nombre.trim()} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-5 disabled:opacity-50">
           {primera ? "Agregar mi tarjeta" : "Agregar"}

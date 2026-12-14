@@ -4,6 +4,7 @@ import { formatearPesos } from "../../utils/formato";
 import { iconoRubroNoSuper, nombreRubroNoSuper } from "../../utils/rubrosNoSuper";
 import { leerMonto, montoParaEscribir } from "./monto";
 import CampoMonto from "./CampoMonto";
+import ComoSeCalcula from "../paneles/ComoSeCalcula";
 
 /*
   Tus gastos fijos (openspec carga-rapida-en-gastos): los que se anotan solos
@@ -18,7 +19,12 @@ export default function TusGastosFijos({ fijos, onCambiar }: { fijos: GastoFijo[
   return (
     <section className="tarjeta p-5 sm:p-6 mb-6" aria-labelledby="titulo-fijos">
       <h2 id="titulo-fijos" className="text-base font-bold text-tinta mb-1">Tus gastos fijos</h2>
-      <p className="text-sm text-tinta-media mb-3">Se anotan solos cada mes. Si un mes cambia el monto, editá ese gasto.</p>
+      <p className="text-sm text-tinta-media">Se anotan solos cada mes.</p>
+      <div className="mb-3">
+        <ComoSeCalcula>
+          <p>Si un mes cambia el monto, editá ese gasto.</p>
+        </ComoSeCalcula>
+      </div>
       <ul className="divide-y divide-linea">
         {fijos.map((f) => (
           <li key={f.id} className="py-2">

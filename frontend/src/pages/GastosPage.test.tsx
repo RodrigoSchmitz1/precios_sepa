@@ -213,7 +213,8 @@ describe("Mis gastos", () => {
     await tocar("Guardar");
     expect(leerGastos()[0]).toMatchObject({ origen: "mano", cadena: "Carrefour", total: 25000 });
     expect(texto(contenedor)).toContain("En noviembre gastaste $ 25.000");
-    expect(texto(contenedor)).toContain("Sin detalle");
+    // Un solo monto a mano no tiene nada que repartir: el bloque queda plegado.
+    expect(texto(contenedor)).toContain("En qué gastasteCargá un ticket con foto");
   });
 
   it("el monto se escribe con puntos de miles mientras se tipea (pedido del 05-12)", async () => {
@@ -250,8 +251,7 @@ describe("Mis gastos", () => {
     expect(t).toContain("Súper $ 90.000 · Otros gastos $ 450.000");
     expect(t).toContain("Alquiler y expensas · Depto");
     expect(t).toContain("no es del súper");
-    expect(t).toContain("1compra");
-    expect(t).toContain("$ 90.000por compra");
+    expect(t).toContain("Compra1");
     await tocar("Súper");
     expect(texto(contenedor)).not.toContain("Alquiler y expensas1 compra");
   });
@@ -436,7 +436,7 @@ describe("Mis gastos", () => {
       const t = texto(contenedor);
       expect(t).toContain("En Día, tus 2 productos del mes salían $ 36.000: $ 4.000 menos que los $ 40.000");
       expect(t).toContain("A precio de lista, sin promos");
-      expect(t).toContain("Mezclando Día y Coto salían $ 33.000, $ 3.000 menos que solo en Día");
+      expect(t).toContain("Mezclando Día y Coto$ 33.000$ 3.000 menos que solo en Día");
       await tocar("Qué llevar de cada uno");
       expect(texto(contenedor)).toContain("En Coto · 1 producto");
     });
@@ -599,10 +599,10 @@ describe("Mis gastos", () => {
       await mostrar();
       const t = texto(contenedor);
       expect(t).toContain("En octubre gastaste $ 90.000");
-      expect(t).toContain("3compras");
-      expect(t).toContain("$ 30.000por compra");
+      expect(t).toContain("Compras3");
       expect(t).toContain("$ 2.903 por día");
-      expect(t).toContain("$ 0en promos");
+      // Sin ahorro no hay indicador de ahorro.
+      expect(t).not.toContain("Ahorraste en promos y bancos");
       await tocar("Súper");
       expect(texto(contenedor)).toContain("Coto2 compras");
       const encabezados = [...contenedor.querySelectorAll('[aria-labelledby="titulo-movimientos"] h3')].map((h) => h.textContent);
@@ -759,6 +759,153 @@ describe("Mis gastos", () => {
       escribir(monto, "2.000");
       await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
       expect(leerGastos()[0]).toMatchObject({ id: "1", total: 2000, pago: { ...pago, ahorro: 300 } });
+    });
+  });
+});
+
+/* Los paneles (openspec gastos-y-tarjeta-con-otra-cara). */
+describe("con otra cara", () => {
+  const aMano = (id: string, fecha: string, total: number, extra: Partial<Gasto> = {}): Gasto => ({
+    id, origen: "mano", cadena: "Coto", cadenas_sepa: [], sucursal: null, fecha, comprobante: null, total,
+    lineas: [], descuentos: [], creado: Number(id), ...extra,
+  });
+  const conTicket = (id: string, lineas: LineaGasto[]): Gasto =>
+    aMano(id, "2026-11-10", lineas.reduce((s, l) => s + l.importe, 0), { origen: "foto", lineas });
+  const panel = () => contenedor.querySelector<HTMLElement>('section[aria-label="Resumen del mes"]')!;
+  const bloques = () =>
+    [...contenedor.querySelectorAll("[aria-labelledby], [data-plegado]")].map(
+      (s) => (s.hasAttribute("data-plegado") ? "plegado: " : "") + (s.getAttribute("aria-label") ?? s.querySelector("h2")?.firstChild?.textContent),
+    );
+
+  it("con presupuesto y reintegros pendientes: el anillo del 65 % y lo que te tienen que devolver", async () => {
+    window.localStorage.setItem("changuito.presupuesto.v1", JSON.stringify({ monto: 400000 }));
+    guardarGastos([aMano("1", "2026-11-20", 260000, { pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 12000 } })]);
+    await mostrar();
+    const t = texto(panel());
+    expect(t).toContain("$ 260.000");
+    expect(t).toContain("De tu presupuesto65%");
+    expect(panel().querySelector("svg circle[stroke-dashoffset]")!.getAttribute("stroke-dashoffset")).toBe("35");
+    expect(t).toContain("Te tienen que devolver$ 12.000");
+    expect(panel().querySelectorAll("[data-etiqueta]").length).toBeLessThanOrEqual(4);
+  });
+
+  it("sin presupuesto: no hay anillo y quedan los demás indicadores", async () => {
+    guardarGastos([aMano("1", "2026-11-20", 260000)]);
+    await mostrar();
+    expect(panel().querySelector("svg")).toBeNull();
+    expect([...panel().querySelectorAll("[data-etiqueta]")].map((d) => d.textContent)).toEqual(["Compra"]);
+  });
+
+  it("usuario nuevo con un solo gasto: los movimientos y abajo los bloques vacíos, en una línea", async () => {
+    guardarGastos([aMano("1", "2026-11-20", 25000)]);
+    await mostrar();
+    expect(bloques()).toEqual([
+      "Movimientos",
+      "plegado: Te tienen que devolver",
+      "plegado: En qué gastaste",
+      "plegado: Lo que ahorraste",
+      "plegado: Lo que más compraste",
+      "plegado: Tu inflación",
+    ]);
+    // Tocar la línea abre la carga del monto.
+    await tocar("Para verlo, decí con qué pagaste");
+    expect(texto(contenedor)).toContain("Anotar un gasto");
+  });
+
+  it("los bloques con datos van en el orden de la spec", async () => {
+    guardarGastos([
+      conTicket("1", [linea("LECHE", 3000, "a")]),
+      aMano("2", "2026-11-12", 9000, { pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 900 } }),
+    ]);
+    await mostrar(null);
+    expect(bloques().slice(0, 4)).toEqual(["Te tienen que devolver", "En qué gastaste", "Lo que ahorraste", "Lo que más compraste"]);
+    expect(bloques().at(-1)).toBe("plegado: Tu inflación");
+    expect(texto(contenedor)).toContain("Faltan tickets de dos meses");
+  });
+
+  it("ningún bloque tiene más de una frase fuera de lo plegado", async () => {
+    vi.mocked(obtenerEstadoGastos).mockResolvedValue({ fotos: true, rubros: { Almacen: "Almacén" } });
+    vi.mocked(dondeComprarLista).mockResolvedValue({ radio_km: 3, productos: 0, sin_precio_cerca: [], opciones: [] });
+    const lineas = [linea("A", 3000, "a"), linea("B", 2000, "b"), linea("C", 1000, "c")];
+    guardarGastos([conTicket("1", lineas), { ...conTicket("2", lineas), fecha: "2026-10-10" }]);
+    await mostrar();
+    const secciones = [...contenedor.querySelectorAll("section[aria-labelledby]")];
+    expect(secciones.length).toBeGreaterThan(3);
+    for (const s of secciones) {
+      const frases = [...s.querySelectorAll("p")].filter((p) => !p.closest("details, li")).filter((p) => p.textContent!.trim().endsWith("."));
+      expect(frases.map((f) => f.textContent), s.querySelector("h2")?.textContent ?? "").toHaveLength(Math.min(frases.length, 1));
+    }
+  });
+
+  it("Otros despliega los 4 rubros que agrupa y siguen siendo 8 barras", async () => {
+    const rubros = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`C${i}`, `Rubro ${i}`]));
+    vi.mocked(obtenerEstadoGastos).mockResolvedValue({ fotos: true, rubros });
+    guardarGastos([conTicket("1", Array.from({ length: 11 }, (_, i) => linea(`P${i}`, (11 - i) * 1000, String(i), `C${i}`)))]);
+    await mostrar();
+    const barras = () => contenedor.querySelectorAll('ul[aria-label="Gasto por rubro"] > li');
+    expect(barras()).toHaveLength(8);
+    expect(barras()[0].textContent).toContain("17%");
+    await tocar("Otros");
+    const dentro = [...contenedor.querySelectorAll('ul[aria-label="Rubros que junta Otros"] > li')].map((li) => texto(li));
+    expect(dentro).toEqual(["Rubro 7$ 4.000", "Rubro 8$ 3.000", "Rubro 9$ 2.000", "Rubro 10$ 1.000"]);
+  });
+
+  it("con la API demorada hay esqueletos y no textos de carga", async () => {
+    guardarConstantes({ cobertura_minima_comparacion: 0.6 });
+    guardarGastos([conTicket("1", [linea("A", 3000, "a")])]);
+    vi.mocked(dondeComprarLista).mockReturnValue(new Promise(() => {}));
+    await mostrar();
+    expect(contenedor.querySelector('[aria-label="Tu mes en los súper de tu zona"] [role="status"]')).toBeTruthy();
+    expect(texto(contenedor)).not.toContain("Comparando tu mes");
+  });
+
+  it("mientras llegan los básicos del ejemplo hay un esqueleto", async () => {
+    vi.mocked(obtenerBasicos).mockReturnValue(new Promise(() => {}));
+    await mostrar();
+    expect(contenedor.querySelector('.panel-oscuro [role="status"]')).toBeTruthy();
+  });
+
+  describe("ticket leído", () => {
+    const VEINTE = Array.from({ length: 20 }, (_, i) => linea(`PRODUCTO ${i}`, 1000, i < 15 ? String(i + 1) : null));
+    async function guardarTicket() {
+      window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+      vi.mocked(leerTicket).mockResolvedValue({
+        legible: true, ticket: { ...TICKET, total: 20000, lineas: VEINTE, descuentos: [] },
+        constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 },
+      });
+      await mostrar();
+      vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+      await tocar("Sacar foto del ticket");
+      await elegirFoto();
+      await tocar("Guardar");
+    }
+    const leido = () => contenedor.querySelector<HTMLElement>('section[aria-label="Ticket leído"]')!;
+
+    it("aparecen las 20 líneas, 15 marcadas, y se saltea hasta el resumen", async () => {
+      await guardarTicket();
+      expect(leido().querySelectorAll("[data-linea]")).toHaveLength(20);
+      expect(leido().querySelectorAll("[data-vinculado]")).toHaveLength(15);
+      await tocar("Saltear");
+      expect(texto(leido())).toContain("15 de 20 productos reconocidos");
+      expect(leido().querySelectorAll("[data-linea]")).toHaveLength(0);
+      await tocar("Listo");
+      expect(leido()).toBeNull();
+    });
+
+    it("sola termina en el resumen", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      await guardarTicket();
+      await act(async () => vi.advanceTimersByTime(5000));
+      expect(texto(leido())).toContain("15 de 20 productos reconocidos");
+      vi.useRealTimers();
+    });
+
+    it("con Reducir movimiento va directo al resumen", async () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+      await guardarTicket();
+      expect(leido().querySelectorAll("[data-linea]")).toHaveLength(0);
+      expect(texto(leido())).toContain("15 de 20 productos reconocidos");
+      vi.unstubAllGlobals();
     });
   });
 });

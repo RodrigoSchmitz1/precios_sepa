@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { obtenerInflacionResumen } from "../../api/client";
 import type { Gasto } from "../../types";
 import { formatearVariacion, mesEnPalabras } from "../../utils/formato";
-import { gondolaPonderada, MINIMO_PRODUCTOS_INFLACION, tuInflacion } from "../../utils/tuInflacion";
+import { gondolaPonderada, tuInflacion } from "../../utils/tuInflacion";
+import ComoSeCalcula from "../paneles/ComoSeCalcula";
+import Esqueleto from "../paneles/Esqueleto";
 import { hoyEnArgentina } from "../../utils/gastos";
 import { mesDe } from "../../utils/resumenGastos";
 
@@ -30,42 +32,42 @@ export default function TarjetaTuInflacion({ gastos, mes }: { gastos: Gasto[]; m
   }, [pesos, mes]);
 
   const delSuper = gondola?.mes === mes ? gondola.valor : null;
+  // Sin datos la pagina la pliega en una linea (bloquesDeGastos).
+  if (resultado.estado !== "ok") return null;
+  const cargando = gondola?.mes !== mes;
+
   return (
     <section className="tarjeta p-5 sm:p-6 mb-4" aria-labelledby="titulo-tu-inflacion">
       <h2 id="titulo-tu-inflacion" className="text-base font-bold text-tinta mb-3 flex items-baseline justify-between gap-2">
         Tu inflación
         <span className="text-xs font-semibold text-tinta-suave">tus mismos productos</span>
       </h2>
-      {resultado.estado === "sin-datos" ? (
-        <p className="text-sm text-tinta-media">
-          {resultado.comunes === 0
-            ? "Con tickets de dos meses vas a ver cuánto te subió a vos lo que comprás, producto por producto."
-            : `Todavía no alcanza: hay ${resultado.comunes} ${resultado.comunes === 1 ? "producto repetido" : "productos repetidos"} entre los dos meses y hacen falta ${MINIMO_PRODUCTOS_INFLACION}.`}
-        </p>
-      ) : (
-        <>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl bg-papel-hundido p-3">
               <p className="text-2xl font-extrabold text-tinta numero">{formatearVariacion(resultado.variacion * 100, 1)}</p>
               <p className="text-xs text-tinta-media">lo que pagás vos, contra {mesEnPalabras(mesAnterior(mes))}</p>
             </div>
             <div className="rounded-2xl bg-papel-hundido p-3">
-              <p className="text-2xl font-extrabold text-tinta-media numero">{delSuper === null ? "—" : formatearVariacion(delSuper * 100, 1)}</p>
+              {cargando ? (
+                <Esqueleto renglones={1} className="py-2" />
+              ) : (
+                <p className="text-2xl font-extrabold text-tinta-media numero">{delSuper === null ? "—" : formatearVariacion(delSuper * 100, 1)}</p>
+              )}
               <p className="text-xs text-tinta-media">la góndola en esas categorías</p>
             </div>
           </div>
           <p className="text-sm text-tinta-media mt-3">
-            Sobre {resultado.comunes} productos que compraste los dos meses. Lo que más te subió:{" "}
-            <strong className="text-tinta">{resultado.masSubio.nombre}</strong> ({formatearVariacion(resultado.masSubio.variacion * 100, 0)}).
-            {resultado.masBajo.variacion < 0 && (
-              <>
-                {" "}Lo que más te bajó: <strong className="text-tinta">{resultado.masBajo.nombre}</strong> (
-                {formatearVariacion(resultado.masBajo.variacion * 100, 0)}).
-              </>
-            )}
+            Lo que más te subió: <strong className="text-tinta">{resultado.masSubio.nombre}</strong> (
+            {formatearVariacion(resultado.masSubio.variacion * 100, 0)}).
           </p>
-        </>
-      )}
+          <ComoSeCalcula>
+            <p>Sobre {resultado.comunes} productos que compraste los dos meses.</p>
+            {resultado.masBajo.variacion < 0 && (
+              <p>
+                Lo que más te bajó: {resultado.masBajo.nombre} ({formatearVariacion(resultado.masBajo.variacion * 100, 0)}).
+              </p>
+            )}
+          </ComoSeCalcula>
     </section>
   );
 }

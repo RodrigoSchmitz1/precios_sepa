@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
 import { useZona } from "../contexto/zona";
@@ -53,6 +53,26 @@ import { conProductos } from "../utils/compraOnline";
 import { useCuenta } from "../contexto/cuenta";
 import { useSincronizar } from "../contexto/useSincronizar";
 import SeccionCuenta, { PreguntaSubida } from "../components/cuenta/SeccionCuenta";
+import PanelPrincipal from "../components/paneles/PanelPrincipal";
+import Indicador from "../components/paneles/Indicador";
+import CifraAnimada from "../components/paneles/CifraAnimada";
+import AnilloDeProgreso from "../components/paneles/AnilloDeProgreso";
+import BloquePlegado from "../components/paneles/BloquePlegado";
+import Esqueleto from "../components/paneles/Esqueleto";
+import TicketRecienLeido from "../components/gastos/TicketRecienLeido";
+import { avancePresupuesto, leerPresupuesto } from "../utils/presupuesto";
+import { reintegrosDelMes } from "../utils/reintegros";
+import { tuInflacion } from "../utils/tuInflacion";
+import {
+  ORDEN_DE_BLOQUES,
+  faltaParaTuInflacion,
+  tieneAhorro,
+  tieneEnQueGastaste,
+  tieneInflacion,
+  tieneProductos,
+  tieneReintegros,
+  type Bloque,
+} from "../utils/bloquesDeGastos";
 import { SeccionHogar, TarjetaCompartir } from "../components/hogar/Hogar";
 import TarjetaSaldo from "../components/hogar/TarjetaSaldo";
 import { fraseDelPago } from "../utils/reparto";
@@ -123,14 +143,21 @@ function GastosPage() {
   const [descartado, setDescartado] = useState(ejemploDescartado);
   const [basicos, setBasicos] = useState<Basico[]>([]);
   const pideEjemplo = gastos.length === 0 && !descartado && !mios;
+  // Para el esqueleto: sin basicos no va a haber ejemplo.
+  const [sinBasicos, setSinBasicos] = useState(false);
   useEffect(() => {
     if (!pideEjemplo) return;
     let cancelado = false;
     Promise.resolve()
       .then(() => obtenerBasicos())
-      .then((b) => !cancelado && setBasicos(b))
+      .then((b) => {
+        if (cancelado) return;
+        setBasicos(b);
+        setSinBasicos(b.length === 0);
+      })
       .catch(() => {
         /* sin basicos no hay ejemplo: la pagina queda como antes */
+        if (!cancelado) setSinBasicos(true);
       });
     return () => {
       cancelado = true;
@@ -170,6 +197,7 @@ function GastosPage() {
   // Los rubros (app-para-el-usuario) y el boton Ticket de la barra (/gastos?cargar=1):
   // con la lectura de fotos apagada, abre directo la carga del monto a mano.
   const [rubros, setRubros] = useState<MapaRubros | null>(null);
+  const [fotos, setFotos] = useState(false);
   const [parametros, setParametros] = useSearchParams();
   const pideCargar = parametros.get("cargar") === "1";
   useEffect(() => {
@@ -191,6 +219,7 @@ function GastosPage() {
       .then((estado) => {
         if (cancelado) return;
         setRubros(estado.rubros ?? {});
+        setFotos(estado.fotos);
         abrirCarga(estado.fotos);
       })
       .catch(() => {
@@ -389,6 +418,11 @@ function GastosPage() {
   const esMio = (g: Gasto) => !hogar || g.cargado_por === cuenta?.uid || (!g.cargado_por && (!g.pago_de || g.pago_de === cuenta?.uid));
   const pendientesSinSubir = new Set(leerPendientes().filter((p) => p.tipo === "gasto" && !p.borrado).map((p) => p.id));
 
+  // El presupuesto se ve en el panel y se cambia mas abajo.
+  const [presupuesto, setPresupuesto] = useState<number | null>(() => leerPresupuesto());
+  // El ticket recien guardado, para "Ticket leido".
+  const [recienLeido, setRecienLeido] = useState<Gasto | null>(null);
+
   const guardar = (sinPago: Gasto, entidad?: string, opciones?: OpcionesAlGuardar) => {
     // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
     const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoConTope(sinPago, entidad) : undefined;
@@ -414,7 +448,64 @@ function GastosPage() {
       setDescartado(true);
     }
     setMesElegido(mesDe(gasto.fecha));
+    setRecienLeido(gasto.origen === "foto" && gasto.lineas.length > 0 ? gasto : null);
     actualizar(nuevos);
+  };
+
+  const reintegroPendiente = reintegrosDelMes(delMesSuper, hoy).pendiente;
+  const avance = presupuesto !== null && !verEjemplo && !mios ? avancePresupuesto(resumen.totalSuper, presupuesto) : null;
+  const colorAvance = avance ? `var(--color-sobre-oscuro-${{ pasado: "caro", cerca: "aviso", bien: "barato" }[avance.estado]})` : "";
+  const productos = productosDelMes(delMesSuper, rubros ?? {});
+  const inflacion = tuInflacion(mostradosSuper, mes);
+
+  // La accion de un bloque plegado: ir a cargar (en el ejemplo o en "Solo mios" no hay).
+  const irACargar = (abrirFormulario: boolean) => {
+    if (abrirFormulario) setAnotando(true);
+    document.getElementById("cargar-gasto")?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  };
+  const puedeCargar = !verEjemplo && !mios;
+  const conTicket = fotos ? "Cargá un ticket con foto" : "Muy pronto, con la foto del ticket";
+  const accionConTicket = puedeCargar && fotos ? () => irACargar(false) : undefined;
+  const accionAMano = puedeCargar ? () => irACargar(true) : undefined;
+
+  const bloques: Record<Bloque, { tieneDatos: boolean; contenido: ReactNode; titulo: string; accion: string; onAccion?: () => void }> = {
+    devolver: {
+      tieneDatos: tieneReintegros(delMesSuper, hoy),
+      contenido: <TeTienenQueDevolver gastos={delMesSuper} hoy={hoy} promos={promosCrudas} onMarcar={verEjemplo ? undefined : marcarReintegro} />,
+      titulo: "Te tienen que devolver",
+      accion: "Aparece al pagar con reintegro",
+      onAccion: accionAMano,
+    },
+    rubros: {
+      tieneDatos: tieneEnQueGastaste(resumen),
+      contenido: (
+        <EnQueGastaste gastos={resumen.gastos} porCategoria={resumen.porCategoria} porSuper={resumen.porSuper} total={resumen.totalSuper} rubros={rubros} />
+      ),
+      titulo: "En qué gastaste",
+      accion: conTicket,
+      onAccion: accionConTicket,
+    },
+    ahorro: {
+      tieneDatos: tieneAhorro(ahorro.total, podias),
+      contenido: <LoQueAhorraste gondola={ahorro.gondola} banco={ahorro.banco} conPago={ahorro.conPago} podias={podias} />,
+      titulo: "Lo que ahorraste",
+      accion: ahorro.conPago === 0 ? "Para verlo, decí con qué pagaste" : "Sin ahorros este mes",
+      onAccion: ahorro.conPago === 0 ? accionAMano : undefined,
+    },
+    masCompraste: {
+      tieneDatos: tieneProductos(productos),
+      contenido: <LoQueMasCompraste productos={productos} />,
+      titulo: "Lo que más compraste",
+      accion: conTicket,
+      onAccion: accionConTicket,
+    },
+    inflacion: {
+      tieneDatos: tieneInflacion(inflacion),
+      contenido: <TarjetaTuInflacion gastos={mostradosSuper} mes={mes} />,
+      titulo: "Tu inflación",
+      accion: faltaParaTuInflacion(inflacion),
+      onAccion: accionConTicket,
+    },
   };
 
   return (
@@ -426,8 +517,7 @@ function GastosPage() {
 
       {mostrados.length === 0 && (
         <p className="text-base text-tinta-media leading-relaxed mb-6">
-          Cargá cada compra del súper. Vas a ver cuánto gastás por mes, en qué súper y en qué categorías,
-          cuánto ahorraste en promos y cuánto salía lo mismo en la cadena más barata de tu zona.
+          Cargá cada compra y mirá cuánto gastás, cuánto ahorraste y dónde salía menos.
         </p>
       )}
 
@@ -506,42 +596,54 @@ function GastosPage() {
             </div>
           )}
 
-          {/* La tarjeta principal del mes (mis-gastos-como-app). */}
-          <section aria-label="Resumen del mes" className="relative overflow-hidden fondo-marca text-white rounded-3xl p-5 sm:p-6 mb-4 shadow-flotante">
-            <span aria-hidden="true" className="absolute -right-16 -top-20 w-56 h-56 rounded-full bg-white/[0.08]" />
-            <div className="relative">
-              <p className="text-sm font-semibold text-white/85">
-                En {mesEnPalabras(`${mes}-01`)} gastaste{" "}
-                <span className="block mt-1 text-4xl font-extrabold text-white numero tracking-tight">{formatearPesos(resumen.total)}</span>
+          <PanelPrincipal
+            nombre="Resumen del mes"
+            antes={`En ${mesEnPalabras(`${mes}-01`)} gastaste`}
+            cifra={<CifraAnimada valor={resumen.total} clave="gastos.total" />}
+            indicadores={
+              <>
+                {avance && (
+                  <Indicador
+                    etiqueta={
+                      avance.estado === "pasado"
+                        ? "Te pasaste del presupuesto"
+                        : avance.estado === "cerca"
+                          ? "Cerca de tu presupuesto"
+                          : hayOtros
+                            ? "De tu presupuesto del súper"
+                            : "De tu presupuesto"
+                    }
+                    valor={porcentajeEntero(Math.min(avance.fraccion, 9.99))}
+                    adorno={<AnilloDeProgreso fraccion={avance.fraccion} color={colorAvance} clave="gastos.presupuesto" />}
+                  />
+                )}
+                {ahorro.total > 0 && <Indicador etiqueta="Ahorraste en promos y bancos" valor={formatearPesos(ahorro.total)} />}
+                {reintegroPendiente > 0 && <Indicador etiqueta="Te tienen que devolver" valor={formatearPesos(reintegroPendiente)} />}
+                {/* Las compras son del súper: un alquiler no es una compra (gastos-compartidos). */}
+                {delMesSuper.length > 0 && <Indicador etiqueta={delMesSuper.length === 1 ? "Compra" : "Compras"} valor={delMesSuper.length} />}
+              </>
+            }
+          >
+            {resumen.variacion != null && (
+              <p className="mt-2 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-bold">
+                {Math.abs(resumen.variacion) < 0.005
+                  ? "Lo mismo que el mes anterior"
+                  : `${resumen.variacion > 0 ? "▲" : "▼"} ${porcentajeEntero(Math.abs(resumen.variacion))} ${resumen.variacion > 0 ? "más" : "menos"} que el mes anterior (${formatearPesos(resumen.mesAnterior!)})`}
               </p>
-              {resumen.variacion != null && (
-                <p className="mt-2 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
-                  {Math.abs(resumen.variacion) < 0.005
-                    ? "Lo mismo que el mes anterior"
-                    : `${resumen.variacion > 0 ? "▲" : "▼"} ${porcentajeEntero(Math.abs(resumen.variacion))} ${resumen.variacion > 0 ? "más" : "menos"} que el mes anterior (${formatearPesos(resumen.mesAnterior!)})`}
-                </p>
-              )}
-              {resumen.totalOtros > 0 && (
-                <p className="mt-2 text-sm font-semibold text-white/90 numero">
-                  Súper {formatearPesos(resumen.totalSuper)} · Otros gastos {formatearPesos(resumen.totalOtros)}
-                </p>
-              )}
-              <dl className="mt-4 grid grid-cols-3 gap-2">
-                {[
-                  // Compras y "por compra" son del súper: un alquiler no es una compra (gastos-compartidos).
-                  [String(delMesSuper.length), delMesSuper.length === 1 ? "compra" : "compras"],
-                  [formatearPesos(Math.round(resumen.totalSuper / Math.max(1, delMesSuper.length))), "por compra"],
-                  [formatearPesos(Math.round(resumen.ahorroPromos)), "en promos"],
-                ].map(([valor, etiqueta]) => (
-                  <div key={etiqueta} className="rounded-2xl bg-white/15 border border-white/20 px-2.5 py-2 min-w-0">
-                    <dd className="text-sm sm:text-base font-bold numero truncate">{valor}</dd>
-                    <dt className="text-[11px] text-white/85">{etiqueta}</dt>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </section>
+            )}
+            {resumen.totalOtros > 0 && (
+              <p className="mt-2 text-sm font-semibold text-panel-suave numero">
+                Súper {formatearPesos(resumen.totalSuper)} · Otros gastos {formatearPesos(resumen.totalOtros)}
+              </p>
+            )}
+          </PanelPrincipal>
         </>
+      )}
+
+      {pideEjemplo && !verEjemplo && !sinBasicos && (
+        <div className="panel-oscuro rounded-3xl p-5 mb-4">
+          <Esqueleto renglones={4} className="opacity-20" />
+        </div>
       )}
 
       {miembros && !mios && gastos.length + pagos.length > 0 && (
@@ -574,6 +676,7 @@ function GastosPage() {
       <ConfirmarCompraOnline onGuardar={guardar} />
 
       <div id="cargar-gasto" className={`scroll-mt-24 ${mios ? "hidden" : ""}`}>
+        {recienLeido && <TicketRecienLeido key={recienLeido.id} gasto={recienLeido} onCerrar={() => setRecienLeido(null)} />}
         {anotando ? (
           <AnotarMonto
             key={semilla?.id ?? "nuevo"}
@@ -592,26 +695,9 @@ function GastosPage() {
 
       {mostrados.length > 0 && (
         <>
-          <LoQueAhorraste
-            gondola={ahorro.gondola}
-            banco={ahorro.banco}
-            conPago={ahorro.conPago}
-            podias={podias}
-          />
-
-          <TeTienenQueDevolver gastos={delMesSuper} hoy={hoyEnArgentina()} promos={promosCrudas} onMarcar={verEjemplo ? undefined : marcarReintegro} />
-
-          <EnQueGastaste
-            gastos={resumen.gastos}
-            porCategoria={resumen.porCategoria}
-            porSuper={resumen.porSuper}
-            total={resumen.totalSuper}
-            rubros={rubros}
-          />
-
-          <LoQueMasCompraste productos={productosDelMes(delMesSuper, rubros ?? {})} />
-
-          <TarjetaTuInflacion gastos={mostradosSuper} mes={mes} />
+          {ORDEN_DE_BLOQUES.filter((b) => bloques[b].tieneDatos).map((b) => (
+            <Fragment key={b}>{bloques[b].contenido}</Fragment>
+          ))}
 
           {/* El detalle del mes en la cadena mas barata de la zona (mis-gastos-para-volver). */}
           <div className="mb-4">
@@ -683,6 +769,10 @@ function GastosPage() {
             )}
           </section>
 
+          {ORDEN_DE_BLOQUES.filter((b) => !bloques[b].tieneDatos).map((b) => (
+            <BloquePlegado key={b} titulo={bloques[b].titulo} accion={bloques[b].accion} onAccion={bloques[b].onAccion} />
+          ))}
+
           <details className="tarjeta p-5 sm:p-6 mb-3 group">
             <summary className="cursor-pointer list-none flex items-center justify-between min-h-11 text-base font-bold text-tinta">
               Semana a semana
@@ -707,7 +797,7 @@ function GastosPage() {
                 <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
               </summary>
               <div className="mt-3" aria-label="Presupuesto">
-                <PresupuestoDelMes gastado={resumen.totalSuper} />
+                <PresupuestoDelMes gastado={resumen.totalSuper} onCambiar={setPresupuesto} />
               </div>
             </details>
           )}

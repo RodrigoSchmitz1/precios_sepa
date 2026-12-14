@@ -54,7 +54,7 @@ export default function TusRubros({
 
   return (
     <div>
-      <p className="text-sm text-tinta-media mb-3">Los rubros de lo que no es del súper. Cambiarles el nombre no toca tus gastos.</p>
+      <p className="text-sm text-tinta-media mb-3">Cambiarles el nombre no toca tus gastos.</p>
       <ul className="divide-y divide-linea">
         {rubros.map((r) =>
           editando === r.clave ? (

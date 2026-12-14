@@ -13,6 +13,7 @@ import { textoQuienPago, type QuienPagoValor } from "../../utils/reparto";
 import type { Miembro } from "../../utils/saldoHogar";
 import QuienPago from "../hogar/QuienPago";
 import { useQuienPago } from "../../contexto/useQuienPago";
+import Esqueleto from "../paneles/Esqueleto";
 
 /*
   Un gasto de la lista del mes, plegado. Al abrirlo se ven sus lineas y, si es
@@ -105,7 +106,7 @@ export default function TicketGuardado({
           {gasto.solo_en_telefono && <span className="block text-xs font-semibold text-tinta-suave">📱 Solo en este teléfono</span>}
           {sinSubir && !gasto.solo_en_telefono && <span className="block text-xs font-semibold text-alerta">⏳ Sin subir</span>}
         </span>
-        <span className="text-right shrink-0">
+        <span className="text-right min-w-0 max-w-[55%]">
           <span className="block text-base font-bold text-tinta numero">{formatearPesos(gasto.total)}</span>
           {ahorro > 0 && <span className="block text-xs font-semibold text-ahorro numero">−{formatearPesos(ahorro)} en promos</span>}
           {gasto.pago && gasto.pago.ahorro > 0 && (
@@ -220,7 +221,7 @@ function EditarQuienPago({ gasto, onGuardar }: { gasto: Gasto; onGuardar: (v: Qu
 }
 
 function BloqueComparacion({ comparacion, coberturaMinima }: { comparacion: Comparacion | "cargando" | "error" | null; coberturaMinima: number }) {
-  if (comparacion === null || comparacion === "cargando") return <p className="text-sm text-tinta-suave">Comparando con tu zona…</p>;
+  if (comparacion === null || comparacion === "cargando") return <Esqueleto renglones={2} />;
   if (comparacion === "error") return <p className="text-sm text-tinta-suave">No pudimos comparar este ticket ahora.</p>;
   switch (comparacion.estado) {
     case "sin-zona":

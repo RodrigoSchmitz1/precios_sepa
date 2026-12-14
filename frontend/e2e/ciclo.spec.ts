@@ -89,6 +89,8 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
   await test.step("8. anotar un consumo en 6 cuotas y verlo en Lo que viene", async () => {
     await page.goto("/tarjeta")
     await revisarPantalla(vigia, "Tarjeta vacia")
+    await page.getByRole("button", { name: "Cargar mi tarjeta" }).click()
+    await revisarPantalla(vigia, "Tarjeta, la primera")
     await page.getByLabel("¿Cómo le decís a tu tarjeta?").fill("Visa de prueba")
     await page.getByRole("button", { name: "Agregar mi tarjeta" }).click()
     await page.getByRole("button", { name: "+ Anotar un consumo" }).click()
@@ -98,8 +100,7 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
     await revisarPantalla(vigia, "Anotar un consumo")
     await page.getByRole("button", { name: "Guardar" }).click()
     const viene = page.getByRole("region", { name: "Lo que viene" })
-    await expect(viene.getByRole("listitem").filter({ hasText: "100.000" })).toHaveCount(6)
-    await viene.locator("summary").first().click()
+    await expect(viene.getByRole("list", { name: "Meses" }).getByRole("listitem").filter({ hasText: "100.000" })).toHaveCount(6)
     await expect(viene).toContainText("Heladera · cuota 1 de 6")
     await revisarPantalla(vigia, "Lo que viene")
   })

@@ -2982,3 +2982,35 @@ Tras 20 minutos sin pedidos: **HTML en 4,4 s** (2,1 s de espera) y **promos en
 5,5 s**, las dos dentro del umbral. El puerto abrió a los 0,4 s. Lo que no usa
 la vidriera sigue lento: Mismo producto en ~31 s y la canasta por cadena en 36 s.
 
+
+## 2026-12-14 — El panel oscuro de las pantallas personales
+
+openspec `gastos-y-tarjeta-con-otra-cara`. Mis gastos y Tarjeta abren con un
+panel oscuro (`@utility panel-oscuro` en `frontend/src/index.css`): es un acento,
+no un modo oscuro de la app.
+
+| Token | Valor | Contraste en la parte más clara (brillo / baldosa) |
+|---|---|---|
+| `--color-panel` (fondo) | `#14123a` | |
+| blanco | `#ffffff` | 11,6 / 9,4 |
+| `--color-panel-suave` | `#c5c8f0` | 7,1 / 5,8 |
+| `--color-sobre-oscuro-barato` | `#8ff5d6` | 9,0 / 7,2 |
+| `--color-sobre-oscuro-caro` | `#ffd0dc` | 8,5 / 6,8 |
+| `--color-sobre-oscuro-aviso` | `#ffe08a` | 9,0 / 7,3 |
+
+Todos pasan AA (4,5:1). Lo comprueba `components/paneles/contraste.test.ts`
+leyendo los colores de `index.css`. Las animaciones son CSS y
+`requestAnimationFrame`, sin bibliotecas, y se apagan con "Reducir movimiento".
+
+### Peso y revisión en el celular (14-12)
+
+| Bundle principal, comprimido | Antes (`ea7f757`) | Después |
+|---|---|---|
+| JS | 158,75 KB | 161,71 KB |
+| CSS | 9,83 KB | 10,51 KB |
+
+Crece 3,6 KB; el tope del change era 15 KB. Sin bibliotecas nuevas.
+
+Mis gastos (ejemplo y gastos cargados), Tarjeta y "Ticket leído" se recorrieron
+en WebKit a 375 y 414 px: nada se sale del ancho, ningún control mide menos de
+24 px y las animaciones terminan.

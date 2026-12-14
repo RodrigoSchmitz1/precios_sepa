@@ -6,6 +6,8 @@ import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { compararMes, productosDelMes } from "../../utils/mesDeGastos";
 import { listarConY, nombreLegible } from "../../utils/texto";
 import { RADIO_CERCA_KM } from "../../utils/zona";
+import ComoSeCalcula from "../paneles/ComoSeCalcula";
+import Esqueleto from "../paneles/Esqueleto";
 
 /*
   Con los tickets del mes: en que super de tu zona salian mas baratos esos
@@ -69,7 +71,7 @@ function ElMesEnTuZona({ gastos, mes, coberturaMinima }: { gastos: Gasto[]; mes:
   if (!zona) {
     return caja(<p className="text-tinta-media">Elegí tu zona arriba y te decimos en qué súper te salía más barato lo que compraste este mes.</p>);
   }
-  if (estado === "cargando") return caja(<p className="text-tinta-suave">Comparando tu mes con los súper de tu zona…</p>);
+  if (estado === "cargando") return caja(<Esqueleto />);
   if (estado === "error") return caja(<p className="text-tinta-suave">No pudimos comparar tu mes ahora.</p>);
 
   const c = compararMes(datos, resultado, coberturaMinima);
@@ -86,7 +88,7 @@ function ElMesEnTuZona({ gastos, mes, coberturaMinima }: { gastos: Gasto[]; mes:
 
   const diferencia = c.pagado - c.total;
   const cuantos = c.productos < c.productosDelMes ? `${c.productos} de tus ${c.productosDelMes} productos del mes` : `tus ${c.productos} productos del mes`;
-  const sinPromos = <span className="text-tinta-suave"> A precio de lista, sin promos.</span>;
+  const sinPromos = <span className="block text-xs text-tinta-suave">A precio de lista, sin promos</span>;
 
   const principal =
     c.yaEsLaMasBarata || diferencia <= 0 ? (
@@ -115,14 +117,20 @@ function ElMesEnTuZona({ gastos, mes, coberturaMinima }: { gastos: Gasto[]; mes:
       {principal}
       {c.mezcla && (
         <div className="mt-3 pt-3 border-t border-linea">
-          <p>
-            Mezclando <strong>{listarConY(c.mezcla.partes.map((p) => p.cadena))}</strong> salían{" "}
-            <strong className="numero">{formatearPesos(c.mezcla.total)}</strong>,{" "}
-            <strong className="numero text-ahorro">{formatearPesos(c.mezcla.ahorroContraUna)} menos</strong> que solo en {c.cadena}.{" "}
+          <div>
+            <span className="flex flex-wrap justify-between gap-x-3">
+              <span>
+                Mezclando <strong>{listarConY(c.mezcla.partes.map((p) => p.cadena))}</strong>
+              </span>
+              <strong className="numero">{formatearPesos(c.mezcla.total)}</strong>
+            </span>
+            <span className="block text-xs">
+              <strong className="numero text-ahorro">{formatearPesos(c.mezcla.ahorroContraUna)} menos</strong> que solo en {c.cadena}
+            </span>
             <button type="button" onClick={() => setVerPartes(!verPartes)} aria-expanded={verPartes} className="py-1 text-marca font-semibold underline">
               {verPartes ? "Ocultar" : "Qué llevar de cada uno"}
             </button>
-          </p>
+          </div>
           {verPartes && (
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               {c.mezcla.partes.map((p) => (
@@ -147,9 +155,11 @@ function ElMesEnTuZona({ gastos, mes, coberturaMinima }: { gastos: Gasto[]; mes:
         </div>
       )}
       {datos.recortados > 0 && (
-        <p className="mt-2 text-xs text-tinta-suave">
-          Comparamos los {datos.items.length} productos de mayor importe; quedaron afuera {datos.recortados}.
-        </p>
+        <ComoSeCalcula>
+          <p>
+            Comparamos los {datos.items.length} productos de mayor importe; quedaron afuera {datos.recortados}.
+          </p>
+        </ComoSeCalcula>
       )}
     </>,
     "bg-marca-tenue",

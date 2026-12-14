@@ -1,4 +1,5 @@
 import { formatearPesos } from "../../utils/formato";
+import ComoSeCalcula from "../paneles/ComoSeCalcula";
 
 /*
   "Lo que ahorraste" (openspec diseno-v2): lo primero de Mis gastos. Promos de
@@ -43,14 +44,19 @@ export default function LoQueAhorraste({
           <dd className="font-bold text-tinta numero">{formatearPesos(banco)}</dd>
         </div>
       </dl>
-      {conPago === 0 && (
+      {/* Una sola frase: cuanto mas podias o, si no se sabe, como sumar lo del banco. */}
+      {conPago === 0 && !(podias !== null && podias >= 1) && (
         <p className="text-xs text-tinta-suave mt-2">Al cargar un gasto, decí con qué pagaste y sumamos lo que te ahorró tu banco.</p>
       )}
       {podias !== null && podias >= 1 && (
-        <p className="text-sm text-tinta-media mt-3">
-          Podías ahorrar <strong className="text-tinta numero">{formatearPesos(podias)} más</strong> comprando en el súper más barato de tu
-          zona con la mejor promo de tus tarjetas.
-        </p>
+        <>
+          <p className="text-sm text-tinta-media mt-3">
+            Podías ahorrar <strong className="text-tinta numero">{formatearPesos(podias)} más</strong>.
+          </p>
+          <ComoSeCalcula>
+            <p>Comprando en el súper más barato de tu zona con la mejor promo de tus tarjetas, a precio de lista.</p>
+          </ComoSeCalcula>
+        </>
       )}
     </section>
   );

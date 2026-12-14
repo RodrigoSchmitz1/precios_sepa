@@ -89,15 +89,42 @@ async function anotar({ comercio, fecha = "2026-12-10", monto, cuotas = "1" }: {
 }
 
 describe("Tus tarjetas", () => {
-  it("sin tarjetas explica para qué sirve y pide la primera con cierre 25", async () => {
+  it("primera tarjeta: se ve el ejemplo dibujado, su línea de meses y ningún campo vacío", async () => {
     await mostrar();
     expect(texto()).toContain("Una compra en 12 cuotas se anota una sola vez");
+    const ejemplo = contenedor.querySelector('article[aria-label="Tarjeta de ejemplo"]')!;
+    expect(ejemplo.textContent).toContain("Ejemplo");
+    expect(contenedor.querySelectorAll('ul[aria-label="Meses"] > li')).toHaveLength(6);
+    expect(contenedor.querySelector("input, select")).toBeNull();
+    expect(botones("Cargar mi tarjeta")).toHaveLength(1);
+    expect(window.localStorage.getItem(CLAVE_TARJETA)).toBeNull();
+  });
+
+  it("abrir el formulario desde el ejemplo: cierre en 25 y al guardar el ejemplo desaparece", async () => {
+    await mostrar();
+    await tocar("Cargar mi tarjeta");
     expect(texto()).toContain("No te pedimos el número de la tarjeta");
     expect(campo("Día de cierre").value).toBe("25");
     await act(async () => escribir(campo("¿Cómo le decís a tu tarjeta?"), "Visa Galicia"));
     await tocar("Agregar mi tarjeta");
     expect(leerTarjeta().tarjetas).toEqual([expect.objectContaining({ nombre: "Visa Galicia", cierre: 25 })]);
     expect(botones("+ Anotar un consumo")).toHaveLength(1);
+    expect(contenedor.querySelector('article[aria-label="Tarjeta de ejemplo"]')).toBeNull();
+    expect(contenedor.querySelector('article[aria-label="Visa Galicia"]')!.textContent).toContain("Sin cuotas por pagar");
+  });
+
+  it("dos tarjetas: cada una dibujada con su próximo pago, y un punto por tarjeta", async () => {
+    guardarTarjeta({
+      tarjetas: [VISA, { id: "master", nombre: "Master BNA", cierre: 3 }],
+      consumos: [consumo({ total: 80000 }), consumo({ tarjeta: "master", total: 5000, primera_cuota: "2027-02" })],
+    });
+    await mostrar();
+    const dibujadas = [...contenedor.querySelectorAll("article")].map((a) => a.textContent!.replace(/\s+/g, " "));
+    expect(dibujadas[0]).toContain("Visa GaliciaPagás en enero 2027 $ 80.000Cierra el 25");
+    expect(dibujadas[1]).toContain("Master BNAPagás en febrero 2027 $ 5.000Cierra el 3");
+    expect([...contenedor.querySelectorAll("button[aria-current]")].map((b) => b.getAttribute("aria-label"))).toEqual(["Ver Visa Galicia", "Ver Master BNA"]);
+    await act(async () => contenedor.querySelector<HTMLButtonElement>('button[aria-label="Ver Master BNA"]')!.click());
+    expect(contenedor.querySelector('button[aria-label="Ver Master BNA"]')!.getAttribute("aria-current")).toBe("true");
   });
 
   it("sacar una tarjeta con 7 consumos avisa cuántos se borran y espera la confirmación", async () => {
@@ -109,7 +136,7 @@ describe("Tus tarjetas", () => {
     expect(leerTarjeta().consumos).toHaveLength(7);
     await tocar("Sí, sacar");
     expect(window.localStorage.getItem(CLAVE_TARJETA)).toBeNull();
-    expect(texto()).toContain("Tu primera tarjeta");
+    expect(botones("Cargar mi tarjeta")).toHaveLength(1);
   });
 
   it("renombrar y cambiar el cierre", async () => {
@@ -210,8 +237,21 @@ describe("Lo que viene, editar y borrar", () => {
     expect(meses[0]).toContain("enero 2027$ 200.000");
     expect(meses[2]).toContain("Terminás: Vuelo");
     expect(meses[3]).toContain("abril 2027$ 100.000");
-    await abrir("febrero 2027");
+    // Tres meses de $ 200.000 con la barra entera y tres de $ 100.000 a la mitad.
+    const altos = [...contenedor.querySelectorAll("[data-alto]")].map((e) => Number(e.getAttribute("data-alto")));
+    expect(altos).toEqual([72, 72, 72, 36, 36, 36]);
+    await act(async () => contenedor.querySelectorAll<HTMLButtonElement>('ul[aria-label="Meses"] button')[1].click());
     expect(texto()).toContain("Heladera · cuota 2 de 6$ 100.000");
+  });
+
+  it("los dólares van aparte y no suman a la barra", async () => {
+    guardarTarjeta({
+      tarjetas: [VISA],
+      consumos: [consumo({ total: 50000 }), consumo({ comercio: "Netflix", moneda: "USD", total: 20 }), consumo({ total: 100000, primera_cuota: "2027-02" })],
+    });
+    await mostrar();
+    expect(texto()).toContain("enero 2027$ 50.000 y US$ 20");
+    expect([...contenedor.querySelectorAll("[data-alto]")].map((e) => e.getAttribute("data-alto"))).toEqual(["36", "72"]);
   });
 
   it("corregir de 3 a 6 cuotas recalcula lo que viene", async () => {

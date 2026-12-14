@@ -82,7 +82,9 @@ export default function EnQueGastaste({
   const productos = productosDelMes(gastos, rubros ?? {});
   const visibles = filas.map((f) => f.nombre).filter((n) => n !== RUBRO_OTROS && n !== CATEGORIA_SIN_DETALLE);
   const delElegido = elegido && conRubros ? productosDeRubro(productos, elegido, visibles) : [];
-  const totalElegido = filas.find((f) => f.nombre === elegido)?.total ?? 0;
+  const filaElegida = filas.find((f) => f.nombre === elegido);
+  const totalElegido = filaElegida?.total ?? 0;
+  const agrupados = filaElegida?.detalle ?? [];
 
   const elegir = (nombre: string) => {
     setElegido((previo) => (previo === nombre ? null : nombre));
@@ -123,12 +125,22 @@ export default function EnQueGastaste({
           {conRubros && !elegido && productos.length > 0 && (
             <p className="mt-3 text-xs text-tinta-suave">Tocá un rubro para ver sus productos.</p>
           )}
-          {elegido && delElegido.length > 0 && (
+          {elegido && (delElegido.length > 0 || agrupados.length > 0) && (
             <div className="mt-4 rounded-2xl bg-papel-hundido p-3" aria-live="polite">
               <p className="flex items-baseline justify-between text-sm font-bold text-tinta mb-1">
                 <span>{elegido}</span>
                 <span className="numero">{formatearPesos(Math.round(totalElegido))}</span>
               </p>
+              {agrupados.length > 0 && (
+                <ul aria-label="Rubros que junta Otros" className="mb-2 divide-y divide-linea border-b border-linea">
+                  {agrupados.map((f) => (
+                    <li key={f.nombre} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                      <span className="min-w-0 truncate font-semibold text-tinta">{f.nombre}</span>
+                      <span className="shrink-0 font-bold text-tinta numero">{formatearPesos(Math.round(f.total))}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <ListaDeProductos productos={delElegido} verTodos={verTodos} onVerTodos={() => setVerTodos(true)} />
             </div>
           )}
@@ -145,7 +157,7 @@ export default function EnQueGastaste({
             <ListaDeProductos productos={productos} verTodos={verTodos} onVerTodos={() => setVerTodos(true)} conCadena />
           </>
         ) : (
-          <p className="text-sm text-tinta-media">Los productos salen de los tickets con foto. Los montos a mano no los detallan.</p>
+          <p className="text-sm text-tinta-media">Los productos salen de los tickets con foto.</p>
         ))}
 
       {vista === "super" &&

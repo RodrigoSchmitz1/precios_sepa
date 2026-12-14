@@ -2,6 +2,8 @@ import type { TramoSemana, FilaResumen } from "../../utils/resumenGastos";
 import { colorDeCadena, inicialDeCadena } from "../../utils/colorDeCadena";
 import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { iconoDeRubro } from "../../utils/iconosRubro";
+import { useAlVerse } from "../../contexto/useAlVerse";
+import BarraAnimada from "../paneles/BarraAnimada";
 
 /*
   Los graficos de Mis gastos (openspec mis-gastos-como-app), en SVG y CSS
@@ -34,11 +36,13 @@ export function BarrasRubros({
   elegido?: string | null;
   onElegir?: (nombre: string) => void;
 }) {
+  const { ref, visible } = useAlVerse("gastos.rubros");
   if (filas.length === 0) return null;
+  const suma = filas.reduce((s, f) => s + f.total, 0);
   const maximo = Math.max(...filas.map((f) => f.total), 1);
   let color = 0;
   return (
-    <ul className="grid gap-1" aria-label="Gasto por rubro">
+    <ul ref={ref} className="grid gap-1" aria-label="Gasto por rubro">
       {filas.map((f) => {
         const fondo = SIN_COLOR.has(f.nombre) ? COLOR_OTRAS : COLORES_BARRA[color++ % COLORES_BARRA.length];
         const contenido = (
@@ -49,11 +53,12 @@ export function BarrasRubros({
             <span className="flex-1 min-w-0">
               <span className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-semibold text-tinta truncate">{f.nombre}</span>
-                <span className="font-bold text-tinta numero shrink-0">{formatearPesos(Math.round(f.total))}</span>
+                <span className="shrink-0 numero">
+                  <span className="font-bold text-tinta">{formatearPesos(Math.round(f.total))}</span>{" "}
+                  <span className="text-xs font-semibold text-tinta-suave">{porcentajeEntero(suma > 0 ? f.total / suma : 0)}</span>
+                </span>
               </span>
-              <span className="block h-2 bg-papel-hundido rounded-full mt-1.5 overflow-hidden">
-                <span className="block h-full rounded-full" style={{ width: `${(f.total / maximo) * 100}%`, background: fondo }} />
-              </span>
+              <BarraAnimada fraccion={f.total / maximo} color={fondo} visible={visible} className="h-2 bg-papel-hundido rounded-full mt-1.5" />
             </span>
           </>
         );
@@ -111,8 +116,9 @@ export function InicialDeCadena({ cadena }: { cadena: string }) {
 }
 
 export function PorSuper({ filas, total, compras }: { filas: FilaResumen[]; total: number; compras: Map<string, number> }) {
+  const { ref, visible } = useAlVerse("gastos.super");
   return (
-    <ul className="grid gap-3">
+    <ul ref={ref} className="grid gap-3">
       {filas.map((f) => {
         const n = compras.get(f.nombre) ?? 0;
         const parte = total > 0 ? f.total / total : 0;
@@ -124,9 +130,12 @@ export function PorSuper({ filas, total, compras }: { filas: FilaResumen[]; tota
               <p className="text-xs text-tinta-suave">
                 {n} {n === 1 ? "compra" : "compras"}
               </p>
-              <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-papel-hundido overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${Math.max(2, parte * 100)}%`, background: colorDeCadena(f.nombre) }} />
-              </div>
+              <BarraAnimada
+                fraccion={Math.max(0.02, parte)}
+                color={colorDeCadena(f.nombre)}
+                visible={visible}
+                className="mt-1 h-1.5 rounded-full bg-papel-hundido"
+              />
             </div>
             <div className="text-right shrink-0">
               <p className="text-sm font-bold text-tinta numero">{formatearPesos(f.total)}</p>

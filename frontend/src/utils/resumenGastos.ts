@@ -7,7 +7,12 @@ import type { Gasto } from "../types";
 import { CATEGORIA_SIN_DETALLE, PREFIJO_NO_SUPER, esDelSuper, nombreRubroNoSuper } from "./gastos";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "./formato";
 
-export type FilaResumen = { nombre: string; total: number };
+export type FilaResumen = {
+  nombre: string;
+  total: number;
+  /** Solo en la fila "Otros" por rubro: los rubros que junta. */
+  detalle?: FilaResumen[];
+};
 
 export type ResumenMes = {
   mes: string;
@@ -283,10 +288,13 @@ export function porRubro(porCategoria: FilaResumen[], rubros: MapaRubros | null)
   suma.delete(RUBRO_OTROS);
   const orden = [...suma.entries()].sort((a, b) => b[1] - a[1]);
   const visibles = orden.slice(0, RUBROS_VISIBLES).map(([nombre, total]) => ({ nombre, total }));
-  const otros = otrosAparte + orden.slice(RUBROS_VISIBLES).reduce((s, [, t]) => s + t, 0);
+  const agrupados: FilaResumen[] = orden.slice(RUBROS_VISIBLES).map(([nombre, total]) => ({ nombre, total }));
+  const otros = otrosAparte + agrupados.reduce((s, f) => s + f.total, 0);
+  // Las categorias que el mapa no conoce tambien caen en "Otros": se nombran para que el desglose cierre.
+  if (otrosAparte > 0.5) agrupados.push({ nombre: "Sin clasificar", total: otrosAparte });
   return [
     ...visibles,
-    ...(otros > 0.5 ? [{ nombre: RUBRO_OTROS, total: otros }] : []),
+    ...(otros > 0.5 ? [{ nombre: RUBRO_OTROS, total: otros, detalle: agrupados }] : []),
     ...fuera,
     ...(sinDetalle > 0.5 ? [{ nombre: CATEGORIA_SIN_DETALLE, total: sinDetalle }] : []),
   ];

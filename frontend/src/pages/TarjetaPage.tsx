@@ -5,6 +5,9 @@ import AnotarConsumo, { type DatosConsumo } from "../components/tarjeta/AnotarCo
 import ConsumoGuardado from "../components/tarjeta/ConsumoGuardado";
 import LoQueViene from "../components/tarjeta/LoQueViene";
 import TusTarjetas, { AgregarTarjeta } from "../components/tarjeta/TusTarjetas";
+import Carrusel from "../components/tarjeta/Carrusel";
+import TarjetaDibujada from "../components/tarjeta/TarjetaDibujada";
+import { TARJETA_DE_EJEMPLO, consumosDeEjemplo } from "../utils/tarjetaDeEjemplo";
 import { useCuenta } from "../contexto/cuenta";
 import { gastoAMano, gastoNoSuper, hoyEnArgentina, leerGastos, nuevoId } from "../utils/gastos";
 import { sumarGastoDesdeAfuera } from "../utils/sumarGasto";
@@ -23,6 +26,8 @@ export default function TarjetaPage() {
   const [anotando, setAnotando] = useState(false);
   const [verTodos, setVerTodos] = useState(false);
   const [lleno, setLleno] = useState(false);
+  // Sin tarjetas, el formulario de la primera se abre desde el ejemplo.
+  const [cargandoPrimera, setCargandoPrimera] = useState(false);
   // Los ids de Mis gastos, para saber que consumo ya esta ahi (se relee al sumar).
   const [idsGastos, setIdsGastos] = useState(() => new Set(leerGastos().map((g) => g.id)));
   const { activo, cuenta } = useCuenta();
@@ -39,6 +44,7 @@ export default function TarjetaPage() {
 
   const agregarTarjeta = (nombre: string, cierre: number) => {
     const id = nuevoId();
+    setCargandoPrimera(false);
     actualizar({ ...datos, tarjetas: [...tarjetas, { id, nombre, cierre }], ultima_tarjeta: datos.ultima_tarjeta ?? id });
   };
 
@@ -69,6 +75,9 @@ export default function TarjetaPage() {
   for (const c of consumos) consumosPorTarjeta.set(c.tarjeta, (consumosPorTarjeta.get(c.tarjeta) ?? 0) + 1);
   const tarjetaInicial = datos.ultima_tarjeta ?? tarjetas[0]?.id ?? "";
 
+  // El ejemplo se dibuja solo sin tarjetas: la pantalla se ve antes de cargar nada.
+  const mesesDeEjemplo = tarjetas.length === 0 ? proximosPagos(consumosDeEjemplo(mesActual), [TARJETA_DE_EJEMPLO], mesActual) : [];
+
   return (
     <div className="max-w-3xl mx-auto">
       <Titular antetitulo="Tarjeta" compacto>
@@ -83,17 +92,33 @@ export default function TarjetaPage() {
 
       {tarjetas.length === 0 ? (
         <>
-          <p className="text-base text-tinta-media leading-relaxed mb-4">
-            Anotá tus compras con tarjeta de crédito, también las de cuotas, y mirá cuánto te toca pagar cada mes y cuándo terminás cada una. Una
-            compra en 12 cuotas se anota una sola vez. Queda solo en tu teléfono.
-          </p>
-          <section className="tarjeta p-5 sm:p-6 mb-6">
-            <h2 className="text-lg font-bold text-tinta mb-3">Tu primera tarjeta</h2>
-            <AgregarTarjeta primera onAgregar={agregarTarjeta} />
-          </section>
+          <p className="text-base text-tinta-media mb-4">Una compra en 12 cuotas se anota una sola vez.</p>
+          <div className="max-w-sm mx-auto mb-4">
+            <TarjetaDibujada
+              ejemplo
+              tarjeta={TARJETA_DE_EJEMPLO}
+              indice={0}
+              pago={mesesDeEjemplo[0] ?? null}
+              mesActual={mesActual}
+            />
+          </div>
+          {cargandoPrimera ? (
+            <section aria-labelledby="titulo-primera" className="tarjeta p-5 sm:p-6 mb-6">
+              <h2 id="titulo-primera" className="text-lg font-bold text-tinta mb-3">
+                Tu primera tarjeta
+              </h2>
+              <AgregarTarjeta primera onAgregar={agregarTarjeta} onCancelar={() => setCargandoPrimera(false)} />
+            </section>
+          ) : (
+            <button type="button" onClick={() => setCargandoPrimera(true)} className="w-full fondo-marca text-white font-bold rounded-2xl min-h-12 px-5 mb-6">
+              Cargar mi tarjeta
+            </button>
+          )}
+          <LoQueViene meses={mesesDeEjemplo} mesActual={mesActual} variasTarjetas={false} />
         </>
       ) : (
         <>
+          <Carrusel tarjetas={tarjetas} consumos={consumos} mesActual={mesActual} />
           {anotando ? (
             <AnotarConsumo tarjetas={tarjetas} consumos={consumos} tarjetaInicial={tarjetaInicial} onGuardar={anotar} onCancelar={() => setAnotando(false)} />
           ) : (

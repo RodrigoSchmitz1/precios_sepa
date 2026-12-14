@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import PromoCercana from "../PromoCercana";
+import ComoSeCalcula from "../paneles/ComoSeCalcula";
+import Esqueleto from "../paneles/Esqueleto";
 import { dondeComprarLista, obtenerPromosDeProductos } from "../../api/client";
 import { useZona } from "../../contexto/zona";
 import type { PromoCerca, ResultadoDondeComprar } from "../../types";
@@ -71,11 +73,9 @@ function ParaTuProximaCompra({ habitual }: { habitual: ProductoHabitual[] }) {
       <h2 id="titulo-proxima-compra" className="text-lg font-bold text-tinta">
         Para tu próxima compra
       </h2>
-      <p className="text-xs text-tinta-suave mb-3">
-        Con lo que comprás seguido: {habitual.length} productos que se repiten en tus tickets de los últimos 3 meses.
-      </p>
+      <div className="mb-3" />
 
-      {promos === null && <p className="text-sm text-tinta-suave">Buscando promos cerca…</p>}
+      {(promos === null || (!opciones && !error)) && <Esqueleto className="mb-3" />}
       {promos && enPromo.length > 0 && (
         <div className="mb-4">
           <h3 className="text-sm font-bold text-ahorro mb-2">
@@ -111,15 +111,21 @@ function ParaTuProximaCompra({ habitual }: { habitual: ProductoHabitual[] }) {
             .
           </p>
           {mezcla && (
-            <p className="mt-1">
+            <span className="block mt-1">
               Mezclando <strong>{listarConY(mezcla.partes.map((m) => m.cadena))}</strong>:{" "}
-              <strong className="numero">{formatearPesos(mezcla.total)}</strong>,{" "}
-              <strong className="numero text-ahorro">{formatearPesos(mezcla.ahorroContraUna)} menos</strong>.
-            </p>
+              <strong className="numero">{formatearPesos(mezcla.total)}</strong>{" "}
+              <strong className="numero text-ahorro">({formatearPesos(mezcla.ahorroContraUna)} menos)</strong>
+            </span>
           )}
-          <p className="mt-1 text-xs text-tinta-suave">A precio de lista, sin promos, en súper a menos de {RADIO_CERCA_KM} km de tu zona.</p>
+          <span className="block mt-1 text-xs text-tinta-suave">A precio de lista, sin promos</span>
         </div>
       )}
+      <ComoSeCalcula>
+        <p>
+          Con lo que comprás seguido: {habitual.length} productos que se repiten en tus tickets de los últimos 3 meses, en súper a menos de{" "}
+          {RADIO_CERCA_KM} km de tu zona.
+        </p>
+      </ComoSeCalcula>
     </section>
   );
 }

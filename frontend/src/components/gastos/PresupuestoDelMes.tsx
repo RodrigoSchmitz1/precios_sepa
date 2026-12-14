@@ -8,7 +8,7 @@ import CampoMonto from "./CampoMonto";
   Presupuesto del mes (openspec mis-gastos-para-volver): cuanto lleva, cuanto
   queda y un aviso desde el 80 %. Queda solo en el telefono.
 */
-function PresupuestoDelMes({ gastado }: { gastado: number }) {
+function PresupuestoDelMes({ gastado, onCambiar }: { gastado: number; onCambiar?: (presupuesto: number | null) => void }) {
   const [presupuesto, setPresupuesto] = useState<number | null>(() => leerPresupuesto());
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState("");
@@ -20,12 +20,14 @@ function PresupuestoDelMes({ gastado }: { gastado: number }) {
     if (!monto) return;
     setSinGuardar(!guardarPresupuesto(monto));
     setPresupuesto(monto);
+    onCambiar?.(monto);
     setEditando(false);
   }
 
   function sacar() {
     guardarPresupuesto(null);
     setPresupuesto(null);
+    onCambiar?.(null);
     setEditando(false);
   }
 
