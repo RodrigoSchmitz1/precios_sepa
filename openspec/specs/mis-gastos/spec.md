@@ -343,14 +343,6 @@ El resumen del mes SHALL tener "Compartir", que arma un texto corto con el mes, 
 - **WHEN** toca "Compartir"
 - **THEN** el texto dice el mes, $ 180.000, 10 % menos que el mes anterior, Almacén y $ 6.000 de ahorro en promos
 
-### Requirement: Racha de semanas
-Mis gastos SHALL mostrar la racha de semanas seguidas, terminando en la actual o en la anterior, con al menos un gasto cargado. Con menos de 2 semanas, SHALL NOT mostrarse.
-
-#### Scenario: Tres semanas
-- **GIVEN** el usuario cargó gastos esta semana y las dos anteriores
-- **WHEN** abre Mis gastos
-- **THEN** ve "3 semanas seguidas cargando tus gastos"
-
 ### Requirement: Gastos por rubro
 La vista Rubros SHALL agrupar lo gastado por el rubro de cada producto (Almacén, Lácteos, Bebidas, Carnes, Higiene, Limpieza y los demás de la taxonomía del sitio), no por las categorías de SEPA. SHALL mostrar cada rubro como una barra con su ícono y su total, los 7 con más gasto y el resto en "Otros". El rubro de cada categoría SHALL salir de la misma taxonomía que usa el resto del sitio. Una línea sin categoría conocida va a "Otros"; un gasto a mano, a "Sin detalle".
 
@@ -531,3 +523,10 @@ Al guardar un gasto desde la foto de un ticket, Mis gastos SHALL mostrar durante
 - **GIVEN** un ticket leído con 20 líneas, 15 vinculadas por código o por candidato
 - **WHEN** el usuario confirma y guarda
 - **THEN** ve las líneas aparecer, 15 con su marca de vinculado, y termina en el resumen con "15 de 20 productos reconocidos"
+
+### Requirement: Del panel del mes a Tu mes
+El panel del mes de Mis gastos SHALL tener el enlace "Ver tu mes", que abre `/mes`. Debajo del panel, Mis gastos SHALL mostrar el cartel de socios fundadores, que también lleva a Tu mes. Mis gastos SHALL seguir mostrando lo que ya pasó (en qué gastaste y movimientos), y Tu mes, lo que viene.
+
+#### Scenario: Desde Mis gastos
+- **WHEN** la persona toca "Ver tu mes" en el panel
+- **THEN** se abre Tu mes con el mismo total gastado que muestra el panel
