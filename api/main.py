@@ -1800,18 +1800,20 @@ def _rubros_de_gastos(indice) -> dict[str, str]:
 
 
 @api.get("/gastos/estado")
-def estado_gastos():
+def estado_gastos(esperar: bool = False):
     """Si se leen fotos y como agrupar por rubro. Sale de memoria: no consulta BigQuery.
 
-    No espera la carga del indice de Mismo producto, que en un arranque en frio
-    tarda unos 20 s: si no esta, rubros va vacio con rubros_pendientes y la
-    pagina vuelve a preguntar."""
+    Por defecto no espera la carga del indice de Mismo producto, que en un
+    arranque en frio tarda unos 20 s: si no esta, rubros va vacio con
+    rubros_pendientes y la pagina vuelve a preguntar con esperar=1. Ese segundo
+    pedido queda abierto hasta que este: sin un pedido abierto Cloud Run recorta
+    la CPU y la carga en segundo plano casi no avanza."""
     fotos = fotos_de_tickets_activas()
-    indice = _indice_si_esta_cargado()
-    if indice is None:
+    indice = None if esperar else _indice_si_esta_cargado()
+    if indice is None and not esperar:
         return {"fotos": fotos, "rubros": {}, "rubros_pendientes": True}
     try:
-        rubros = _rubros_de_gastos(indice)
+        rubros = _rubros_de_gastos(indice if indice is not None else _indice_mismo_producto())
     except Exception:
         rubros = {}
     return {"fotos": fotos, "rubros": rubros}

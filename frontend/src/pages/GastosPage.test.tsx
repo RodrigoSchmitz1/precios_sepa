@@ -850,26 +850,24 @@ describe("con otra cara", () => {
     expect(dentro).toEqual(["Rubro 7$ 4.000", "Rubro 8$ 3.000", "Rubro 9$ 2.000", "Rubro 10$ 1.000"]);
   });
 
-  it("si la API todavía no tiene los rubros, los vuelve a pedir y los usa", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  it("si la API todavía no tiene los rubros, los espera con un segundo pedido", async () => {
+    let llegan = () => {};
+    const espera = new Promise<{ fotos: boolean; rubros: Record<string, string> }>((resolver) => {
+      llegan = () => resolver({ fotos: false, rubros: { Yerba: "Infusiones" } });
+    });
+    // Sin esperar contesta que faltan; con esperar, cuando estan.
+    vi.mocked(obtenerEstadoGastos).mockImplementation((esperar) =>
+      esperar ? espera : Promise.resolve({ fotos: false, rubros: {}, rubros_pendientes: true })
+    );
     try {
-      // Lo preguntan tambien otros componentes: manda el momento, no el turno.
-      let listos = false;
-      vi.mocked(obtenerEstadoGastos).mockImplementation(async (): ReturnType<typeof obtenerEstadoGastos> =>
-        listos ? { fotos: false, rubros: { Yerba: "Infusiones" } } : { fotos: false, rubros: {}, rubros_pendientes: true }
-      );
       guardarGastos([conTicket("1", [linea("YERBA", 3000, "a", "Yerba")])]);
       await mostrar();
       const barras = () => texto(contenedor.querySelector('ul[aria-label="Gasto por rubro"]') as HTMLElement);
       expect(barras()).toContain("Yerba");
-      listos = true;
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(4000);
-      });
+      await act(async () => llegan());
       expect(barras()).toContain("Infusiones");
     } finally {
       vi.mocked(obtenerEstadoGastos).mockImplementation(() => Promise.resolve({ fotos: true }));
-      vi.useRealTimers();
     }
   });
 

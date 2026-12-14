@@ -62,6 +62,13 @@ class TestRubrosDeGastos(unittest.TestCase):
         self.assertEqual(r.json()["rubros"], {})
         self.assertIs(r.json()["rubros_pendientes"], True)
 
+    def test_con_esperar_contesta_con_los_rubros(self):
+        main._rubros_armados.clear()
+        with mock.patch.object(main, "_indice_mismo_producto", return_value=INDICE):
+            r = TestClient(main.app).get("/api/gastos/estado?esperar=1")
+        self.assertEqual(r.json()["rubros"]["Leche fluida"], "Lácteos")
+        self.assertNotIn("rubros_pendientes", r.json())
+
 
 if __name__ == "__main__":
     unittest.main()

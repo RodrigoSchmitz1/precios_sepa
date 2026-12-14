@@ -100,11 +100,6 @@ import type { PagoEntreMiembros } from "../utils/saldoHogar";
   presupuesto, el Excel, la compra habitual, la racha y compartir leen solo los
   gastos reales.
 */
-// Cuantas veces y cada cuanto se vuelven a pedir los rubros: cubre de sobra lo
-// que la API tarda en armar su indice al arrancar (unos 20 s).
-const INTENTOS_DE_RUBROS = 10;
-const ESPERA_DE_RUBROS_MS = 4000;
-
 function GastosPage() {
   const [gastos, setGastos] = useState<Gasto[]>(() => leerGastos());
   // Los rubros que no son del super, elegidos por el usuario (gastos-compartidos).
@@ -207,20 +202,6 @@ function GastosPage() {
   const pideCargar = parametros.get("cargar") === "1";
   useEffect(() => {
     let cancelado = false;
-    let reintento: number | undefined;
-    // En un arranque en frio la API todavia no tiene los rubros: se vuelve a
-    // preguntar. Mientras, se agrupa por categoria (rubros en null).
-    const volverAPedirRubros = (quedan: number) => {
-      reintento = window.setTimeout(() => {
-        obtenerEstadoGastos()
-          .then((estado) => {
-            if (cancelado) return;
-            if (estado.rubros_pendientes && quedan > 1) volverAPedirRubros(quedan - 1);
-            else setRubros(estado.rubros ?? {});
-          })
-          .catch(() => !cancelado && setRubros({}));
-      }, ESPERA_DE_RUBROS_MS);
-    };
     const abrirCarga = (fotos: boolean) => {
       if (!pideCargar) return;
       if (!fotos) setAnotando(true);
@@ -237,7 +218,12 @@ function GastosPage() {
     obtenerEstadoGastos()
       .then((estado) => {
         if (cancelado) return;
-        if (estado.rubros_pendientes) volverAPedirRubros(INTENTOS_DE_RUBROS);
+        // En un arranque en frio la API todavia no tiene los rubros: el segundo
+        // pedido los espera. Mientras, se agrupa por categoria (rubros en null).
+        if (estado.rubros_pendientes)
+          obtenerEstadoGastos(true)
+            .then((e) => !cancelado && setRubros(e.rubros ?? {}))
+            .catch(() => !cancelado && setRubros({}));
         else setRubros(estado.rubros ?? {});
         setFotos(estado.fotos);
         abrirCarga(estado.fotos);
@@ -249,7 +235,6 @@ function GastosPage() {
       });
     return () => {
       cancelado = true;
-      window.clearTimeout(reintento);
     };
   }, [pideCargar, setParametros]);
 
