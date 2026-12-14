@@ -165,7 +165,7 @@ describe("Con qué pagar esta semana (diseno-v2)", () => {
       revisadas_hasta: "2026-11-27",
     });
     await mostrar(<PromosBancariasHoy />);
-    expect(contenedor.querySelector("li.opacity-60")?.textContent).toContain("solo Plan Sueldo");
+    expect(contenedor.querySelector("li[data-atenuada]")?.textContent).toContain("solo Plan Sueldo");
   });
 });
 

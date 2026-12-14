@@ -57,25 +57,28 @@ function TarjetaPromoBancaria({
 }) {
   const cadenas = cadenasZona ? promo.cadenas.filter((c) => cadenasZona.includes(c)) : promo.cadenas;
   // Una promo de un segmento que no marcaste: se ve, pero atenuada.
+  // Sin opacity: baja el contraste de todo el texto y no llega a AA. Se apaga
+  // con fondo gris, borde punteado y sin color, con texto que se sigue leyendo.
   const otroSegmento = !!promo.segmento && !tarjetas.segmentos.includes(promo.segmento);
+  const textoSuave = otroSegmento ? "text-tinta-media" : "text-tinta-suave";
   return (
-    <li className={`rounded-2xl border border-linea bg-papel p-3 flex flex-col gap-1 min-w-0 ${otroSegmento ? "opacity-60" : ""}`}>
+    <li data-atenuada={otroSegmento || undefined} className={`rounded-2xl border p-3 flex flex-col gap-1 min-w-0 ${otroSegmento ? "border-dashed border-linea-fuerte bg-papel-hundido" : "border-linea bg-papel"}`}>
       <p className="text-xs font-bold text-tinta-media truncate">{cadenas.map(nombreCadena).join(", ")}</p>
       <p className="flex items-baseline gap-2">
-        <span className="text-2xl font-extrabold text-ahorro numero">{promo.porcentaje}%</span>
-        <span className="text-sm font-bold text-tinta min-w-0 truncate">{promo.entidad}</span>
+        <span className={`text-2xl font-extrabold numero ${otroSegmento ? "text-tinta-media" : "text-ahorro"}`}>{promo.porcentaje}%</span>
+        <span className={`text-sm font-bold min-w-0 truncate ${otroSegmento ? "text-tinta-media" : "text-tinta"}`}>{promo.entidad}</span>
       </p>
       <p className="text-xs text-tinta-media">{condicionesDePromo(promo, formatearPesos)}</p>
       {queda !== null && promo.tope && esPeriodo(promo.tope_periodo) && (
-        <p className={`text-xs font-semibold ${queda > 0 ? "text-ahorro" : "text-tinta-media"}`}>
+        <p className={`text-xs font-semibold ${queda > 0 && !otroSegmento ? "text-ahorro" : "text-tinta-media"}`}>
           {queda > 0
             ? `Te quedan ${formatearPesos(queda)} de ${formatearPesos(promo.tope)} ${textoPeriodo(promo.tope_periodo)}`
             : `Ya usaste el tope de ${textoPeriodo(promo.tope_periodo)}`}
-          <span className="block font-normal text-tinta-suave">según los gastos que anotaste en Changuito</span>
+          <span className={`block font-normal ${textoSuave}`}>según los gastos que anotaste en Changuito</span>
         </p>
       )}
-      {promo.nota && <p className="text-xs text-tinta-suave">{promo.nota}</p>}
-      <p className="text-[11px] text-tinta-suave mt-auto pt-1">
+      {promo.nota && <p className={`text-xs ${textoSuave}`}>{promo.nota}</p>}
+      <p className={`text-[11px] mt-auto pt-1 ${textoSuave}`}>
         Fuente:{" "}
         <a href={promo.fuente} target="_blank" rel="noreferrer" className="py-[5px] underline underline-offset-2">
           página de {nombreFuente(promo.fuente)}
