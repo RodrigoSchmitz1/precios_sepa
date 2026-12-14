@@ -282,7 +282,8 @@ class TestFotosApagadas(unittest.TestCase):
     def setUp(self):
         self.cliente = TestClient(main.app, raise_server_exceptions=False)
         # El estado tambien trae los rubros (app-para-el-usuario): sin indice, vacios.
-        parche = mock.patch.object(main, "_rubros_de_gastos", return_value={})
+        # Parcheado para que no salga a cargarlo en segundo plano.
+        parche = mock.patch.object(main, "_indice_si_esta_cargado", return_value=None)
         parche.start()
         self.addCleanup(parche.stop)
 

@@ -1788,8 +1788,7 @@ def fotos_de_tickets_activas() -> bool:
 _rubros_armados: dict = {}
 
 
-def _rubros_de_gastos() -> dict[str, str]:
-    indice = _indice_mismo_producto()
+def _rubros_de_gastos(indice) -> dict[str, str]:
     if _rubros_armados.get("indice") is not indice:
         _rubros_armados.update(
             indice=indice,
@@ -1803,12 +1802,19 @@ def _rubros_de_gastos() -> dict[str, str]:
 @api.get("/gastos/estado")
 def estado_gastos():
     """Si se leen fotos y como agrupar por rubro. Sale de memoria: no consulta BigQuery.
-    Si el indice no esta, Mis gastos agrupa por categoria (rubros vacio)."""
+
+    No espera la carga del indice de Mismo producto, que en un arranque en frio
+    tarda unos 20 s: si no esta, rubros va vacio con rubros_pendientes y la
+    pagina vuelve a preguntar."""
+    fotos = fotos_de_tickets_activas()
+    indice = _indice_si_esta_cargado()
+    if indice is None:
+        return {"fotos": fotos, "rubros": {}, "rubros_pendientes": True}
     try:
-        rubros = _rubros_de_gastos()
+        rubros = _rubros_de_gastos(indice)
     except Exception:
         rubros = {}
-    return {"fotos": fotos_de_tickets_activas(), "rubros": rubros}
+    return {"fotos": fotos, "rubros": rubros}
 
 
 @api.post("/gastos/leer-ticket")
@@ -2038,9 +2044,9 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 def _indice_si_esta_cargado():
     """El indice de Mismo producto si ya esta en memoria, o None.
 
-    La tarjeta de un link no espera la carga: en una instancia fria tarda unos
-    4 s y el crawler de WhatsApp corta antes. Sin indice va la tarjeta general
-    y se carga en segundo plano, para que el proximo link ya la tenga."""
+    Para quien no puede esperar la carga: la tarjeta de un link (el crawler de
+    WhatsApp corta antes; sin indice va la tarjeta general) y /gastos/estado.
+    Si no esta, se carga en segundo plano para el proximo pedido."""
     guardado = _cache.get(("_cargar_indice_mismo_producto", (), ()))
     if guardado:
         return guardado[1]

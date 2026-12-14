@@ -481,7 +481,8 @@ export async function obtenerOrigenCadenas(): Promise<{ tienda_online: string[] 
 }
 
 /** Si la API lee fotos de tickets: apagado hasta activar Gemini pago (2026-11-23). */
-export async function obtenerEstadoGastos(): Promise<{ fotos: boolean; rubros?: Record<string, string> }> {
+// rubros_pendientes: la API contesta sin esperar su indice; hay que volver a preguntar.
+export async function obtenerEstadoGastos(): Promise<{ fotos: boolean; rubros?: Record<string, string>; rubros_pendientes?: boolean }> {
   const respuesta = await fetch(`${API_BASE}/gastos/estado`);
   if (!respuesta.ok) await fallar(respuesta, "No se pudo saber si se leen fotos");
   return respuesta.json();
