@@ -2,47 +2,54 @@
 
 ## Context
 
-- `api/mismo_producto.py` tiene en memoria un índice por producto, con descripción, marca, categoría, precios por cadena y palabras normalizadas, y ya resuelve búsquedas y listas sin BigQuery.
-- El índice del mapa (`_indice_mapa()`) tiene las promos del día por sucursal y arma la vidriera.
-- La taxonomía tiene "Alimento para mascotas" (perros y gatos juntos), "Panales", "Cerveza" y "Vinos y licores". No hay categoría para Sin TACC, vegetariano ni proteico: hay que ir por descripción.
-- Las descripciones de SEPA vienen cortadas y en mayúsculas ("GALLETITAS ARROZ S/TACC 100G").
-- Avisos de oferta (`avisos-de-oferta`) ya permite vigilar productos.
+- `api/mismo_producto.py` tiene en memoria un índice por producto con descripción, marca, categoría y precios por cadena. `cotizar_lista(indice, items, cadenas, mayoristas)` responde `POST /mismo-producto/lista`.
+- La taxonomía tiene las categorías "Alimento para mascotas" (perros y gatos juntos), "Panales", "Cerveza" y "Vinos y licores".
+- `TuMesPage.tsx` ya junta los `id_producto` de las líneas de tickets del mes, llama a `cotizarLista` y pasa los precios a `frasesDelMes`, que usa `compararConPrecios` para decir lo pagado de más.
+- `LineaGasto` (`types/index.ts`) guarda `id_producto`, `categoria` e `importe`. Solo las compras con ticket o con compra online tienen líneas; los gastos cargados a mano no.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Grupos útiles el día uno con lo que ya hay en memoria.
-- Que agregar o ajustar un grupo sea editar un JSON y correr sus tests.
+- Que el grupo exista como dato confiable, para el usuario hoy y para las marcas después.
+- Que el usuario reciba una respuesta sobre su plata sin dar ningún dato nuevo.
+- Que sumar un grupo sea editar un JSON y correr sus tests.
 
 **Non-Goals:**
-- Contador de miembros, muro o comentarios: necesitan servidor y moderación. Van después de abrir las cuentas.
-- Marcas, premios o concursos dentro del grupo.
-- Clasificar productos con Gemini para Sin TACC o veganos: cuesta y puede afirmar de más. Queda como evolución, con la lista oficial de ANMAT de alimentos libres de gluten.
+- Página por grupo, "Sumarme", "Tus grupos" en la portada, entrada en el menú y cartel de premios. Vuelven en un change propio cuando haya una marca con un beneficio concreto que mostrar. Ahí, el "¿Querés que las marcas de pañales te ofrezcan premios?" es un consentimiento para algo real.
+- Grupos de salud o de dieta (Sin TACC, vegetariano, vegano, proteico). Se descartan por precisión (las palabras de la descripción no alcanzan para decir que algo es apto) y por privacidad (datos sensibles).
+- Guardar en el servidor qué grupos compra cada persona, aunque sea agregado. Eso depende del consentimiento de estudios y de señales anónimas, que siguen apagados.
 
 ## Decisions
 
-1. **`api/datos/grupos.json`** con `id`, `nombre`, `icono`, `metodo`, `categorias[]`, `incluye[]`, `excluye[]` y `aclaracion`. Las palabras se normalizan igual que en `mismo_producto` (minúsculas, sin tildes), y `incluye` admite variantes con barra y puntos (`s/tacc`, `sin t.a.c.c`) mediante una normalización que saca puntos y barras antes de comparar.
-2. **`api/grupos.py`**: `productos_del_grupo(indice, grupo)` se calcula una vez por `id(indice)` y por grupo, y se guarda. La página pide `GET /api/grupos/{id}?latitud&longitud` y la API ordena por precio por unidad en las cadenas de la zona (las de `/zonas`, como Tu lista) y cruza con las promos cerca del índice del mapa por `id_producto`.
-   - Alternativa descartada: un mart nuevo en dbt. Agrega corridas y cuota para algo que ya está en memoria.
-3. **Palabras iniciales**, que se afinan con muestras reales en la tarea 1.3:
-   - Sin TACC: `sin tacc`, `s/tacc`, `sin gluten`, `libre de gluten`, `apto celiaco`.
-   - Vegetariano y vegano: `vegano`, `vegan`, `vegetal`, `plant based`, `tofu`, `seitan`, `notco`, `not milk`, `hamburguesa de soja`, `medallon de lentejas`, `medallon de garbanzos`.
-   - Proteico y bajo en calorías: `protein`, `proteina`, `alto en proteinas`, `light`, `0%`, `cero azucar`, `sin azucar agregada`, `zero`.
-   - Perros: categoría Alimento para mascotas; incluye `perro`, `dog`, `canin`, `cachorro`; excluye `gato`, `cat`, `felin`.
-   - Vino: categoría Vinos y licores; incluye `vino`, `malbec`, `cabernet`, `torrontes`, `syrah`, `blend`, `espumante`, `champagne`; excluye `licor`, `fernet`, `whisky`, `vodka`, `gin`, `ron`, `aperitivo`.
-4. **Sumarse = `changuito.grupos.v1`** en `localStorage`, con un arreglo de ids. Con cuenta, se suma al espacio sincronizado como lista (gana la unión). No hay endpoint de "sumarse": el servidor no sabe quién está en qué grupo hasta que exista el consentimiento correspondiente.
-5. **Rutas diferidas** `/grupos` y `/grupos/:id`, como las demás secciones fuera de la barra.
+1. **`api/datos/grupos.json`**: una lista de `{id, nombre, icono, categorias[], incluye[], excluye[]}`. `categorias` no puede estar vacía. Las palabras se normalizan igual que en `mismo_producto` (minúsculas, sin tildes).
+2. **`api/grupos.py`**:
+   - `cargar_grupos()` lee y valida el archivo.
+   - `grupos_por_producto(indice) -> dict[id_producto, tuple[str, ...]]` se calcula una vez por `id(indice)` y se guarda, igual que los demás cachés por índice. Solo se guardan los productos con al menos un grupo.
+   - `grupos_de(indice, id_producto) -> list[str]`.
+3. **`cotizar_lista` suma `grupos`** a cada producto de la respuesta, con `grupos_de`. Es un campo nuevo; la forma del pedido no cambia.
+   - Alternativa descartada: un endpoint aparte `/api/grupos?ids=…`. Agrega un pedido más y manda la misma lista de productos dos veces.
+   - Alternativa descartada: mandar las reglas al teléfono y clasificar ahí. Duplica la regla en dos lugares.
+4. **`loQueComprasSeguido(gastos, hoy, gruposPorProducto, preciosDeZona)`** en `utils/tuMes.ts`, función pura:
+   - toma las líneas con `id_producto` de los gastos reales (sin ejemplo);
+   - agrupa por grupo y aplica los umbrales: $ 5.000 en el mes y 2 compras en 60 días;
+   - compara contra el mismo tramo del mes anterior;
+   - para "En <cadena> te salían…" filtra las líneas del grupo y llama a `compararConPrecios`, como hace `frasesDelMes` por rubro;
+   - devuelve como máximo 3 grupos.
+
+   Los umbrales van como constantes con nombre al lado de los de las frases.
+5. **`TuMesPage`** arma `gruposPorProducto` con la misma respuesta de `cotizarLista` que ya pide; no hay un pedido nuevo. La cotización de hoy cubre los productos del mes. Los del mes anterior se cotizan solo si hace falta el grupo y no vinieron en la cotización del mes: se suman a la misma lista, respetando `MAXIMO_PRODUCTOS`. El bloque va después de las frases del mes, con el estilo de los paneles existentes (`BarraAnimada`, `Indicador`).
 
 ## Risks / Trade-offs
 
-- [Falsos positivos por descripción ("0%" en un yogur que no es light, "vegetal" en un aceite)] → Una tarea revisa 50 productos por grupo y ajusta las exclusiones. Un test fija ejemplos buenos y malos. La aclaración de precisión queda visible.
-- [Responsabilidad con celíacos] → Nunca decir "apto". Decir "su descripción dice sin TACC" y recomendar el logo oficial. Es un requirement.
-- [Grupos con pocos productos en una zona chica] → Con menos de 5 productos en la zona, se muestran los del país con la aclaración.
+- [Pocas personas cumplen los umbrales al principio] → Es aceptable: el bloque no aparece y Tu mes no cambia. Los umbrales se revisan con los tickets de Rodrigo en la tarea de revisión.
+- [Un producto mal categorizado en SEPA (un alimento de gato en una línea de perro)] → Las exclusiones por palabra y un test con ejemplos reales. Como el grupo no se usa para afirmar nada sobre el producto, un error cuesta poco.
+- [La cotización supera `MAXIMO_PRODUCTOS` en un mes con muchos tickets] → Se priorizan los productos de líneas con más importe; si un grupo queda sin cotizar, se muestra lo gastado sin la comparación.
 
 ## Migration Plan
 
-API y frontend juntos en un deploy normal. Para volver atrás, la revisión anterior; los grupos guardados en el teléfono quedan sin uso.
+API y frontend juntos en un deploy normal. El campo `grupos` es nuevo, así que un frontend viejo contra la API nueva no cambia. Un frontend nuevo contra la API vieja no muestra el bloque, porque ningún producto trae grupo. Para volver atrás, la revisión anterior.
 
 ## Open Questions
 
-- ¿Se suma más adelante la lista oficial de ANMAT para Sin TACC? No cambia este change: entraría como otro método de selección.
+- Siguientes grupos por categoría (Mate, Bebé además de pañales, Gaseosas): se suman editando el JSON cuando Rodrigo los elija.
+- Cuándo y cómo preguntar por premios de marcas: depende del primer acuerdo con una marca y del consentimiento de estudios.

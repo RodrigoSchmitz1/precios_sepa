@@ -479,6 +479,8 @@ export type ResultadoLista = {
   productos: (ProductoComparado & {
     cantidad: number;
     mas_barato: { cadena: string; precio: number; cambio?: CambioDePrecio | null };
+    /** Los ids de sus grupos de compra (openspec grupos-tematicos). Opcional: la API vieja no lo manda. */
+    grupos?: string[];
     /** El precio en cada cadena que lo tiene (app-para-el-usuario): Mi compra muestra el de la cadena de la cifra. */
     precios?: Record<string, number>;
   })[];

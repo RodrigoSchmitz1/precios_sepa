@@ -13,19 +13,24 @@ import TuMesPage from "./TuMesPage";
 /* openspec socios-fundadores. */
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+// Lo que responde la API y la zona elegida, para cada prueba.
+const api = vi.hoisted(() => ({ productos: [] as unknown[], zona: null as null | { cadenas: string[] } }));
+
 vi.mock("../api/client", () => ({
   obtenerPromosBancarias: () => Promise.resolve({ promos: [], revisadas_hasta: null }),
   obtenerEstadoGastos: () => Promise.resolve({ fotos: false, rubros: {} }),
-  cotizarLista: () => Promise.resolve({ productos: [] }),
+  cotizarLista: () => Promise.resolve({ productos: api.productos }),
   obtenerEstadoSenales: () => Promise.resolve({ activas: false }),
 }));
-vi.mock("../contexto/zona", () => ({ useZona: () => ({ zona: null }) }));
+vi.mock("../contexto/zona", () => ({ useZona: () => ({ zona: api.zona }) }));
 
 let contenedor: HTMLDivElement;
 let raiz: Root;
 
 beforeEach(() => {
   window.localStorage.clear();
+  api.productos = [];
+  api.zona = null;
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
   raiz = createRoot(contenedor);
@@ -79,6 +84,32 @@ describe("Tu mes", () => {
     expect(texto()).toContain("Cargá un presupuesto para saber cuánto te queda por día");
     expect(texto()).toContain("Ponerte un presupuesto para el mes");
     expect(texto()).not.toContain("Te quedan");
+  });
+
+  it("pañales más baratos en otra cadena", async () => {
+    window.localStorage.setItem("changuito.gastos.constantes.v1", JSON.stringify({ cobertura_minima_comparacion: 0.6 }));
+    const ticket = (id_producto: string, importe: number, i: number) => ({
+      ...gastoAMano("Carrefour", hoy, importe, i),
+      origen: "foto" as const,
+      cadenas_sepa: ["Carrefour"],
+      lineas: [{ descripcion: id_producto, cantidad: 1, precio_unitario: importe, importe, codigo: id_producto, id_producto, nombre: id_producto, categoria: "Panales", vinculo: "codigo" as const }],
+    });
+    guardarGastos([ticket("p1", 20000, 1), ticket("p2", 18000, 2)]);
+    api.zona = { cadenas: ["Carrefour", "Coto"] };
+    api.productos = [
+      { id_producto: "p1", grupos: ["panales"], precios: { Carrefour: 20000, Coto: 16500 } },
+      { id_producto: "p2", grupos: ["panales"], precios: { Carrefour: 18000, Coto: 15000 } },
+    ];
+    await pintar(<TuMesPage />);
+    expect(texto()).toContain("Lo que comprás seguido");
+    expect(texto()).toContain("Pañales este mes: $ 38.000");
+    expect(texto()).toContain("En Coto te salían $ 31.500");
+  });
+
+  it("sin tickets: no hay bloque de lo que comprás seguido", async () => {
+    unMesConDatos();
+    await pintar(<TuMesPage />);
+    expect(texto()).not.toContain("Lo que comprás seguido");
   });
 
   it("solo el ejemplo: la acción para anotar y ningún cálculo", async () => {

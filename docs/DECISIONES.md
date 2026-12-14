@@ -3014,3 +3014,36 @@ Crece 3,6 KB; el tope del change era 15 KB. Sin bibliotecas nuevas.
 Mis gastos (ejemplo y gastos cargados), Tarjeta y "Ticket leído" se recorrieron
 en WebKit a 375 y 414 px: nada se sale del ancho, ningún control mide menos de
 24 px y las animaciones terminan.
+
+## 2026-12-14 — Grupos de compra (openspec grupos-tematicos)
+
+Cuatro grupos definidos en `api/datos/grupos.json`: categorías de SEPA más
+palabras que excluyen. Sumar uno es editar ese archivo y correr
+`api/test_grupos.py`. La clasificación sale del índice de Mismo producto, en
+memoria, sin consultas a BigQuery.
+
+Medido el 14-12 sobre el índice del 13-12 (51.619 productos, leído con la
+Storage Read API):
+
+| Grupo | Productos | Afuera de sus categorías por exclusión |
+|---|---|---|
+| Perro | 316 | 176 |
+| Pañales | 210 | 0 |
+| Cerveza | 306 | 0 |
+| Vino | 1.770 | 520 |
+
+Excluir solo "gato" y "felino" no alcanzaba: entraban Whiskas, Cat Chow, Felix,
+las piedras sanitarias y hasta fideos mal categorizados. En Vino entraban
+whisky abreviado ("W.JAMESON"), sidra, vermut y aperitivos. La lista creció con
+lo visto en el índice; cada caso quedó en los tests. Una exclusión puede chocar
+con la forma fonética de otra palabra ("fizz" y "fish" se leen igual), así que
+conviene mirar qué saca antes de sumar una.
+
+Queda ruido conocido: algunas marcas de mascotas cuyo nombre no dice si es de
+perro o de gato. Se acepta porque el grupo no afirma nada sobre el producto.
+
+No hay grupos de salud ni de dieta (Sin TACC, celíacos, vegetariano, vegano,
+proteico). Dos motivos: las palabras de una descripción no alcanzan para decir
+que algo es apto, y saber que alguien compra para una condición de salud es un
+dato sensible (ley 25.326). Sumarlos pide un change propio, con una fuente
+oficial y consentimiento explícito.

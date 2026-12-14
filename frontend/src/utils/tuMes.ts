@@ -8,6 +8,7 @@ import type { Gasto, GastoFijo, PromoBancaria } from "../types";
 import { importe, pesosYDolares } from "../components/tarjeta/formato";
 import { ahorroDelMes } from "./ahorroDelMes";
 import { compararConPrecios } from "./comparacionTicket";
+import { PREFIJO_EJEMPLO } from "./gastosDeEjemplo";
 import { formatearPesos, mesEnPalabras } from "./formato";
 import { CATEGORIA_SIN_DETALLE, hoyEnArgentina, leerGastos, nombreRubroNoSuper, soloSuper } from "./gastos";
 import { diasDelMes, fechaDelMes, fijosQueFaltan, sumarMeses } from "./gastosFijos";
@@ -32,6 +33,21 @@ export const UMBRAL_RUBRO = 0.15;
 export const MINIMO_RUBRO = 10000;
 export const MINIMO_DE_MAS = 5000;
 export const MAXIMO_FRASES = 2;
+/* Lo que compras seguido (openspec grupos-tematicos). */
+export const MINIMO_GRUPO = 5000;
+export const COMPRAS_DE_GRUPO = 2;
+export const DIAS_DE_GRUPO = 60;
+export const MINIMO_DE_MAS_GRUPO = 1000;
+export const MAXIMO_GRUPOS = 3;
+
+/** Como se muestra cada grupo. Que productos son lo dice api/datos/grupos.json;
+ *  un test comprueba que esten los mismos. */
+export const GRUPOS: Record<string, { nombre: string; icono: string }> = {
+  perro: { nombre: "Perro", icono: "🐶" },
+  panales: { nombre: "Pañales", icono: "👶" },
+  cerveza: { nombre: "Cerveza", icono: "🍺" },
+  vino: { nombre: "Vino", icono: "🍷" },
+};
 
 const CLAVE_FUNDADOR = "changuito.fundador.v1";
 const CLAVE_COMPLETAS = "changuito.semanas-completas.v1";
@@ -395,6 +411,89 @@ export function frasesDelMes(gastos: Gasto[], hoy: string, rubros: MapaRubros | 
   return [...frasesDeRubro(gastos, hoy, rubros), ...(zona ? frasesDePagadoDeMas(gastos, hoy, rubros, zona) : [])]
     .sort((a, b) => b.diferencia - a.diferencia)
     .slice(0, MAXIMO_FRASES);
+}
+
+/* --- Lo que compras seguido ---------------------------------------------- */
+
+export type GrupoDelMes = {
+  id: string;
+  gastado: number;
+  /** El mismo tramo del mes anterior. */
+  anterior: number;
+  /** Donde los mismos productos salian menos; null sin zona o sin diferencia que valga. */
+  enOtra: { cadena: string; total: number } | null;
+};
+
+/** Las compras del super de las que salen los grupos: reales y con productos. */
+function comprasConProductos(gastos: Gasto[], hoy: string): Gasto[] {
+  const desde = sumarMeses(mesDe(hoy), -1);
+  const reciente = sumarDias(hoy, -DIAS_DE_GRUPO);
+  return soloSuper(gastos).filter(
+    (g) => !g.id.startsWith(PREFIJO_EJEMPLO) && (mesDe(g.fecha) >= desde || g.fecha > reciente) && g.lineas.some((l) => l.id_producto),
+  );
+}
+
+/** Los productos que hay que cotizar para Tu mes: los del mes primero y, dentro
+ *  de cada tanda, los de mas importe (la cotizacion tiene un tope). */
+export function productosParaGrupos(gastos: Gasto[], hoy: string): string[] {
+  const suma = new Map<string, { delMes: number; total: number }>();
+  for (const g of comprasConProductos(gastos, hoy)) {
+    for (const l of g.lineas) {
+      if (!l.id_producto) continue;
+      const s = suma.get(l.id_producto) ?? { delMes: 0, total: 0 };
+      s.total += l.importe;
+      if (mesDe(g.fecha) === mesDe(hoy)) s.delMes += l.importe;
+      suma.set(l.id_producto, s);
+    }
+  }
+  return [...suma].sort((a, b) => b[1].delMes - a[1].delMes || b[1].total - a[1].total).map(([id]) => id);
+}
+
+/** Como mucho tres grupos, de mas a menos gastado en el mes. */
+export function loQueComprasSeguido(
+  gastos: Gasto[],
+  hoy: string,
+  gruposPorProducto: Record<string, string[]>,
+  zona: PreciosDeZona | null,
+): GrupoDelMes[] {
+  const compras = comprasConProductos(gastos, hoy);
+  const mes = mesDe(hoy);
+  const mesAnterior = sumarMeses(mes, -1);
+  const hasta = Number(hoy.slice(8, 10));
+  const reciente = sumarDias(hoy, -DIAS_DE_GRUPO);
+  const importeDe = (lista: Gasto[]) => lista.reduce((s, g) => s + g.lineas.reduce((t, l) => t + l.importe, 0), 0);
+
+  return Object.keys(GRUPOS)
+    .flatMap((id) => {
+      // Cada compra con solo las lineas del grupo.
+      const delGrupo = compras.flatMap((g) => {
+        const lineas = g.lineas.filter((l) => l.id_producto && gruposPorProducto[l.id_producto]?.includes(id));
+        return lineas.length > 0 ? [{ ...g, lineas }] : [];
+      });
+      const tramo = (m: string) => delGrupo.filter((g) => mesDe(g.fecha) === m && Number(g.fecha.slice(8, 10)) <= hasta);
+      const ahora = tramo(mes);
+      const gastado = importeDe(ahora);
+      if (gastado < MINIMO_GRUPO || delGrupo.filter((g) => g.fecha > reciente && g.fecha <= hoy).length < COMPRAS_DE_GRUPO) return [];
+      return [{ id, gastado: Math.round(gastado), anterior: Math.round(importeDe(tramo(mesAnterior))), enOtra: dondeSaliaMenos(ahora, zona) }];
+    })
+    .sort((a, b) => b.gastado - a.gastado)
+    .slice(0, MAXIMO_GRUPOS);
+}
+
+/** Todo lo del grupo en el mes, junto, en la cadena de la zona mas barata. */
+function dondeSaliaMenos(compras: Gasto[], zona: PreciosDeZona | null): GrupoDelMes["enOtra"] {
+  if (!zona) return null;
+  // Con tickets de varias cadenas no hay "la misma" en la que ya se compro.
+  const unaSola = new Set(compras.map((g) => g.cadena)).size === 1;
+  const junto = {
+    ...compras[0],
+    cadena: unaSola ? compras[0].cadena : "",
+    cadenas_sepa: unaSola ? compras[0].cadenas_sepa : [],
+    lineas: compras.flatMap((g) => g.lineas),
+  };
+  const c = compararConPrecios(junto, zona.precios, zona.cadenas, zona.coberturaMinima);
+  if (c.estado !== "ok" || c.esLaMisma || c.diferencia < MINIMO_DE_MAS_GRUPO) return null;
+  return { cadena: c.cadena, total: Math.round(c.total) };
 }
 
 /* --- Socio fundador ------------------------------------------------------ */

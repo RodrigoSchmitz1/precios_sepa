@@ -2,81 +2,68 @@
 
 ## Purpose
 
-Agrupar productos y personas alrededor de una necesidad de compra (Sin TACC, vegetariano y vegano, proteico, perros, pañales, cerveza y vino), para que cada usuario siga lo suyo con precios y promos de su zona, y para que más adelante las marcas tengan dónde sumar premios.
+Saber a qué grupo de compra pertenece un producto (Perro, Pañales, Cerveza, Vino), para darle a cada persona una respuesta sobre lo que gasta en lo suyo y, más adelante, para que las marcas de cada grupo sepan a quién orientar un premio.
 
 ## ADDED Requirements
 
 ### Requirement: Grupos definidos en un solo lugar
-Los grupos SHALL definirse en un solo archivo de datos. Cada grupo tiene id, nombre, ícono, categorías de SEPA, palabras que incluyen, palabras que excluyen y el método de selección: "por categoría" o "por descripción". La API, la página y los tests SHALL leer ese archivo. Los grupos iniciales SHALL ser:
+Los grupos SHALL definirse en un solo archivo de datos. Cada grupo tiene id, nombre, ícono, categorías de SEPA, palabras que excluyen y, opcionalmente, palabras que incluyen. La API y los tests SHALL leer ese archivo. Los grupos de este change SHALL ser:
 
-| Grupo | Método |
-| --- | --- |
-| Sin TACC | por descripción |
-| Vegetariano y vegano | por descripción |
-| Proteico y bajo en calorías | por descripción |
-| Perros | Alimento para mascotas, excluyendo gato |
-| Pañales | por categoría |
-| Cerveza | por categoría |
-| Vino | Vinos y licores, solo vinos |
+| Grupo | Categoría de SEPA | Ajuste |
+| --- | --- | --- |
+| Perro | Alimento para mascotas | excluye lo de gatos (gato, felino, cat y sus marcas), las piedras sanitarias y lo mal categorizado |
+| Pañales | Panales (así se llama en la taxonomía) | ninguno |
+| Cerveza | Cerveza | ninguno |
+| Vino | Vinos y licores | excluye licores, destilados, aperitivos, vermut, sidra y lo que no es bebida |
+
+La lista exacta de palabras de cada grupo es la del archivo de datos; cada falso positivo encontrado queda como caso en los tests.
+
+Todo grupo SHALL partir de al menos una categoría de SEPA. Un grupo armado solo con palabras de la descripción SHALL no existir.
 
 #### Scenario: Agregar un grupo
 - **WHEN** se agrega un grupo "Mate" al archivo con la categoría Yerba
-- **THEN** aparece en la lista de grupos sin tocar el código de la API ni el de la página
+- **THEN** los productos de yerba empiezan a informar el grupo Mate sin tocar el código de la API
+
+#### Scenario: Grupo sin categoría
+- **GIVEN** un grupo en el archivo sin ninguna categoría
+- **WHEN** corren los tests
+- **THEN** el test del archivo falla
 
 ### Requirement: Productos de cada grupo
-Un producto SHALL pertenecer a un grupo si está en una de sus categorías (o el grupo no las limita) y su descripción o su marca contiene alguna palabra que incluye (si el grupo las tiene) y ninguna que excluye. La comparación SHALL ignorar mayúsculas y tildes, y reconocer abreviaturas comunes de SEPA ("S/TACC", "SIN T.A.C.C.").
+Un producto SHALL pertenecer a un grupo si está en una de sus categorías, su descripción o su marca no contiene ninguna palabra que excluye y, si el grupo tiene palabras que incluyen, contiene alguna. La comparación SHALL ignorar mayúsculas y tildes. La pertenencia SHALL calcularse una vez por índice y quedar en memoria.
 
 #### Scenario: Alimento para gatos
 - **GIVEN** "ALIMENTO GATO ADULTO 1KG" en la categoría Alimento para mascotas
-- **WHEN** se arma el grupo Perros
-- **THEN** ese producto no está
+- **WHEN** se clasifica
+- **THEN** no pertenece al grupo Perro
 
-#### Scenario: Abreviatura Sin TACC
-- **GIVEN** "GALLETITAS ARROZ S/TACC 100G"
-- **WHEN** se arma el grupo Sin TACC
-- **THEN** el producto está
+#### Scenario: Fernet
+- **GIVEN** "FERNET BRANCA 750ML" en la categoría Vinos y licores
+- **WHEN** se clasifica
+- **THEN** no pertenece al grupo Vino
 
-### Requirement: Página del grupo
-La página de un grupo SHALL mostrar:
-- los productos del grupo ordenados por precio por unidad de medida en las cadenas de la zona (o del país, diciéndolo), con un máximo de 60;
-- las promos de hoy de esos productos cerca de la zona;
-- un buscador dentro del grupo.
+### Requirement: Sin grupos de salud ni de dieta
+Este change SHALL no definir grupos de salud ni de dieta (Sin TACC, celíacos, vegetariano, vegano, proteico, bajo en calorías). Ninguna pantalla SHALL decir que un producto es apto para celíacos. Sumarlos más adelante requiere un change propio, con una fuente oficial (por ejemplo, el listado de ANMAT de alimentos libres de gluten) y un consentimiento explícito, porque son datos sensibles.
 
-El precio SHALL presentarse como precio por cadena, y las promos como de las sucursales cerca, igual que el resto del sitio.
+#### Scenario: Buscar Sin TACC en los grupos
+- **WHEN** se leen los grupos del archivo
+- **THEN** no hay ninguno de salud ni de dieta
 
-#### Scenario: Grupo Pañales en Palermo
-- **GIVEN** la zona es Palermo
-- **WHEN** el usuario abre `/grupos/panales`
-- **THEN** ve pañales ordenados por precio por unidad en las cadenas cerca, y las promos de pañales de hoy en sucursales cerca
+### Requirement: La cotización informa el grupo
+La respuesta de `POST /mismo-producto/lista` SHALL incluir en cada producto la lista `grupos` con los ids de los grupos a los que pertenece, vacía si no pertenece a ninguno. El pedido SHALL no cambiar, y el servidor SHALL no guardar qué grupos aparecieron en cada pedido.
 
-#### Scenario: Sin zona
-- **WHEN** el usuario abre un grupo sin zona elegida
-- **THEN** ve precios del país con la aclaración "en todo el país" y la invitación a elegir su zona
+#### Scenario: Cotizar unos pañales
+- **GIVEN** un pañal de la categoría Pañales
+- **WHEN** se cotiza una lista que lo incluye
+- **THEN** ese producto viene con `grupos: ["panales"]`
 
-### Requirement: Precisión dicha en los grupos por descripción
-Los grupos "por descripción" SHALL decir en la página que incluyen los productos cuya descripción lo dice, y que puede haber otros aptos que no lo digan. El grupo Sin TACC SHALL además recomendar verificar el logo oficial en el envase. Ninguna página de grupo SHALL afirmar que un producto es apto para celíacos.
-
-#### Scenario: Leer el grupo Sin TACC
-- **WHEN** el usuario abre Sin TACC
-- **THEN** lee que los productos se eligieron porque su descripción dice sin TACC y que conviene verificar el logo en el envase
-
-### Requirement: Sumarse a un grupo
-El usuario SHALL poder sumarse a uno o más grupos y salir con un toque. Los grupos elegidos SHALL guardarse en el teléfono y, con cuenta, sincronizarse. Al sumarse, la app SHALL ofrecer vigilar hasta 5 productos del grupo con los avisos de oferta existentes. Sumarse SHALL no mandar datos nuevos a la API.
-
-#### Scenario: Sumarse a Cerveza
-- **WHEN** el usuario toca "Sumarme" en Cerveza
-- **THEN** el botón pasa a "Sos parte", Cerveza aparece primero en Tus grupos y la app ofrece vigilar 5 cervezas
-
-### Requirement: Cartel de premios del grupo
-Cada página de grupo SHALL tener un cartel que diga que las marcas del grupo van a poder sumar premios para sus socios fundadores, con enlace a Tu historial, sin nombrar marcas, premios ni fechas.
-
-#### Scenario: Ver el cartel
-- **WHEN** el usuario abre cualquier grupo
-- **THEN** ve el cartel con el enlace a Tu historial y ningún nombre de marca ni monto
+#### Scenario: Producto sin grupo
+- **WHEN** se cotiza un paquete de fideos
+- **THEN** ese producto viene con `grupos: []`
 
 ### Requirement: Grupos sin consultas nuevas
-La lista de grupos y la página de cada grupo SHALL salir de los índices que la API ya tiene en memoria, sin consultas a BigQuery, y la lista de productos de cada grupo SHALL calcularse una vez por índice.
+La clasificación SHALL salir del índice de Mismo producto que la API ya tiene en memoria, sin consultas a BigQuery.
 
-#### Scenario: Muchas visitas a un grupo
-- **WHEN** 1.000 visitantes abren el grupo Vino en un día
-- **THEN** no hay ninguna consulta nueva a BigQuery
+#### Scenario: Muchas cotizaciones
+- **WHEN** se cotizan 1.000 listas en un día
+- **THEN** no hay ninguna consulta nueva a BigQuery por los grupos

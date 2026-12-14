@@ -812,7 +812,11 @@ def cotizar_lista(indice: dict, items: list[dict], cadenas: list[str] | None = N
     "mayoristas": por cada uno, cuantos productos de la lista tiene y cuanto
     suman por unidad comprando el bulto. No entran en ningun total, titular ni
     combinacion: esos siguen siendo entre super.
+
+    Cada producto dice ademas sus `grupos` (openspec grupos-tematicos).
     """
+    from grupos import grupos_de  # aca adentro: grupos importa este modulo
+
     pedidos: dict[str, int] = {}
     for item in items[:MAXIMO_PRODUCTOS_LISTA]:
         clave = str(item.get("id_producto", ""))
@@ -838,6 +842,7 @@ def cotizar_lista(indice: dict, items: list[dict], cadenas: list[str] | None = N
         productos.append({
             **_resumen(producto),
             "cantidad": cantidad,
+            "grupos": grupos_de(indice, clave),
             "mas_barato": {"cadena": cadena_barata, "precio": precios[cadena_barata], "cambio": cambios.get(cadena_barata)},
             "_precios": precios,
             "_cambios": cambios,

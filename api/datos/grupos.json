@@ -1,0 +1,36 @@
+{
+  "grupos": [
+    {
+      "id": "perro",
+      "nombre": "Perro",
+      "icono": "🐶",
+      "categorias": ["Alimento para mascotas"],
+      "incluye": [],
+      "excluye": ["gato", "gatito", "gatit", "gat", "felino", "cat", "gati", "whiskas", "felix", "golomiau", "wondercat", "fancy", "feast", "mizzi", "piedra", "granulado", "whisky", "pupa", "sadinesa"]
+    },
+    {
+      "id": "panales",
+      "nombre": "Pañales",
+      "icono": "👶",
+      "categorias": ["Panales"],
+      "incluye": [],
+      "excluye": []
+    },
+    {
+      "id": "cerveza",
+      "nombre": "Cerveza",
+      "icono": "🍺",
+      "categorias": ["Cerveza"],
+      "incluye": [],
+      "excluye": []
+    },
+    {
+      "id": "vino",
+      "nombre": "Vino",
+      "icono": "🍷",
+      "categorias": ["Vinos y licores"],
+      "incluye": [],
+      "excluye": ["licor", "fernet", "brancamenta", "whisky", "whiskey", "w", "bourbon", "vodka", "absolut", "smirnoff", "skyy", "gin", "ginebra", "ron", "jamaica", "bacardi", "havana", "cachaca", "cana", "tequila", "pisco", "cognac", "brandy", "grappa", "aperitivo", "aperitif", "aperit", "aperol", "americano", "amargo", "campari", "cynar", "gancia", "cinzano", "carpano", "martini", "vermouth", "vermut", "cazalis", "hesperidina", "negroni", "spritz", "cocktail", "coctel", "colada", "shooter", "jagermeister", "frangelico", "amarula", "sheridans", "sambuca", "anis", "granadina", "chivas", "jameson", "beefeater", "tanqueray", "brighton", "blenders", "singleton", "smuggler", "daniels", "lemon", "pronto", "sidra", "cider", "anana", "fresa", "fiestita", "cleric", "sidr", "pyrus", "drf", "clerico", "sangria", "perfume", "toilette", "miel", "oblea", "aceto"]
+    }
+  ]
+}

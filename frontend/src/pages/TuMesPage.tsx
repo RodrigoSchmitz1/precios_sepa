@@ -14,7 +14,7 @@ import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import { useZona } from "../contexto/zona";
 import { compartirAhorro } from "../utils/ahorroImagen";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "../utils/formato";
-import { hoyEnArgentina, leerCoberturaMinima, leerGastos, soloSuper } from "../utils/gastos";
+import { hoyEnArgentina, leerCoberturaMinima, leerGastos } from "../utils/gastos";
 import { leerFijos } from "../utils/gastosFijos";
 import { MAXIMO_PRODUCTOS } from "../utils/lista";
 import { leerPresupuesto } from "../utils/presupuesto";
@@ -26,11 +26,14 @@ import {
   ahorroAcumulado,
   frasesDelMes,
   gastosConFijos,
+  GRUPOS,
   leerGastosPropios,
   leerSemanasCompletas,
+  loQueComprasSeguido,
   loQueTeQueda,
   marcarSemanaCompleta,
   mesCompleto,
+  productosParaGrupos,
   registrarFundador,
   textoFundador,
   type Evento,
@@ -48,6 +51,23 @@ const ICONOS: Record<Evento["tipo"], string> = { promo: "🏷️", cierre: "💳
 function fraseEnPalabras(f: Frase): string {
   if (f.cadena) return `Pagaste ${formatearPesos(f.diferencia)} de más en ${f.rubro.toLowerCase()} por comprar en ${f.cadena}`;
   return `Vas ${porcentajeEntero(Math.abs(f.porcentaje!))} ${f.porcentaje! > 0 ? "arriba" : "abajo"} en ${f.rubro} que el mes pasado`;
+}
+
+/** La cifra de ahora contra la otra, cada una con su barra. */
+function Barras({ barras, mayor }: { barras: Frase["barras"]; mayor: number }) {
+  return (
+    <>
+      {barras.map((b, i) => (
+        <div key={b.etiqueta} className="mt-2">
+          <p className="flex justify-between gap-2 text-xs text-tinta-media">
+            <span>{b.etiqueta}</span>
+            <span className="numero">{formatearPesos(b.valor)}</span>
+          </p>
+          <BarraAnimada fraccion={b.valor / mayor} color={i === 0 ? "var(--color-marca)" : "var(--color-linea-fuerte)"} visible />
+        </div>
+      ))}
+    </>
+  );
 }
 
 /** El gasto acumulado contra la linea recta del presupuesto. */
@@ -151,24 +171,31 @@ function TuMesPage() {
     };
   }, [hayGastos]);
   const coberturaMinima = leerCoberturaMinima();
-  const ids = [
-    ...new Set(
-      soloSuper(gastos)
-        .filter((g) => mesDe(g.fecha) === mes && g.origen === "foto")
-        .flatMap((g) => g.lineas.map((l) => l.id_producto).filter((id): id is string => !!id)),
-    ),
-  ].slice(0, MAXIMO_PRODUCTOS);
-  const claveCotizacion = zona && ids.length > 0 && coberturaMinima != null ? JSON.stringify([ids, zona.cadenas]) : "";
-  const [cotizado, setCotizado] = useState<{ clave: string; precios: Record<string, Record<string, number>> } | null>(null);
+  // Los productos de los tickets: la cotizacion trae su precio en cada cadena y
+  // a que grupo pertenecen.
+  const ids = productosParaGrupos(gastos, hoy).slice(0, MAXIMO_PRODUCTOS);
+  const claveCotizacion = ids.length > 0 ? JSON.stringify([ids, zona?.cadenas ?? []]) : "";
+  const [cotizado, setCotizado] = useState<{
+    clave: string;
+    precios: Record<string, Record<string, number>>;
+    grupos: Record<string, string[]>;
+  } | null>(null);
   useEffect(() => {
     if (!claveCotizacion) return;
     let cancelado = false;
     const [productos, cadenas] = JSON.parse(claveCotizacion) as [string[], string[]];
     Promise.resolve()
       .then(() => cotizarLista(productos.map((id_producto) => ({ id_producto, cantidad: 1 })), cadenas))
-      .then((r) => !cancelado && setCotizado({ clave: claveCotizacion, precios: Object.fromEntries(r.productos.map((p) => [p.id_producto, p.precios ?? {}])) }))
+      .then((r) => {
+        if (cancelado) return;
+        setCotizado({
+          clave: claveCotizacion,
+          precios: Object.fromEntries(r.productos.map((p) => [p.id_producto, p.precios ?? {}])),
+          grupos: Object.fromEntries(r.productos.map((p) => [p.id_producto, p.grupos ?? []])),
+        });
+      })
       .catch(() => {
-        /* sin cotizacion no se dice lo pagado de mas */
+        /* sin cotizacion no hay grupos ni se dice lo pagado de mas */
       });
     return () => {
       cancelado = true;
@@ -179,6 +206,7 @@ function TuMesPage() {
       ? { precios: cotizado.precios, cadenas: cadenasVisibles(zona), coberturaMinima }
       : null;
   const frases = frasesDelMes(gastos, hoy, rubros, preciosDeZona);
+  const seguido = cotizado?.clave === claveCotizacion && claveCotizacion ? loQueComprasSeguido(gastos, hoy, cotizado.grupos, preciosDeZona) : [];
 
   const ahorro = ahorroAcumulado(gastos, hoy);
   const [aviso, setAviso] = useState("");
@@ -334,18 +362,46 @@ function TuMesPage() {
                 return (
                   <article key={f.clave} className="tarjeta p-5">
                     <p className="text-base font-bold text-tinta">{fraseEnPalabras(f)}</p>
-                    {f.barras.map((b, i) => (
-                      <div key={b.etiqueta} className="mt-2">
-                        <p className="flex justify-between gap-2 text-xs text-tinta-media">
-                          <span>{b.etiqueta}</span>
-                          <span className="numero">{formatearPesos(b.valor)}</span>
-                        </p>
-                        <BarraAnimada fraccion={b.valor / mayor} color={i === 0 ? "var(--color-marca)" : "var(--color-linea-fuerte)"} visible />
-                      </div>
-                    ))}
+                    <Barras barras={f.barras} mayor={mayor} />
                   </article>
                 );
               })}
+            </section>
+          )}
+
+          {seguido.length > 0 && (
+            <section aria-labelledby="titulo-seguido" className="tarjeta p-5 mb-4">
+              <h2 id="titulo-seguido" className="text-base font-bold text-tinta">
+                Lo que comprás seguido
+              </h2>
+              <ul className="divide-y divide-linea">
+                {seguido.map((g) => {
+                  const mayor = Math.max(g.gastado, g.anterior);
+                  return (
+                    <li key={g.id} className="py-3">
+                      <p className="text-base font-bold text-tinta">
+                        <span aria-hidden="true">{GRUPOS[g.id].icono} </span>
+                        {GRUPOS[g.id].nombre} este mes: <span className="numero">{formatearPesos(g.gastado)}</span>
+                      </p>
+                      <Barras
+                        barras={[
+                          { etiqueta: "Este mes", valor: g.gastado },
+                          { etiqueta: "El mes pasado a esta altura", valor: g.anterior },
+                        ]}
+                        mayor={mayor}
+                      />
+                      {g.enOtra && (
+                        <p className="mt-2 text-sm font-semibold text-ahorro">
+                          En {g.enOtra.cadena} te salían <span className="numero">{formatearPesos(g.enOtra.total)}</span>
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <ComoSeCalcula>
+                <p>Sale de los productos de tus tickets, antes de descuentos. La otra cadena se compara con sus precios de lista de hoy, que son para todo el país y no de una sucursal.</p>
+              </ComoSeCalcula>
             </section>
           )}
 

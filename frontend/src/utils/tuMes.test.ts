@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Gasto, GastoFijo, LineaGasto, PromoBancaria } from "../types";
 import { textoDeImagen } from "./ahorroImagen";
 import { gastoAMano, gastoNoSuper, guardarGastos } from "./gastos";
 import { leerTarjeta, primeraCuotaSegunCierre, CLAVE_TARJETA, type ConsumoTarjeta, type TarjetaCredito } from "./tarjetaCredito";
 import {
+  GRUPOS,
+  loQueComprasSeguido,
+  productosParaGrupos,
   agendaDeLaPlata,
   ahorroAcumulado,
   frasesDelMes,
@@ -223,6 +227,61 @@ describe("las frases del mes", () => {
     const gastos = [conLineas("2026-12-10", [linea("Leche", 20000)])];
     expect(frasesDelMes(gastos, "2026-12-15", RUBROS, zona(16000))).toEqual([]);
     expect(frasesDelMes(gastos, "2026-12-15", RUBROS, zona(8000))).toMatchObject([{ rubro: "Lácteos", cadena: "Coto", diferencia: 12000 }]);
+  });
+});
+
+describe("lo que comprás seguido", () => {
+  const ticket = (fecha: string, cadena: string, lineas: LineaGasto[], extra: Partial<Gasto> = {}) =>
+    compra(fecha, lineas.reduce((s, l) => s + l.importe, 0), { origen: "foto", cadena, cadenas_sepa: [cadena], lineas, ...extra });
+  const GRUPO_DE = { p1: ["panales"], p2: ["panales"], v1: ["vino"], c1: ["cerveza"], d1: ["perro"] };
+  const panales = () => [
+    ticket("2026-12-02", "Carrefour", [linea("Panales", 20000, "p1")]),
+    ticket("2026-12-10", "Carrefour", [linea("Panales", 18000, "p2"), linea("Arroz", 3000, "arroz")]),
+    ticket("2026-11-05", "Carrefour", [linea("Panales", 30000, "p1")]),
+  ];
+  const zona = (p1: number, p2: number) => ({
+    precios: { p1: { Carrefour: 20000, Coto: p1 }, p2: { Carrefour: 18000, Coto: p2 } },
+    cadenas: new Set(["Carrefour", "Coto"]),
+    coberturaMinima: 0.6,
+  });
+
+  it("pañales más baratos en otra cadena", () => {
+    expect(loQueComprasSeguido(panales(), "2026-12-15", GRUPO_DE, zona(16500, 15000))).toEqual([
+      { id: "panales", gastado: 38000, anterior: 30000, enOtra: { cadena: "Coto", total: 31500 } },
+    ]);
+  });
+
+  it("menos de $ 1.000 de diferencia, o sin zona: no nombra otra cadena", () => {
+    expect(loQueComprasSeguido(panales(), "2026-12-15", GRUPO_DE, zona(19600, 17500))[0].enOtra).toBeNull();
+    expect(loQueComprasSeguido(panales(), "2026-12-15", GRUPO_DE, null)[0].enOtra).toBeNull();
+  });
+
+  it("una sola compra de vino en 60 días: no aparece", () => {
+    const gastos = [ticket("2026-12-10", "Coto", [linea("Vino", 40000, "v1")]), ticket("2026-09-01", "Coto", [linea("Vino", 40000, "v1")])];
+    expect(loQueComprasSeguido(gastos, "2026-12-15", GRUPO_DE, null)).toEqual([]);
+  });
+
+  it("menos de $ 5.000 en el mes, gastos a mano o de ejemplo: nada", () => {
+    const poco = [1, 2].map((d) => ticket(`2026-12-0${d}`, "Coto", [linea("Vino", 2000, "v1")]));
+    const ejemplo = [1, 2].map((d) => ticket(`2026-12-0${d}`, "Coto", [linea("Vino", 9000, "v1")], { id: `ejemplo-${d}` }));
+    const aMano = [compra("2026-12-01", 50000), compra("2026-12-02", 50000)];
+    expect(loQueComprasSeguido([...poco, ...ejemplo, ...aMano], "2026-12-15", GRUPO_DE, null)).toEqual([]);
+  });
+
+  it("como mucho tres, de más a menos gastado", () => {
+    const gastos = [1, 2].map((d) =>
+      ticket(`2026-12-0${d}`, "Coto", [linea("a", 4000, "p1"), linea("b", 7000, "v1"), linea("c", 6000, "c1"), linea("d", 5000, "d1")]),
+    );
+    expect(loQueComprasSeguido(gastos, "2026-12-15", GRUPO_DE, null).map((g) => g.id)).toEqual(["vino", "cerveza", "perro"]);
+  });
+
+  it("cotiza primero lo del mes y de más importe", () => {
+    expect(productosParaGrupos(panales(), "2026-12-15")).toEqual(["p1", "p2", "arroz"]);
+  });
+
+  it("los grupos que muestra son los de la API", () => {
+    const { grupos } = JSON.parse(readFileSync("../api/datos/grupos.json", "utf-8"));
+    expect(GRUPOS).toEqual(Object.fromEntries(grupos.map((g: { id: string; nombre: string; icono: string }) => [g.id, { nombre: g.nombre, icono: g.icono }])));
   });
 });
 
