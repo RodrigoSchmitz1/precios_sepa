@@ -773,7 +773,7 @@ describe("con otra cara", () => {
     aMano(id, "2026-11-10", lineas.reduce((s, l) => s + l.importe, 0), { origen: "foto", lineas });
   const panel = () => contenedor.querySelector<HTMLElement>('section[aria-label="Resumen del mes"]')!;
   const bloques = () =>
-    [...contenedor.querySelectorAll("[aria-labelledby], [data-plegado]")].map(
+    [...contenedor.querySelectorAll('[aria-labelledby]:not([aria-labelledby="titulo-socios"]), [data-plegado]')].map(
       (s) => (s.hasAttribute("data-plegado") ? "plegado: " : "") + (s.getAttribute("aria-label") ?? s.querySelector("h2")?.firstChild?.textContent),
     );
 
@@ -787,6 +787,13 @@ describe("con otra cara", () => {
     expect(panel().querySelector("svg circle[stroke-dashoffset]")!.getAttribute("stroke-dashoffset")).toBe("35");
     expect(t).toContain("Te tienen que devolver$ 12.000");
     expect(panel().querySelectorAll("[data-etiqueta]").length).toBeLessThanOrEqual(4);
+  });
+
+  it("Desde Mis gastos: el panel lleva a Tu mes, y no hay racha", async () => {
+    guardarGastos([aMano("1", "2026-11-20", 25000), aMano("2", "2026-11-13", 1000)]);
+    await mostrar();
+    expect(panel().querySelector('a[href="/mes"]')!.textContent).toContain("Ver tu mes");
+    expect(contenedor.textContent).not.toContain("semanas seguidas");
   });
 
   it("sin presupuesto: no hay anillo y quedan los demás indicadores", async () => {

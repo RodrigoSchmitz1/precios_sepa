@@ -14,7 +14,7 @@ import { consultarActivos } from "../utils/especial";
 
 const RESPONSABLE = "Rodrigo Schmitz";
 const CONTACTO = "rodri.schmitz@gmail.com";
-const ACTUALIZADA = "5 de diciembre de 2026";
+const ACTUALIZADA = "14 de diciembre de 2026";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
@@ -37,6 +37,15 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: 
       "Sin cuenta, tu zona, Mi compra, Mis gastos, tus avisos de oferta y tu presupuesto se guardan en el navegador de tu teléfono y no se mandan a ningún servidor para guardarse. Buscar precios, las promos y cargar gastos en el teléfono no necesitan cuenta.",
       "Para mostrarte precios y promos cerca, la app le pide a nuestro servidor los datos de tu zona (el centro del barrio o la localidad que elegiste, no tu ubicación exacta) o los productos de tu lista, y el servidor contesta sin guardarlos en ninguna base.",
       "Podés borrar todo esto cuando quieras: en Mis gastos con \"Borrar todos mis gastos\", o borrando los datos del sitio en tu navegador.",
+    ],
+  },
+  {
+    id: "tu-mes",
+    titulo: "Tu mes",
+    parrafos: [
+      "Tu mes (lo que te queda, la agenda, el calendario, tu ahorro y el distintivo de socio fundador) se calcula en tu teléfono con lo que ya cargaste y no se comparte con nadie. No te pedimos tu ingreso. El historial no es dinero ni se canjea, y para compartirlo con marcas antes te vamos a pedir permiso aparte.",
+      "Con cuenta, se guarda además en tu cuenta el mes desde el que sos socio fundador, para que no lo pierdas al cambiar de teléfono.",
+      "Si compartís tu ahorro, es una imagen con la cifra, desde cuándo y el link a Changuito, sin gastos, productos ni súper.",
     ],
   },
   {

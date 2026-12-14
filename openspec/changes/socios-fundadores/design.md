@@ -2,36 +2,49 @@
 
 ## Context
 
-- Los gastos viven en `localStorage` (`utils/gastos.ts`) y, con cuenta, se sincronizan (`utils/sincronizar.ts`).
-- Ya existen la racha (`rachaDeSemanas` en `utils/resumenGastos.ts`), el reintegro marcado "Ya me llegó" (`TeTienenQueDevolver`), el presupuesto (`utils/presupuesto.ts`) y el vínculo de cada línea del ticket (`vinculo`: código, candidato o ninguno).
-- Los gastos de ejemplo viven solo en memoria y no cuentan para la racha (spec de mis-gastos).
-- Las piezas visuales salen de `components/paneles/` (change `gastos-y-tarjeta-con-otra-cara`, que va antes).
+- La primera versión de este change quedó implementada sin commit el 14-12. Incluye:
+  - `utils/historial.ts`, con semanas, ahorro, productos reconocidos, `NIVELES`, `INSIGNIAS`, `novedades`, `marcarVisto` y el registro de fundador con su sincronización;
+  - `pages/HistorialPage.tsx`;
+  - `components/historial/CartelSocios.tsx` y `Celebracion.tsx`;
+  - la ruta `/historial` y la entrada del menú.
+- Los datos que hacen falta ya existen en el teléfono:
+  - presupuesto (`utils/presupuesto.ts`, `avancePresupuesto`);
+  - reintegros con `acredita_desde` y `acredita_hasta` (`utils/reintegros.ts`);
+  - gastos fijos con `dia` (`utils/gastosFijos.ts`, `fechaDelMes`);
+  - tarjetas con cierre y cuotas (`utils/tarjetas.ts`, Lo que viene);
+  - promos bancarias con `dias` y `entidad`, y las entidades que marcó la persona en Mis tarjetas;
+  - topes restantes (`utils/topes.ts`);
+  - la comparación de un ticket con otras cadenas (`utils/comparacionTicket.ts`).
+- Las piezas visuales están en `components/paneles/` (archivado `gastos-y-tarjeta-con-otra-cara`).
+- En el árbol también hay cambios sin commit de `mismo-producto-rapido-en-frio`.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Un módulo puro `utils/historial.ts`, con todo el cálculo y tests, que después pueda reutilizar el servidor cuando haya premios.
-- Que el usuario vea crecer algo propio cada semana.
+- Reutilizar lo implementado que sirve y sacar todo lo de juego.
+- Que cada bloque de Tu mes sea una función pura con tests, y que la página solo los muestre.
 
 **Non-Goals:**
-- Validación en el servidor, rankings o comparación con otros usuarios. Llegan con los premios de marcas, en otro change.
-- Puntos canjeables o cualquier valor monetario.
+- Pedir el ingreso (decisión del 14-12).
+- Recordatorios o notificaciones push: otro change, cuando la app se instale como PWA o con Capacitor.
+- Calcular la prioridad de premios: solo queda posible ("meses con el mes completo"), no se implementa.
 
 ## Decisions
 
-1. **Semana = lunes a domingo en hora de la Argentina**, la misma que usa la racha y el tope semanal. Se reutiliza su función de semana para que no haya dos definiciones.
-2. **Umbrales en una constante** `NIVELES = [{nombre:'Recién llegado', semanas:1}, …]` y `INSIGNIAS` con un predicado cada una, en `utils/historial.ts`. El texto de la pantalla, la barra y los tests leen esa misma tabla.
-3. **Fecha de cierre de fundadores** en `FECHA_CIERRE_FUNDADORES: string | null = null` (mismo archivo). Fundador = primer gasto real con fecha anterior al cierre, o cualquier fecha si es `null`. Se guarda `changuito.fundador.v1 = {desde:'AAAA-MM'}` en `localStorage` la primera vez. Con cuenta, se agrega al espacio sincronizado y gana el valor más viejo.
-4. **"Celebrar una vez"**: los niveles e insignias ya vistos se guardan en `changuito.historial-visto.v1`. Una celebración se muestra solo si el hito no estaba visto. Con movimiento reducido, es un aviso estático.
-5. **Imagen para compartir** con `canvas` (como el resultado para compartir que ya existe), con `navigator.share` cuando hay archivos y descarga si no hay. No lleva montos.
-6. **"Hogar compartido"** se toma de la cuenta (hogar con 2 o más personas). Sin cuenta, la insignia se ve apagada con "Compartí tu hogar".
+1. **`utils/historial.ts` pasa a `utils/tuMes.ts`** (con `git mv` para no perder la historia), con un módulo por bloque: `loQueTeQueda`, `agendaDeLaPlata`, `mesCompleto`, `ahorroAcumulado` y `frasesDelMes`. Se borran `NIVELES`, `INSIGNIAS`, `novedades`, `marcarVisto`, `olvidarVisto` y `Celebracion.tsx`, junto con sus tests. El registro de fundador se queda tal cual.
+2. **Lo que te queda reutiliza `avancePresupuesto`**, el mismo cálculo del anillo de Mis gastos, para que las dos pantallas digan lo mismo. Los días restantes cuentan hoy y usan `hoyEnArgentina`. La proyección es lineal (gastado ÷ días transcurridos × días del mes): simple y explicable en "¿Cómo se calcula?".
+3. **La agenda es una lista de eventos tipados** (`promo`, `cierre`, `vencimiento`, `reintegro`, `fijo`), cada uno con `fecha`, `texto`, `monto?` y `destino`, armados por funciones puras y ordenados por día. Para las promos se usan los `dias` de la semana de cada promo vigente, filtradas por las entidades de Mis tarjetas y con el tope restante de `topes.ts`. Para el vencimiento de tarjeta se suma el campo opcional `vence` (1-31) en `tarjetas.ts`, validado como `cierre`.
+4. **Mes completo:** la semana es de lunes a domingo, la misma que usan los topes. Se reutiliza la función de semana existente. Las semanas marcadas "está completa" se guardan en `changuito.semanas-completas.v1`.
+5. **Ahorro acumulado:** suma lo que ya calcula `ahorroDelMes` mes a mes desde el primer gasto real. "Te tienen que devolver" sale de `reintegrosDelMes` en estado pendiente o vencido. La imagen para compartir reutiliza el canvas que se hizo para las insignias, con otro contenido.
+6. **Frases del mes:** dos reglas fijas con umbrales en constantes (`UMBRAL_RUBRO = 0.15`, `MINIMO_RUBRO = 10000`, `MINIMO_DE_MAS = 5000`). El "mismo tramo del mes anterior" son los días 1 a N de ese mes. Para lo pagado de más se usa `compararConPrecios` sobre los tickets del mes, solo con cadenas de la zona.
+7. **Ruta `/mes` con `/historial` redirigido**, diferida en `diferidas.tsx`. La entrada del menú dice "Tu mes", sin nivel.
 
 ## Risks / Trade-offs
 
-- [Borrar los datos del navegador borra el historial sin cuenta] → "Más info" lo dice y ofrece crear la cuenta cuando se abran al público. Mientras tanto, el Excel de gastos sirve de respaldo.
-- [Se puede inflar el historial cargando gastos falsos] → Hoy no da nada canjeable. Cuando haya premios, valen solo los tickets por foto validados en el servidor. Queda anotado para ese change.
-- [La promesa de prioridad crea expectativa] → El texto no dice montos ni fechas, y "Más info" lo aclara (requirement "Lo que se promete y lo que no").
+- [La agenda vacía para quien no cargó tarjetas ni bancos] → Una invitación concreta por cada tipo que falta, que lleva a cargarlo. El escenario está en la spec.
+- [Proyección lineal exagerada a principio de mes (un súper grande el día 2)] → Mostrar el ritmo recién desde el día 7 del mes. Antes, solo lo que queda por día.
+- [Mezclar archivos de dos changes al commitear] → La última tarea separa explícitamente los archivos de este change.
 
 ## Migration Plan
 
-Solo frontend, sin datos para migrar: el historial se calcula con los gastos existentes. Deploy normal.
+Solo frontend. Los datos guardados no cambian. Si alguien llegó a ver la primera versión, la clave `changuito.historial-visto.v1` queda sin uso y se borra al abrir Tu mes.

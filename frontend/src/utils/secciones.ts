@@ -38,6 +38,7 @@ export const RUTA_CARGAR_TICKET = "/gastos?cargar=1";
 
 /** Lo que abre "Mas" en el celular. */
 export const MENU_MAS: Seccion[] = [
+  { ruta: "/mes", nombre: "Tu mes", corto: "Tu mes", icono: "🗓️" },
   { ruta: "/mismo-producto", nombre: "Buscar", corto: "Buscar", icono: "🔎" },
   { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: "🏷️" },
   { ruta: "/inflacion", nombre: "Inflación", corto: "Inflación", icono: "📊" },

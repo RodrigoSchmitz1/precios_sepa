@@ -150,6 +150,16 @@ describe("Tus tarjetas", () => {
     await tocar("Guardar cambios");
     expect(leerTarjeta().tarjetas).toEqual([{ id: "visa", nombre: "Visa", cierre: 3 }]);
   });
+
+  it("el vencimiento es opcional y se puede cargar al editar (openspec socios-fundadores)", async () => {
+    guardarTarjeta({ tarjetas: [VISA], consumos: [] });
+    await mostrar();
+    await abrir("Tus tarjetas");
+    expect(campo("Vencimiento").value).toBe("");
+    await act(async () => escribir(campo("Vencimiento"), "5"));
+    await tocar("Guardar cambios");
+    expect(leerTarjeta().tarjetas).toEqual([{ ...VISA, vence: 5 }]);
+  });
 });
 
 describe("Anotar un consumo", () => {

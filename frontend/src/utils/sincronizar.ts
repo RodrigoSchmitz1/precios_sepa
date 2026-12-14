@@ -23,6 +23,7 @@ import type { Gasto, ItemLista } from "../types";
 import { guardarLista, leerLista, MAXIMO_PEDIDO, MAXIMO_UNIDADES, sumarListas } from "./lista";
 import { guardarMarcaEjemplo, leerMarcaEjemplo } from "./ejemploDeCompra";
 import { leerGastos, guardarGastos } from "./gastos";
+import { guardarFundador, leerFundador, leerGastosPropios, registrarFundador } from "./tuMes";
 import { guardarRubros, leerRubros, type RubroNoSuper } from "./rubrosNoSuper";
 import { fijosValidos, guardarFijos, leerFijos } from "./gastosFijos";
 import type { Miembro, PagoEntreMiembros } from "./saldoHogar";
@@ -414,7 +415,13 @@ export function olvidarCuenta(conCopia: boolean): void {
   guardarPagos([]);
   guardarPersonales(null);
   // Sin copia el telefono queda vacio: un fijo que sigue volveria a anotar gastos.
-  if (!conCopia) guardarFijos([]);
+  if (!conCopia) {
+    guardarFijos([]);
+    guardarFundador(null);
+  } else {
+    const f = leerFundador();
+    if (f) guardarFundador({ desde: f.desde });
+  }
   guardarPendientes([]);
   guardarListaEn(null);
   guardarCuenta(null);
@@ -436,6 +443,10 @@ function registroDe(p: Pendiente, c: EstadoCuenta): RegistroSubida | null {
   if (p.tipo === "item_lista") {
     const item = leerLista().find((i) => idRegistro(i.id_producto) === p.id);
     return item && p.espacio === c.espacio ? { id: p.id, tipo: p.tipo, datos: datosDeItem(item) } : null;
+  }
+  if (p.tipo === "fundador") {
+    const f = leerFundador();
+    return f ? { id: "fundador", tipo: "fundador", datos: { desde: f.desde } } : null;
   }
   if (p.tipo === "fijos") return { id: "fijos", tipo: "fijos", datos: { lista: leerFijos() } };
   if (p.tipo === "pago_entre_miembros") {
@@ -518,6 +529,41 @@ export function aplicarRegistros(registros: RegistroApi[], reemplazar: boolean, 
   if (fijos !== null) guardarFijos(fijosValidos(fijos));
 }
 
+/*
+  El distintivo de socio fundador (openspec socios-fundadores) va en el espacio
+  personal, aun dentro de un hogar: es de la persona. Gana el mes mas viejo, asi
+  que antes de subirlo se mira lo que ya hay en la cuenta.
+*/
+async function sincronizarFundador(c: EstadoCuenta, llegados: RegistroApi[], primera: boolean, completo: boolean): Promise<void> {
+  const propios = leerGastosPropios();
+  const local = registrarFundador(propios);
+  if (!primera && (!local || local.cuenta === c.uid)) return;
+  // En el espacio personal y trayendo desde cero, ya llego todo.
+  let registros = llegados;
+  if (c.hogar || !completo) {
+    registros = [];
+    let desde = 0;
+    for (let vueltas = 0; vueltas < 50; vueltas++) {
+      const r = await api.traerCambios(c.espacio_personal, desde, null);
+      registros.push(...r.registros);
+      desde = r.registros.reduce((m, x) => Math.max(m, x.version), desde);
+      if (!r.hay_mas) break;
+    }
+  }
+  const remoto = registros.filter((r) => r.tipo === "fundador" && !r.borrado).at(-1);
+  const enCuenta = (remoto?.datos as { desde?: unknown } | null | undefined)?.desde;
+  const viejo = typeof enCuenta === "string" && (!local || enCuenta <= local.desde) ? enCuenta : null;
+  if (viejo) {
+    guardarFundador({ desde: viejo, cuenta: c.uid });
+    return;
+  }
+  // Si eligio dejar todos sus gastos solo en este telefono, no se sube nada.
+  if (!local || !propios.some((g) => !g.solo_en_telefono)) return;
+  marcarPendientes([{ espacio: c.espacio_personal, id: "fundador", tipo: "fundador", borrado: false }]);
+  await subirPendientes(c);
+  guardarFundador({ desde: local.desde, cuenta: c.uid });
+}
+
 const MENSAJE_FUERA = "Ya no estás en el hogar: tus gastos quedaron en tu cuenta.";
 
 let enCurso: Promise<unknown> = Promise.resolve();
@@ -577,6 +623,9 @@ async function vuelta(ahora: number): Promise<ResultadoSync> {
       afuera = juntarListas(llegados, espacio, listaEn?.manda === true);
       topeLista = (await subirPendientes(c)) ?? topeLista;
     }
+    // Es solo el distintivo: si falla, se reintenta en otra vuelta y no
+    // cambia como le fue a los gastos (un 404 aca no es "el hogar se borro").
+    await sincronizarFundador(c, llegados, primera, juntar || reemplazar).catch(() => undefined);
     const delHogar =
       primera || reemplazar || !c.hogar ? null : avisosDeLista(listaAntes, llegados.filter((r) => !sinSubir.has(r.id)), uid, c.hogar.miembros);
     const lista =

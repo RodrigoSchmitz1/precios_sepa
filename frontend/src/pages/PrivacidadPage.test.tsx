@@ -99,3 +99,13 @@ it("dice qué se guarda de la lista con cuenta (openspec lista-compartida-en-viv
   expect(cuenta).toContain("Sin cuenta, la lista queda solo en tu navegador");
   act(() => raiz.unmount());
 });
+
+it("dice que Tu mes se calcula en el teléfono y no se comparte (openspec socios-fundadores)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const historial = contenedor.querySelector("#tu-mes")?.textContent ?? "";
+  expect(historial).toContain("se calcula en tu teléfono");
+  expect(historial).toContain("no se comparte con nadie");
+  act(() => raiz.unmount());
+});

@@ -255,6 +255,15 @@ class TestSincronizar(Base):
         r = self.cambios("so", id_hogar).json()["registros"]
         self.assertEqual(r[0]["datos"]["lista"][0]["monto"], 450000)
 
+    def test_la_fecha_de_socio_fundador_es_un_registro_de_un_mes(self):
+        """openspec socios-fundadores."""
+        self.entrar("ro")
+        fundador = lambda datos, id_reg="fundador": {"id": id_reg, "tipo": "fundador", "datos": datos}
+        self.assertEqual(self.subir("ro", "p_ro", fundador({"desde": "2026-12"})).status_code, 200)
+        for malo in (fundador({"desde": "2026-13"}), fundador({"desde": "2026-12", "x": 1}), fundador({"desde": "2026-12"}, "otro")):
+            with self.subTest(malo=malo):
+                self.assertEqual(self.subir("ro", "p_ro", malo).status_code, 422)
+
     def test_fijos_que_no_sirven(self):
         self.entrar("ro")
         malos = [

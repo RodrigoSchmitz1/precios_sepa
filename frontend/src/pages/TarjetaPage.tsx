@@ -42,10 +42,10 @@ export default function TarjetaPage() {
     setSinGuardar(!guardarTarjeta(nuevos));
   };
 
-  const agregarTarjeta = (nombre: string, cierre: number) => {
+  const agregarTarjeta = (nombre: string, cierre: number, vence?: number) => {
     const id = nuevoId();
     setCargandoPrimera(false);
-    actualizar({ ...datos, tarjetas: [...tarjetas, { id, nombre, cierre }], ultima_tarjeta: datos.ultima_tarjeta ?? id });
+    actualizar({ ...datos, tarjetas: [...tarjetas, { id, nombre, cierre, ...(vence ? { vence } : {}) }], ultima_tarjeta: datos.ultima_tarjeta ?? id });
   };
 
   const anotar = (d: DatosConsumo) => {

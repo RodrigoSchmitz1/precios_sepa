@@ -8,7 +8,16 @@ import CampoMonto from "./CampoMonto";
   Presupuesto del mes (openspec mis-gastos-para-volver): cuanto lleva, cuanto
   queda y un aviso desde el 80 %. Queda solo en el telefono.
 */
-function PresupuestoDelMes({ gastado, onCambiar }: { gastado: number; onCambiar?: (presupuesto: number | null) => void }) {
+function PresupuestoDelMes({
+  gastado,
+  onCambiar,
+  soloEditar,
+}: {
+  gastado: number;
+  onCambiar?: (presupuesto: number | null) => void;
+  /** En Tu mes el panel ya dice cuanto queda: aca solo se carga o se cambia. */
+  soloEditar?: boolean;
+}) {
   const [presupuesto, setPresupuesto] = useState<number | null>(() => leerPresupuesto());
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState("");
@@ -67,6 +76,18 @@ function PresupuestoDelMes({ gastado, onCambiar }: { gastado: number; onCambiar?
     );
   }
 
+  const cambiar = () => {
+    setTexto(montoParaEscribir(presupuesto));
+    setEditando(true);
+  };
+  if (soloEditar) {
+    return (
+      <button type="button" onClick={cambiar} className="mt-3 py-1 text-sm font-semibold text-marca underline underline-offset-2">
+        Cambiar el presupuesto
+      </button>
+    );
+  }
+
   const avance = avancePresupuesto(gastado, presupuesto);
   const color = avance.estado === "pasado" ? "bg-alerta" : avance.estado === "cerca" ? "bg-aviso" : "bg-ahorro";
   return (
@@ -75,7 +96,7 @@ function PresupuestoDelMes({ gastado, onCambiar }: { gastado: number; onCambiar?
         <span className="text-tinta">
           {porcentajeEntero(Math.min(avance.fraccion, 9.99))} de tu presupuesto de <span className="numero">{formatearPesos(presupuesto)}</span>
         </span>
-        <button type="button" onClick={() => { setTexto(montoParaEscribir(presupuesto)); setEditando(true); }} className="py-1 text-xs text-tinta-suave underline">
+        <button type="button" onClick={cambiar} className="py-1 text-xs text-tinta-suave underline">
           Cambiar
         </button>
       </div>

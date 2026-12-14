@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
 import { useZona } from "../contexto/zona";
 import Titular from "../components/Titular";
@@ -28,6 +28,7 @@ import { compararConPrecios } from "../utils/comparacionTicket";
 import { MAXIMO_PRODUCTOS } from "../utils/lista";
 import { cadenasVisibles } from "../utils/zona";
 import BotonCompartir from "../components/BotonCompartir";
+import CartelSocios from "../components/historial/CartelSocios";
 import { compraHabitual } from "../utils/compraHabitual";
 import type { Basico, Gasto, GastoFijo } from "../types";
 import { descartarEjemplo, ejemploDescartado, gastosDeEjemplo } from "../utils/gastosDeEjemplo";
@@ -41,7 +42,6 @@ import {
   mesesConGastos,
   porDia,
   productosDelMes,
-  rachaDeSemanas,
   resumirMes,
   semanasDelMes,
   textoInformeDelMes,
@@ -97,8 +97,8 @@ import type { PagoEntreMiembros } from "../utils/saldoHogar";
 
   Con cero gastos se ve un mes de ejemplo (openspec ejemplo-para-empezar): los
   numeros salen de los basicos reales, pero viven solo en memoria. El
-  presupuesto, el Excel, la compra habitual, la racha y compartir leen solo los
-  gastos reales.
+  presupuesto, el Excel, la compra habitual y compartir leen solo los gastos
+  reales.
 */
 function GastosPage() {
   const [gastos, setGastos] = useState<Gasto[]>(() => leerGastos());
@@ -191,7 +191,6 @@ function GastosPage() {
   // En el ejemplo todas las lineas estan vinculadas: se compara siempre.
   const coberturaMinima = verEjemplo ? 0 : leerCoberturaMinima();
   const habitual = useMemo(() => compraHabitual(gastos, hoy), [gastos, hoy]);
-  const racha = useMemo(() => rachaDeSemanas(gastos, hoy), [gastos, hoy]);
   const semanas = useMemo(() => semanasDelMes(mostrados, mes), [mostrados, mes]);
 
   // Los rubros (app-para-el-usuario) y el boton Ticket de la barra (/gastos?cargar=1):
@@ -642,9 +641,14 @@ function GastosPage() {
                 Súper {formatearPesos(resumen.totalSuper)} · Otros gastos {formatearPesos(resumen.totalOtros)}
               </p>
             )}
+            <Link to="/mes" className="mt-2 flex items-center min-h-11 text-sm font-bold text-white underline underline-offset-2">
+              Ver tu mes →
+            </Link>
           </PanelPrincipal>
         </>
       )}
+
+      <CartelSocios gastos={gastos} />
 
       {pideEjemplo && !verEjemplo && !sinBasicos && (
         <div className="panel-oscuro rounded-3xl p-5 mb-4">
@@ -839,7 +843,7 @@ function GastosPage() {
               >
                 Bajar a Excel
               </button>
-              {/* Informe del mes para compartir y racha (openspec mis-gastos-para-volver). */}
+              {/* Informe del mes para compartir (openspec mis-gastos-para-volver). */}
               <BotonCompartir
                 etiqueta="Compartir el mes"
                 copiarTexto
@@ -849,7 +853,6 @@ function GastosPage() {
                   url: `${window.location.origin}/gastos`,
                 })}
               />
-              {racha >= 2 && <p className="w-full text-sm font-semibold text-tinta">🔥 {racha} semanas seguidas cargando tus gastos</p>}
               {confirmarBorrarTodo ? (
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-sm text-tinta">

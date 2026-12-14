@@ -39,7 +39,7 @@ export type ResumenCuenta = {
 
 export type RegistroApi = {
   id: string;
-  tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "ex_miembro";
+  tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "fundador" | "ex_miembro";
   datos: Record<string, unknown> | null;
   borrado: boolean;
   version: number;
@@ -55,7 +55,7 @@ export type RespuestaCambios = {
   completo: boolean;
 };
 
-export type RegistroSubida = { id: string; tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista"; datos?: unknown; borrado?: boolean };
+export type RegistroSubida = { id: string; tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "fundador"; datos?: unknown; borrado?: boolean };
 
 /** El pedido base. `quiere` permite reemplazar fetch en los tests. */
 export async function pedir<T>(ruta: string, cuerpo: unknown = {}, quiere: typeof fetch = fetch): Promise<T> {

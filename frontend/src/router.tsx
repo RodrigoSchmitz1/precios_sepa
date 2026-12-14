@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { Navigate, createBrowserRouter } from "react-router";
 import AMiCompra from "./components/AMiCompra";
 import Layout from "./components/Layout";
 import PromosPage from "./pages/PromosPage";
@@ -10,7 +10,7 @@ import GastosPage from "./pages/GastosPage";
 import NoEncontradaPage from "./pages/NoEncontradaPage";
 import ErrorDeSeccion from "./pages/ErrorDeSeccion";
 // Lo del menu Mas se descarga recien al abrirlo (pages/diferidas.tsx).
-import { ComoSeCalculaPage, EspecialPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, UnirsePage } from "./pages/diferidas";
+import { ComoSeCalculaPage, EspecialPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
 
 const router = createBrowserRouter([
   {
@@ -39,6 +39,9 @@ const router = createBrowserRouter([
           { path: "tarjeta", element: <TarjetaPage /> },
           { path: "especial/:id", element: <EspecialPage /> },
           { path: "gastos/unirse", element: <UnirsePage /> },
+          // Tu mes (openspec socios-fundadores).
+          { path: "mes", element: <TuMesPage /> },
+          { path: "historial", element: <Navigate to="/mes" replace /> },
           { path: "inflacion", element: <InflacionPage /> },
           { path: "como-se-calcula", element: <ComoSeCalculaPage /> },
           { path: "privacidad", element: <PrivacidadPage /> },

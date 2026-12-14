@@ -8,7 +8,13 @@
   sin Date, para no correrse por la zona horaria.
 */
 
-export type TarjetaCredito = { id: string; nombre: string; cierre: number };
+export type TarjetaCredito = {
+  id: string;
+  nombre: string;
+  cierre: number;
+  /** Dia de vencimiento, opcional: solo lo usa la agenda de Tu mes; las cuotas salen del cierre. */
+  vence?: number;
+};
 
 export type Moneda = "ARS" | "USD";
 
@@ -192,6 +198,13 @@ export function buscarRepetido(
 // ---------------------------------------------------------------------------
 // Guardado
 // ---------------------------------------------------------------------------
+const esDia = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 31;
+
+/** Un vencimiento que no es un dia se descarta, sin perder la tarjeta. */
+function conVenceValido({ vence, ...t }: TarjetaCredito): TarjetaCredito {
+  return esDia(vence) ? { ...t, vence } : t;
+}
+
 function tarjetaValida(t: unknown): t is TarjetaCredito {
   const x = t as TarjetaCredito;
   return !!x && typeof x.id === "string" && typeof x.nombre === "string" && Number.isInteger(x.cierre) && x.cierre >= 1 && x.cierre <= 31;
@@ -224,7 +237,7 @@ export function leerTarjeta(): DatosTarjeta {
     const crudo = window.localStorage.getItem(CLAVE_TARJETA);
     if (!crudo) return VACIO;
     const d = JSON.parse(crudo) as Partial<DatosTarjeta>;
-    const tarjetas = Array.isArray(d.tarjetas) ? d.tarjetas.filter(tarjetaValida) : [];
+    const tarjetas = Array.isArray(d.tarjetas) ? d.tarjetas.filter(tarjetaValida).map(conVenceValido) : [];
     const ids = new Set(tarjetas.map((t) => t.id));
     const consumos = Array.isArray(d.consumos) ? d.consumos.filter(consumoValido).filter((c) => ids.has(c.tarjeta)) : [];
     const ultima = typeof d.ultima_tarjeta === "string" && ids.has(d.ultima_tarjeta) ? d.ultima_tarjeta : undefined;

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Gasto } from "../types";
 import { usarSesion, type Sesion } from "./sesion";
 import { gastoAMano, guardarGastos, leerGastos } from "./gastos";
+import { leerFundador } from "./tuMes";
 import { guardarFijos, idDelGastoFijo, leerFijos } from "./gastosFijos";
 import {
   aplicarResumen,
@@ -164,10 +165,10 @@ describe("sincronizar", () => {
     srv.sinRed = false;
     expect(await sincronizar()).toEqual({ estado: "ok" });
     expect(await sincronizar()).toEqual({ estado: "ok" });
+    // La segunda subida es la fecha de socio fundador (socios-fundadores).
     const subidas = srv.llamadas.filter((l) => l.ruta === "/espacio/subir");
-    expect(subidas).toHaveLength(1);
-    expect(subidas[0].cuerpo.registros).toEqual([expect.objectContaining({ id: "g1", tipo: "gasto" })]);
-    expect(srv.espacios.get("p_ro")!.registros.size).toBe(1);
+    expect(subidas.map((s) => (s.cuerpo.registros as { id: string }[]).map((r) => r.id))).toEqual([["g1"], ["fundador"]]);
+    expect(srv.espacios.get("p_ro")!.registros.size).toBe(2);
     expect(leerPendientes()).toEqual([]);
   });
 
@@ -254,7 +255,8 @@ describe("sincronizar", () => {
     guardarYMarcar(Array.from({ length: 120 }, (_, i) => gasto(100 + i, `g${i}`)));
     await sincronizar();
     const tandas = srv.llamadas.filter((l) => l.ruta === "/espacio/subir").map((l) => (l.cuerpo.registros as unknown[]).length);
-    expect(tandas).toEqual([TANDA, TANDA, 20]);
+    // El ultimo pedido, de uno, es la fecha de socio fundador.
+    expect(tandas).toEqual([TANDA, TANDA, 20, 1]);
   });
 
   it("sin cuenta no sale ningún pedido", async () => {
@@ -273,7 +275,7 @@ describe("primera vez, hogar y cerrar sesión", () => {
     aplicarResumen(resumen("ro", "p_ro"));
     decidirSubida(true);
     await sincronizar();
-    expect(srv.espacios.get("p_ro")!.registros.size).toBe(12);
+    expect([...srv.espacios.get("p_ro")!.registros.values()].filter((r) => r.tipo === "gasto")).toHaveLength(12);
   });
 
   it("si dice que no, quedan solo en este teléfono y no se suben", async () => {
@@ -493,5 +495,37 @@ describe("la lista del hogar (lista-compartida-en-vivo)", () => {
     expect(avisosDeLista([pan], [reg({ ...pan, cantidad: 3 })], "ro", miembros)).toBeNull();
     expect(avisosDeLista([], [reg(pan, false, "ro")], "ro", miembros)).toBeNull();
     expect(avisosDeLista([], [reg(pan, false, "otro")], "ro", miembros)).toBe("Alguien del hogar sumó Pan");
+  });
+});
+
+/* openspec socios-fundadores: la fecha de alta va al espacio personal y gana la mas vieja. */
+describe("socio fundador", () => {
+  const creado = (fecha: string, id: string): Gasto => ({ ...gasto(1000, id), creado: new Date(`${fecha}T12:00:00-03:00`).getTime() });
+  const fundadorEn = (espacio: string) => srv.espacios.get(espacio)!.registros.get("fundador")?.datos;
+
+  it("cambio de teléfono con cuenta: conserva la fecha de alta original", async () => {
+    srv.crear("p_ro", "personal", ["ro"]);
+    aplicarResumen(resumen("ro", "p_ro"));
+    guardarYMarcar([creado("2026-12-10", "g1")]);
+    await sincronizar();
+    expect(fundadorEn("p_ro")).toEqual({ desde: "2026-12" });
+
+    // Telefono nuevo, con un gasto cargado antes de sincronizar.
+    localStorage.clear();
+    aplicarResumen(resumen("ro", "p_ro"));
+    guardarYMarcar([creado("2027-03-05", "g2")]);
+    await sincronizar();
+    expect(leerFundador()?.desde).toBe("2026-12");
+    expect(fundadorEn("p_ro")).toEqual({ desde: "2026-12" });
+  });
+
+  it("en un hogar va al espacio personal, no al del hogar", async () => {
+    srv.crear("p_ro", "personal", ["ro"]);
+    srv.crear("h1", "hogar", ["ro", "so"]);
+    aplicarResumen(resumen("ro", "h1", ["ro", "so"]));
+    guardarYMarcar([creado("2026-12-10", "g1")]);
+    await sincronizar();
+    expect(fundadorEn("p_ro")).toEqual({ desde: "2026-12" });
+    expect(fundadorEn("h1")).toBeUndefined();
   });
 });

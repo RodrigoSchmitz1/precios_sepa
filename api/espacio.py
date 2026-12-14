@@ -36,7 +36,7 @@ DIAS_LAPIDA = 90
 # purgadas: se le manda todo de nuevo para que reemplace su copia.
 DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
-TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista"}
+TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "fundador"}
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
 
@@ -135,6 +135,11 @@ def _rubros_validos(d: dict, id_reg: str) -> bool:
     )
 
 
+def _fundador_valido(d: dict, id_reg: str) -> bool:
+    """El mes desde el que es socio fundador (openspec socios-fundadores)."""
+    return id_reg == "fundador" and set(d) == {"desde"} and isinstance(d["desde"], str) and bool(_MES.match(d["desde"]))
+
+
 def _fijos_validos(d: dict, id_reg: str, conocidos: set[str] | None) -> bool:
     """La lista de gastos fijos del espacio (openspec carga-rapida-en-gastos)."""
     lista = d.get("lista")
@@ -196,6 +201,7 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
         else _pago_valido(datos, id_reg, conocidos) if tipo == "pago_entre_miembros"
         else _fijos_validos(datos, id_reg, conocidos) if tipo == "fijos"
         else _item_lista_valido(datos, id_reg) if tipo == "item_lista"
+        else _fundador_valido(datos, id_reg) if tipo == "fundador"
         else _rubros_validos(datos, id_reg)
     )
     if not ok:

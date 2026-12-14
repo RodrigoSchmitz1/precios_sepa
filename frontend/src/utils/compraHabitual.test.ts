@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Gasto, LineaGasto } from "../types";
 import { compraHabitual, fechaHaceDias } from "./compraHabitual";
 import { avancePresupuesto, guardarPresupuesto, leerPresupuesto } from "./presupuesto";
-import { rachaDeSemanas, resumirMes, textoInformeDelMes } from "./resumenGastos";
+import { resumirMes, textoInformeDelMes } from "./resumenGastos";
 
 /* Mis gastos para volver (openspec mis-gastos-para-volver). */
 
@@ -73,18 +73,7 @@ describe("presupuesto", () => {
   });
 });
 
-describe("racha e informe del mes", () => {
-  const g = (fecha: string) => ticket(fecha, fecha, [linea("x", 1000)]);
-
-  it("semanas seguidas terminando en la actual o en la anterior", () => {
-    // Martes 24-11; semanas que empiezan el 23, 16 y 9 de noviembre.
-    expect(rachaDeSemanas([g("2026-11-24"), g("2026-11-17"), g("2026-11-09")], "2026-11-24")).toBe(3);
-    // Esta semana sin cargar: cuenta desde la anterior.
-    expect(rachaDeSemanas([g("2026-11-18"), g("2026-11-12")], "2026-11-24")).toBe(2);
-    // Un hueco corta la racha.
-    expect(rachaDeSemanas([g("2026-11-24"), g("2026-11-02")], "2026-11-24")).toBe(1);
-    expect(rachaDeSemanas([], "2026-11-24")).toBe(0);
-  });
+describe("informe del mes", () => {
 
   it("el texto del informe sale del mismo resumen y no nombra supers", () => {
     const gastos = [

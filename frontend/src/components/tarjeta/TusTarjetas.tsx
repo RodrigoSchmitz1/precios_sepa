@@ -3,8 +3,8 @@ import ComoSeCalcula from "../paneles/ComoSeCalcula";
 import { CIERRE_POR_DEFECTO, LARGO_NOMBRE_TARJETA, type TarjetaCredito } from "../../utils/tarjetaCredito";
 
 /*
-  Tus tarjetas (openspec tarjeta-de-credito): un nombre y el dia de cierre. No se
-  pide el numero. Sacar una tarjeta borra sus consumos: se avisa cuantos.
+  Tus tarjetas (openspec tarjeta-de-credito): un nombre, el dia de cierre y, si
+  se quiere, el de vencimiento. No se pide el numero. Sacar una tarjeta borra sus consumos: se avisa cuantos.
 */
 
 const DIAS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -21,19 +21,35 @@ export function SelectorCierre({ valor, onCambiar, id }: { valor: number; onCamb
   );
 }
 
+/** Opcional: sin vencimiento, la agenda de Tu mes muestra solo el cierre. */
+function SelectorVence({ valor, onCambiar }: { valor: number | undefined; onCambiar: (n: number | undefined) => void }) {
+  return (
+    <select value={valor ?? ""} onChange={(e) => onCambiar(e.target.value ? Number(e.target.value) : undefined)} className="campo">
+      <option value="">Sin cargar</option>
+      {DIAS.map((d) => (
+        <option key={d} value={d}>
+          {d}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Alta de una tarjeta: nombre y cierre (25 si no se elige). */
-export function AgregarTarjeta({ onAgregar, onCancelar, primera }: { onAgregar: (nombre: string, cierre: number) => void; onCancelar?: () => void; primera?: boolean }) {
+export function AgregarTarjeta({ onAgregar, onCancelar, primera }: { onAgregar: (nombre: string, cierre: number, vence?: number) => void; onCancelar?: () => void; primera?: boolean }) {
   const [nombre, setNombre] = useState("");
   const [cierre, setCierre] = useState(CIERRE_POR_DEFECTO);
+  const [vence, setVence] = useState<number>();
   return (
     <form
       className="grid gap-3 sm:grid-cols-[1fr_auto]"
       onSubmit={(e) => {
         e.preventDefault();
         if (!nombre.trim()) return;
-        onAgregar(nombre.trim(), cierre);
+        onAgregar(nombre.trim(), cierre, vence);
         setNombre("");
         setCierre(CIERRE_POR_DEFECTO);
+        setVence(undefined);
       }}
     >
       <label className="grid gap-1 text-sm text-tinta-media">
@@ -43,6 +59,10 @@ export function AgregarTarjeta({ onAgregar, onCancelar, primera }: { onAgregar: 
       <label className="grid gap-1 text-sm text-tinta-media">
         Día de cierre
         <SelectorCierre valor={cierre} onCambiar={setCierre} />
+      </label>
+      <label className="grid gap-1 text-sm text-tinta-media">
+        Día de vencimiento (opcional)
+        <SelectorVence valor={vence} onCambiar={setVence} />
       </label>
       <div className="sm:col-span-2">
         <p className="text-xs text-tinta-media">No te pedimos el número de la tarjeta.</p>
@@ -77,8 +97,9 @@ function FilaTarjeta({
 }) {
   const [nombre, setNombre] = useState(tarjeta.nombre);
   const [cierre, setCierre] = useState(tarjeta.cierre);
+  const [vence, setVence] = useState(tarjeta.vence);
   const [confirmar, setConfirmar] = useState(false);
-  const cambio = nombre.trim() !== "" && (nombre.trim() !== tarjeta.nombre || cierre !== tarjeta.cierre);
+  const cambio = nombre.trim() !== "" && (nombre.trim() !== tarjeta.nombre || cierre !== tarjeta.cierre || vence !== tarjeta.vence);
   return (
     <li className="py-3 border-b border-linea last:border-0">
       <div className="grid gap-2 grid-cols-[1fr_auto]">
@@ -89,6 +110,10 @@ function FilaTarjeta({
         <label className="grid gap-1 text-sm text-tinta-media">
           Cierre
           <SelectorCierre valor={cierre} onCambiar={setCierre} />
+        </label>
+        <label className="grid gap-1 text-sm text-tinta-media col-span-2">
+          Vencimiento
+          <SelectorVence valor={vence} onCambiar={setVence} />
         </label>
       </div>
       {confirmar ? (
@@ -109,7 +134,7 @@ function FilaTarjeta({
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           {cambio && (
-            <button type="button" onClick={() => onCambiar({ ...tarjeta, nombre: nombre.trim(), cierre })} className="font-bold text-marca min-h-11 px-1">
+            <button type="button" onClick={() => onCambiar({ ...tarjeta, nombre: nombre.trim(), cierre, vence })} className="font-bold text-marca min-h-11 px-1">
               Guardar cambios
             </button>
           )}
@@ -132,7 +157,7 @@ export default function TusTarjetas({
 }: {
   tarjetas: TarjetaCredito[];
   consumosPorTarjeta: Map<string, number>;
-  onAgregar: (nombre: string, cierre: number) => void;
+  onAgregar: (nombre: string, cierre: number, vence?: number) => void;
   onCambiar: (t: TarjetaCredito) => void;
   onSacar: (id: string) => void;
 }) {
@@ -144,14 +169,14 @@ export default function TusTarjetas({
       </summary>
       <ul className="mt-1">
         {tarjetas.map((t) => (
-          <FilaTarjeta key={`${t.id}-${t.nombre}-${t.cierre}`} tarjeta={t} consumos={consumosPorTarjeta.get(t.id) ?? 0} onCambiar={onCambiar} onSacar={() => onSacar(t.id)} />
+          <FilaTarjeta key={`${t.id}-${t.nombre}-${t.cierre}-${t.vence}`} tarjeta={t} consumos={consumosPorTarjeta.get(t.id) ?? 0} onCambiar={onCambiar} onSacar={() => onSacar(t.id)} />
         ))}
       </ul>
       {agregando ? (
         <div className="mt-3">
           <AgregarTarjeta
-            onAgregar={(n, c) => {
-              onAgregar(n, c);
+            onAgregar={(n, c, v) => {
+              onAgregar(n, c, v);
               setAgregando(false);
             }}
             onCancelar={() => setAgregando(false)}
