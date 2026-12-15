@@ -20,4 +20,4 @@
 ## 4. Cierre
 
 - [x] 4.1 Tests, build y `openspec validate cuanto-te-cuesta-comer`; probar a 375 y 414 px
-- [ ] 4.2 Commit, deploy y archivado solo con el OK de Rodrigo
+- [x] 4.2 Commit, deploy y archivado solo con el OK de Rodrigo
