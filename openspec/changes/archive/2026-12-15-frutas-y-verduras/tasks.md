@@ -25,4 +25,4 @@
 ## 5. Cierre
 
 - [x] 5.1 `openspec validate frutas-y-verduras`, tests de API y frontend, build
-- [ ] 5.2 Commit, deploy y archivado solo con el OK de Rodrigo
+- [x] 5.2 Commit, deploy y archivado solo con el OK de Rodrigo
