@@ -88,6 +88,16 @@ VENTANA_DIAS = 7
 # aca: es la decision de costo original (3 dias de crudo son ~4,4 GB).
 RETENCION_BASE_DIAS = 3
 
+# La tabla intermedia (~30 MB por dia, contra ~900 MB de stg_productos) retiene
+# mas que el resto (2026-12-15): el arrastre de los mayoristas que no publican
+# todos los dias (Makro, Basualdo) necesita su ultimo precio de hace hasta
+# dias_maximos_arrastre_mayorista dias. Tiene que coincidir con
+# partition_expiration_days de int_precio_producto_cadena. ajustar_retencion
+# nunca la baja de aca, aunque el crudo vuelva a 3.
+RETENCION_MINIMA_POR_TABLA = {
+    f"{PROYECTO}.dbt_precios.int_precio_producto_cadena": 7,
+}
+
 # Dias de aire que se le dan a dbt para capturar una fecha recuperada antes de
 # que el crudo la suelte. dbt corre una vez por dia, asi que con 1 alcanzaria
 # si nunca fallara. Son 3 porque si falla: el 18, 19 y 20 de septiembre de 2026
@@ -381,16 +391,17 @@ def ajustar_retencion(cliente, en_riesgo, hoy):
         except NotFound:
             continue
         actual_ms = tabla.time_partitioning.expiration_ms
-        objetivo_ms = objetivo * 24 * 60 * 60 * 1000
+        objetivo_tabla = max(objetivo, RETENCION_MINIMA_POR_TABLA.get(tabla_id, 0))
+        objetivo_ms = objetivo_tabla * 24 * 60 * 60 * 1000
         if actual_ms == objetivo_ms:
-            print(f"  Retencion de {nombre}: {objetivo} dias (sin cambios)")
+            print(f"  Retencion de {nombre}: {objetivo_tabla} dias (sin cambios)")
             continue
         actual = "sin limite" if actual_ms is None else f"{actual_ms // (24 * 60 * 60 * 1000)} dias"
         tabla.time_partitioning.expiration_ms = objetivo_ms
         # update_table con el campo entero: expiration_ms vive dentro de
         # time_partitioning, no es un campo propio de la tabla.
         cliente.update_table(tabla, ["time_partitioning"])
-        print(f"  Retencion de {nombre}: {actual} -> {objetivo} dias ({motivo})")
+        print(f"  Retencion de {nombre}: {actual} -> {objetivo_tabla} dias ({motivo})")
 
 
 def verificar_cargadas(cliente, fechas, tabla=TABLA_CRUDA):

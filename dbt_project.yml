@@ -104,6 +104,12 @@ vars:
   # int_precio_producto_cadena (3 dias): mas atras no hay filas de donde sacarlo.
   # Los historicos no arrastran nada. Ver docs/DECISIONES.md.
   dias_maximos_arrastre: 2
+  # Lo mismo para los mayoristas, que publican cuando quieren: Makro y Basualdo
+  # faltaron del 13 al 14-12 y La Agricola 2 de 7 dias. Su precio de hace unos
+  # dias sirve igual (van aparte, "comprando el bulto"; la referencia y la brecha
+  # se calculan sin ellos) y fecha_precio lo avisa. Tiene que ser menor que la
+  # retencion de int_precio_producto_cadena (7 dias).
+  dias_maximos_arrastre_mayorista: 5
   # Rubros en los que compite una farmacia en Mas barato y en la comparacion
   # por categoria (macro compite_en_rubro; openspec comercios-regionales-y-farmacity).
   rubros_farmacia: ["Higiene", "Bebes"]

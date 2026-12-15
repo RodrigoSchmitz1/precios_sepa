@@ -17,5 +17,9 @@ SELECT
     COUNT(*) AS filas
 FROM {{ ref("mart_mismo_producto") }}
 WHERE fecha_precio > fecha_datos
-    OR DATE_DIFF(fecha_datos, fecha_precio, DAY) > {{ var("dias_maximos_arrastre") }}
+    OR DATE_DIFF(fecha_datos, fecha_precio, DAY) > IF(
+        COALESCE(formato, 'supermercado') = 'mayorista',
+        {{ var("dias_maximos_arrastre_mayorista") }},
+        {{ var("dias_maximos_arrastre") }}
+    )
 GROUP BY cadena, fecha_datos, fecha_precio

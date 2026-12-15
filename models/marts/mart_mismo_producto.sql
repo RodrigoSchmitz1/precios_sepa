@@ -87,8 +87,14 @@ WITH recientes AS (
         unidades_bulto,
         precio_bulto
     FROM {{ ref("int_precio_producto_cadena") }}
-    WHERE fecha_datos BETWEEN DATE_SUB(DATE('{{ fecha }}'), INTERVAL {{ var("dias_maximos_arrastre") }} DAY)
+    WHERE fecha_datos BETWEEN DATE_SUB(DATE('{{ fecha }}'), INTERVAL {{ [var("dias_maximos_arrastre"), var("dias_maximos_arrastre_mayorista")] | max }} DAY)
         AND DATE('{{ fecha }}')
+        -- Los mayoristas arrastran hasta dias_maximos_arrastre_mayorista (2026-12-15);
+        -- el resto, hasta dias_maximos_arrastre.
+        AND (
+            fecha_datos >= DATE_SUB(DATE('{{ fecha }}'), INTERVAL {{ var("dias_maximos_arrastre") }} DAY)
+            OR COALESCE(formato, 'supermercado') = 'mayorista'
+        )
 ),
 
 -- La fecha mas reciente de cada cadena: el ultimo dia si vino, o la anterior

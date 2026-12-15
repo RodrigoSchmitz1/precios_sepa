@@ -253,5 +253,48 @@ class TestTiendasOnline(unittest.TestCase):
         self.assertIn(TABLA_CRUDA_TIENDAS, [t for _, t in tablas_con_retencion()])
 
 
+class TestRetencionDeLaIntermedia(unittest.TestCase):
+    """La tabla intermedia retiene 7 dias aunque el crudo vuelva a 3 (2026-12-15):
+    el arrastre de los mayoristas necesita su ultimo precio de hace hasta 5."""
+
+    DIA_MS = 24 * 60 * 60 * 1000
+
+    def tablas(self, dias_actuales):
+        usadas = {}
+
+        class Tabla:
+            def __init__(self, ms):
+                self.time_partitioning = mock.Mock(expiration_ms=ms)
+
+        class Cliente:
+            def get_table(_, tabla_id):
+                usadas.setdefault(tabla_id, Tabla(dias_actuales * TestRetencionDeLaIntermedia.DIA_MS))
+                return usadas[tabla_id]
+
+            def update_table(_, tabla, campos):
+                pass
+
+        return Cliente(), usadas
+
+    def test_sin_nada_en_riesgo_la_intermedia_queda_en_7_y_el_resto_en_3(self):
+        cliente, usadas = self.tablas(3)
+        with mock.patch("builtins.print"):
+            ingesta_backfill.ajustar_retencion(cliente, [], date(2026, 12, 15))
+        dias = {k.rsplit(".", 1)[1]: v.time_partitioning.expiration_ms // self.DIA_MS
+                for k, v in usadas.items()}
+        self.assertEqual(dias["int_precio_producto_cadena"], 7)
+        self.assertEqual(dias["stg_productos"], 3)
+        self.assertEqual(dias["productos"], 3)
+
+    def test_con_un_backfill_largo_no_baja_de_lo_que_pide_el_crudo(self):
+        cliente, usadas = self.tablas(3)
+        with mock.patch("builtins.print"):
+            ingesta_backfill.ajustar_retencion(cliente, [date(2026, 12, 1)], date(2026, 12, 15))
+        dias = {k.rsplit(".", 1)[1]: v.time_partitioning.expiration_ms // self.DIA_MS
+                for k, v in usadas.items()}
+        self.assertEqual(dias["int_precio_producto_cadena"], dias["stg_productos"])
+        self.assertGreaterEqual(dias["int_precio_producto_cadena"], 7)
+
+
 if __name__ == "__main__":
     unittest.main()

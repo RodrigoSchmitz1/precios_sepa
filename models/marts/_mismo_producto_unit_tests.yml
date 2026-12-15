@@ -193,6 +193,36 @@ unit_tests:
         - {cadena: Coto, fecha_datos: "2026-11-11", fecha_precio: "2026-11-11", precio_mediano: 1000, precio_mas_alto: 1100}
         - {cadena: Jumbo, fecha_datos: "2026-11-11", fecha_precio: "2026-11-10", precio_mediano: 1100, precio_mas_alto: 1100}
 
+  - name: mismo_producto_mayorista_que_falta_arrastra_mas_dias
+    description: >
+      Makro y Basualdo faltaron del 13 al 14-12 (2026-12-15). Un mayorista que
+      no vino usa su precio mas reciente dentro de dias_maximos_arrastre_mayorista
+      (5), no de los 2 de un super: Makro tuvo precio hace 4 dias y aparece con
+      fecha_precio; Basualdo hace 6 y no aparece. Dia, un super, hace 3 dias
+      sigue fuera.
+    model: mart_mismo_producto
+    overrides:
+      macros:
+        ultima_fecha: "2026-12-15"
+    given:
+      - input: ref('int_precio_producto_cadena')
+        rows:
+          - {fecha_datos: "2026-12-15", id_producto: "8", cadena: Coto, empresa: "12", formato: supermercado, precio_mediano: 1000, precio_minimo: 1000, precio_maximo: 1000, sucursales: 60, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-15", id_producto: "8", cadena: Carrefour, empresa: "10", formato: supermercado, precio_mediano: 1010, precio_minimo: 1010, precio_maximo: 1010, sucursales: 100, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-11", id_producto: "8", cadena: Makro, empresa: "61", formato: mayorista, precio_mediano: 900, precio_minimo: 900, precio_maximo: 900, sucursales: 5, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-09", id_producto: "8", cadena: Basualdo, empresa: "62", formato: mayorista, precio_mediano: 800, precio_minimo: 800, precio_maximo: 800, sucursales: 5, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-12", id_producto: "8", cadena: Dia, empresa: "15", formato: supermercado, precio_mediano: 950, precio_minimo: 950, precio_maximo: 950, sucursales: 900, cantidad_normalizada: 1000, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "8", descripcion: YERBA MATE 1KG, marca: PLAYADITO, categoria: Yerba mate, rubro: Almacen}
+      - input: source('sepa', 'productos')
+        rows: []
+    expect:
+      rows:
+        - {cadena: Carrefour, fecha_datos: "2026-12-15", fecha_precio: "2026-12-15"}
+        - {cadena: Coto, fecha_datos: "2026-12-15", fecha_precio: "2026-12-15"}
+        - {cadena: Makro, fecha_datos: "2026-12-15", fecha_precio: "2026-12-11"}
+
   # Desempates (change precios-por-cadena-deterministas, 2026-11-26). Sin un
   # ultimo criterio por texto, dos marcas o dos tamanos empatados salian uno u
   # otro segun la corrida: ~150 productos cambiaban de nombre y ~10 de tamano
