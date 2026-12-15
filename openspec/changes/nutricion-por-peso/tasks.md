@@ -3,7 +3,7 @@
 ## 1. Datos
 
 - [x] 1.1 `orquestacion/scripts/bajar_nutricion.py`: bajar la exportación CSV de Open Food Facts, quedarse con Argentina y escribir `api/datos/nutricion.json` con fecha, fuente, licencia y los 8 nutrientes cada 100 g o 100 ml por código sin ceros a la izquierda; con un código repetido gana el de `last_modified_t` más reciente. Test `test_bajar_nutricion.py` con una exportación simulada: armado del archivo, repetidos, descarga cortada y columnas que cambian
-- [ ] 1.2 Correr el script y commitear el archivo. Verificar que tenga del orden de 8 mil productos y pese menos de 3 MB, y anotar cantidad y peso en `docs/DECISIONES.md`
+- [x] 1.2 Correr el script y commitear el archivo. Verificar que tenga del orden de 8 mil productos y pese menos de 3 MB, y anotar cantidad y peso en `docs/DECISIONES.md`
 
 ## 2. API
 
