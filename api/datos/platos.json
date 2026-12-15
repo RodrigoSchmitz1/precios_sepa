@@ -1,0 +1,1989 @@
+{
+ "fecha": "2026-12-15",
+ "fuente": "USDA FoodData Central (SR Legacy y Survey/FNDDS)",
+ "licencia": "Dominio público (CC0 1.0)",
+ "unidad": "cada 100 g de plato listo para comer; hidratos disponibles; sodio en mg",
+ "alimentos": [
+  {
+   "clave": "milanesa-de-carne-frita",
+   "nombre": "Milanesa de carne, frita",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 173819,
+    "kcal": 238.0,
+    "proteinas": 27.3,
+    "hidratos": 9.6,
+    "azucares": 0.6,
+    "grasas": 9.2,
+    "saturadas": 3.1,
+    "fibra": 0.3,
+    "sodio": 454.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 85
+     }
+    ]
+   },
+   "nota": "Valor de la ternera (cuadril) empanada y frita en sartén; la milanesa de vaca es parecida."
+  },
+  {
+   "clave": "milanesa-de-pollo-frita",
+   "nombre": "Milanesa de pollo, frita",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 171475,
+    "kcal": 260.0,
+    "proteinas": 24.8,
+    "hidratos": 8.7,
+    "azucares": 0.0,
+    "grasas": 13.2,
+    "saturadas": 3.5,
+    "fibra": 0.3,
+    "sodio": 275.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 85
+     },
+     {
+      "nombre": "1 pechuga sin hueso",
+      "gramos": 140
+     }
+    ]
+   },
+   "nota": "Valor de la pechuga con piel, rebozada y frita; sin la piel tiene menos grasa."
+  },
+  {
+   "clave": "fideos-cocidos",
+   "nombre": "Fideos cocidos",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708357,
+    "kcal": 157.0,
+    "proteinas": 5.8,
+    "hidratos": 28.9,
+    "azucares": 0.6,
+    "grasas": 0.9,
+    "saturadas": 0.2,
+    "fibra": 1.8,
+    "sodio": 232.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 140
+     }
+    ]
+   }
+  },
+  {
+   "clave": "fideos-con-salsa",
+   "nombre": "Fideos con salsa de tomate",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708831,
+    "kcal": 106.0,
+    "proteinas": 3.7,
+    "hidratos": 18.1,
+    "azucares": 2.9,
+    "grasas": 1.2,
+    "saturadas": 0.2,
+    "fibra": 1.8,
+    "sodio": 202.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 250
+     }
+    ]
+   },
+   "nota": "Receta casera, sin carne ni queso."
+  },
+  {
+   "clave": "fideos-con-tuco-y-carne",
+   "nombre": "Fideos con tuco y carne",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708838,
+    "kcal": 125.0,
+    "proteinas": 5.9,
+    "hidratos": 17.6,
+    "azucares": 2.4,
+    "grasas": 2.6,
+    "saturadas": 0.7,
+    "fibra": 1.6,
+    "sodio": 199.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 250
+     }
+    ]
+   },
+   "nota": "Receta casera, con carne picada."
+  },
+  {
+   "clave": "arroz-blanco-cocido",
+   "nombre": "Arroz blanco cocido",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 168878,
+    "kcal": 130.0,
+    "proteinas": 2.7,
+    "hidratos": 27.8,
+    "azucares": 0.1,
+    "grasas": 0.3,
+    "saturadas": 0.1,
+    "fibra": 0.4,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 taza",
+      "gramos": 158
+     }
+    ]
+   },
+   "nota": "Cocido como el USDA (68% de agua). La UNLu mide 82 kcal en arroz hervido con más agua (79%): pesá el arroz ya cocido y escurrido."
+  },
+  {
+   "clave": "arroz-integral-cocido",
+   "nombre": "Arroz integral cocido",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 169704,
+    "kcal": 123.0,
+    "proteinas": 2.7,
+    "hidratos": 24.0,
+    "azucares": 0.2,
+    "grasas": 1.0,
+    "saturadas": 0.3,
+    "fibra": 1.6,
+    "sodio": 4.0,
+    "unidades": [
+     {
+      "nombre": "1 taza",
+      "gramos": 202
+     }
+    ]
+   }
+  },
+  {
+   "clave": "pure-de-papas",
+   "nombre": "Puré de papas",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2709496,
+    "kcal": 114.0,
+    "proteinas": 2.1,
+    "hidratos": 16.4,
+    "azucares": 2.1,
+    "grasas": 4.1,
+    "saturadas": 2.1,
+    "fibra": 1.2,
+    "sodio": 210.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 125
+     },
+     {
+      "nombre": "1 taza",
+      "gramos": 250
+     }
+    ]
+   },
+   "nota": "Hecho con leche."
+  },
+  {
+   "clave": "papas-fritas",
+   "nombre": "Papas fritas",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2709458,
+    "kcal": 198.0,
+    "proteinas": 1.9,
+    "hidratos": 16.9,
+    "azucares": 1.2,
+    "grasas": 13.1,
+    "saturadas": 1.8,
+    "fibra": 1.6,
+    "sodio": 141.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 110
+     },
+     {
+      "nombre": "1 taza",
+      "gramos": 60
+     }
+    ]
+   },
+   "nota": "Papas fritas del USDA (198 kcal); la UNLu mide 162 kcal en papa frita en bastones, con menos grasa."
+  },
+  {
+   "clave": "papas-al-horno",
+   "nombre": "Papas al horno",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2709406,
+    "kcal": 131.0,
+    "proteinas": 2.4,
+    "hidratos": 18.0,
+    "azucares": 1.1,
+    "grasas": 4.9,
+    "saturadas": 0.7,
+    "fibra": 2.1,
+    "sodio": 156.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 170
+     },
+     {
+      "nombre": "1 papa mediana",
+      "gramos": 170
+     }
+    ]
+   },
+   "nota": "Asadas con aceite y con cáscara."
+  },
+  {
+   "clave": "empanada-de-carne",
+   "nombre": "Empanada de carne",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708711,
+    "kcal": 333.0,
+    "proteinas": 12.1,
+    "hidratos": 25.9,
+    "azucares": 2.1,
+    "grasas": 19.2,
+    "saturadas": 6.9,
+    "fibra": 1.6,
+    "sodio": 459.0,
+    "unidades": [
+     {
+      "nombre": "1 empanada chica",
+      "gramos": 35
+     },
+     {
+      "nombre": "1 empanada",
+      "gramos": 130
+     }
+    ]
+   },
+   "nota": "Es la empanada de carne del USDA; la argentina puede variar con el relleno y si es frita o al horno."
+  },
+  {
+   "clave": "empanada-de-pollo",
+   "nombre": "Empanada de pollo",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708713,
+    "kcal": 309.0,
+    "proteinas": 12.6,
+    "hidratos": 25.9,
+    "azucares": 2.1,
+    "grasas": 16.5,
+    "saturadas": 5.6,
+    "fibra": 1.6,
+    "sodio": 460.0,
+    "unidades": [
+     {
+      "nombre": "1 empanada chica",
+      "gramos": 35
+     },
+     {
+      "nombre": "1 empanada",
+      "gramos": 130
+     }
+    ]
+   },
+   "nota": "Es la empanada de pollo del USDA; la argentina puede variar con el relleno y si es frita o al horno."
+  },
+  {
+   "clave": "pizza-de-muzzarella",
+   "nombre": "Pizza de muzzarella",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708615,
+    "kcal": 266.0,
+    "proteinas": 11.4,
+    "hidratos": 31.0,
+    "azucares": 3.6,
+    "grasas": 9.7,
+    "saturadas": 4.5,
+    "fibra": 2.3,
+    "sodio": 540.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 86
+     },
+     {
+      "nombre": "1 porción chica",
+      "gramos": 59
+     }
+    ]
+   },
+   "nota": "Pizza de queso de pizzería del USDA; la argentina suele ser más gruesa y con más queso."
+  },
+  {
+   "clave": "noquis",
+   "nombre": "Ñoquis de papa",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708722,
+    "kcal": 135.0,
+    "proteinas": 2.4,
+    "hidratos": 16.2,
+    "azucares": 1.0,
+    "grasas": 6.3,
+    "saturadas": 3.4,
+    "fibra": 1.0,
+    "sodio": 279.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 188
+     },
+     {
+      "nombre": "1 ñoqui",
+      "gramos": 26
+     }
+    ]
+   },
+   "nota": "Sin salsa."
+  },
+  {
+   "clave": "ravioles",
+   "nombre": "Ravioles",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708760,
+    "kcal": 185.0,
+    "proteinas": 10.3,
+    "hidratos": 19.2,
+    "azucares": 0.2,
+    "grasas": 7.0,
+    "saturadas": 2.9,
+    "fibra": 0.7,
+    "sodio": 284.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 160
+     },
+     {
+      "nombre": "1 raviol",
+      "gramos": 15
+     }
+    ]
+   },
+   "nota": "Sin salsa; el relleno cambia el valor."
+  },
+  {
+   "clave": "lentejas-cocidas",
+   "nombre": "Lentejas cocidas",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707425,
+    "kcal": 115.0,
+    "proteinas": 9.0,
+    "hidratos": 12.1,
+    "azucares": 1.8,
+    "grasas": 0.4,
+    "saturadas": 0.1,
+    "fibra": 7.9,
+    "sodio": 233.0,
+    "unidades": [
+     {
+      "nombre": "1 taza",
+      "gramos": 180
+     }
+    ]
+   },
+   "nota": "Hervidas, sin grasa agregada."
+  },
+  {
+   "clave": "garbanzos-cocidos",
+   "nombre": "Garbanzos cocidos",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707416,
+    "kcal": 163.0,
+    "proteinas": 8.8,
+    "hidratos": 19.7,
+    "azucares": 4.8,
+    "grasas": 2.6,
+    "saturadas": 0.3,
+    "fibra": 7.6,
+    "sodio": 238.0,
+    "unidades": [
+     {
+      "nombre": "1 taza",
+      "gramos": 180
+     }
+    ]
+   },
+   "nota": "Hervidos, sin grasa agregada. La UNLu mide 125 kcal: los deja con más agua (70%)."
+  },
+  {
+   "clave": "huevo-duro",
+   "nombre": "Huevo duro",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707154,
+    "kcal": 143.0,
+    "proteinas": 12.4,
+    "hidratos": 1.0,
+    "azucares": 0.2,
+    "grasas": 10.0,
+    "saturadas": 3.2,
+    "fibra": 0.0,
+    "sodio": 129.0,
+    "unidades": [
+     {
+      "nombre": "1 huevo",
+      "gramos": 50
+     }
+    ]
+   }
+  },
+  {
+   "clave": "huevo-frito",
+   "nombre": "Huevo frito",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707158,
+    "kcal": 192.0,
+    "proteinas": 11.6,
+    "hidratos": 0.9,
+    "azucares": 0.2,
+    "grasas": 15.8,
+    "saturadas": 3.9,
+    "fibra": 0.0,
+    "sodio": 228.0,
+    "unidades": [
+     {
+      "nombre": "1 huevo",
+      "gramos": 55
+     }
+    ]
+   },
+   "nota": "Frito con aceite."
+  },
+  {
+   "clave": "ensalada-mixta",
+   "nombre": "Ensalada mixta",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2709822,
+    "kcal": 24.0,
+    "proteinas": 1.1,
+    "hidratos": 3.1,
+    "azucares": 1.9,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 1.5,
+    "sodio": 39.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 94
+     }
+    ]
+   },
+   "nota": "Lechuga con tomate y zanahoria, sin aderezo."
+  },
+  {
+   "clave": "hamburguesa",
+   "nombre": "Hamburguesa con pan",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706932,
+    "kcal": 288.0,
+    "proteinas": 17.5,
+    "hidratos": 20.0,
+    "azucares": 3.0,
+    "grasas": 14.4,
+    "saturadas": 5.5,
+    "fibra": 0.7,
+    "sodio": 355.0,
+    "unidades": [
+     {
+      "nombre": "1 hamburguesa",
+      "gramos": 145
+     }
+    ]
+   },
+   "nota": "Una carne mediana en pan blanco."
+  },
+  {
+   "clave": "pan-frances",
+   "nombre": "Pan francés",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707610,
+    "kcal": 272.0,
+    "proteinas": 10.8,
+    "hidratos": 49.7,
+    "azucares": 4.6,
+    "grasas": 2.4,
+    "saturadas": 0.5,
+    "fibra": 2.2,
+    "sodio": 602.0,
+    "unidades": [
+     {
+      "nombre": "1 rebanada",
+      "gramos": 64
+     },
+     {
+      "nombre": "1 pancito",
+      "gramos": 82
+     }
+    ]
+   }
+  },
+  {
+   "clave": "tostadas",
+   "nombre": "Tostadas",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707599,
+    "kcal": 293.0,
+    "proteinas": 10.4,
+    "hidratos": 51.6,
+    "azucares": 5.9,
+    "grasas": 3.9,
+    "saturadas": 0.9,
+    "fibra": 2.5,
+    "sodio": 495.0,
+    "unidades": [
+     {
+      "nombre": "1 rebanada",
+      "gramos": 25
+     }
+    ]
+   },
+   "nota": "Pan blanco tostado, sin nada encima."
+  },
+  {
+   "clave": "medialuna",
+   "nombre": "Medialuna",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707678,
+    "kcal": 406.0,
+    "proteinas": 8.2,
+    "hidratos": 43.2,
+    "azucares": 11.3,
+    "grasas": 21.0,
+    "saturadas": 11.7,
+    "fibra": 2.6,
+    "sodio": 300.0,
+    "unidades": [
+     {
+      "nombre": "1 chica",
+      "gramos": 42
+     },
+     {
+      "nombre": "1 mediana",
+      "gramos": 57
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 73
+     }
+    ]
+   },
+   "nota": "Es el croissant del USDA; la medialuna de grasa es más magra, la de manteca se parece."
+  },
+  {
+   "clave": "polenta",
+   "nombre": "Polenta",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708374,
+    "kcal": 58.0,
+    "proteinas": 1.1,
+    "hidratos": 11.9,
+    "azucares": 0.2,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 0.6,
+    "sodio": 71.0,
+    "unidades": [
+     {
+      "nombre": "1 taza",
+      "gramos": 240
+     }
+    ]
+   },
+   "nota": "Hervida, sin grasa agregada. La UNLu mide 68 kcal, algo más espesa."
+  },
+  {
+   "clave": "sandwich-de-jamon-y-queso",
+   "nombre": "Sándwich de jamón y queso",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706965,
+    "kcal": 213.0,
+    "proteinas": 14.1,
+    "hidratos": 21.4,
+    "azucares": 2.8,
+    "grasas": 7.5,
+    "saturadas": 3.3,
+    "fibra": 1.0,
+    "sodio": 716.0,
+    "unidades": [
+     {
+      "nombre": "1 sándwich",
+      "gramos": 135
+     },
+     {
+      "nombre": "1 sándwich chico",
+      "gramos": 70
+     }
+    ]
+   },
+   "nota": "Pan blanco; el sándwich de miga lleva menos pan y manteca."
+  },
+  {
+   "clave": "pancho",
+   "nombre": "Pancho",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707060,
+    "kcal": 296.0,
+    "proteinas": 10.8,
+    "hidratos": 22.9,
+    "azucares": 3.9,
+    "grasas": 17.4,
+    "saturadas": 6.7,
+    "fibra": 0.8,
+    "sodio": 681.0,
+    "unidades": [
+     {
+      "nombre": "1 pancho",
+      "gramos": 102
+     }
+    ]
+   },
+   "nota": "Salchicha de carne vacuna en pan blanco."
+  },
+  {
+   "clave": "guiso-de-carne",
+   "nombre": "Guiso de carne con verduras",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706592,
+    "kcal": 107.0,
+    "proteinas": 8.8,
+    "hidratos": 5.0,
+    "azucares": 1.6,
+    "grasas": 5.1,
+    "saturadas": 1.9,
+    "fibra": 1.3,
+    "sodio": 307.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 255
+     }
+    ]
+   },
+   "nota": "Estofado de carne del USDA; el guiso argentino puede llevar más papa o fideos."
+  },
+  {
+   "clave": "guiso-de-carne-con-fideos",
+   "nombre": "Guiso de carne con fideos",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706593,
+    "kcal": 132.0,
+    "proteinas": 9.8,
+    "hidratos": 9.7,
+    "azucares": 0.9,
+    "grasas": 5.2,
+    "saturadas": 2.0,
+    "fibra": 1.1,
+    "sodio": 299.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 255
+     }
+    ]
+   },
+   "nota": "Estofado de carne con pasta del USDA."
+  },
+  {
+   "clave": "pollo-al-horno-con-piel",
+   "nombre": "Pollo al horno, con piel",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705955,
+    "kcal": 192.0,
+    "proteinas": 26.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 8.8,
+    "saturadas": 2.3,
+    "fibra": 0.0,
+    "sodio": 336.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 130
+     }
+    ]
+   },
+   "nota": "Pechuga al horno con piel; el pollo asado entero de la UNLu da 162 kcal, con menos grasa."
+  },
+  {
+   "clave": "pollo-a-la-plancha",
+   "nombre": "Pollo a la plancha, sin piel",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705968,
+    "kcal": 176.0,
+    "proteinas": 29.6,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 5.5,
+    "saturadas": 1.0,
+    "fibra": 0.0,
+    "sodio": 353.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 120
+     }
+    ]
+   },
+   "nota": "Pechuga grillada sin salsa y sin piel."
+  },
+  {
+   "clave": "bife-a-la-plancha",
+   "nombre": "Bife a la plancha",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705823,
+    "kcal": 230.0,
+    "proteinas": 26.9,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 13.0,
+    "saturadas": 5.3,
+    "fibra": 0.0,
+    "sodio": 367.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 160
+     }
+    ]
+   },
+   "nota": "Es el 'steak' del USDA sin precisar corte; grasa media."
+  },
+  {
+   "clave": "asado-al-horno",
+   "nombre": "Carne asada al horno",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705847,
+    "kcal": 206.0,
+    "proteinas": 29.1,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 9.7,
+    "saturadas": 3.8,
+    "fibra": 0.0,
+    "sodio": 372.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 60
+     }
+    ]
+   },
+   "nota": "Es el 'roast beef' del USDA; el asado a la parrilla con hueso y grasa tiene más kcal."
+  },
+  {
+   "clave": "chuleta-de-cerdo",
+   "nombre": "Chuleta de cerdo",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705867,
+    "kcal": 195.0,
+    "proteinas": 27.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 9.2,
+    "saturadas": 3.2,
+    "fibra": 0.0,
+    "sodio": 351.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 120
+     }
+    ]
+   },
+   "nota": "Con la grasa que se come."
+  },
+  {
+   "clave": "chuleta-de-cerdo-rebozada",
+   "nombre": "Chuleta de cerdo rebozada",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705869,
+    "kcal": 219.0,
+    "proteinas": 25.5,
+    "hidratos": 6.8,
+    "azucares": 0.6,
+    "grasas": 9.2,
+    "saturadas": 2.7,
+    "fibra": 0.4,
+    "sodio": 385.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 120
+     }
+    ]
+   },
+   "nota": "Con el rebozado."
+  },
+  {
+   "clave": "carne-picada-cocida",
+   "nombre": "Carne picada cocida",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705854,
+    "kcal": 261.0,
+    "proteinas": 25.6,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 16.8,
+    "saturadas": 6.5,
+    "fibra": 0.0,
+    "sodio": 381.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 85
+     }
+    ]
+   }
+  },
+  {
+   "clave": "hamburguesa-casera",
+   "nombre": "Hamburguesa de carne (sin pan)",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705855,
+    "kcal": 272.0,
+    "proteinas": 25.4,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 18.2,
+    "saturadas": 7.0,
+    "fibra": 0.0,
+    "sodio": 383.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 85
+     }
+    ]
+   },
+   "nota": "Solo la carne cocida."
+  },
+  {
+   "clave": "pescado-al-horno",
+   "nombre": "Pescado al horno",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706225,
+    "kcal": 208.0,
+    "proteinas": 23.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 12.4,
+    "saturadas": 3.0,
+    "fibra": 0.0,
+    "sodio": 307.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 90
+     }
+    ]
+   },
+   "nota": "Pescado sin especificar, al horno o a la plancha."
+  },
+  {
+   "clave": "merluza-al-horno",
+   "nombre": "Merluza al horno",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706241,
+    "kcal": 126.0,
+    "proteinas": 19.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 5.0,
+    "saturadas": 1.3,
+    "fibra": 0.0,
+    "sodio": 351.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 140
+     }
+    ]
+   },
+   "nota": "Es el bacalao (cod) del USDA; la merluza es parecida y más magra."
+  },
+  {
+   "clave": "pescado-rebozado-al-horno",
+   "nombre": "Pescado rebozado al horno",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706226,
+    "kcal": 223.0,
+    "proteinas": 20.7,
+    "hidratos": 7.5,
+    "azucares": 0.1,
+    "grasas": 11.7,
+    "saturadas": 2.8,
+    "fibra": 0.3,
+    "sodio": 340.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 90
+     }
+    ]
+   },
+   "nota": "Con rebozado, al horno."
+  },
+  {
+   "clave": "pescado-frito",
+   "nombre": "Pescado frito",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706227,
+    "kcal": 269.0,
+    "proteinas": 16.1,
+    "hidratos": 11.2,
+    "azucares": 0.2,
+    "grasas": 17.2,
+    "saturadas": 2.8,
+    "fibra": 0.5,
+    "sodio": 399.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 90
+     }
+    ]
+   },
+   "nota": "Con rebozado, frito."
+  },
+  {
+   "clave": "langostinos-hervidos",
+   "nombre": "Langostinos o camarones hervidos",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706363,
+    "kcal": 90.0,
+    "proteinas": 17.2,
+    "hidratos": 1.1,
+    "azucares": 0.0,
+    "grasas": 1.3,
+    "saturadas": 0.3,
+    "fibra": 0.0,
+    "sodio": 248.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 85
+     }
+    ]
+   }
+  },
+  {
+   "clave": "ensalada-de-atun",
+   "nombre": "Ensalada de atún con mayonesa",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706828,
+    "kcal": 194.0,
+    "proteinas": 10.1,
+    "hidratos": 2.5,
+    "azucares": 2.1,
+    "grasas": 15.8,
+    "saturadas": 2.5,
+    "fibra": 0.4,
+    "sodio": 418.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 119
+     }
+    ]
+   },
+   "nota": "Con mayonesa común; con menos mayonesa tiene menos grasa."
+  },
+  {
+   "clave": "ensalada-de-papa-y-huevo",
+   "nombre": "Ensalada de papa y huevo",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2709532,
+    "kcal": 157.0,
+    "proteinas": 2.0,
+    "hidratos": 14.9,
+    "azucares": 5.0,
+    "grasas": 9.4,
+    "saturadas": 1.4,
+    "fibra": 1.3,
+    "sodio": 329.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 138
+     }
+    ]
+   },
+   "nota": "Con mayonesa."
+  },
+  {
+   "clave": "huevo-revuelto",
+   "nombre": "Huevo revuelto u omelette",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707201,
+    "kcal": 182.0,
+    "proteinas": 11.6,
+    "hidratos": 0.9,
+    "azucares": 0.2,
+    "grasas": 14.6,
+    "saturadas": 6.0,
+    "fibra": 0.0,
+    "sodio": 263.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 110
+     }
+    ]
+   },
+   "nota": "Con manteca."
+  },
+  {
+   "clave": "sopa-de-pollo",
+   "nombre": "Sopa de pollo",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707134,
+    "kcal": 40.0,
+    "proteinas": 3.4,
+    "hidratos": 3.2,
+    "azucares": 1.1,
+    "grasas": 1.1,
+    "saturadas": 0.3,
+    "fibra": 0.8,
+    "sodio": 249.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 245
+     }
+    ]
+   }
+  },
+  {
+   "clave": "sopa-de-verduras",
+   "nombre": "Sopa de verduras",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2710113,
+    "kcal": 27.0,
+    "proteinas": 0.8,
+    "hidratos": 4.1,
+    "azucares": 1.3,
+    "grasas": 0.5,
+    "saturadas": 0.1,
+    "fibra": 1.0,
+    "sodio": 243.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 245
+     }
+    ]
+   }
+  },
+  {
+   "clave": "sopa-de-fideos",
+   "nombre": "Sopa de pollo con fideos",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2709149,
+    "kcal": 53.0,
+    "proteinas": 3.8,
+    "hidratos": 5.5,
+    "azucares": 0.8,
+    "grasas": 1.4,
+    "saturadas": 0.3,
+    "fibra": 0.7,
+    "sodio": 248.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 245
+     }
+    ]
+   }
+  },
+  {
+   "clave": "panqueques",
+   "nombre": "Panqueques",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708304,
+    "kcal": 282.0,
+    "proteinas": 7.4,
+    "hidratos": 33.2,
+    "azucares": 7.0,
+    "grasas": 12.1,
+    "saturadas": 3.0,
+    "fibra": 2.1,
+    "sodio": 508.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 100
+     }
+    ]
+   },
+   "nota": "Sin dulce de leche ni relleno; los argentinos suelen ser más finos."
+  },
+  {
+   "clave": "sandwich-de-pavo",
+   "nombre": "Sándwich de pavo",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706981,
+    "kcal": 189.0,
+    "proteinas": 12.0,
+    "hidratos": 25.3,
+    "azucares": 3.2,
+    "grasas": 3.7,
+    "saturadas": 0.9,
+    "fibra": 1.2,
+    "sodio": 624.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 115
+     }
+    ]
+   },
+   "nota": "Pan blanco."
+  },
+  {
+   "clave": "sandwich-de-atun",
+   "nombre": "Sándwich de atún",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707034,
+    "kcal": 218.0,
+    "proteinas": 9.9,
+    "hidratos": 17.3,
+    "azucares": 3.2,
+    "grasas": 11.8,
+    "saturadas": 2.0,
+    "fibra": 1.0,
+    "sodio": 429.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 180
+     }
+    ]
+   },
+   "nota": "Pan blanco, con mayonesa."
+  },
+  {
+   "clave": "sandwich-de-carne",
+   "nombre": "Sándwich de carne asada",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706953,
+    "kcal": 194.0,
+    "proteinas": 13.9,
+    "hidratos": 24.6,
+    "azucares": 2.9,
+    "grasas": 3.6,
+    "saturadas": 1.1,
+    "fibra": 1.2,
+    "sodio": 645.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 115
+     }
+    ]
+   },
+   "nota": "Pan blanco, carne asada fría; un lomito completo lleva más."
+  },
+  {
+   "clave": "sandwich-club",
+   "nombre": "Sándwich club",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706993,
+    "kcal": 222.0,
+    "proteinas": 15.1,
+    "hidratos": 22.1,
+    "azucares": 2.6,
+    "grasas": 7.5,
+    "saturadas": 2.3,
+    "fibra": 1.0,
+    "sodio": 769.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 130
+     }
+    ]
+   },
+   "nota": "Pan blanco."
+  },
+  {
+   "clave": "tostado-de-jamon-y-queso",
+   "nombre": "Tostado de queso",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705802,
+    "kcal": 343.0,
+    "proteinas": 11.0,
+    "hidratos": 26.9,
+    "azucares": 4.5,
+    "grasas": 20.8,
+    "saturadas": 10.0,
+    "fibra": 1.2,
+    "sodio": 822.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 116
+     }
+    ]
+   },
+   "nota": "Es el sándwich de queso tostado del USDA, sin jamón."
+  },
+  {
+   "clave": "yogur-entero",
+   "nombre": "Yogur natural entero",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705418,
+    "kcal": 78.0,
+    "proteinas": 3.8,
+    "hidratos": 5.6,
+    "azucares": 4.1,
+    "grasas": 4.5,
+    "saturadas": 2.3,
+    "fibra": 0.0,
+    "sodio": 42.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 170
+     }
+    ]
+   }
+  },
+  {
+   "clave": "yogur-con-frutas",
+   "nombre": "Yogur con frutas",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705426,
+    "kcal": 106.0,
+    "proteinas": 3.3,
+    "hidratos": 14.2,
+    "azucares": 10.3,
+    "grasas": 3.9,
+    "saturadas": 2.0,
+    "fibra": 0.2,
+    "sodio": 41.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 170
+     }
+    ]
+   },
+   "nota": "Entero."
+  },
+  {
+   "clave": "yogur-descremado",
+   "nombre": "Yogur natural descremado",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705419,
+    "kcal": 63.0,
+    "proteinas": 5.2,
+    "hidratos": 7.0,
+    "azucares": 7.0,
+    "grasas": 1.6,
+    "saturadas": 1.0,
+    "fibra": 0.0,
+    "sodio": 70.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 170
+     }
+    ]
+   }
+  },
+  {
+   "clave": "leche-entera",
+   "nombre": "Leche entera",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705385,
+    "kcal": 61.0,
+    "proteinas": 3.3,
+    "hidratos": 4.6,
+    "azucares": 4.8,
+    "grasas": 3.2,
+    "saturadas": 1.9,
+    "fibra": 0.0,
+    "sodio": 38.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 244
+     }
+    ]
+   },
+   "nota": "Cada 100 g; una taza de leche pesa unos 245 g."
+  },
+  {
+   "clave": "leche-parcialmente-descremada",
+   "nombre": "Leche parcialmente descremada",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705386,
+    "kcal": 50.0,
+    "proteinas": 3.4,
+    "hidratos": 4.9,
+    "azucares": 4.9,
+    "grasas": 1.9,
+    "saturadas": 1.1,
+    "fibra": 0.0,
+    "sodio": 39.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 244
+     }
+    ]
+   },
+   "nota": "Es la leche al 2% del USDA."
+  },
+  {
+   "clave": "queso-mozzarella",
+   "nombre": "Queso muzzarella",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705722,
+    "kcal": 296.0,
+    "proteinas": 23.7,
+    "hidratos": 4.4,
+    "azucares": 1.8,
+    "grasas": 20.4,
+    "saturadas": 11.7,
+    "fibra": 0.0,
+    "sodio": 699.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 21
+     }
+    ]
+   }
+  },
+  {
+   "clave": "queso-rallado",
+   "nombre": "Queso rallado (parmesano)",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705728,
+    "kcal": 412.0,
+    "proteinas": 29.9,
+    "hidratos": 8.4,
+    "azucares": 0.4,
+    "grasas": 28.8,
+    "saturadas": 16.4,
+    "fibra": 0.0,
+    "sodio": 1398.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 6
+     }
+    ]
+   }
+  },
+  {
+   "clave": "panceta",
+   "nombre": "Panceta cocida",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705885,
+    "kcal": 484.0,
+    "proteinas": 37.4,
+    "hidratos": 1.9,
+    "azucares": 1.6,
+    "grasas": 35.8,
+    "saturadas": 12.3,
+    "fibra": 0.0,
+    "sodio": 1757.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 16
+     }
+    ]
+   }
+  },
+  {
+   "clave": "jamon-cocido",
+   "nombre": "Jamón cocido",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705880,
+    "kcal": 167.0,
+    "proteinas": 20.9,
+    "hidratos": 0.5,
+    "azucares": 0.0,
+    "grasas": 8.4,
+    "saturadas": 2.8,
+    "fibra": 0.0,
+    "sodio": 1068.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 60
+     }
+    ]
+   },
+   "nota": "Jamón enlatado del USDA (8 g de grasa); el jamón cocido de la UNLu tiene más grasa (14 g, 211 kcal)."
+  },
+  {
+   "clave": "salchicha",
+   "nombre": "Salchicha (pancho, sin pan)",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2706169,
+    "kcal": 216.0,
+    "proteinas": 13.8,
+    "hidratos": 5.1,
+    "azucares": 0.0,
+    "grasas": 15.7,
+    "saturadas": 6.5,
+    "fibra": 0.0,
+    "sodio": 615.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 57
+     }
+    ]
+   },
+   "nota": "Salchicha de bajo contenido graso del USDA: la viena argentina de la UNLu tiene 209 kcal; la salchicha común del USDA tiene 310."
+  },
+  {
+   "clave": "manteca",
+   "nombre": "Manteca",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2710154,
+    "kcal": 743.0,
+    "proteinas": 0.8,
+    "hidratos": 0.1,
+    "azucares": 0.6,
+    "grasas": 82.2,
+    "saturadas": 45.6,
+    "fibra": 0.0,
+    "sodio": 524.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 14
+     }
+    ]
+   }
+  },
+  {
+   "clave": "dulce-de-leche",
+   "nombre": "Dulce de leche",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705699,
+    "kcal": 315.0,
+    "proteinas": 6.8,
+    "hidratos": 55.4,
+    "azucares": 49.7,
+    "grasas": 7.3,
+    "saturadas": 4.5,
+    "fibra": 0.0,
+    "sodio": 129.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 150
+     }
+    ]
+   }
+  },
+  {
+   "clave": "flan",
+   "nombre": "Flan",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705683,
+    "kcal": 178.0,
+    "proteinas": 5.2,
+    "hidratos": 28.2,
+    "azucares": 28.1,
+    "grasas": 4.9,
+    "saturadas": 2.2,
+    "fibra": 0.0,
+    "sodio": 163.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 130
+     }
+    ]
+   },
+   "nota": "Sin dulce de leche ni crema."
+  },
+  {
+   "clave": "arroz-con-leche",
+   "nombre": "Arroz con leche",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705685,
+    "kcal": 108.0,
+    "proteinas": 3.2,
+    "hidratos": 18.1,
+    "azucares": 11.6,
+    "grasas": 2.1,
+    "saturadas": 1.2,
+    "fibra": 0.3,
+    "sodio": 97.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 130
+     }
+    ]
+   }
+  },
+  {
+   "clave": "budin-de-pan",
+   "nombre": "Budín de pan",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705680,
+    "kcal": 156.0,
+    "proteinas": 5.6,
+    "hidratos": 22.5,
+    "azucares": 15.1,
+    "grasas": 4.9,
+    "saturadas": 1.7,
+    "fibra": 1.0,
+    "sodio": 206.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 100
+     }
+    ]
+   }
+  },
+  {
+   "clave": "helado-de-crema",
+   "nombre": "Helado de crema",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705630,
+    "kcal": 207.0,
+    "proteinas": 3.5,
+    "hidratos": 22.9,
+    "azucares": 21.2,
+    "grasas": 11.0,
+    "saturadas": 6.8,
+    "fibra": 0.7,
+    "sodio": 80.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 135
+     }
+    ]
+   }
+  },
+  {
+   "clave": "helado-de-chocolate",
+   "nombre": "Helado de chocolate",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2705632,
+    "kcal": 216.0,
+    "proteinas": 3.8,
+    "hidratos": 27.0,
+    "azucares": 25.4,
+    "grasas": 11.0,
+    "saturadas": 6.8,
+    "fibra": 1.2,
+    "sodio": 76.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 135
+     }
+    ]
+   }
+  },
+  {
+   "clave": "bizcochuelo",
+   "nombre": "Bizcochuelo",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707886,
+    "kcal": 290.0,
+    "proteinas": 5.4,
+    "hidratos": 60.5,
+    "azucares": 36.7,
+    "grasas": 2.7,
+    "saturadas": 0.8,
+    "fibra": 0.5,
+    "sodio": 623.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 65
+     }
+    ]
+   }
+  },
+  {
+   "clave": "torta",
+   "nombre": "Torta (cake)",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707882,
+    "kcal": 353.0,
+    "proteinas": 5.0,
+    "hidratos": 53.0,
+    "azucares": 33.4,
+    "grasas": 14.0,
+    "saturadas": 4.8,
+    "fibra": 0.6,
+    "sodio": 377.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 115
+     }
+    ]
+   },
+   "nota": "Es el 'pound cake' del USDA."
+  },
+  {
+   "clave": "galletitas-de-agua",
+   "nombre": "Galletitas de agua o crackers",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708167,
+    "kcal": 418.0,
+    "proteinas": 9.5,
+    "hidratos": 71.2,
+    "azucares": 1.3,
+    "grasas": 8.6,
+    "saturadas": 1.7,
+    "fibra": 2.8,
+    "sodio": 941.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 18
+     }
+    ]
+   },
+   "nota": "Cracker salado (saltine) del USDA; muy parecido a la galletita de harina blanca de la UNLu (410 kcal)."
+  },
+  {
+   "clave": "galletitas-rellenas",
+   "nombre": "Galletitas rellenas de chocolate",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707920,
+    "kcal": 464.0,
+    "proteinas": 5.2,
+    "hidratos": 68.1,
+    "azucares": 40.7,
+    "grasas": 19.1,
+    "saturadas": 5.6,
+    "fibra": 2.9,
+    "sodio": 388.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 42
+     }
+    ]
+   },
+   "nota": "Sándwich de chocolate; parecidas a las Oreo."
+  },
+  {
+   "clave": "galletitas-de-chocolate",
+   "nombre": "Cookies con chips de chocolate",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707909,
+    "kcal": 492.0,
+    "proteinas": 5.1,
+    "hidratos": 63.4,
+    "azucares": 32.9,
+    "grasas": 24.7,
+    "saturadas": 8.1,
+    "fibra": 2.0,
+    "sodio": 311.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 60
+     }
+    ]
+   }
+  },
+  {
+   "clave": "porotos",
+   "nombre": "Porotos cocidos",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707349,
+    "kcal": 139.0,
+    "proteinas": 8.9,
+    "hidratos": 16.5,
+    "azucares": 0.3,
+    "grasas": 0.6,
+    "saturadas": 0.1,
+    "fibra": 8.9,
+    "sodio": 232.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 90
+     }
+    ]
+   },
+   "nota": "Hervidos, sin grasa agregada, sin especificar el tipo."
+  },
+  {
+   "clave": "porotos-blancos",
+   "nombre": "Porotos blancos cocidos",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707355,
+    "kcal": 138.0,
+    "proteinas": 9.7,
+    "hidratos": 18.6,
+    "azucares": 0.3,
+    "grasas": 0.3,
+    "saturadas": 0.1,
+    "fibra": 6.3,
+    "sodio": 237.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 90
+     }
+    ]
+   },
+   "nota": "Hervidos, sin grasa agregada."
+  },
+  {
+   "clave": "avena-con-agua",
+   "nombre": "Avena cocida con agua",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708381,
+    "kcal": 64.0,
+    "proteinas": 2.2,
+    "hidratos": 9.7,
+    "azucares": 0.2,
+    "grasas": 1.1,
+    "saturadas": 0.2,
+    "fibra": 1.7,
+    "sodio": 70.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 240
+     }
+    ]
+   },
+   "nota": "Avena cocida con agua del USDA; la UNLu mide 86 kcal porque la deja menos aguada."
+  },
+  {
+   "clave": "avena-con-leche",
+   "nombre": "Avena cocida con leche",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708383,
+    "kcal": 116.0,
+    "proteinas": 5.6,
+    "hidratos": 14.5,
+    "azucares": 5.1,
+    "grasas": 3.2,
+    "saturadas": 1.4,
+    "fibra": 1.7,
+    "sodio": 105.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 240
+     }
+    ]
+   }
+  },
+  {
+   "clave": "quinoa-cocida",
+   "nombre": "Quinoa cocida",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708400,
+    "kcal": 120.0,
+    "proteinas": 4.4,
+    "hidratos": 18.4,
+    "azucares": 0.9,
+    "grasas": 1.9,
+    "saturadas": 0.2,
+    "fibra": 2.8,
+    "sodio": 163.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 170
+     }
+    ]
+   }
+  },
+  {
+   "clave": "cuscus-cocido",
+   "nombre": "Cuscús cocido",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708441,
+    "kcal": 111.0,
+    "proteinas": 3.8,
+    "hidratos": 21.7,
+    "azucares": 0.1,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 1.4,
+    "sodio": 189.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 160
+     }
+    ]
+   }
+  },
+  {
+   "clave": "copos-de-maiz",
+   "nombre": "Copos de maíz (cereal)",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2708453,
+    "kcal": 365.0,
+    "proteinas": 6.4,
+    "hidratos": 76.0,
+    "azucares": 9.4,
+    "grasas": 1.6,
+    "saturadas": 0.2,
+    "fibra": 3.5,
+    "sodio": 703.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 30
+     }
+    ]
+   },
+   "nota": "Sin leche."
+  },
+  {
+   "clave": "almendras",
+   "nombre": "Almendras",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707489,
+    "kcal": 607.0,
+    "proteinas": 20.3,
+    "hidratos": 9.8,
+    "azucares": 4.7,
+    "grasas": 54.0,
+    "saturadas": 4.4,
+    "fibra": 10.6,
+    "sodio": 3.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 28
+     }
+    ]
+   },
+   "nota": "Sin sal."
+  },
+  {
+   "clave": "mani",
+   "nombre": "Maní",
+   "grupo": "Platos",
+   "valores": {
+    "fdc": 2707512,
+    "kcal": 587.0,
+    "proteinas": 24.4,
+    "hidratos": 12.9,
+    "azucares": 4.9,
+    "grasas": 49.7,
+    "saturadas": 7.7,
+    "fibra": 8.4,
+    "sodio": 410.0,
+    "unidades": [
+     {
+      "nombre": "1 porción",
+      "gramos": 28
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -75,5 +75,48 @@ class TestFrutasYVerduras(unittest.TestCase):
             self.assertEqual(self.cliente.get("/nutricion/frutas-y-verduras").status_code, 200)
 
 
+RUTA_PLATOS = Path(__file__).parent / "datos" / "platos.json"
+
+
+class TestPlatos(unittest.TestCase):
+    """La base de platos (openspec foto-del-plato)."""
+
+    def setUp(self):
+        self.cliente = TestClient(main.api)
+
+    def test_la_milanesa_con_sus_valores_y_su_porcion(self):
+        r = self.cliente.get("/nutricion/platos").json()
+        milanesa = next(p for p in r["alimentos"] if p["clave"] == "milanesa-de-carne-frita")
+        self.assertEqual((milanesa["valores"]["kcal"], milanesa["grupo"]), (238, "Platos"))
+        self.assertTrue(milanesa["valores"]["unidades"])
+        self.assertIn("USDA FoodData Central", r["fuente"])
+        self.assertEqual(r["umbrales"]["maximo_suma_macros"], nutricion.MAXIMO_SUMA_MACROS)
+
+    def test_ningun_plato_del_archivo_se_descarta(self):
+        del_archivo = json.loads(RUTA_PLATOS.read_text(encoding="utf-8"))["alimentos"]
+        self.assertGreaterEqual(len(del_archivo), 25)
+        self.assertEqual(len(del_archivo), len(nutricion_frescos.PLATOS["alimentos"]))
+
+    def test_un_plato_invalido_se_descarta(self):
+        bueno = {"kcal": 238, "proteinas": 27.3, "hidratos": 9.6, "grasas": 9.2}
+        malo = {"kcal": 10, "proteinas": 20, "hidratos": 0, "grasas": 10}
+        platos = nutricion_frescos.leer_platos({"alimentos": [
+            {"clave": "a", "valores": bueno},
+            {"clave": "b", "valores": malo},
+            {"clave": "c"},
+        ]})["alimentos"]
+        self.assertEqual([p["clave"] for p in platos], ["a"])
+
+    def test_cada_plato_tiene_fuente_fdc_y_porcion(self):
+        for p in nutricion_frescos.PLATOS["alimentos"]:
+            with self.subTest(p["clave"]):
+                self.assertIn("fdc", p["valores"])
+                self.assertTrue(p["valores"]["unidades"])
+
+    def test_no_consulta_bigquery(self):
+        with mock.patch.object(main.cliente_bq, "query", side_effect=AssertionError("consulto BigQuery")):
+            self.assertEqual(self.cliente.get("/nutricion/platos").status_code, 200)
+
+
 if __name__ == "__main__":
     unittest.main()

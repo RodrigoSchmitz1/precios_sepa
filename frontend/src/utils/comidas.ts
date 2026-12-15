@@ -29,6 +29,15 @@ export function leerDecimal(texto: string): number | null {
   return /^\d+(\.\d+)?$/.test(limpio) ? Number(limpio) : null;
 }
 
+/** La tabla de una base para guardar en la anotacion: sin el fdc, las unidades ni la
+ *  cocion ("como" no es un nutriente; va aparte). */
+export function separarTabla(tabla: TablaNutricional): { por100: TablaNutricional; como?: string } {
+  const { como, fdc, unidades, ...por100 } = tabla as TablaNutricional & { como?: string; fdc?: number; unidades?: unknown };
+  void fdc;
+  void unidades;
+  return { por100, como };
+}
+
 export function valoresPorGramos(tabla100: TablaNutricional, gramos: number): Valores {
   const de = (valor: number | undefined) => ((valor ?? 0) * gramos) / 100;
   return { kcal: de(tabla100.kcal), proteinas: de(tabla100.proteinas), hidratos: de(tabla100.hidratos), grasas: de(tabla100.grasas) };
@@ -101,7 +110,8 @@ export function frasesDeMeta(total: Valores, metas: Metas): string[] {
 }
 
 /** De donde sale un valor, para mostrarlo junto a cada alimento. */
-export function fuenteDe(origen: "corte" | "fresco" | "sepa" | "propio" | "usuarios", personas = 1): string {
+export function fuenteDe(origen: "corte" | "fresco" | "sepa" | "propio" | "usuarios" | "estimado", personas = 1): string {
+  if (origen === "estimado") return "Estimado por una IA a partir de la foto: no es un valor de referencia";
   if (origen === "corte" || origen === "fresco") return "Valor de referencia del USDA";
   if (origen === "sepa") return "Tabla de Open Food Facts";
   if (origen === "propio") return "Cargado por vos";

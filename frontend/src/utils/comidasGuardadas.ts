@@ -26,7 +26,7 @@ const CLAVE_AVISO_COMPARTIR = "changuito.comidas.aviso-compartir.v1";
 
 export type EstadoCorte = "crudo" | "cocido";
 
-export type Origen = "corte" | "fresco" | "sepa" | "propio" | "usuarios";
+export type Origen = "corte" | "fresco" | "sepa" | "propio" | "usuarios" | "estimado";
 
 export type Momento = "desayuno" | "almuerzo" | "merienda" | "cena" | "colacion";
 
@@ -46,6 +46,8 @@ export type Anotacion = {
   porcion?: string;
   /** Cuantas personas coincidieron en una tabla cargada por usuarios. */
   personas?: number;
+  /** "foto": los gramos los estimo la foto del plato y la persona los confirmo. */
+  desde?: "foto";
   gramos: number;
   /** Copia de los valores cada 100 g usados: el dia no cambia si cambia la base. */
   por100: TablaNutricional;

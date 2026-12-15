@@ -828,13 +828,27 @@ export type UnidadDeAlimento = { nombre: string; gramos: number };
 export type AlimentoFresco = {
   clave: string;
   nombre: string;
-  grupo: "Frutas" | "Verduras";
+  grupo: "Frutas" | "Verduras" | "Platos";
   nota?: string;
   /** Lo que no se come de lo que se compra (cascara, carozo, chala). */
   desperdicio?: { porcentaje: number; que: string };
   crudo: TablaNutricional & { unidades?: UnidadDeAlimento[] };
   cocido?: TablaNutricional & { como: string; unidades?: UnidadDeAlimento[] };
 };
+
+/* Foto del plato (openspec foto-del-plato). */
+export type ParteLeida = {
+  /** "corte:pollo-pechuga-sin-piel", "fresco:papa" o "plato:pure-de-papas"; null si no esta en las bases. */
+  clave: string | null;
+  nombre: string;
+  estado: "crudo" | "cocido" | null;
+  gramos: number;
+  confianza: "alta" | "media" | "baja";
+  /** Solo si la parte no esta en nuestras bases: los valores cada 100 g que estimo la IA. */
+  estimado?: { kcal: number; proteinas: number; hidratos: number; grasas: number };
+};
+
+export type LecturaDePlato = { hay_comida: boolean; partes: ParteLeida[] };
 
 export type FrescosRespuesta = {
   fecha: string | null;

@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buscarProductos, obtenerCortes, obtenerFrutasYVerduras, obtenerNutricionDelProducto, obtenerTablaDeUsuarios } from "../api/client";
+import { buscarProductos, obtenerCortes, obtenerFrutasYVerduras, obtenerNutricionDelProducto, obtenerPlatos, obtenerTablaDeUsuarios } from "../api/client";
 import type { CortesRespuesta, FrescosRespuesta, NutricionProducto, ProductoDetalle } from "../types";
 import { borrarTodo, correrDia, fechaLocal, guardarComidasGuardadas, guardarDias, type Anotacion } from "../utils/comidasGuardadas";
 import { pedir } from "../api/cuentas";
@@ -17,6 +17,7 @@ vi.mock("../api/cuentas", () => ({ pedir: vi.fn() }));
 vi.mock("../api/client", () => ({
   obtenerCortes: vi.fn(),
   obtenerFrutasYVerduras: vi.fn(),
+  obtenerPlatos: vi.fn(),
   buscarProductos: vi.fn(),
   obtenerNutricionDelProducto: vi.fn(),
   obtenerTablaDeUsuarios: vi.fn(),
@@ -106,6 +107,7 @@ beforeEach(() => {
   raiz = createRoot(contenedor);
   vi.mocked(obtenerCortes).mockResolvedValue(CORTES);
   vi.mocked(obtenerFrutasYVerduras).mockResolvedValue(FRESCOS);
+  vi.mocked(obtenerPlatos).mockResolvedValue([]);
   vi.mocked(buscarProductos).mockResolvedValue([]);
   vi.mocked(obtenerNutricionDelProducto).mockResolvedValue({ tabla: null } as NutricionProducto);
   vi.mocked(obtenerTablaDeUsuarios).mockResolvedValue({ tabla: null, fuente: null, personas: 0 });

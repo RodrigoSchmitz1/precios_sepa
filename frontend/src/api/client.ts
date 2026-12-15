@@ -21,7 +21,7 @@ import type {
   ProductoSugerido,
   PromoCerca,
   ResultadoLista,
-  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, TablaDeUsuarios } from "../types";
+  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, TablaDeUsuarios } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 
@@ -418,6 +418,15 @@ export async function obtenerFrutasYVerduras(): Promise<FrescosRespuesta> {
   return leerJson(respuesta);
 }
 
+/** Los platos, con la misma forma que las frutas y verduras: los valores van en "crudo"
+ *  (un plato no es crudo ni cocido; la pagina lo trata por su grupo "Platos"). */
+export async function obtenerPlatos(): Promise<AlimentoFresco[]> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/platos`);
+  if (!respuesta.ok) await fallar(respuesta, "Error al traer los platos");
+  const datos: { alimentos: (Omit<AlimentoFresco, "crudo" | "grupo"> & { valores: AlimentoFresco["crudo"] })[] } = await leerJson(respuesta);
+  return datos.alimentos.map(({ valores, ...resto }) => ({ ...resto, grupo: "Platos" as const, crudo: valores }));
+}
+
 export async function obtenerTablaDeUsuarios(codigo: string): Promise<TablaDeUsuarios> {
   const respuesta = await fetch(`${API_BASE}/tablas-de-usuarios/${encodeURIComponent(codigo)}`);
   if (!respuesta.ok) await fallar(respuesta, "Error al buscar la tabla");
@@ -490,6 +499,18 @@ export async function leerTablaDelEnvase(foto: string): Promise<LecturaDeTabla> 
     body: JSON.stringify({ foto }),
   });
   if (!respuesta.ok) await fallar(respuesta, "No se pudo leer la tabla");
+  return respuesta.json();
+}
+
+/** Las partes de un plato leidas de una foto (openspec foto-del-plato). foto: JPEG en base64,
+ *  sin el prefijo data:. Trae que alimento es cada parte y los gramos; los valores salen de las bases. */
+export async function leerPlato(foto: string): Promise<LecturaDePlato> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/leer-plato`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ foto }),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "No se pudo leer el plato");
   return respuesta.json();
 }
 

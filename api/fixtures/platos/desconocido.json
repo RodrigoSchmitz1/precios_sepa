@@ -1,0 +1,1 @@
+{"hay_comida": true, "partes": [{"clave": "plato:milanesa-de-carne-frita", "nombre": "Milanesa", "estado": "cocido", "gramos": 150, "confianza": "alta"}, {"clave": "plato:inventado", "nombre": "Salsa criolla", "estado": "cocido", "gramos": 40, "confianza": "baja", "por100": {"kcal": 45, "proteinas": 1, "hidratos": 6, "grasas": 2}}]}

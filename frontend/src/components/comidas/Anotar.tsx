@@ -11,6 +11,7 @@ import {
   leerGramos,
   MOMENTOS,
   momentoPorHora,
+  separarTabla,
   MOTIVO_GRAMOS,
   NOMBRE_DE_MOMENTO,
   valoresPorGramos,
@@ -33,6 +34,7 @@ import { normalizar } from "../../utils/texto";
 import CompartirTabla from "./CompartirTabla";
 import ComidasGuardadas from "./ComidasGuardadas";
 import FormularioProducto from "./FormularioProducto";
+import FotoDelPlato from "./FotoDelPlato";
 import Recientes from "./Recientes";
 
 // El lector de codigos se descarga recien al tocar "Escanear".
@@ -62,6 +64,7 @@ type Elegido =
 type Paso =
   | { paso: "buscar" }
   | { paso: "buscando" }
+  | { paso: "foto" }
   | { paso: "gramos"; elegido: Elegido }
   | { paso: "sin-tabla"; nombre?: string; codigo?: string }
   | { paso: "cargar"; nombre?: string; codigo?: string };
@@ -193,7 +196,7 @@ export default function Anotar({
         </button>
       </div>
 
-      {(paso.paso === "buscar" || paso.paso === "gramos") && (
+      {(paso.paso === "buscar" || paso.paso === "gramos" || paso.paso === "foto") && (
         <label className="block mb-3">
           <span className="block text-xs text-tinta-suave mb-1">Momento</span>
           <select value={momento} onChange={(e) => setMomento(e.target.value as Momento)} name="momento" className={CAMPO}>
@@ -265,7 +268,7 @@ export default function Anotar({
                 )
               );
             })}
-            {["Frutas", "Verduras"].map((grupo) => {
+            {["Frutas", "Verduras", "Platos"].map((grupo) => {
               const del = susFrescos.filter((a) => a.grupo === grupo);
               return (
                 del.length > 0 && (
@@ -297,10 +300,26 @@ export default function Anotar({
               </Grupo>
             )}
           </div>
-          <button type="button" onClick={() => setPaso({ paso: "cargar" })} className="mt-3 text-sm font-bold text-marca underline underline-offset-2 py-1">
-            Cargar un producto del envase
-          </button>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+            <button type="button" onClick={() => setPaso({ paso: "foto" })} className="text-sm font-bold text-marca underline underline-offset-2 py-1">
+              📷 Foto del plato
+            </button>
+            <button type="button" onClick={() => setPaso({ paso: "cargar" })} className="text-sm font-bold text-marca underline underline-offset-2 py-1">
+              Cargar un producto del envase
+            </button>
+          </div>
         </>
+      )}
+
+      {paso.paso === "foto" && (
+        <FotoDelPlato
+          cortes={cortes.cortes}
+          umbrales={cortes.umbrales}
+          frescos={frescos}
+          propios={propios}
+          onAnotarTodo={(partes) => onAnotarVarias?.(partes, momento)}
+          onVolver={() => setPaso({ paso: "buscar" })}
+        />
       )}
 
       {paso.paso === "buscando" && (
@@ -402,8 +421,10 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
   const reciente = elegido.tipo === "reciente" ? elegido.anotacion : null;
   const esCorte = elegido.tipo === "corte" || elegido.tipo === "fresco";
   const corte = esCorte ? elegido.corte : null;
+  // Un plato (milanesa, fideos) viene listo para comer: no es crudo ni cocido.
+  const esPlato = corte?.grupo === "Platos";
   // Sin valores cocidos no hay nada que elegir; si no, se recuerda lo de la vez anterior.
-  const [estado, setEstado] = useState<EstadoCorte | null>(() => (!corte ? null : !corte.cocido ? "crudo" : estadoRecordado(corte.clave)));
+  const [estado, setEstado] = useState<EstadoCorte | null>(() => (!corte || esPlato ? null : !corte.cocido ? "crudo" : estadoRecordado(corte.clave)));
   const [texto, setTexto] = useState(reciente ? String(reciente.gramos) : "");
   const [porUnidad, setPorUnidad] = useState(true);
   const [unidadElegida, setUnidadElegida] = useState(0);
@@ -423,7 +444,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
       : esCorte
       ? estado === "cocido"
         ? elegido.corte.cocido
-        : estado === "crudo"
+        : estado === "crudo" || esPlato
           ? elegido.corte.crudo
           : undefined
       : elegido.tipo === "propio"
@@ -439,9 +460,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
     if (!tabla || !gramos) return;
     if (corte && estado) recordarEstado(corte.clave, estado);
     // "como" es la forma de coccion del corte, no un nutriente.
-    const { como, ...por100 } = tabla as TablaNutricional & { como?: string; fdc?: number; unidades?: unknown };
-    delete (por100 as { fdc?: number }).fdc;
-    delete (por100 as { unidades?: unknown }).unidades;
+    const { por100, como } = separarTabla(tabla as TablaNutricional);
     const porcion = unidad ? describirPorcion(nombre, unidad.nombre, cantidad) : undefined;
     if (elegido.tipo === "reciente") {
       // Lo mismo que la vez anterior: se guarda la porcion solo si los gramos no cambiaron.
@@ -474,6 +493,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
           </div>
         </fieldset>
       )}
+      {esPlato && <p className="text-xs text-tinta-suave">Los gramos son del plato ya listo para comer.</p>}
       {corte && !corte.cocido && elegido.tipo === "corte" && <p className="text-xs text-tinta-suave">De este corte solo se puede pesar crudo.</p>}
       {unidades.length > 0 && (
         <div className="flex gap-4" role="group" aria-label="Cómo anotar">

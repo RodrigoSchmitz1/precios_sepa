@@ -82,6 +82,7 @@ const SECCIONES: Seccion[] = [
     parrafos: [
       "Los cortes de pollo y vaca salen de USDA FoodData Central (dominio público), cada 100 g crudos o cocidos. Son valores de referencia: la grasa real depende de cuánta grasa tenga la pieza. La carne cocida pesa menos que cruda, así que hay que decir cómo se pesó.",
       "Los productos del súper usan la tabla de Open Food Facts (ODbL), y los que cargás vos, la del envase, con las mismas reglas. Lo que anotás queda en tu teléfono: no se manda a ningún lado.",
+      "Los platos (milanesa, fideos, puré, empanada, pizza y otros) salen de USDA FoodData Central, que no es una receta argentina: cada plato aclara en qué se parece y en qué no. Con la foto del plato, una IA reconoce qué hay y estima los gramos; si el plato está en nuestras bases, los valores salen de ahí; si no está, la IA estima los valores y la anotación queda marcada como estimada. Los gramos siempre son una estimación que revisás y editás antes de anotar. La foto no se guarda.",
     ],
   },
   {

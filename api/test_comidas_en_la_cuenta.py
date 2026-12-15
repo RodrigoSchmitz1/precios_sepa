@@ -58,6 +58,18 @@ class TestComidasEnLaCuenta(Base):
             self.assertEqual(res.json()["detail"]["id"], r["id"])
         self.assertEqual(self.cambios("so", id_hogar).json()["registros"], [])
 
+    def test_la_marca_desde_foto_se_respalda_y_otra_no(self):
+        # openspec foto-del-plato: "desde: foto" es parte de la anotacion.
+        self.entrar("ro")
+        r = self.subir("ro", "p_ro", dia(anotaciones=[anotacion(desde="foto")]))
+        self.assertEqual(r.status_code, 200, r.text)
+        bajado = {x["id"]: x for x in self.cambios("ro", "p_ro").json()["registros"]}
+        self.assertEqual(bajado["cd-2026-12-14"]["datos"]["anotaciones"][0]["desde"], "foto")
+        r = self.subir("ro", "p_ro", dia("2026-12-12", [anotacion(origen="estimado", desde="foto")]))
+        self.assertEqual(r.status_code, 200, r.text)
+        r = self.subir("ro", "p_ro", dia("2026-12-13", [anotacion(desde="otra")]))
+        self.assertEqual(r.status_code, 422)
+
     def test_gramos_imposibles(self):
         self.entrar("ro")
         for gramos in (90000, 0, -5, True, "200"):

@@ -42,6 +42,7 @@ import paginas
 import promos_bancarias
 import precios_por_sucursal
 import senales
+import foto_del_plato
 import tabla_del_envase
 import tablas_usuarios
 import tickets
@@ -1924,46 +1925,90 @@ def _leer_tabla_falsa() -> dict:
         return json.load(archivo)
 
 
+def _recibir_foto(foto_base64: str, request: Request, a_mano: str):
+    """La foto en memoria de un pedido de lectura (tabla del envase, plato).
+    Comparte interruptor, limites y topes con los tickets. Devuelve (foto, None)
+    o (None, respuesta de error); a_mano dice que puede hacer la persona sin foto."""
+    import base64
+    import binascii
+
+    if not fotos_de_tickets_activas():
+        return None, JSONResponse(status_code=503, content={
+            "detail": f"Por ahora la lectura de fotos no está disponible. Podés {a_mano}."})
+    if len(foto_base64) * 3 // 4 > tickets.MAXIMO_BYTES_POR_FOTO:
+        return None, JSONResponse(status_code=413, content={"detail": "La foto es demasiado grande."})
+    try:
+        foto = base64.b64decode(foto_base64, validate=True)
+    except (binascii.Error, ValueError):
+        return None, JSONResponse(status_code=422, content={"detail": "La foto no llegó bien. Probá de nuevo."})
+
+    tope = _topes_tickets.permitir(_ip_del_pedido(request))
+    if tope == "ip":
+        return None, JSONResponse(status_code=429, content={
+            "detail": f"Leíste muchas fotos en la última hora. Probá de nuevo más tarde, o podés {a_mano}."})
+    if tope == "dia":
+        return None, JSONResponse(status_code=503, content={
+            "detail": f"Hoy se leyeron muchas fotos y llegamos al tope del día. Podés {a_mano}."})
+    return foto, None
+
+
+def _leer_foto_con_gemini(leer, falsa: dict | None):
+    """Corre la lectura (o la lectura falsa de pruebas). Devuelve (crudo, None)
+    o (None, respuesta de error)."""
+    from google.genai import errors as genai_errors
+
+    try:
+        return (falsa if falsa is not None else leer(_cliente_gemini_tickets())), None
+    except genai_errors.APIError as error:
+        if error.code == 429:
+            return None, JSONResponse(status_code=503, content={
+                "detail": "Hay muchas fotos leyéndose al mismo tiempo. Probá de nuevo en un minuto."})
+        raise
+    except json.JSONDecodeError:
+        return {}, None
+
+
 @api.post("/nutricion/leer-tabla")
 def leer_tabla_del_envase(datos: FotoDeTabla, request: Request):
     """La tabla nutricional de un envase leida de una foto (openspec
     foto-de-la-tabla-nutricional). Misma foto en memoria, mismo interruptor y
     mismos topes que los tickets. No valida que cierre: lo hace el formulario."""
-    import base64
-    import binascii
+    foto, error = _recibir_foto(datos.foto, request, "completar la tabla a mano")
+    if error:
+        return error
+    falsa = _leer_tabla_falsa() if os.getenv("TABLA_FALSA") and not os.getenv("K_SERVICE") else None
+    crudo, error = _leer_foto_con_gemini(lambda cliente: tabla_del_envase.leer_con_gemini(cliente, foto), falsa)
+    if error:
+        return error
+    return tabla_del_envase.limpiar_tabla(crudo) if crudo else {"legible": False}
 
-    if not fotos_de_tickets_activas():
-        return JSONResponse(status_code=503, content={
-            "detail": "Por ahora la lectura de fotos no está disponible. Podés completar la tabla a mano."})
-    if len(datos.foto) * 3 // 4 > tickets.MAXIMO_BYTES_POR_FOTO:
-        return JSONResponse(status_code=413, content={"detail": "La foto es demasiado grande."})
-    try:
-        foto = base64.b64decode(datos.foto, validate=True)
-    except (binascii.Error, ValueError):
-        return JSONResponse(status_code=422, content={"detail": "La foto no llegó bien. Probá de nuevo."})
 
-    tope = _topes_tickets.permitir(_ip_del_pedido(request))
-    if tope == "ip":
-        return JSONResponse(status_code=429, content={
-            "detail": "Leíste muchas fotos en la última hora. Probá de nuevo más tarde, "
-                      "o completá la tabla a mano."})
-    if tope == "dia":
-        return JSONResponse(status_code=503, content={
-            "detail": "Hoy se leyeron muchas fotos y llegamos al tope del día. Podés completar la tabla a mano."})
+class FotoDePlato(BaseModel):
+    foto: str
 
-    from google.genai import errors as genai_errors
 
-    falsa = bool(os.getenv("TABLA_FALSA")) and not os.getenv("K_SERVICE")
-    try:
-        crudo = _leer_tabla_falsa() if falsa else tabla_del_envase.leer_con_gemini(_cliente_gemini_tickets(), foto)
-    except genai_errors.APIError as error:
-        if error.code == 429:
-            return JSONResponse(status_code=503, content={
-                "detail": "Hay muchas fotos leyéndose al mismo tiempo. Probá de nuevo en un minuto."})
-        raise
-    except json.JSONDecodeError:
-        return {"legible": False}
-    return tabla_del_envase.limpiar_tabla(crudo)
+def _leer_plato_falso() -> dict:
+    # PLATO_FALSO=milanesa|desconocido|vacio sirve fixtures/platos/<nombre>.json. No vale en Cloud Run.
+    nombre = os.path.basename(os.getenv("PLATO_FALSO", ""))
+    with open(os.path.join(_FIXTURES, "platos", f"{nombre}.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
+@api.post("/nutricion/leer-plato")
+def leer_plato(datos: FotoDePlato, request: Request):
+    """Las partes de un plato leidas de una foto (openspec foto-del-plato): que
+    alimento de nuestras bases es cada una, crudo o cocido, y los gramos
+    estimados. Los valores nutricionales NO salen de aca: la pagina los toma de
+    sus bases. Misma foto en memoria, interruptor y topes que los tickets."""
+    foto, error = _recibir_foto(datos.foto, request, "buscar el plato a mano")
+    if error:
+        return error
+    falsa = _leer_plato_falso() if os.getenv("PLATO_FALSO") and not os.getenv("K_SERVICE") else None
+    crudo, error = _leer_foto_con_gemini(
+        lambda cliente: foto_del_plato.leer_con_gemini(cliente, foto, foto_del_plato.catalogo()), falsa)
+    if error:
+        return error
+    return foto_del_plato.limpiar_plato(crudo, foto_del_plato.catalogo())
 
 
 class CategoriasDeTuCanasta(BaseModel):

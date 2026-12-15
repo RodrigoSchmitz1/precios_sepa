@@ -3341,3 +3341,74 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
   cuenta sumaría lo que ya tenía; es el mismo caso que los gastos sin pregunta
   y queda anotado.
 - **Pendiente.** Probar entre dos teléfonos reales con cuentas en modo prueba.
+
+## 2026-12-15 — Foto del plato (openspec foto-del-plato)
+
+- **El modelo elige y, si no hay, estima.** Gemini recibe la foto y un catálogo
+  cerrado (cortes, frutas y verduras y platos, ~175 claves con tipo: `corte:`,
+  `fresco:`, `plato:`) y devuelve partes con clave, crudo o cocido, gramos y
+  confianza. Para una clave del catálogo la página calcula con sus bases y
+  ignora cualquier valor del modelo. Para lo que no está, el modelo estima
+  `por100` (kcal, proteínas, hidratos, grasas cada 100 g): decisión de Rodrigo
+  del 15-12, para que la foto siempre registre algo. Pasa solo si
+  `nutricion.tabla_valida` lo acepta; si no, la parte queda "sin valores". Se
+  marca con origen `estimado`, aviso a la vista y valores editables, y la fuente
+  dice "estimado por una IA", no "valor de referencia". `limpiar_plato` deja
+  pasar solo esos campos, limita los gramos a 5–1.000 y las partes a 8.
+- **Mismo camino que tickets y tablas.** `_recibir_foto` en `main.py` junta
+  interruptor (`FOTOS_DE_TICKETS`), tamaño, base64 y topes (20 por hora por IP,
+  2.000 por día): el costo de Gemini es uno solo. La lectura de la tabla del
+  envase pasó a usar el mismo ayudante, con sus mismos mensajes y tests.
+- **Base de platos: 85 platos del USDA** (SR Legacy 2018 y FNDDS 2024, CSV de
+  FoodData Central, dominio público), armados por
+  `orquestacion/scripts/armar_platos.py` con los valores embebidos y cada
+  `fdc`. Los hidratos van disponibles (totales menos fibra), como en el resto.
+  Todos pasan `tabla_valida` y la cuenta de kcal. Cada plato dice en una nota en
+  qué se aleja del argentino (la milanesa es ternera empanada y frita; la
+  empanada, la del USDA; la medialuna, un croissant; la pizza, de pizzería).
+  Quedaron afuera por no existir en el USDA: milanesa al horno, tarta de
+  verdura, tortilla de papas, choripán, canelones y guiso de lentejas; si salen
+  en una foto, la IA los estima aparte. Se sumaron guisos, carnes, pescados,
+  sopas, sándwiches, lácteos, postres, cereales y frutos secos.
+- **Un plato no es crudo ni cocido.** Viaja en `crudo` (misma forma que las
+  frutas y verduras, así sirven el buscador y las unidades) y la pantalla lo
+  trata por su grupo "Platos": no pregunta el estado y la anotación no lo lleva.
+- **Respaldo en la cuenta.** `espacio.py` valida las anotaciones con una lista
+  cerrada de campos y de orígenes: `desde` (solo `"foto"`) y el origen
+  `estimado` hubo que sumarlos, si no las
+  anotaciones de la foto se habrían quedado solo en el teléfono.
+- **Aviso de privacidad.** El texto dice que la foto del plato y la de la tabla
+  se mandan a Google Gemini y no se guardan. A diferencia del ticket, estas dos
+  fotos no piden el "Acepto y saco la foto" (decisión de Rodrigo, abajo). La
+  pantalla lo avisa en una línea arriba del botón.
+- **Control contra ARGENFOODS (UNLu), kcal cada 100 g, 15-12.** Se leyeron las
+  tablas por grupo (cereales, carnes, huevos, vegetales, pescados; las de
+  lácteos, legumbres, azucarados y panificados no están en el sitio) y solo se
+  comparó, sin copiar. La UNLu mide casi todo crudo, así que 14 platos tienen
+  par cocido:
+  - Coinciden dentro del 10%: pan francés (272 contra 268), huevo frito
+    (192/196), huevo duro (143/152, contra el poché), hamburguesa de carne sola
+    (272/248) y galletitas saltine (418/410).
+  - Difieren por el agua de cocción, con nota en cada plato: arroz blanco (130
+    contra 82, la UNLu lo hierve con 79% de agua), garbanzos (163/125), avena
+    (64/86) y polenta (58/68).
+  - Difieren por la grasa, con nota: papas fritas (198/162), jamón cocido
+    (167/211, la UNLu tiene 14 g de grasa contra 8) y pollo al horno con piel
+    (192/162).
+  - Cambiados por no coincidir: las galletitas "de agua" eran un cracker de
+    manteca (510 kcal, 26 g de grasa) y pasaron al saltine; la salchicha era la
+    de carne vacuna común (310) y pasó a la de bajo contenido graso (216), que
+    se parece a la viena de la UNLu (209).
+  - Sin par: milanesas, guisos, empanadas, pizza, pescados cocidos y
+    langostinos (la UNLu los tiene crudos), lácteos, postres y sándwiches.
+- **Consentimiento.** Rodrigo decidió el 15-12 que la foto del plato no pide
+  "Acepto y saco la foto": alcanza con que los términos que se aceptan al
+  entrar a la app lo digan. Todavía no hay términos y condiciones en la app; la
+  Privacidad ya dice que la foto se manda a Google y no se guarda.
+- **Pendiente (no se hizo):**
+  - Medir con 10 fotos reales con la comida pesada: cuántas partes reconoce y
+    el error de gramos. Probado solo con lecturas falsas (`PLATO_FALSO`).
+    Si reconoce mal, proponer a Rodrigo un modelo más grande con su precio.
+  - El cambio de alimento busca entre cortes, frutas, verduras, platos y
+    productos propios, no entre los productos del súper (no se agregó una
+    consulta de red por parte).

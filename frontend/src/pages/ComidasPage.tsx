@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { obtenerCortes, obtenerFrutasYVerduras } from "../api/client";
+import { obtenerCortes, obtenerFrutasYVerduras, obtenerPlatos } from "../api/client";
 import Anotar from "../components/comidas/Anotar";
 import { GuardarComida } from "../components/comidas/ComidasGuardadas";
 import SemanaDeComidas from "../components/comidas/Semana";
@@ -143,7 +143,11 @@ function ComidasPage() {
       .catch((e) => !cancelado && setError(e.message));
     // Sin las frutas y verduras Mis comidas anda igual, solo con los cortes.
     obtenerFrutasYVerduras()
-      .then((f) => !cancelado && setFrescos(f.alimentos))
+      .then((f) => !cancelado && setFrescos((antes) => [...f.alimentos, ...antes.filter((a) => a.grupo === "Platos")]))
+      .catch(() => undefined);
+    // Lo mismo con los platos (openspec foto-del-plato).
+    obtenerPlatos()
+      .then((platos) => !cancelado && setFrescos((antes) => [...antes.filter((a) => a.grupo !== "Platos"), ...platos]))
       .catch(() => undefined);
     return () => {
       cancelado = true;

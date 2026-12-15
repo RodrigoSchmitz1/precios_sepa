@@ -188,8 +188,8 @@ def _item_lista_valido(d: dict, id_reg: str) -> bool:
 MAXIMO_ANOTACIONES_POR_DIA = 60
 MAXIMO_PARTES_POR_COMIDA = 20  # el mismo tope que MAX_PARTES_POR_COMIDA en comidasGuardadas.ts
 MOMENTOS = {"desayuno", "almuerzo", "merienda", "cena", "colacion"}
-ORIGENES = {"corte", "fresco", "sepa", "propio", "usuarios"}
-CAMPOS_ANOTACION = {"id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "gramos", "por100"}
+ORIGENES = {"corte", "fresco", "sepa", "propio", "usuarios", "estimado"}
+CAMPOS_ANOTACION = {"id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "desde", "gramos", "por100"}
 METAS = {"kcal", "proteinas", "hidratos", "grasas"}
 
 
@@ -211,6 +211,7 @@ def _anotacion_valida(a) -> bool:
         and _numero(a.get("gramos"), 1, 5000)
         and (a.get("momento") is None or a["momento"] in MOMENTOS)
         and (a.get("estado") is None or a["estado"] in ("crudo", "cocido"))
+        and a.get("desde") in (None, "foto")  # openspec foto-del-plato
         and all(a.get(k) is None or _texto(a[k], 200) for k in ("codigo", "como", "nota", "porcion"))
         and (a.get("personas") is None or (isinstance(a["personas"], int) and not isinstance(a["personas"], bool) and 0 <= a["personas"] <= 1_000_000))
         and _tabla_comida_valida(a.get("por100"))
