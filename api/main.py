@@ -42,6 +42,7 @@ import paginas
 import promos_bancarias
 import precios_por_sucursal
 import senales
+import tabla_del_envase
 import tablas_usuarios
 import tickets
 import vidriera_guardada
@@ -1910,6 +1911,59 @@ def leer_ticket(datos: FotosDeTicket, request: Request):
     except json.JSONDecodeError:
         return {"legible": False}
     return {"legible": True, "tipo": "super", "ticket": ticket, "constantes": tickets.CONSTANTES_PARA_LA_PAGINA}
+
+
+class FotoDeTabla(BaseModel):
+    foto: str
+
+
+def _leer_tabla_falsa() -> dict:
+    # TABLA_FALSA=porcion|100g|kj|ilegible sirve fixtures/tablas/<nombre>.json. No vale en Cloud Run.
+    nombre = os.path.basename(os.getenv("TABLA_FALSA", ""))
+    with open(os.path.join(_FIXTURES, "tablas", f"{nombre}.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
+@api.post("/nutricion/leer-tabla")
+def leer_tabla_del_envase(datos: FotoDeTabla, request: Request):
+    """La tabla nutricional de un envase leida de una foto (openspec
+    foto-de-la-tabla-nutricional). Misma foto en memoria, mismo interruptor y
+    mismos topes que los tickets. No valida que cierre: lo hace el formulario."""
+    import base64
+    import binascii
+
+    if not fotos_de_tickets_activas():
+        return JSONResponse(status_code=503, content={
+            "detail": "Por ahora la lectura de fotos no está disponible. Podés completar la tabla a mano."})
+    if len(datos.foto) * 3 // 4 > tickets.MAXIMO_BYTES_POR_FOTO:
+        return JSONResponse(status_code=413, content={"detail": "La foto es demasiado grande."})
+    try:
+        foto = base64.b64decode(datos.foto, validate=True)
+    except (binascii.Error, ValueError):
+        return JSONResponse(status_code=422, content={"detail": "La foto no llegó bien. Probá de nuevo."})
+
+    tope = _topes_tickets.permitir(_ip_del_pedido(request))
+    if tope == "ip":
+        return JSONResponse(status_code=429, content={
+            "detail": "Leíste muchas fotos en la última hora. Probá de nuevo más tarde, "
+                      "o completá la tabla a mano."})
+    if tope == "dia":
+        return JSONResponse(status_code=503, content={
+            "detail": "Hoy se leyeron muchas fotos y llegamos al tope del día. Podés completar la tabla a mano."})
+
+    from google.genai import errors as genai_errors
+
+    falsa = bool(os.getenv("TABLA_FALSA")) and not os.getenv("K_SERVICE")
+    try:
+        crudo = _leer_tabla_falsa() if falsa else tabla_del_envase.leer_con_gemini(_cliente_gemini_tickets(), foto)
+    except genai_errors.APIError as error:
+        if error.code == 429:
+            return JSONResponse(status_code=503, content={
+                "detail": "Hay muchas fotos leyéndose al mismo tiempo. Probá de nuevo en un minuto."})
+        raise
+    except json.JSONDecodeError:
+        return {"legible": False}
+    return tabla_del_envase.limpiar_tabla(crudo)
 
 
 class CategoriasDeTuCanasta(BaseModel):

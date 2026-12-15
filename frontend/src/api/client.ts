@@ -471,6 +471,28 @@ export async function leerTicket(fotos: string[]): Promise<RespuestaLecturaTicke
   return respuesta.json();
 }
 
+/** La tabla nutricional de un envase leida de una foto (openspec
+ *  foto-de-la-tabla-nutricional). foto: JPEG en base64, sin el prefijo data:. */
+export type LecturaDeTabla =
+  | { legible: false }
+  | {
+      legible: true;
+      base: "100g" | "100ml" | "porcion";
+      gramos_porcion: number | null;
+      tabla: Partial<Record<"kcal" | "proteinas" | "hidratos" | "grasas" | "azucares" | "saturadas" | "fibra" | "sodio", number>>;
+      nombre: string | null;
+    };
+
+export async function leerTablaDelEnvase(foto: string): Promise<LecturaDeTabla> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/leer-tabla`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ foto }),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "No se pudo leer la tabla");
+  return respuesta.json();
+}
+
 /** Si el servicio tiene activas las señales anonimas (openspec senales-anonimas). */
 export async function obtenerEstadoSenales(): Promise<{ activas: boolean }> {
   const respuesta = await fetch(`${API_BASE}/senales/estado`);
