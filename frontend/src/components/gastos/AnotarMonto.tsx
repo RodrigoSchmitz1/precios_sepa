@@ -28,9 +28,11 @@ export type OpcionesAlGuardar = {
   recuerda el rubro de lo ya anotado; botones para repetir lo ultimo; y una
   casilla para que un gasto que no es del super se anote solo cada mes.
 
-  Con `gasto`, el mismo formulario edita un gasto anotado a mano (bug del 05-12):
+  Con `gasto`, el mismo formulario edita un gasto anotado a mano o uno de otro comercio (bug del 05-12):
   arranca con lo guardado y devuelve el mismo gasto (mismo id) con los cambios.
   Con `semilla`, arranca con lo de ese gasto y la fecha de hoy ("Repetir hoy").
+  Una semilla con total 0 deja el monto vacio y una con rubro "" pide elegirlo
+  (un ticket de otro comercio sin total, tickets-de-otros-comercios).
 */
 export default function AnotarMonto({
   onGuardar,
@@ -53,11 +55,11 @@ export default function AnotarMonto({
   conHogar?: boolean;
 }) {
   const base = gasto ?? semilla;
-  const [tipo, setTipo] = useState<string>(base?.rubro || SUPER);
+  const [tipo, setTipo] = useState<string>(base?.rubro ?? SUPER);
   const [entidad, setEntidad] = useState(base?.pago?.entidad ?? "");
   const [texto, setTexto] = useState(base ? textoDelGasto(base) : "");
   const [fecha, setFecha] = useState(gasto?.fecha ?? hoyEnArgentina());
-  const [montoTexto, setMontoTexto] = useState(base ? montoParaEscribir(base.total) : "");
+  const [montoTexto, setMontoTexto] = useState(base && base.total > 0 ? montoParaEscribir(base.total) : "");
   const [repite, setRepite] = useState(false);
   const [enAdelante, setEnAdelante] = useState(false);
   const monto = leerMonto(montoTexto);
@@ -71,9 +73,9 @@ export default function AnotarMonto({
   const paraRepetir = useMemo(() => (base ? [] : ultimosParaRepetir(gastos)), [base, gastos]);
   const recuerdo = recuerdoDe(memoria, texto);
   // Un rubro que ya se saco de la lista sigue como opcion en el gasto que lo tiene.
-  const rubroSacado = tipo !== SUPER && !rubros.some((r) => r.clave === tipo) ? tipo : null;
+  const rubroSacado = tipo !== SUPER && tipo !== "" && !rubros.some((r) => r.clave === tipo) ? tipo : null;
   const textoLimpio = texto.trim();
-  const completo = (!esSuper || textoLimpio !== "") && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && monto != null && monto > 0 && !quien.problema;
+  const completo = tipo !== "" && (!esSuper || textoLimpio !== "") && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && monto != null && monto > 0 && !quien.problema;
 
   const cambiarTexto = (nuevo: string) => {
     setTexto(nuevo);
@@ -145,6 +147,7 @@ export default function AnotarMonto({
         <label className="grid gap-1 text-sm text-tinta-media">
           Rubro
           <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="campo">
+            {tipo === "" && <option value="" disabled>Elegí el rubro</option>}
             <option value={SUPER}>🛒 Súper</option>
             {rubroSacado && <option value={rubroSacado}>{nombreRubroNoSuper(rubroSacado)}</option>}
             {rubros.map((r) => (

@@ -197,6 +197,7 @@ function GastosPage() {
   // con la lectura de fotos apagada, abre directo la carga del monto a mano.
   const [rubros, setRubros] = useState<MapaRubros | null>(null);
   const [fotos, setFotos] = useState(false);
+  const rubrosDelSuper = [...new Set(Object.values(rubros ?? {}))];
   const [parametros, setParametros] = useSearchParams();
   const pideCargar = parametros.get("cargar") === "1";
   useEffect(() => {
@@ -699,7 +700,17 @@ function GastosPage() {
             }}
           />
         ) : (
-          <CargarTicket gastos={gastos} onGuardar={guardar} onAnotarAMano={() => setAnotando(true)} />
+          <CargarTicket
+            gastos={gastos}
+            rubros={rubrosNoSuper}
+            rubrosDelSuper={rubrosDelSuper}
+            onCambiarRubros={cambiarRubros}
+            onGuardar={guardar}
+            onAnotarAMano={(leido) => {
+              setSemilla(leido ?? null);
+              setAnotando(true);
+            }}
+          />
         )}
       </div>
 
@@ -822,7 +833,7 @@ function GastosPage() {
                 <TusRubros
                   rubros={rubrosNoSuper}
                   gastos={gastos}
-                  rubrosDelSuper={[...new Set(Object.values(rubros ?? {}))]}
+                  rubrosDelSuper={rubrosDelSuper}
                   onCambiar={cambiarRubros}
                 />
               </div>

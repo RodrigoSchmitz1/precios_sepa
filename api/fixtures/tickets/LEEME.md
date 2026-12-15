@@ -9,3 +9,9 @@ descarta aunque el modelo los transcriba.
 - coto.json: lineas de fotos de un ticket de Coto (tipotexto.com), codigo interno + codigo con un 0 adelante, promos en linea propia. En dos fotos que se superponen.
 - jumbo.json: ticket publicado por La Nacion (01/2025), codigo de barras por linea.
 - dia.json: ticket publicado por La Nacion (01/2025), solo texto abreviado.
+
+Los de otros comercios (openspec tickets-de-otros-comercios) son INVENTADOS enteros:
+
+- carniceria.json: ticket de una carniceria.
+- mercadopago.json: captura de un pago con QR; los datos de quien paga estan de mas
+  a proposito, para probar que la API no los devuelve.

@@ -545,10 +545,35 @@ export type TicketLeido = {
   descuentos: DescuentoGasto[];
 };
 
+/** Que es un comercio que no es un super (TIPOS_DE_COMERCIO en api/tickets.py). */
+export type TipoComercio =
+  | "carniceria"
+  | "verduleria"
+  | "panaderia"
+  | "kiosco"
+  | "farmacia"
+  | "estacion_de_servicio"
+  | "bar_restaurante"
+  | "ferreteria"
+  | "veterinaria"
+  | "otro";
+
+/** Un ticket, nota o comprobante de otro comercio (openspec tickets-de-otros-comercios): sin lineas. */
+export type ComercioLeido = {
+  tipo_comercio: TipoComercio;
+  nombre: string | null;
+  fecha: string | null;
+  total: number | null;
+  comprobante: string | null;
+  rubro_sugerido: string | null;
+};
+
 export type RespuestaLecturaTicket =
   | { legible: false }
+  | { legible: true; tipo: "comercio"; comercio: ComercioLeido }
   | {
       legible: true;
+      tipo: "super";
       ticket: TicketLeido;
       constantes: { maximo_fotos: number; cobertura_minima_comparacion: number };
     };
@@ -707,6 +732,7 @@ export type PromoBancaria = {
   acreditacion_dias?: [number, number] | null;
 };
 
+/* Precio y nutricion (openspec nutricion-por-peso). Valores cada 100 g o 100 ml. */
 export type Nutriente = "proteina" | "kcal" | "fibra";
 
 export type TablaNutricional = {

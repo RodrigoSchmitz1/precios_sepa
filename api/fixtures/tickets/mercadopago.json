@@ -1,0 +1,5 @@
+{"es_ticket": true, "tipo": "comercio", "tipo_comercio": "verduleria", "nombre_comercio": "Verdulería El Tano",
+ "rubro_sugerido": null, "cadena": null, "cuit_comercio": null, "sucursal": null,
+ "fecha": "2026-12-13", "comprobante": null, "total": "9.300,00", "fotos": [],
+ "pagador_nombre": "PERSONA INVENTADA", "pagador_cvu": "0000003100012345678901",
+ "pagador_alias": "inventada.mp", "numero_operacion": "99887766554"}

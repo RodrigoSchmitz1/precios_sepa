@@ -4,6 +4,7 @@ import { useZona } from "../../contexto/zona";
 import type { Gasto } from "../../types";
 import { compararTicket, itemsDelTicket, type Comparacion } from "../../utils/comparacionTicket";
 import { formatearPesos, porcentajeEntero } from "../../utils/formato";
+import { ahorroDelBanco } from "../../utils/ahorroDelMes";
 import { nombreCategoria } from "../../utils/nombres";
 import { InicialDeCadena } from "./GraficosDelMes";
 import { conProductos } from "../../utils/compraOnline";
@@ -96,7 +97,7 @@ export default function TicketGuardado({
             {gasto.fijo
               ? "fijo · se anota solo cada mes"
               : !esDelSuper(gasto)
-              ? "a mano · no es del súper"
+              ? `${gasto.origen === "foto" ? "foto" : "a mano"} · no es del súper`
               : gasto.origen === "mano"
               ? "a mano"
               : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ${gasto.origen === "online" ? "🛒 compra online" : "ticket"}`}
@@ -109,10 +110,13 @@ export default function TicketGuardado({
         <span className="text-right min-w-0 max-w-[55%]">
           <span className="block text-base font-bold text-tinta numero">{formatearPesos(gasto.total)}</span>
           {ahorro > 0 && <span className="block text-xs font-semibold text-ahorro numero">−{formatearPesos(ahorro)} en promos</span>}
-          {gasto.pago && gasto.pago.ahorro > 0 && (
+          {ahorroDelBanco(gasto) > 0 && (
             <span className="block text-xs font-semibold text-marca numero">
-              −{formatearPesos(gasto.pago.ahorro)} con tu banco{gasto.pago.tipo === "reintegro" ? " (reintegro)" : ""}
+              −{formatearPesos(ahorroDelBanco(gasto))} con tu banco{gasto.pago!.tipo === "reintegro" ? " (reintegro)" : ""}
             </span>
+          )}
+          {gasto.pago && gasto.pago.ahorro > 0 && ahorroDelBanco(gasto) === 0 && (
+            <span className="block text-xs font-semibold text-tinta-suave">el reintegro no llegó</span>
           )}
           {comparacionDelMes?.estado === "ok" && !comparacionDelMes.esLaMisma && comparacionDelMes.diferencia >= 1 && (
             <span className="block text-xs font-semibold text-marca numero">

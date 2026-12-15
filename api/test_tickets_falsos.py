@@ -44,6 +44,12 @@ class LecturaFalsa(unittest.TestCase):
         self.assertEqual(ticket["total"], fija["total"])
         self.assertNotEqual(ticket["fecha"], fija["fecha"])  # la de hoy
 
+    def test_sirve_el_fixture_de_otro_comercio(self):
+        with mock.patch.object(main, "_cliente_gemini_tickets", side_effect=AssertionError("no se llama a Gemini")):
+            respuesta = self._leer({"TICKET_FALSO": "carniceria"})
+
+        self.assertEqual(respuesta.json()["comercio"]["nombre"], "Carnicería Don Pepe")
+
     def test_en_cloud_run_no_se_usa(self):
         with mock.patch.object(main, "_cliente_gemini_tickets", return_value="cliente"), \
                 mock.patch.object(main.tickets, "leer_con_gemini", return_value={"es_ticket": False}) as leer:

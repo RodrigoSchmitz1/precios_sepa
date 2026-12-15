@@ -1,7 +1,7 @@
 /*
   Los rubros de los gastos que no son del super (openspec gastos-compartidos).
 
-  Vienen 9 por defecto y el usuario los puede renombrar, agregar y sacar. Cada
+  Vienen 11 por defecto y el usuario los puede renombrar, agregar y sacar. Cada
   rubro tiene una clave fija: los gastos guardan la clave, asi que renombrar no
   toca ningun gasto. "otros" queda siempre, y una clave que no esta en la lista
   se muestra como "Otros gastos" (un gasto nunca queda sin nombre, aunque llegue
@@ -11,7 +11,8 @@
   consulta (es un getItem chico) y se cachea por el texto crudo: asi todas las
   pantallas y el Excel ven siempre la misma lista, sin pasarla de mano en mano.
 */
-import type { Gasto } from "../types";
+import type { ComercioLeido, Gasto, TipoComercio } from "../types";
+import type { Recuerdo } from "./memoriaDeGastos";
 
 export type RubroNoSuper = { clave: string; nombre: string; icono: string };
 
@@ -24,6 +25,8 @@ export const RUBROS_NO_SUPER: readonly RubroNoSuper[] = [
   { clave: "salud", nombre: "Salud", icono: "🩺" },
   { clave: "hogar", nombre: "Casa y arreglos", icono: "🛠️" },
   { clave: "mascotas", nombre: "Veterinaria y mascotas", icono: "🐾" },
+  { clave: "carniceria", nombre: "Carnicería", icono: "🥩" },
+  { clave: "verduleria", nombre: "Verdulería", icono: "🥬" },
   { clave: "otros", nombre: "Otros gastos", icono: "🧾" },
 ];
 
@@ -34,7 +37,7 @@ export const MAXIMO_NOMBRE = 30;
 /** Los iconos para elegir: los de los rubros por defecto y algunos mas. "📌" es el de un rubro nuevo. */
 export const ICONO_NUEVO = "📌";
 export const ICONOS_RUBRO = [
-  "🏠", "💡", "🛵", "🎉", "🚌", "🩺", "🛠️", "🐾", "🧾",
+  "🏠", "💡", "🛵", "🎉", "🚌", "🩺", "🛠️", "🐾", "🥩", "🥬", "🧾",
   "📌", "🚗", "⛽", "🏋️", "📚", "👕", "🎁", "✈️", "📱", "💊", "🧒", "💇", "🍷", "☕", "🎬", "💳",
 ];
 
@@ -62,7 +65,7 @@ function desdeTexto(crudo: string | null): RubroNoSuper[] {
   }
 }
 
-/** La lista actual: la guardada, o los 9 por defecto. */
+/** La lista actual: la guardada, o los 11 por defecto. */
 export function leerRubros(): RubroNoSuper[] {
   let crudo: string | null;
   try {
@@ -98,9 +101,13 @@ export function iconoRubroNoSuper(clave: string): string {
   return rubroDeClave(clave).icono;
 }
 
-/** Para comparar nombres: sin mayusculas, sin tildes y sin espacios de mas. */
+/** "S.R.L.", "SA" o "S.A.S." al final del nombre de un comercio. */
+const SUFIJO_SOCIETARIO = /[\s,]+(s\.?r\.?l|s\.?a\.?s|s\.?a)\.?$/;
+
+/** Para comparar nombres: sin mayusculas, sin tildes, sin espacios de mas y sin
+ *  el sufijo societario ("CARNICERIA DON PEPE S.R.L." es "Carniceria Don Pepe"). */
 export function normalizarNombre(nombre: string): string {
-  return nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim().replace(SUFIJO_SOCIETARIO, "");
 }
 
 /**
@@ -142,4 +149,67 @@ export function sacarRubro(lista: RubroNoSuper[], gastos: Gasto[], clave: string
     lista: lista.filter((r) => r.clave !== clave),
     gastos: gastos.map((g) => (g.rubro === clave ? { ...g, rubro: CLAVE_OTROS, actualizado: ahora } : g)),
   };
+}
+
+/*
+  Tickets de otros comercios (openspec tickets-de-otros-comercios, D4 y D5).
+  Panaderia, kiosco y "otro" no tienen rubro: se pregunta.
+*/
+export const RUBRO_DE_COMERCIO: Partial<Record<TipoComercio, string>> = {
+  carniceria: "carniceria",
+  verduleria: "verduleria",
+  farmacia: "salud",
+  estacion_de_servicio: "transporte",
+  bar_restaurante: "salidas",
+  ferreteria: "hogar",
+  veterinaria: "mascotas",
+};
+
+/** Rubros propios que en "En que gastaste" suman en un rubro de los productos del super. */
+export const RUBRO_PRODUCTO_DE: Record<string, string> = {
+  carniceria: "Carnes",
+  verduleria: "Verdulería y frutas",
+};
+
+const NOMBRE_DE_TIPO: Partial<Record<TipoComercio, string>> = { kiosco: "Kiosco", panaderia: "Panadería" };
+
+/**
+ * El rubro con el que arranca la tarjeta: el de la ultima vez en ese comercio,
+ * si no el de su tipo; null si hay que preguntar. "Otros gastos" nunca se
+ * preselecciona, ni un rubro que ya no esta en la lista.
+ */
+export function rubroPropuesto(
+  comercio: Pick<ComercioLeido, "nombre" | "tipo_comercio">,
+  rubros: RubroNoSuper[],
+  memoria: Map<string, Recuerdo>,
+): string | null {
+  const sirve = (clave: string | undefined) => !!clave && clave !== CLAVE_OTROS && rubros.some((r) => r.clave === clave);
+  const recordado = memoria.get(normalizarNombre(comercio.nombre ?? ""))?.rubro;
+  if (sirve(recordado)) return recordado!;
+  const delTipo = RUBRO_DE_COMERCIO[comercio.tipo_comercio];
+  return sirve(delTipo) ? delTipo! : null;
+}
+
+/** El nombre con el que se ofrece crear el rubro; "" si no hay uno. */
+export function nombreSugerido(comercio: Pick<ComercioLeido, "tipo_comercio" | "rubro_sugerido">): string {
+  return comercio.rubro_sugerido ?? NOMBRE_DE_TIPO[comercio.tipo_comercio] ?? "";
+}
+
+/**
+ * El rubro por defecto de este tipo de comercio que el usuario no tiene
+ * (Carniceria o Verduleria sacada, o una lista guardada de antes), o null si no
+ * hay nada que ofrecer: ya esta, la lista esta llena o hay uno con ese nombre.
+ */
+export function rubroParaVolverAAgregar(tipo: TipoComercio, lista: RubroNoSuper[]): RubroNoSuper | null {
+  const clave = RUBRO_DE_COMERCIO[tipo];
+  if (!clave || !(clave in RUBRO_PRODUCTO_DE) || lista.length >= MAXIMO_RUBROS) return null;
+  const rubro = RUBROS_NO_SUPER.find((r) => r.clave === clave)!;
+  const n = normalizarNombre(rubro.nombre);
+  return lista.some((r) => r.clave === clave || normalizarNombre(r.nombre) === n) ? null : rubro;
+}
+
+/** La lista con ese rubro antes de "Otros gastos". */
+export function volverAAgregar(lista: RubroNoSuper[], rubro: RubroNoSuper): RubroNoSuper[] {
+  const i = lista.findIndex((r) => r.clave === CLAVE_OTROS);
+  return i < 0 ? [...lista, rubro] : [...lista.slice(0, i), rubro, ...lista.slice(i)];
 }

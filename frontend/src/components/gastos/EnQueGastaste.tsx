@@ -4,6 +4,7 @@ import { CATEGORIA_SIN_DETALLE } from "../../utils/gastos";
 import { formatearPesos } from "../../utils/formato";
 import { nombreCategoria } from "../../utils/nombres";
 import { nombreLegible } from "../../utils/texto";
+import { RUBRO_PRODUCTO_DE } from "../../utils/rubrosNoSuper";
 import {
   comprasPorSuper,
   nombreDeFila,
@@ -40,11 +41,14 @@ function ListaDeProductos({ productos, verTodos, onVerTodos, conCadena }: {
         {visibles.map((p) => (
           <li key={p.clave} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
             <span className="min-w-0 truncate text-tinta-media">
-              {nombreLegible(p.nombre, null)}{" "}
-              <span className="text-xs font-semibold text-tinta-suave">
-                ×{Math.round(p.cantidad * 100) / 100}
-                {conCadena && ` · ${p.cadenas.join(", ")}`}
-              </span>
+              {/* El nombre del comercio va como esta; el de SEPA viene en mayusculas. */}
+              {p.comercio ? p.nombre : nombreLegible(p.nombre, null)}{" "}
+              {!p.comercio && (
+                <span className="text-xs font-semibold text-tinta-suave">
+                  ×{Math.round(p.cantidad * 100) / 100}
+                  {conCadena && ` · ${p.cadenas.join(", ")}`}
+                </span>
+              )}
             </span>
             <span className="shrink-0 font-bold text-tinta numero">{formatearPesos(Math.round(p.total))}</span>
           </li>
@@ -81,7 +85,7 @@ export default function EnQueGastaste({
   const filas = conRubros ? porRubro(porCategoria, rubros) : porCategoria.map((f) => ({ ...f, nombre: nombreDeFila(f.nombre, nombreCategoria) }));
   const productos = productosDelMes(gastos, rubros ?? {});
   const visibles = filas.map((f) => f.nombre).filter((n) => n !== RUBRO_OTROS && n !== CATEGORIA_SIN_DETALLE);
-  const delElegido = elegido && conRubros ? productosDeRubro(productos, elegido, visibles) : [];
+  const delElegido = elegido && conRubros ? productosDeRubro(productos, elegido, visibles, gastos) : [];
   const filaElegida = filas.find((f) => f.nombre === elegido);
   const totalElegido = filaElegida?.total ?? 0;
   const agrupados = filaElegida?.detalle ?? [];
@@ -122,7 +126,7 @@ export default function EnQueGastaste({
       {vista === "rubros" && (
         <>
           <BarrasRubros filas={filas} elegido={conRubros ? elegido : null} onElegir={conRubros ? elegir : undefined} />
-          {conRubros && !elegido && productos.length > 0 && (
+          {conRubros && !elegido && (productos.length > 0 || gastos.some((g) => !!g.rubro && g.rubro in RUBRO_PRODUCTO_DE)) && (
             <p className="mt-3 text-xs text-tinta-suave">Tocá un rubro para ver sus productos.</p>
           )}
           {elegido && (delElegido.length > 0 || agrupados.length > 0) && (

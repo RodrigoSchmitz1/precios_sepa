@@ -24,10 +24,10 @@ beforeEach(() => {
 });
 
 describe("tus rubros", () => {
-  it("sin lista guardada valen los 9 por defecto; una lista rota también", () => {
+  it("sin lista guardada valen los 11 por defecto; una lista rota también", () => {
     expect(leerRubros().map((r) => r.clave)).toEqual(RUBROS_NO_SUPER.map((r) => r.clave));
     window.localStorage.setItem("changuito.rubros.v1", "{no es json");
-    expect(leerRubros()).toHaveLength(9);
+    expect(leerRubros()).toHaveLength(11);
   });
 
   it("Otros gastos vuelve si falta, y un rubro desconocido se ve como Otros gastos", () => {
@@ -75,13 +75,13 @@ describe("tus rubros", () => {
     expect(r.gastos.map((g) => [g.rubro, g.total])).toEqual([["otros", 1000], ["otros", 2000], ["alquiler", 5000]]);
     expect(r.gastos[0].actualizado).toBe(99);
     expect(resumirMes(r.gastos, "2026-11").total).toBe(8000);
-    expect(sacarRubro(leerRubros(), gastos, "otros").lista).toHaveLength(9);
+    expect(sacarRubro(leerRubros(), gastos, "otros").lista).toHaveLength(11);
   });
 
   it("sin almacenamiento, guardar dice que no se pudo y leer no rompe", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("bloqueado"); });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("bloqueado"); });
-    expect(leerRubros()).toHaveLength(9);
+    expect(leerRubros()).toHaveLength(11);
     expect(guardarRubros([])).toBe(false);
   });
 });

@@ -73,7 +73,7 @@ class TestLimpiarLectura(unittest.TestCase):
                 self.assertNotIn("12345678", texto)
                 self.assertNotIn("5678", texto.replace("15678", ""))
                 self.assertNotIn("INVENTADA", texto)
-                self.assertEqual(set(limpio), {"legible", "cadena", "cuit_comercio", "sucursal", "fecha",
+                self.assertEqual(set(limpio), {"legible", "tipo", "cadena", "cuit_comercio", "sucursal", "fecha",
                                                "comprobante", "total", "lineas", "descuentos"})
 
     def test_dos_fotos_superpuestas_se_unen_sin_repetir(self):
@@ -100,6 +100,71 @@ class TestLimpiarLectura(unittest.TestCase):
     def test_fecha_invalida_queda_vacia(self):
         limpio = tickets.limpiar_lectura({"total": 10, "fecha": "2025-02-30", "fotos": []})
         self.assertIsNone(limpio["fecha"])
+
+
+class TestOtrosComercios(unittest.TestCase):
+    """Carniceria, kiosco, farmacia... (openspec tickets-de-otros-comercios)."""
+
+    CAMPOS = {"tipo_comercio", "nombre", "fecha", "total", "comprobante", "rubro_sugerido"}
+
+    def test_el_prompt_nombra_cada_tipo_de_comercio(self):
+        prompt = tickets.prompt_leer(1)
+        for tipo in tickets.TIPOS_DE_COMERCIO:
+            self.assertIn(tipo, prompt)
+
+    def test_carniceria(self):
+        limpio = tickets.limpiar_lectura(fixture("carniceria"), TABLA_CUIT)
+        self.assertEqual(set(limpio), {"legible", "tipo", "comercio"})
+        self.assertEqual(limpio["tipo"], "comercio")
+        comercio = limpio["comercio"]
+        self.assertEqual(set(comercio), self.CAMPOS)
+        self.assertEqual((comercio["tipo_comercio"], comercio["nombre"], comercio["total"], comercio["fecha"]),
+                         ("carniceria", "Carnicería Don Pepe", 18400, "2026-12-12"))
+
+    def test_captura_de_mercado_pago_no_deja_datos_del_pagador(self):
+        limpio = tickets.limpiar_lectura(fixture("mercadopago"), TABLA_CUIT)
+        self.assertEqual(limpio["comercio"]["nombre"], "Verdulería El Tano")
+        self.assertEqual(limpio["comercio"]["total"], 9300)
+        texto = json.dumps(limpio)
+        for dato in ("INVENTADA", "0000003100012345678901", "inventada.mp", "99887766554"):
+            self.assertNotIn(dato, texto)
+
+    def test_sin_total_ni_nombre_es_ilegible(self):
+        crudo = {"es_ticket": True, "tipo": "comercio", "nombre_comercio": None, "total": None}
+        self.assertEqual(tickets.limpiar_lectura(crudo), {"legible": False})
+
+    def test_comercio_sin_total(self):
+        crudo = {"es_ticket": True, "tipo": "comercio", "nombre_comercio": "Panadería La Espiga", "total": None}
+        comercio = tickets.limpiar_lectura(crudo, TABLA_CUIT)["comercio"]
+        self.assertIsNone(comercio["total"])
+        self.assertEqual(comercio["nombre"], "Panadería La Espiga")
+
+    def test_nota_a_mano_sin_nombre_ni_fecha(self):
+        crudo = {"es_ticket": True, "tipo": "comercio", "tipo_comercio": "verduleria", "total": 6500}
+        comercio = tickets.limpiar_lectura(crudo)["comercio"]
+        self.assertIsNone(comercio["nombre"])
+        self.assertIsNone(comercio["fecha"])
+
+    def test_tipo_inventado_pasa_a_otro(self):
+        crudo = {"es_ticket": True, "tipo": "comercio", "tipo_comercio": "heladeria",
+                 "nombre_comercio": "x" * 80, "rubro_sugerido": "y" * 80, "total": 100}
+        comercio = tickets.limpiar_lectura(crudo)["comercio"]
+        self.assertEqual(comercio["tipo_comercio"], "otro")
+        self.assertEqual(len(comercio["nombre"]), 40)
+        self.assertEqual(len(comercio["rubro_sugerido"]), 30)
+
+    def test_una_cadena_de_sepa_es_super_aunque_el_modelo_diga_comercio(self):
+        por_cuit = {**fixture("coto"), "tipo": "comercio"}
+        self.assertEqual(tickets.limpiar_lectura(por_cuit, TABLA_CUIT)["tipo"], "super")
+        por_nombre = {"es_ticket": True, "tipo": "comercio", "nombre_comercio": "COTO", "total": 100}
+        limpio = tickets.limpiar_lectura(por_nombre, TABLA_CUIT)
+        self.assertEqual((limpio["tipo"], limpio["cadena"]), ("super", "COTO"))
+
+    def test_un_nombre_que_contiene_el_de_una_cadena_no_es_super(self):
+        for nombre in ("Panadería La Media Luna", "Kiosco del Día", "Cotolengo Don Orione"):
+            with self.subTest(nombre):
+                crudo = {"es_ticket": True, "tipo": "comercio", "nombre_comercio": nombre, "total": 100}
+                self.assertEqual(tickets.limpiar_lectura(crudo, TABLA_CUIT)["tipo"], "comercio")
 
 
 class TestCadena(unittest.TestCase):
@@ -236,10 +301,23 @@ class TestEndpoint(unittest.TestCase):
         self.assertEqual(respuesta.status_code, 200)
         cuerpo = respuesta.json()
         self.assertTrue(cuerpo["legible"])
+        self.assertEqual(cuerpo["tipo"], "super")
         self.assertEqual(cuerpo["ticket"]["lineas"][0]["id_producto"], "7790895012259")
         self.assertEqual(cuerpo["constantes"]["cobertura_minima_comparacion"], tickets.COBERTURA_MINIMA_COMPARACION)
         self.assertNotIn("12345678", respuesta.text)
         query.assert_not_called()
+
+    def test_otro_comercio_no_vincula_ni_llama_al_paso_elegir(self):
+        for nombre in ("carniceria", "mercadopago"):
+            with self.subTest(nombre), \
+                 mock.patch.object(tickets, "leer_con_gemini", return_value=fixture(nombre)), \
+                 mock.patch.object(tickets, "vincular", side_effect=AssertionError("no se vincula")), \
+                 mock.patch.object(tickets, "elegir_con_gemini", side_effect=AssertionError("no se elige")):
+                respuesta = self.cliente.post(self.RUTA, json={"fotos": [FOTO]})
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertEqual(respuesta.json()["tipo"], "comercio")
+                self.assertNotIn("INVENTADA", respuesta.text)
+                self.assertNotIn("0000003100012345678901", respuesta.text)
 
     def test_foto_ilegible(self):
         with mock.patch.object(tickets, "leer_con_gemini", return_value={"es_ticket": False}):

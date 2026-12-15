@@ -5,6 +5,7 @@
 */
 import type { Gasto } from "../types";
 import { CATEGORIA_SIN_DETALLE, PREFIJO_NO_SUPER, esDelSuper, nombreRubroNoSuper } from "./gastos";
+import { RUBRO_PRODUCTO_DE } from "./rubrosNoSuper";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "./formato";
 
 export type FilaResumen = {
@@ -236,7 +237,8 @@ export function rubroDe(categoria: string, rubros: MapaRubros): string {
 /**
  * Lo gastado por rubro: los RUBROS_VISIBLES con mas gasto y el resto en "Otros",
  * con "Sin detalle" (gastos a mano) al final. Sin mapa de rubros, las categorias
- * como hasta ahora.
+ * como hasta ahora. Carniceria y Verduleria suman en Carnes y en Verduleria y
+ * frutas (tickets-de-otros-comercios).
  */
 export function porRubro(porCategoria: FilaResumen[], rubros: MapaRubros | null): FilaResumen[] {
   if (!rubros || Object.keys(rubros).length === 0) return porCategoria;
@@ -246,6 +248,11 @@ export function porRubro(porCategoria: FilaResumen[], rubros: MapaRubros | null)
   const fuera: FilaResumen[] = [];
   for (const f of porCategoria) {
     if (esNoSuper(f.nombre)) {
+      const deProducto = RUBRO_PRODUCTO_DE[f.nombre.slice(PREFIJO_NO_SUPER.length)];
+      if (deProducto) {
+        suma.set(deProducto, (suma.get(deProducto) ?? 0) + f.total);
+        continue;
+      }
       fuera.push({ nombre: nombreDeFila(f.nombre, (c) => c), total: f.total });
       continue;
     }
@@ -276,6 +283,8 @@ export type ProductoDelMes = {
   total: number;
   cadenas: string[];
   rubro: string;
+  /** Un gasto entero de la carniceria o la verduleria, no un producto. */
+  comercio?: boolean;
 };
 
 /**
@@ -309,8 +318,24 @@ export function productosDelMes(gastos: Gasto[], rubros: MapaRubros): ProductoDe
   return [...porClave.values()].sort((a, b) => b.total - a.total);
 }
 
-/** Los productos de un rubro de la dona ("Otros" junta los rubros que no se ven). */
-export function productosDeRubro(productos: ProductoDelMes[], rubro: string, visibles: string[]): ProductoDelMes[] {
-  if (rubro === RUBRO_OTROS) return productos.filter((p) => !visibles.includes(p.rubro) || p.rubro === RUBRO_OTROS);
-  return productos.filter((p) => p.rubro === rubro);
+/**
+ * Los productos de un rubro de la dona ("Otros" junta los rubros que no se ven).
+ * Con `gastos`, suma un renglon por cada gasto de la carniceria o la verduleria,
+ * con el nombre del comercio.
+ */
+export function productosDeRubro(productos: ProductoDelMes[], rubro: string, visibles: string[], gastos: Gasto[] = []): ProductoDelMes[] {
+  const comercios: ProductoDelMes[] = gastos
+    .filter((g) => !!g.rubro && g.rubro in RUBRO_PRODUCTO_DE)
+    .map((g) => ({
+      clave: `g:${g.id}`,
+      nombre: g.descripcion || nombreRubroNoSuper(g.rubro!),
+      cantidad: 1,
+      total: g.total,
+      cadenas: [],
+      rubro: RUBRO_PRODUCTO_DE[g.rubro!],
+      comercio: true,
+    }));
+  const todos = [...productos, ...comercios].sort((a, b) => b.total - a.total);
+  if (rubro === RUBRO_OTROS) return todos.filter((p) => !visibles.includes(p.rubro) || p.rubro === RUBRO_OTROS);
+  return todos.filter((p) => p.rubro === rubro);
 }

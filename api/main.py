@@ -1718,7 +1718,8 @@ def _ip_del_pedido(request: Request) -> str:
 # Lectura falsa para la suite de recorridos (openspec recorrido-completo-probado):
 # con TICKETS_FALSOS=1 devuelve una lectura fija sin llamar a Gemini. En Cloud
 # Run (K_SERVICE) no vale, asi que no se puede prender en produccion.
-_TICKET_FALSO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "ticket_leido.json")
+_FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+_TICKET_FALSO = os.path.join(_FIXTURES, "ticket_leido.json")
 
 
 def tickets_falsos() -> bool:
@@ -1731,7 +1732,10 @@ if os.getenv("TICKETS_FALSOS") == "1" and os.getenv("K_SERVICE"):
 
 
 def _leer_ticket_falso() -> dict:
-    with open(_TICKET_FALSO, encoding="utf-8") as archivo:
+    # TICKET_FALSO=carniceria sirve fixtures/tickets/carniceria.json (otros comercios).
+    nombre = os.path.basename(os.getenv("TICKET_FALSO", ""))
+    ruta = os.path.join(_FIXTURES, "tickets", f"{nombre}.json") if nombre else _TICKET_FALSO
+    with open(ruta, encoding="utf-8") as archivo:
         lectura = json.load(archivo)
     # La fecha es la de hoy: asi el gasto cae en el mes que Mis gastos muestra.
     lectura["fecha"] = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date().isoformat()
@@ -1827,9 +1831,12 @@ def leer_ticket(datos: FotosDeTicket, request: Request):
 
     try:
         crudo = _leer_ticket_falso() if falso else tickets.leer_con_gemini(cliente, fotos)
-        lectura = tickets.limpiar_lectura(crudo)
+        lectura = tickets.limpiar_lectura(crudo, _tabla_cuit())
         if not lectura["legible"]:
             return {"legible": False}
+        if lectura["tipo"] == "comercio":
+            # Sin lineas que vincular: ni el indice ni un segundo pedido a Gemini.
+            return lectura
         ticket = tickets.vincular(lectura, _indice_mismo_producto(), _tabla_cuit(), elegir)
     except genai_errors.APIError as error:
         if error.code == 429:
@@ -1838,7 +1845,7 @@ def leer_ticket(datos: FotosDeTicket, request: Request):
         raise
     except json.JSONDecodeError:
         return {"legible": False}
-    return {"legible": True, "ticket": ticket, "constantes": tickets.CONSTANTES_PARA_LA_PAGINA}
+    return {"legible": True, "tipo": "super", "ticket": ticket, "constantes": tickets.CONSTANTES_PARA_LA_PAGINA}
 
 
 class CategoriasDeTuCanasta(BaseModel):

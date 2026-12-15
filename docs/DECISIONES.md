@@ -3084,6 +3084,31 @@ Cosas que se aceptan: "hamburguesa" trae también pan para hamburguesa, y el
 nombre desplegado respeta lo que escribió la cadena ("HAMB CLASICO" se lee
 "Hamburguesa clásico"). Los tickets de Mis gastos quedan como estaban.
 
+## 2026-12-14 — Tickets de otros comercios (openspec tickets-de-otros-comercios)
+
+La foto sirve para cualquier comercio. El paso de lectura dice si es un súper o
+no; si no lo es, salen solo tipo de comercio, nombre, fecha, total, comprobante
+y un rubro sugerido.
+
+- **Un pedido a Gemini en vez de dos.** Sin líneas no hay nada que vincular: no
+  se llama al paso "elegir" ni se carga el índice de Mismo producto. El tope por
+  IP y por día es el mismo. No toca BigQuery.
+- **El CUIT manda.** Si el CUIT es de una cadena de SEPA, o el nombre ES el de
+  una cadena, es súper aunque el modelo diga comercio. Para esto no se usa la
+  búsqueda por pedazos de `cadenas_del_ticket`: "Panadería La Media Luna" tiene
+  "dia" adentro.
+- **De un comprobante de pago no se transcribe** el nombre, CVU, CBU, alias,
+  número de cuenta ni número de operación de quien paga. La respuesta se arma
+  con una lista blanca, así que un dato de más del modelo no sale. El nombre de
+  quien cobra sí, aunque sea una persona: queda en el teléfono o en el hogar.
+- **Carnicería y Verdulería** son rubros propios que en "En qué gastaste" suman
+  en "Carnes" y "Verdulería y frutas". No son gastos del súper: así no entran en
+  la cadena más barata ni en la vinculación.
+- **Comparar nombres** saca también el sufijo societario (SRL, SA, SAS).
+- **Se puede editar después de guardar**, como uno anotado a mano: no tiene
+  líneas que contradigan el total. Los del súper con foto siguen sin editarse.
+
+
 ### Auditoría de coherencia del mismo día (INFORME_2026-12-14)
 
 - **Ocho abreviaturas se despliegan según la categoría** (`solo_en`): "GALL" es

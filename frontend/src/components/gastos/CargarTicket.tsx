@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { leerTicket, obtenerEstadoGastos } from "../../api/client";
-import type { Gasto, LineaGasto, TicketLeido } from "../../types";
+import type { ComercioLeido, Gasto, LineaGasto, TicketLeido } from "../../types";
 import { formatearPesos } from "../../utils/formato";
 import { achicarFoto } from "../../utils/fotos";
-import { aceptarAviso, avisoAceptado, buscarDuplicado, diferenciaConTotal, gastoDeTicket, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
+import { aceptarAviso, avisoAceptado, buscarDuplicado, diferenciaConTotal, gastoDeTicket, gastoNoSuper, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
+import { memoriaDeGastos } from "../../utils/memoriaDeGastos";
+import { rubroPropuesto, type RubroNoSuper } from "../../utils/rubrosNoSuper";
+import TicketDeComercio from "./TicketDeComercio";
 import { nombreCategoria } from "../../utils/nombres";
 import { leerMonto, montoParaEscribir } from "./monto";
 import CampoMonto from "./CampoMonto";
@@ -21,7 +24,7 @@ export function TextoAviso() {
         <strong className="text-tinta">Estados Unidos</strong>. <strong className="text-tinta">Changuito no la guarda</strong>; Google puede
         conservarla un tiempo limitado solo para detectar abusos.
       </li>
-      <li>El DNI, la tarjeta y el nombre que figuren en el ticket se descartan.</li>
+      <li>El DNI, la tarjeta y el nombre que figuren en el ticket se descartan. De un comprobante de pago, tampoco se guardan tu CVU, CBU ni alias.</li>
       <li>Tus gastos quedan <strong className="text-tinta">solo en este teléfono</strong>: no hace falta cuenta.</li>
     </ul>
   );
@@ -33,21 +36,30 @@ type Estado =
   | { paso: "leyendo" }
   | { paso: "error"; mensaje: string; fotos: string[] | null }
   | { paso: "ilegible" }
-  | { paso: "revisar"; ticket: TicketLeido };
+  | { paso: "revisar"; ticket: TicketLeido }
+  | { paso: "comercio"; comercio: ComercioLeido };
 
 /*
   Cargar un ticket desde fotos (openspec mis-gastos-y-barra-nueva): aviso la
   primera vez, de 1 a 3 fotos achicadas en el telefono, lectura en la API y
-  revision antes de guardar. Nada se guarda sin que el usuario confirme.
+  revision antes de guardar. Nada se guarda sin que el usuario confirme. Un
+  ticket de otro comercio va a su tarjeta corta (tickets-de-otros-comercios).
 */
 export default function CargarTicket({
   gastos,
+  rubros,
+  rubrosDelSuper,
+  onCambiarRubros,
   onGuardar,
   onAnotarAMano,
 }: {
   gastos: Gasto[];
+  rubros: RubroNoSuper[];
+  rubrosDelSuper: string[];
+  onCambiarRubros: (lista: RubroNoSuper[]) => void;
   onGuardar: (gasto: Gasto, entidad?: string) => void;
-  onAnotarAMano: () => void;
+  /** semilla: lo que ya se leyo de un comercio sin total. */
+  onAnotarAMano: (semilla?: Gasto) => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
   const entrada = useRef<HTMLInputElement>(null);
@@ -76,11 +88,25 @@ export default function CargarTicket({
     setEstado({ paso: "leyendo" });
     try {
       const respuesta = await leerTicket(fotos);
-      if (respuesta.legible) guardarConstantes(respuesta.constantes);
-      setEstado(respuesta.legible ? { paso: "revisar", ticket: respuesta.ticket } : { paso: "ilegible" });
+      if (!respuesta.legible) setEstado({ paso: "ilegible" });
+      else if (respuesta.tipo !== "comercio") {
+        guardarConstantes(respuesta.constantes);
+        setEstado({ paso: "revisar", ticket: respuesta.ticket });
+      } else if (respuesta.comercio.total != null) setEstado({ paso: "comercio", comercio: respuesta.comercio });
+      else {
+        setEstado({ paso: "inicio" });
+        onAnotarAMano(semillaDe(respuesta.comercio));
+      }
     } catch (error) {
       setEstado({ paso: "error", mensaje: error instanceof Error ? error.message : "No se pudo leer el ticket.", fotos });
     }
+  };
+
+  // Sin total se anota a mano, con el comercio y el rubro ya puestos; rubro "" lo pide.
+  const semillaDe = (comercio: ComercioLeido): Gasto => {
+    const rubro = rubroPropuesto(comercio, rubros, memoriaDeGastos(gastos)) ?? "";
+    const nombre = comercio.nombre ?? "";
+    return { ...gastoNoSuper(rubro, hoyEnArgentina(), 0, nombre), cadena: rubro ? "" : nombre };
   };
 
   const alElegir = async (archivos: FileList | null) => {
@@ -112,7 +138,7 @@ export default function CargarTicket({
 
       {estado.paso === "inicio" && fotosActivas === false && (
         <div className="grid gap-3">
-          <button type="button" onClick={onAnotarAMano} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-4">
+          <button type="button" onClick={() => onAnotarAMano()} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-4">
             ✍️ Anotar un monto
           </button>
           <p className="text-sm text-tinta-suave">Muy pronto vas a poder sacarle una foto al ticket y ver el detalle de lo que compraste.</p>
@@ -128,11 +154,11 @@ export default function CargarTicket({
           >
             📷 Sacar foto del ticket
           </button>
-          <button type="button" onClick={onAnotarAMano} className="bg-marca-tenue text-marca font-bold rounded-2xl min-h-12 px-4">
+          <button type="button" onClick={() => onAnotarAMano()} className="bg-marca-tenue text-marca font-bold rounded-2xl min-h-12 px-4">
             ✍️ Anotar un monto
           </button>
           <p className="sm:col-span-2 text-xs text-tinta-suave">
-            Si el ticket es largo, podés mandar hasta {MAXIMO_FOTOS} fotos: de arriba hacia abajo.
+            Ticket, nota o comprobante de cualquier comercio. Si es largo, podés mandar hasta {MAXIMO_FOTOS} fotos: de arriba hacia abajo.
           </p>
         </div>
       )}
@@ -170,7 +196,7 @@ export default function CargarTicket({
             <button type="button" onClick={elegirFotos} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-5">
               Sacar otra foto
             </button>
-            <button type="button" onClick={onAnotarAMano} className="bg-marca-tenue text-marca font-bold rounded-2xl min-h-12 px-5">
+            <button type="button" onClick={() => onAnotarAMano()} className="bg-marca-tenue text-marca font-bold rounded-2xl min-h-12 px-5">
               Anotar el monto
             </button>
           </div>
@@ -186,7 +212,7 @@ export default function CargarTicket({
                 Probar de nuevo
               </button>
             )}
-            <button type="button" onClick={onAnotarAMano} className="bg-marca-tenue text-marca font-bold rounded-2xl min-h-12 px-5">
+            <button type="button" onClick={() => onAnotarAMano()} className="bg-marca-tenue text-marca font-bold rounded-2xl min-h-12 px-5">
               Anotar el monto
             </button>
             <button type="button" onClick={() => setEstado({ paso: "inicio" })} className="text-tinta-media font-semibold min-h-12 px-3">
@@ -196,6 +222,21 @@ export default function CargarTicket({
         </div>
       )}
 
+      {estado.paso === "comercio" && (
+        <TicketDeComercio
+          comercio={estado.comercio}
+          gastos={gastos}
+          rubros={rubros}
+          rubrosDelSuper={rubrosDelSuper}
+          onCambiarRubros={onCambiarRubros}
+          onGuardar={(g) => {
+            onGuardar(g);
+            setEstado({ paso: "inicio" });
+          }}
+          onOtraFoto={elegirFotos}
+          onCancelar={() => setEstado({ paso: "inicio" })}
+        />
+      )}
       {estado.paso === "revisar" && (
         <RevisarTicket
           ticket={estado.ticket}

@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Gasto } from "../../types";
 import {
   CLAVE_OTROS,
-  ICONOS_RUBRO,
   ICONO_NUEVO,
   MAXIMO_NOMBRE,
   MAXIMO_RUBROS,
@@ -13,6 +12,7 @@ import {
   sacarRubro,
   type RubroNoSuper,
 } from "../../utils/rubrosNoSuper";
+import EditarRubro, { SelectorIcono } from "./EditarRubro";
 
 /*
   Tus rubros (openspec gastos-compartidos): renombrar, elegir el icono, agregar y
@@ -123,58 +123,6 @@ export default function TusRubros({
         </form>
       )}
     </div>
-  );
-}
-
-function SelectorIcono({ valor, onCambiar }: { valor: string; onCambiar: (icono: string) => void }) {
-  return (
-    <label className="grid gap-1 text-sm text-tinta-media">
-      Ícono
-      <select value={valor} onChange={(e) => onCambiar(e.target.value)} className="campo w-20 text-lg">
-        {ICONOS_RUBRO.map((i) => (
-          <option key={i} value={i}>{i}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function EditarRubro({
-  rubro,
-  problema,
-  onGuardar,
-  onCancelar,
-}: {
-  rubro: RubroNoSuper;
-  problema: (nombre: string) => string | null;
-  onGuardar: (nombre: string, icono: string) => void;
-  onCancelar: () => void;
-}) {
-  const [nombre, setNombre] = useState(rubro.nombre);
-  const [icono, setIcono] = useState(ICONOS_RUBRO.includes(rubro.icono) ? rubro.icono : ICONO_NUEVO);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const motivo = problema(nombre);
-        if (motivo) {
-          setError(motivo);
-          return;
-        }
-        onGuardar(nombre, icono);
-      }}
-    >
-      <SelectorIcono valor={icono} onCambiar={setIcono} />
-      <label className="grid gap-1 text-sm text-tinta-media flex-1 min-w-40">
-        Nombre
-        <input value={nombre} maxLength={MAXIMO_NOMBRE} onChange={(e) => { setNombre(e.target.value); setError(null); }} className="campo" />
-      </label>
-      <button type="submit" className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-4">Guardar</button>
-      <button type="button" onClick={onCancelar} className="text-tinta-media font-semibold min-h-12 px-2">Cancelar</button>
-      {error && <p role="alert" className="w-full text-sm text-alerta">{error}</p>}
-    </form>
   );
 }
 

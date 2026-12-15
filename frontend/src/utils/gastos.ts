@@ -5,7 +5,7 @@
   tira excepcion, y eso no puede romper la pagina.
 */
 import type { Gasto, LineaGasto, TicketLeido } from "../types";
-import { RUBROS_NO_SUPER, iconoRubroNoSuper, nombreRubroNoSuper } from "./rubrosNoSuper";
+import { RUBROS_NO_SUPER, iconoRubroNoSuper, nombreRubroNoSuper, normalizarNombre } from "./rubrosNoSuper";
 
 const CLAVE = "changuito.gastos.v1";
 const CLAVE_AVISO = "changuito.gastos.aviso.v1";
@@ -92,6 +92,24 @@ export function buscarDuplicado(gastos: Gasto[], nuevo: Pick<Gasto, "cadena" | "
   );
 }
 
+/**
+ * Un gasto de otro comercio ya cargado (openspec tickets-de-otros-comercios, D7):
+ * por el comprobante si los dos lo tienen; si no, por comercio, fecha y total.
+ */
+export function yaCargado(
+  gastos: Gasto[],
+  nuevo: { nombre: string; comprobante: string | null; fecha: string; total: number },
+): Gasto | null {
+  const nombre = normalizarNombre(nuevo.nombre);
+  return (
+    gastos.find((g) => {
+      if (!g.rubro) return false;
+      if (nuevo.comprobante && g.comprobante) return g.comprobante === nuevo.comprobante;
+      return g.fecha === nuevo.fecha && Math.abs(g.total - nuevo.total) < 0.01 && normalizarNombre(g.descripcion ?? "") === nombre;
+    }) ?? null
+  );
+}
+
 export function nuevoId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -154,11 +172,24 @@ export function gastoNoSuper(rubro: string, fecha: string, total: number, descri
   return { ...gastoAMano("", fecha, total, ahora), rubro, descripcion: descripcion?.trim() || null };
 }
 
+/** El gasto de un ticket, nota o comprobante de otro comercio: rubro y total, sin lineas. */
+export function gastoDeComercio(
+  datos: { rubro: string; nombre: string; fecha: string; total: number; comprobante: string | null },
+  ahora = Date.now(),
+): Gasto {
+  return {
+    ...gastoNoSuper(datos.rubro, datos.fecha, datos.total, datos.nombre.trim().slice(0, 60), ahora),
+    origen: "foto",
+    comprobante: datos.comprobante,
+  };
+}
+
 /*
   Editar un gasto anotado a mano (bug del 05-12: no se podia corregir el monto de
   un alquiler). Se editan los mismos campos que se anotan; el gasto conserva su
   id y cuando se creo, y "actualizado" cambia para que se suba en un hogar. Los
-  de foto u online no pasan por aca: su total sale de las lineas del ticket.
+  de super con foto u online no pasan por aca: su total sale de las lineas del
+  ticket. Uno de otro comercio con foto no tiene lineas y si se edita.
 */
 export type CambiosAMano = {
   /** null: del super. */
@@ -170,14 +201,16 @@ export type CambiosAMano = {
 };
 
 export function puedeEditarseAMano(g: Gasto): boolean {
-  return g.origen === "mano";
+  return g.origen === "mano" || (g.origen === "foto" && !!g.rubro && g.lineas.length === 0);
 }
 
 export function editarGastoAMano(original: Gasto, cambios: CambiosAMano, ahora = Date.now()): Gasto {
-  if (!puedeEditarseAMano(original)) throw new Error("Solo se editan a mano los gastos anotados a mano");
+  if (!puedeEditarseAMano(original)) throw new Error("Este gasto tiene las lineas de un ticket: no se edita a mano");
   const esSuper = !cambios.rubro;
   const editado: Gasto = {
     ...original,
+    // Pasado al super, un ticket de otro comercio queda como anotado a mano: no tiene productos.
+    origen: esSuper ? "mano" : original.origen,
     rubro: esSuper ? null : cambios.rubro,
     cadena: esSuper ? cambios.cadena.trim() : "",
     descripcion: esSuper ? null : cambios.descripcion?.trim() || null,

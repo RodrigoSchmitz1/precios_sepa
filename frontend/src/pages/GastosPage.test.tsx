@@ -5,9 +5,10 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cotizarLista, dondeComprarLista, leerTicket, obtenerBasicos, obtenerEstadoGastos, obtenerPromosDeProductos } from "../api/client";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
-import type { Basico, Gasto, LineaGasto, ProductoComparado, ResultadoLista, TicketLeido } from "../types";
+import type { Basico, ComercioLeido, Gasto, LineaGasto, ProductoComparado, ResultadoLista, TicketLeido } from "../types";
 import { achicarFoto } from "../utils/fotos";
-import { guardarConstantes, guardarGastos, leerGastos } from "../utils/gastos";
+import { guardarConstantes, guardarGastos, hoyEnArgentina, leerGastos } from "../utils/gastos";
+import { MAXIMO_RUBROS, agregarRubro, guardarRubros, leerRubros } from "../utils/rubrosNoSuper";
 import type { Zona } from "../utils/zona";
 import GastosPage from "./GastosPage";
 import { ContextoCuenta, CUENTA_APAGADA, type EstadoDeLaCuenta } from "../contexto/cuenta";
@@ -66,7 +67,7 @@ beforeEach(() => {
   raiz = createRoot(contenedor);
   vi.mocked(achicarFoto).mockResolvedValue("Zm90bw==");
   vi.mocked(dondeComprarLista).mockResolvedValue({ radio_km: 3, productos: 0, sin_precio_cerca: [], opciones: [] });
-  vi.mocked(leerTicket).mockResolvedValue({ legible: true, ticket: TICKET, constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 } });
+  vi.mocked(leerTicket).mockResolvedValue({ legible: true, tipo: "super", ticket: TICKET, constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 } });
 });
 
 afterEach(() => {
@@ -789,6 +790,15 @@ describe("con otra cara", () => {
     expect(panel().querySelectorAll("[data-etiqueta]").length).toBeLessThanOrEqual(4);
   });
 
+  it("un reintegro que no llegó no cuenta como ahorro, ni en el panel ni en el movimiento", async () => {
+    const pago = { entidad: "MODO", tipo: "reintegro" as const, porcentaje: 20, ahorro: 4000, recibido: "no" as const };
+    guardarGastos([{ ...aMano("1", "2026-11-20", 20000), pago }]);
+    await mostrar();
+    expect(panel().textContent).not.toContain("Ahorraste en promos y bancos");
+    expect(contenedor.textContent).toContain("el reintegro no llegó");
+    expect(contenedor.textContent).not.toContain("con tu banco (reintegro)");
+  });
+
   it("Desde Mis gastos: el panel lleva a Tu mes, y no hay racha", async () => {
     guardarGastos([aMano("1", "2026-11-20", 25000), aMano("2", "2026-11-13", 1000)]);
     await mostrar();
@@ -898,7 +908,7 @@ describe("con otra cara", () => {
     async function guardarTicket() {
       window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
       vi.mocked(leerTicket).mockResolvedValue({
-        legible: true, ticket: { ...TICKET, total: 20000, lineas: VEINTE, descuentos: [] },
+        legible: true, tipo: "super", ticket: { ...TICKET, total: 20000, lineas: VEINTE, descuentos: [] },
         constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 },
       });
       await mostrar();
@@ -1132,5 +1142,131 @@ describe("carga rápida", () => {
     await marcar(contenedor.querySelector<HTMLInputElement>('details form input[type="checkbox"]')!);
     await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
     expect(JSON.parse(window.localStorage.getItem("changuito.gastos.fijos.v1")!)[0].monto).toBe(98000);
+  });
+});
+
+/* Tickets de otros comercios (openspec tickets-de-otros-comercios). */
+describe("ticket de otro comercio", () => {
+  const comercio = (cambios: Partial<ComercioLeido> = {}): ComercioLeido => ({
+    tipo_comercio: "farmacia", nombre: "Farmacia Sur", fecha: "2026-12-12", total: 12000, comprobante: null, rubro_sugerido: null, ...cambios,
+  });
+  const kiosco = comercio({ tipo_comercio: "kiosco", nombre: "Kiosco Lalo" });
+
+  async function cargar(leido: ComercioLeido) {
+    window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+    vi.mocked(leerTicket).mockResolvedValue({ legible: true, tipo: "comercio", comercio: leido });
+    if (!contenedor.querySelector("input[type=file]")) await mostrar();
+    vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+    await tocar("Sacar foto del ticket");
+    await elegirFoto();
+  }
+  const exacto = (t: string) => [...contenedor.querySelectorAll("button")].find((b) => texto(b).trim() === t) as HTMLButtonElement | undefined;
+  const clic = async (t: string) => {
+    const b = exacto(t);
+    if (!b) throw new Error(`No hay botón "${t}"`);
+    await act(async () => b.click());
+  };
+  const marcado = () => [...contenedor.querySelectorAll('[aria-labelledby="rubro-del-comercio"] [aria-pressed="true"]')].map((b) => texto(b));
+  const campo = (etiqueta: string) =>
+    [...contenedor.querySelectorAll("label")].find((l) => l.textContent?.trim().startsWith(etiqueta))!.querySelector("input")!;
+
+  it("se guarda con un toque: rubro, nombre, sin líneas", async () => {
+    await cargar(comercio());
+    expect(texto(contenedor)).toContain("Revisá el gasto");
+    expect(marcado()).toEqual(["🩺 Salud"]);
+    expect(leerGastos()).toEqual([]);
+    await clic("Guardar");
+    expect(leerGastos()).toEqual([
+      expect.objectContaining({ origen: "foto", rubro: "salud", descripcion: "Farmacia Sur", total: 12000, fecha: "2026-12-12", lineas: [], cadena: "" }),
+    ]);
+  });
+
+  it("ya guardado, se puede corregir el monto y el rubro", async () => {
+    await cargar(comercio({ fecha: hoyEnArgentina() }));
+    await clic("Guardar");
+    await tocar("Editar este gasto");
+    const form = contenedor.querySelector<HTMLFormElement>("details form")!;
+    escribir(form.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!, "12.500");
+    await act(async () => form.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+    expect(leerGastos()).toEqual([expect.objectContaining({ origen: "foto", rubro: "salud", descripcion: "Farmacia Sur", total: 12500 })]);
+  });
+
+  it("se puede cambiar el rubro antes de guardar", async () => {
+    await cargar(comercio());
+    await clic("🎉 Salidas");
+    await clic("Guardar");
+    expect(leerGastos()[0].rubro).toBe("salidas");
+  });
+
+  it("sin rubro propuesto espera la elección y deja crear uno en el momento", async () => {
+    await cargar(kiosco);
+    expect(marcado()).toEqual([]);
+    expect(texto(contenedor)).toContain("Elegí el rubro");
+    expect(exacto("Guardar")!.disabled).toBe(true);
+    await clic("+ Rubro nuevo");
+    expect(campo("Nombre del rubro").value).toBe("Kiosco");
+    await clic("Crear rubro");
+    expect(marcado()).toEqual(["📌 Kiosco"]);
+    await clic("Guardar");
+    const rubro = leerRubros().find((r) => r.nombre === "Kiosco")!;
+    expect(leerGastos()[0]).toMatchObject({ rubro: rubro.clave, descripcion: "Kiosco Lalo" });
+
+    // La segunda vez en el mismo comercio, el rubro ya viene puesto.
+    await cargar({ ...kiosco, total: 500 });
+    expect(marcado()).toEqual(["📌 Kiosco"]);
+  });
+
+  it("con 20 rubros dice que llegó al máximo", async () => {
+    let lista = leerRubros();
+    for (let i = 0; lista.length < MAXIMO_RUBROS; i++) lista = agregarRubro(lista, `Rubro ${i}`, "📌", `x${i}`)!;
+    guardarRubros(lista);
+    await cargar(kiosco);
+    await clic("+ Rubro nuevo");
+    expect(texto(contenedor)).toContain("Llegaste a 20 rubros");
+    expect(exacto("Crear rubro")).toBeUndefined();
+  });
+
+  it("ofrece volver a agregar Carnicería", async () => {
+    guardarRubros(leerRubros().filter((r) => r.clave !== "carniceria"));
+    await cargar(comercio({ tipo_comercio: "carniceria", nombre: "Don Pepe" }));
+    expect(marcado()).toEqual([]);
+    await clic("🥩 Agregar Carnicería");
+    expect(marcado()).toEqual(["🥩 Carnicería"]);
+    expect(leerRubros().some((r) => r.clave === "carniceria")).toBe(true);
+  });
+
+  it("la misma captura dos veces avisa antes de duplicar", async () => {
+    await cargar(comercio());
+    await clic("Guardar");
+    await cargar(comercio());
+    await clic("Guardar");
+    expect(texto(contenedor)).toContain("Este gasto ya está cargado");
+    expect(leerGastos()).toHaveLength(1);
+    await clic("Guardar igual");
+    expect(leerGastos()).toHaveLength(2);
+  });
+
+  it("una nota sin nombre pide el comercio", async () => {
+    await cargar(comercio({ tipo_comercio: "verduleria", nombre: null, fecha: null, total: 6500 }));
+    expect(exacto("Guardar")!.disabled).toBe(true);
+    escribir(campo("Comercio"), "El Tano");
+    await clic("Guardar");
+    expect(leerGastos()[0]).toMatchObject({ rubro: "verduleria", descripcion: "El Tano", fecha: hoyEnArgentina() });
+  });
+
+  it("sin total abre Anotar un gasto con el comercio y el rubro puestos", async () => {
+    await cargar(comercio({ total: null }));
+    expect(texto(contenedor)).toContain("Anotar un gasto");
+    expect(campo("¿Dónde o en qué?").value).toBe("Farmacia Sur");
+    expect(campo("Monto").value).toBe("");
+    expect(contenedor.querySelector("select")!.value).toBe("salud");
+  });
+
+  it("sin total y sin rubro, Anotar un gasto pide elegirlo en vez de poner Súper", async () => {
+    await cargar(comercio({ tipo_comercio: "panaderia", nombre: "Panadería La Espiga", total: null }));
+    expect(campo("¿Dónde o en qué?").value).toBe("Panadería La Espiga");
+    expect(contenedor.querySelector("select")!.value).toBe("");
+    escribir(campo("Monto"), "3.000");
+    expect(exacto("Guardar")!.disabled).toBe(true);
   });
 });
