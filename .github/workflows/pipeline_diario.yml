@@ -159,6 +159,13 @@ jobs:
         continue-on-error: true
         run: curl -fsS --max-time 180 -o /dev/null "https://precios-sepa-api-803135877045.us-central1.run.app/api/promos/vidriera?renovar=1"
 
+      # Y los indices de Mismo producto y de sucursales, ya armados (openspec
+      # mismo-producto-rapido-en-frio). El pedido espera a que esten guardados.
+      - name: Renovar los indices guardados
+        if: always()
+        continue-on-error: true
+        run: curl -fsS --max-time 300 -o /dev/null "https://precios-sepa-api-803135877045.us-central1.run.app/api/datos/indices"
+
       - name: Limpiar credenciales
         if: always()
         run: rm -f credenciales.json

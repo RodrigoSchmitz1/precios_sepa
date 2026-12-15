@@ -33,6 +33,7 @@ import cuenta
 import especial
 import espacio
 import fotos
+import indices_guardados
 import mismo_producto
 import nutricion
 import nutricion_cortes
@@ -905,6 +906,22 @@ def obtener_categorias_disponibles():
     return sorted({f["categoria"] for f in _quien_gana_nacional()})
 
 
+@api.get("/datos/indices")
+def renovar_indices():
+    """Deja en memoria y guardados los indices de los datos actuales. Lo pide el
+    pipeline al terminar. Si las tablas no cambiaron, no hace nada."""
+    for nombre, cargador, indice in (
+        ("mismo_producto", "_cargar_indice_mismo_producto", _indice_mismo_producto),
+        ("sucursales", "_cargar_indice_sucursales", _indice_sucursales),
+    ):
+        indice()
+        fechas = _fechas_de_tablas(nombre)
+        if fechas and fechas != _fechas_en_memoria.get(nombre):
+            _cache.pop((cargador, (), ()), None)
+            indice()
+    return {"al_dia": True}
+
+
 @api.get("/datos/cadenas-de-otro-dia")
 def obtener_cadenas_de_otro_dia():
     """Las cadenas que hoy se muestran con precios de otro dia (SEPA no las
@@ -1382,10 +1399,53 @@ _candado_sucursales = threading.Lock()
 MAXIMO_ITEMS_OPTIMIZAR = 80
 
 
+# Las tablas de las que sale cada indice que se guarda ya armado (openspec
+# mismo-producto-rapido-en-frio). Si alguna cambia, el guardado no sirve.
+TABLAS_DE_INDICE = {
+    "mismo_producto": ("mart_mismo_producto", "mart_cambio_precio"),
+    "sucursales": ("mart_precio_categoria_sucursal",),
+}
+# Con que fechas se cargo lo que esta en memoria.
+_fechas_en_memoria: dict = {}
+
+
+def _fechas_de_tablas(nombre: str) -> list[str] | None:
+    """Cuando cambio cada tabla del indice (metadatos, sin consulta), o None si
+    no hay donde guardar o no se pudo saber."""
+    if not indices_guardados.activa():
+        return None
+    try:
+        return [cliente_bq.get_table(f"{PROYECTO}.dbt_precios.{t}").modified.isoformat()
+                for t in TABLAS_DE_INDICE[nombre]]
+    except Exception as error:  # noqa: BLE001 - sin fechas se arma desde los marts
+        print(f"No se pudo saber cuando cambiaron las tablas de {nombre} ({error!r})")
+        return None
+
+
+def _guardado_o_armado(nombre: str, armar):
+    """El indice guardado si es de estas tablas; si no, lo arma y lo guarda.
+    armar devuelve (indice, si esta completo como para guardarlo)."""
+    # Las fechas se toman antes de leer: si el mart cambia en el medio, lo
+    # guardado queda con la fecha vieja y la proxima instancia lo descarta.
+    fechas = _fechas_de_tablas(nombre)
+    _fechas_en_memoria[nombre] = fechas
+    if fechas:
+        with etapa(f"cargar_{nombre}"):
+            indice = indices_guardados.leer(nombre, fechas)
+        if indice is not None:
+            return indice
+    with etapa(f"indice_{nombre}"):
+        indice, completo = armar()
+    if fechas and completo:
+        with etapa(f"guardar_{nombre}"):
+            indices_guardados.guardar(nombre, fechas, indice)
+    return indice
+
+
 @cachear
 def _cargar_indice_sucursales():
-    with etapa("indice_sucursales"):
-        return precios_por_sucursal.armar_indice(leer_tabla(f"{PROYECTO}.dbt_precios.mart_precio_categoria_sucursal"))
+    return _guardado_o_armado("sucursales", lambda: (precios_por_sucursal.armar_indice(
+        leer_tabla(f"{PROYECTO}.dbt_precios.mart_precio_categoria_sucursal")), True))
 
 
 def _indice_sucursales():
@@ -1524,9 +1584,13 @@ _candado_mismo_producto = threading.Lock()
 def _cargar_indice_mismo_producto():
     # leer_tabla no es una consulta y no consume la cuota. El mart tiene solo el
     # ultimo dia, asi que no hace falta filtrar por fecha.
-    cambios = _cargar_cambios_de_precio()
-    with etapa("indice_mismo_producto"):
-        return mismo_producto.armar_indice(leer_tabla(f"{PROYECTO}.dbt_precios.mart_mismo_producto"), cambios)
+    def armar():
+        cambios = _cargar_cambios_de_precio()
+        indice = mismo_producto.armar_indice(leer_tabla(f"{PROYECTO}.dbt_precios.mart_mismo_producto"), cambios)
+        # Sin cambios de precio puede haber fallado su lectura: no se guarda asi.
+        return indice, bool(cambios)
+
+    return _guardado_o_armado("mismo_producto", armar)
 
 
 def _cargar_cambios_de_precio() -> dict:

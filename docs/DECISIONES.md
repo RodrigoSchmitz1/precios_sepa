@@ -2637,6 +2637,36 @@ toma sin deploy. Una fuente no se confirma sola hasta que una persona la marcó 
 vez: la primera referencia no prueba que lo cargado coincida con la página. Lo que
 no se puede leer lo pregunta una tarea diaria de Claude.
 
+## Mismo producto rápido en frío (openspec mismo-producto-rapido-en-frio, 13-12)
+
+Armar el índice de Mismo producto era sobre todo sacar tildes letra por letra:
+saltearlo en textos ASCII lo bajó de 4,1 a 2,9 s. Además los índices de Mismo
+producto y de sucursales se guardan ya armados (`marshal` + gzip, 9,8 y 3,1 MB)
+y se usan solo si las tablas no cambiaron.
+
+Medido en la PC, con el mapa ya cargado:
+
+| Qué | Sin guardado | Con guardado |
+|---|---|---|
+| Mismo producto | 11,2 s | 1,5 s |
+| Precios por sucursal | 6,1 s | 0,5 s |
+| Memoria del proceso, pico | 471 MiB | 423 MiB |
+
+En producción (revisión 00112, 15-12, desde cero tras 20 min sin pedidos, 375 px):
+
+| Qué | Antes (00094, 14-12) | Con índices guardados | Umbral |
+|---|---|---|---|
+| Búsqueda de productos | 28,5 s | 21,8 s | 20 s |
+| Canasta por cadena | 33,0 s | 22,4 s | 22 s |
+| Página | 4,8 s | 4,4 s | 5 s |
+| Promos del día | 6,4 s | 6,0 s | 10 s |
+
+- Cargar los índices guardados llevó 1,7 s (Mismo producto) y 0,8 s (sucursales);
+  armarlos llevaba ~25 s.
+- **Los dos pedidos quedaron apenas por encima del umbral** (1,8 y 0,4 s). Ahora
+  esperan al índice del mapa: imports 5,6 s, mapa 5,8 s y vidriera 2,4 s van antes.
+- Memoria de la instancia con los índices cargados: sin medir.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se

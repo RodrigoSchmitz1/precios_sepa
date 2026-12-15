@@ -196,6 +196,7 @@ variables, los secretos y la memoria que el servicio ya tiene:
 gcloud run deploy precios-sepa-api --source . --region us-central1 --no-traffic --tag nueva
 curl -f https://nueva---precios-sepa-api-803135877045.us-central1.run.app/api/health
 curl -f -o /dev/null "https://nueva---precios-sepa-api-803135877045.us-central1.run.app/api/promos/vidriera?renovar=1"
+curl -f https://nueva---precios-sepa-api-803135877045.us-central1.run.app/api/datos/indices
 gcloud run services update-traffic precios-sepa-api --region us-central1 --to-latest
 ```
 
@@ -210,6 +211,11 @@ es privado, borra a los 7 días y la cuenta del servicio tiene
 `roles/storage.objectUser` solo sobre él. La variable se pone una vez, con
 `--update-env-vars BUCKET_VIDRIERA=proyecto-precios-504221-portada`; para apagar,
 `--remove-env-vars BUCKET_VIDRIERA`.
+
+El pedido de `/api/datos/indices` deja guardados en el mismo bucket los índices
+ya armados de la revisión nueva (openspec mismo-producto-rapido-en-frio, unos
+13 MB en `indices/<revisión>/`), para que la próxima instancia no tenga que
+armarlos.
 
 `--source` sube la carpeta como está, con los cambios sin commitear: mirar `git
 status` antes.

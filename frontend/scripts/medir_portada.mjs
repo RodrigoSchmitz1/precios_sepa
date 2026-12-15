@@ -29,6 +29,11 @@ const UMBRAL_PROMOS_MS = 2500;
 const UMBRAL_FRIO_HTML_MS = 5000;
 const UMBRAL_FRIO_PROMOS_MS = 10000;
 const PROMOS = "/api/promos/vidriera";
+/** En frio, lo que sale de los indices guardados (openspec mismo-producto-rapido-en-frio). */
+const UMBRALES_FRIO_PEDIDOS_MS = {
+  "/api/mismo-producto/buscar": 20000,
+  "/api/canasta-personalizada/por-cadena": 22000,
+};
 const PANTALLAS = [
   { nombre: "celular 375 px", opciones: { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true } },
   { nombre: "escritorio 1280 px", opciones: { viewport: { width: 1280, height: 800 } } },
@@ -120,6 +125,11 @@ try {
       if (EN_FRIO && r.html > UMBRAL_FRIO_HTML_MS) {
         fallas.push(`${donde}: el HTML tardo ${segundos(r.html)}, el umbral es ${segundos(UMBRAL_FRIO_HTML_MS)}`);
       }
+      for (const [ruta, umbral] of EN_FRIO ? Object.entries(UMBRALES_FRIO_PEDIDOS_MS) : []) {
+        const p = r.pedidos.find((x) => new URL(x.pedido, URL_PORTADA).pathname === ruta);
+        if (!p) fallas.push(`${donde}: la portada no pidio ${ruta}`);
+        else if (p.fin > umbral) fallas.push(`${donde}: ${ruta} tardo ${segundos(p.fin)}, el umbral es ${segundos(umbral)}`);
+      }
       for (const url of r.delMapa) fallas.push(`${donde}: la portada descargo algo del mapa: ${url}`);
     }
   }
@@ -132,7 +142,7 @@ if (fallas.length > 0) {
   process.exitCode = 1;
 } else if (EN_FRIO) {
   console.log(
-    `\nBIEN: en frio, HTML en menos de ${segundos(UMBRAL_FRIO_HTML_MS)} y promos en menos de ${segundos(UMBRAL_FRIO_PROMOS_MS)}, y nada del mapa.`,
+    `\nBIEN: en frio, HTML en menos de ${segundos(UMBRAL_FRIO_HTML_MS)} y promos en menos de ${segundos(UMBRAL_FRIO_PROMOS_MS)}, la busqueda y la canasta dentro de su umbral, y nada del mapa.`,
   );
 } else {
   console.log(`\nBIEN: promos en menos de ${segundos(UMBRAL_PROMOS_MS)} con la API caliente y nada del mapa.`);

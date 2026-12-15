@@ -41,9 +41,9 @@ def _donde() -> tuple[str, str]:
     return os.environ["BUCKET_VIDRIERA"], urllib.parse.quote(nombre, safe="")
 
 
-def _pedir(url: str, encabezados: dict, cuerpo: bytes | None = None) -> bytes:
+def _pedir(url: str, encabezados: dict, cuerpo: bytes | None = None, espera: float = ESPERA_SEGUNDOS) -> bytes:
     pedido = urllib.request.Request(url, data=cuerpo, headers=encabezados)
-    with urllib.request.urlopen(pedido, timeout=ESPERA_SEGUNDOS) as respuesta:
+    with urllib.request.urlopen(pedido, timeout=espera) as respuesta:
         return respuesta.read()
 
 
