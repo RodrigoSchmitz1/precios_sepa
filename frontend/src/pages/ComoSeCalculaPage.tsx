@@ -2,6 +2,22 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import Titular from "../components/Titular";
 import { EVIDENCIA, NIVELES_EVIDENCIA } from "../utils/evidencia";
+import { formatearNumero } from "../utils/formato";
+import {
+  AJUSTE_POR_OBJETIVO,
+  DIAS_PARA_AJUSTE,
+  DIAS_PARA_RITMO,
+  EDAD_MINIMA,
+  FACTORES_DE_ACTIVIDAD,
+  FRACCION_DE_GRASAS,
+  KCAL_POR_KILO,
+  MAX_BAJADA_SEMANAL,
+  MINIMO_KCAL,
+  PESOS_PARA_TENDENCIA,
+  PROTEINA_POR_KILO,
+  UMBRAL_DE_AJUSTE,
+  VENTANA_DE_AJUSTE,
+} from "../utils/objetivo";
 
 /*
   Como se calcula cada numero del sitio, en una sola pagina (2026-09-26).
@@ -85,6 +101,15 @@ const SECCIONES: Seccion[] = [
       "Los productos del súper usan la tabla de Open Food Facts (ODbL), y los que cargás vos, la del envase, con las mismas reglas. Lo que anotás queda en tu teléfono: no se manda a ningún lado.",
       "Los platos (milanesa, fideos, puré, empanada, pizza y otros) salen de USDA FoodData Central, que no es una receta argentina: cada plato aclara en qué se parece y en qué no. Con la foto del plato, una IA reconoce qué hay y estima los gramos; si el plato está en nuestras bases, los valores salen de ahí; si no está, la IA estima los valores y la anotación queda marcada como estimada. Los gramos siempre son una estimación que revisás y editás antes de anotar. La foto no se guarda.",
       "El costo de lo que comés: un producto del súper usa el precio por kilo de la cadena más barata y creíble de tu zona, el mismo de los rankings de Alimentos, guardado el día que lo anotás (el precio de un producto exacto es por cadena, no por sucursal). Para un corte, una fruta, una verdura o un producto tuyo, el precio es el que pusiste vos en \"¿Cuánto pagaste el kilo?\", y se recuerda por alimento. Se paga lo que se compra: en una fruta o verdura se suma la cáscara o el carozo (los gramos que comés divididos por la parte que se come), y una carne anotada cocida se lleva a su peso crudo con la proteína, que no se pierde al cocinar (gramos cocidos × proteína cocida ÷ proteína cruda). Es una aproximación: la merma real depende de la cocción, pero es mejor que ignorarla. Sin precio, la anotación no cuesta nada en la cuenta, y si menos de la mitad tiene precio, el total del día se dice parcial.",
+    ],
+  },
+  {
+    ruta: "/fitness/progreso",
+    nombre: "Fitness · Progreso",
+    parrafos: [
+      `Las metas que te sugerimos son una estimación, no un consejo médico. El gasto diario sale de la fórmula de Mifflin-St Jeor (10 × kilos + 6,25 × centímetros − 5 × edad, más 5 en hombres y menos 161 en mujeres), por un factor de actividad de ${FACTORES_DE_ACTIVIDAD.map((f) => formatearNumero(f)).join(", ")} (de sedentaria a muy intensa). Para bajar se resta un ${Math.round((1 - AJUSTE_POR_OBJETIVO.bajar) * 100)}%, para mantener no se cambia y para subir se suma un ${Math.round((AJUSTE_POR_OBJETIVO.subir - 1) * 100)}%. Nunca sugerimos menos de ${formatearNumero(MINIMO_KCAL.hombre)} kcal en hombres ni de ${formatearNumero(MINIMO_KCAL.mujer)} en mujeres, ni bajar más del ${Math.round(MAX_BAJADA_SEMANAL * 100)}% del peso por semana. La proteína es ${formatearNumero(PROTEINA_POR_KILO)} g por kilo; las grasas, el ${Math.round(FRACCION_DE_GRASAS * 100)}% de las calorías; los hidratos, el resto. No calculamos metas para menores de ${EDAD_MINIMA} años ni durante el embarazo o la lactancia: en esos casos conviene consultar a un profesional. La sugerencia solo se aplica si la aceptás.`,
+      `La tendencia del peso es el promedio de tus últimos ${PESOS_PARA_TENDENCIA} pesos anotados: un día aislado no la mueve. El ritmo por semana es la pendiente de la tendencia de los últimos ${DIAS_PARA_RITMO} días, y hace falta tener esos ${DIAS_PARA_RITMO} días de pesos para decirlo. La fecha de llegada a tu peso meta es una cuenta a ese ritmo: si cambia el ritmo, cambia la fecha, y si vas al revés de tu objetivo no damos fecha.`,
+      `El ajuste con tus datos estima cuánto gastás de verdad: lo que comiste en promedio, menos lo que cambió la tendencia del peso por ${formatearNumero(KCAL_POR_KILO)} kcal por kilo, dividido por los días. Se calcula con al menos ${DIAS_PARA_AJUSTE} días con peso y comidas anotados dentro de los últimos ${VENTANA_DE_AJUSTE}; los días sin anotar no se inventan: solo cuentan los anotados. Si difiere en más de ${UMBRAL_DE_AJUSTE} kcal del gasto que usó tu meta, te proponemos cambiarla con la cuenta a la vista. Anotar todo lo que comés hace que la cuenta sea mejor.`,
     ],
   },
   {

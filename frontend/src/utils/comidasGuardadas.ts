@@ -6,10 +6,13 @@
 */
 import type { TablaNutricional } from "../types";
 import type { Metas, Razones } from "./comidas";
+import type { Perfil, Pesos } from "./objetivo";
 import {
   ID_METAS,
   ID_PORCIONES,
+  ID_PERFIL,
   idDeDia,
+  idDeMesDePeso,
   idDeGuardada,
   idDePropio,
   marcarPendientesComidas,
@@ -25,6 +28,9 @@ const CLAVE_ESTADOS = "changuito.comidas.estado-por-corte.v1";
 const CLAVE_GUARDADAS = "changuito.comidas.guardadas.v1";
 const CLAVE_PORCIONES = "changuito.comidas.porciones.v1";
 const CLAVE_TU_PRECIO = "changuito.comidas.tu-precio.v1";
+const CLAVE_PESOS = "changuito.fitness.pesos.v1";
+const CLAVE_PERFIL = "changuito.fitness.perfil.v1";
+const CLAVE_AJUSTE_DESCARTADO = "changuito.fitness.ajuste-descartado.v1";
 const CLAVE_AVISO_COMPARTIR = "changuito.comidas.aviso-compartir.v1";
 
 export type EstadoCorte = "crudo" | "cocido";
@@ -183,6 +189,50 @@ export function guardarPropios(propios: ProductoPropio[], marcar = true): boolea
   return escribir(CLAVE_PROPIOS, propios);
 }
 
+/** Los pesos: {fecha: kg}. El registro de la cuenta es de un mes. */
+export function leerPesos(): Pesos {
+  const datos = leer<Pesos>(CLAVE_PESOS, esObjeto, {});
+  return Object.fromEntries(Object.entries(datos).filter(([f, kg]) => /^\d{4}-\d{2}-\d{2}$/.test(f) && typeof kg === "number" && kg >= 30 && kg <= 300));
+}
+
+/** Los pesos agrupados por el id del registro de su mes. */
+export function pesosPorMes(pesos: Pesos): Map<string, Pesos> {
+  const meses = new Map<string, Pesos>();
+  for (const [f, kg] of Object.entries(pesos)) {
+    const id = idDeMesDePeso(f.slice(0, 7));
+    meses.set(id, { ...meses.get(id), [f]: kg });
+  }
+  return meses;
+}
+
+export function guardarPesos(pesos: Pesos, marcar = true): boolean {
+  if (marcar) marcarCambios(pesosPorMes(leerPesos()), pesosPorMes(pesos), "peso");
+  return escribir(CLAVE_PESOS, pesos);
+}
+
+/** Anota el peso de un dia: un segundo peso del mismo dia reemplaza al primero. */
+export function anotarPeso(fecha: string, kg: number): boolean {
+  return guardarPesos({ ...leerPesos(), [fecha]: kg });
+}
+
+/** "Dejarla": el aviso de ajuste no vuelve hasta que pase un tiempo. Guarda la fecha. */
+export const ajusteDescartadoEl = () => leer<string | null>(CLAVE_AJUSTE_DESCARTADO, (x) => typeof x === "string", null);
+export const descartarAjuste = (fecha: string) => escribir(CLAVE_AJUSTE_DESCARTADO, fecha);
+
+export function esPerfil(x: unknown): boolean {
+  const p = x as Perfil;
+  return (
+    esObjeto(x) && (p.sexo === "hombre" || p.sexo === "mujer") && typeof p.nacimiento === "number" && typeof p.altura === "number" && typeof p.actividad === "number" && ["bajar", "mantener", "subir"].includes(p.objetivo)
+  );
+}
+
+export const leerPerfil = (): Perfil | null => leer<Perfil | null>(CLAVE_PERFIL, esPerfil, null);
+
+export function guardarPerfil(perfil: Perfil | null, marcar = true): boolean {
+  if (marcar && JSON.stringify(leerPerfil()) !== JSON.stringify(perfil)) marcarPendientesComidas([{ id: ID_PERFIL, tipo: "perfil_fitness", borrado: perfil === null }]);
+  return escribir(CLAVE_PERFIL, perfil);
+}
+
 export function estadoRecordado(corte: string): EstadoCorte | null {
   return leer<Record<string, EstadoCorte>>(CLAVE_ESTADOS, esObjeto, {})[corte] ?? null;
 }
@@ -244,11 +294,13 @@ export function borrarTodo(): void {
     marcarPendientesComidas([{ id: ID_PORCIONES, tipo: "comidas_porciones", borrado: true }]);
     guardarPropios([]);
     guardarComidasGuardadas([]);
+    guardarPesos({});
+    guardarPerfil(null);
     marcarPendientesComidas([{ id: ID_METAS, tipo: "comidas_metas", borrado: true }]);
     pedirBorrarTodoEnLaCuenta(true);
   }
   memoria.clear();
-  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR]) {
+  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR, CLAVE_PESOS, CLAVE_PERFIL, CLAVE_AJUSTE_DESCARTADO]) {
     try {
       window.localStorage.removeItem(clave);
     } catch {

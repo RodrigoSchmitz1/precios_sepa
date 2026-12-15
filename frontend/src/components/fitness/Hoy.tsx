@@ -4,6 +4,8 @@ import { obtenerCortes, obtenerFrutasYVerduras, obtenerPlatos } from "../../api/
 import Anotar from "../comidas/Anotar";
 import { GuardarComida } from "../comidas/ComidasGuardadas";
 import AccionesRapidas, { type AccionRapida } from "./AccionesRapidas";
+import AnotarPeso from "./AnotarPeso";
+import ObjetivoYPerfil from "./ObjetivoYPerfil";
 import ResumenDelDia from "./ResumenDelDia";
 import type { AlimentoFresco, CortesRespuesta } from "../../types";
 import {
@@ -141,6 +143,9 @@ function Hoy() {
   // Anotar abierto: con el momento del "+" que se toco o la accion rapida que lo abrio.
   const [anotando, setAnotando] = useState<{ momento?: Momento; abrirEn?: "foto" | "escanear" } | null>(null);
   const [metasAbiertas, setMetasAbiertas] = useState(false);
+  // Objetivo y perfil (openspec objetivo-y-progreso) y el peso: se vuelve a montar al cambiar lo que dicen.
+  const [objetivoAbierto, setObjetivoAbierto] = useState(false);
+  const [versionDePeso, setVersionDePeso] = useState(0);
   // null: el dia de hoy, tambien si pasa la medianoche con la pagina abierta.
   const [elegida, setElegida] = useState<string | null>(null);
   const [borrando, setBorrando] = useState(false);
@@ -265,6 +270,8 @@ function Hoy() {
       </div>
 
       <ResumenDelDia total={total} metas={metas} frase={fraseDeCosto} onPonerMeta={() => setMetasAbiertas(true)} />
+
+      <AnotarPeso key={`peso-${versionDePeso}`} plegado />
 
       <EstadoDelRespaldo />
 
@@ -400,6 +407,21 @@ function Hoy() {
         );
       })}
 
+      <div className="mt-4">
+        <button type="button" aria-expanded={objetivoAbierto} onClick={() => setObjetivoAbierto(!objetivoAbierto)} className="text-sm font-bold text-marca underline underline-offset-2 py-1">
+          Sugerime metas según mi objetivo
+        </button>
+        {objetivoAbierto && (
+          <ObjetivoYPerfil
+            onGuardado={() => {
+              setMetas(leerMetas());
+              setVersionDePeso((v) => v + 1);
+            }}
+            onCerrar={() => setObjetivoAbierto(false)}
+          />
+        )}
+      </div>
+
       <FormularioMetas
         abierto={metasAbiertas}
         onAbierto={setMetasAbiertas}
@@ -424,13 +446,14 @@ function Hoy() {
         </p>
         {borrando ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-tinta">{cuenta ? "Se borran tus comidas, comidas guardadas, metas y productos de este teléfono y de tu cuenta." : "Se borran tus comidas, comidas guardadas, metas y productos de este teléfono."}</p>
+            <p className="text-sm text-tinta">{cuenta ? "Se borran tus comidas, comidas guardadas, metas, productos, peso y objetivo de este teléfono y de tu cuenta." : "Se borran tus comidas, comidas guardadas, metas, productos, peso y objetivo de este teléfono."}</p>
             <button
               type="button"
               onClick={() => {
                 borrarTodo();
                 setDias({});
                 setMetas({});
+                setVersionDePeso((v) => v + 1);
                 setPropios([]);
                 setGuardadas([]);
                 setAviso(null);
@@ -578,7 +601,7 @@ function Renglon({ anotacion: a, onGramos, onPrecio, onBorrar, onCopiar }: Rengl
   );
 }
 
-/** Las metas las pone la persona: la pagina no calcula ni recomienda. */
+/** Las metas a mano. Las sugeridas (ObjetivoYPerfil) solo se aplican si la persona las acepta. */
 function FormularioMetas({ metas, onGuardar, abierto, onAbierto: setAbierto }: { metas: Metas; onGuardar: (metas: Metas) => void; abierto: boolean; onAbierto: (v: boolean) => void }) {
   const [proteinas, setProteinas] = useState(String(metas.proteinas ?? ""));
   const [kcal, setKcal] = useState(String(metas.kcal ?? ""));

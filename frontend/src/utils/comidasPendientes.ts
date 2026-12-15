@@ -13,7 +13,7 @@ const CLAVE_PENDIENTES = "changuito.comidas.pendientes.v1";
 const CLAVE_VERSION = "changuito.comidas.version.v1";
 const CLAVE_BORRAR_TODO = "changuito.comidas.borrar-todo.v1";
 
-export type TipoComida = "comidas_dia" | "comidas_metas" | "producto_propio" | "comida_guardada" | "comidas_porciones";
+export type TipoComida = "comidas_dia" | "comidas_metas" | "producto_propio" | "comida_guardada" | "comidas_porciones" | "peso" | "perfil_fitness";
 export type PendienteComida = { id: string; tipo: TipoComida; borrado: boolean };
 /** Lo que se sabe de la copia en la cuenta: de quien es y hasta que version llego este telefono. */
 export type VersionComidas = { uid: string; version: number; ultima_vez: number | null };
@@ -24,6 +24,9 @@ export const ID_METAS = "cm";
 export const ID_PORCIONES = "cp";
 export const idDePropio = (id: string) => `pp-${id}`;
 export const idDeGuardada = (id: string) => `cg-${id}`;
+/** Los pesos van de a un mes por registro (openspec objetivo-y-progreso). */
+export const idDeMesDePeso = (mes: string) => `pe-${mes}`;
+export const ID_PERFIL = "pf";
 
 function leer<T>(clave: string, vacio: T): T {
   try {
