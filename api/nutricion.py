@@ -44,12 +44,17 @@ TABLAS_DESCARTADAS = {
 PISO_PRECIO_POR_KILO = 0.1
 
 # --- El ranking ---
-# nutriente pedido -> (campo de la tabla, cuanto se cotiza, minimo cada 100 para entrar)
+# nutriente pedido -> (campo de la tabla, cuanto se cotiza, minimo cada 100 para
+# entrar, parte minima de las calorias que debe aportar o None). Una harina trae
+# 10 g de proteina cada 100 g pero el 88% de sus calorias no lo son (15-12): el
+# ranking de proteina pide que al menos el 20% de las calorias (4 kcal por gramo)
+# sean proteina. Quedan huevo, lentejas, quesos y leche en polvo.
 RANKINGS = {
-    "proteina": ("proteinas", 10, 5),
-    "kcal": ("kcal", 100, 0),
-    "fibra": ("fibra", 10, 3),
+    "proteina": ("proteinas", 10, 5, 0.20),
+    "kcal": ("kcal", 100, 0, None),
+    "fibra": ("fibra", 10, 3, None),
 }
+KCAL_POR_GRAMO_DE_PROTEINA = 4
 MAXIMO_FILAS = 20
 
 # --- La alternativa ---
@@ -175,7 +180,7 @@ def _tamano(producto: dict) -> float | None:
 
 def precio_del_nutriente(precio: float, cantidad: float, tabla: dict, nutriente: str) -> float | None:
     """Cuanto cuestan 10 g de proteina, 100 kcal o 10 g de fibra, o None."""
-    campo, porcion, _ = RANKINGS[nutriente]
+    campo, porcion, _, _ = RANKINGS[nutriente]
     valor = tabla.get(campo)
     if not valor or valor <= 0:
         return None
@@ -205,11 +210,14 @@ def ranking(indice: dict, nutriente: str, categoria: str | None = None,
     """Los productos donde el nutriente sale mas barato."""
     datos = DATOS if datos is None else datos
     zona = set(cadenas) if cadenas else None
-    campo, porcion, minimo = RANKINGS[nutriente]
+    campo, porcion, minimo, proporcion = RANKINGS[nutriente]
     candidatos, categorias = [], set()
     pares, medianas = _cruce(indice, datos)
     for producto, tabla in pares:
         if tabla.get(campo, 0) < minimo:
+            continue
+        if proporcion and (tabla["kcal"] <= 0
+                           or KCAL_POR_GRAMO_DE_PROTEINA * tabla[campo] / tabla["kcal"] < proporcion):
             continue
         base = _precio_y_tamano(producto, zona, medianas)
         if base is None:
@@ -239,7 +247,7 @@ def ranking(indice: dict, nutriente: str, categoria: str | None = None,
         "comparados": len(candidatos),
         "categorias": sorted(categorias),
         "fecha": datos["fecha"],
-        "umbrales": {"minimo_por_100": minimo, "maximo_filas": MAXIMO_FILAS},
+        "umbrales": {"minimo_por_100": minimo, "minimo_de_calorias": proporcion, "maximo_filas": MAXIMO_FILAS},
         "motivo": _motivo_sin_precios(indice, zona),
     }
 

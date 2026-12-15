@@ -145,6 +145,22 @@ class TestRanking(unittest.TestCase):
         # Para calorias no hay minimo.
         self.assertEqual(nutricion.ranking(idx, "kcal", datos=d)["comparados"], 4)
 
+    def test_proteina_pide_que_aporte_el_20_por_ciento_de_las_calorias(self):
+        idx = indice(
+            producto(1, {"Dia": 500}),  # harina: 10 g y 340 kcal, el 12%
+            producto(2, {"Dia": 900}),  # lentejas: 24 g y 352 kcal, el 27%
+        )
+        d = datos({1: tabla(proteinas=10, kcal=340, hidratos=70, grasas=1),
+                   2: tabla(proteinas=24, kcal=352, hidratos=55, grasas=1)})
+        r = nutricion.ranking(idx, "proteina", datos=d)
+        self.assertEqual(([f["id_producto"] for f in r["filas"]], r["comparados"]), (["2"], 1))
+        self.assertEqual(r["umbrales"]["minimo_de_calorias"], 0.2)
+        # Calorias y fibra no piden proporcion: la harina sigue en kcal.
+        self.assertEqual(nutricion.ranking(idx, "kcal", datos=d)["comparados"], 2)
+        self.assertIsNone(nutricion.ranking(idx, "kcal", datos=d)["umbrales"]["minimo_de_calorias"])
+        d_fibra = datos({1: tabla(proteinas=10, kcal=340, hidratos=70, grasas=1, fibra=8)})
+        self.assertEqual(nutricion.ranking(idx, "fibra", datos=d_fibra)["comparados"], 1)
+
     def test_a_igual_precio_del_nutriente_va_el_mas_barato(self):
         idx = indice(producto(1, {"Dia": 2000}, cantidad=200), producto(2, {"Dia": 1000}, cantidad=100))
         r = nutricion.ranking(idx, "proteina", datos=datos({1: tabla(), 2: tabla()}))

@@ -174,6 +174,8 @@ function NutricionPage() {
             Se compararon {formatearNumero(ranking.comparados)} productos con tabla
             {ranking.umbrales.minimo_por_100 > 0 &&
               ` y al menos ${ranking.umbrales.minimo_por_100} ${textos.trae} cada 100 g o 100 ml`}
+            {ranking.umbrales.minimo_de_calorias != null &&
+              `, donde la proteína aporta al menos el ${Math.round(ranking.umbrales.minimo_de_calorias * 100)}% de las calorías`}
             . Cada precio es el de la cadena en todo el país, no el de una sucursal.
           </p>
           <FuenteNutricion fecha={ranking.fecha} />

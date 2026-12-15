@@ -28,7 +28,7 @@ const fila: FilaNutricional = {
 
 const RANKING: RankingNutricional = {
   nutriente: "proteina", porcion: 10, filas: [fila], comparados: 1234, categorias: ["Conservas", "Yogur"],
-  fecha: "2026-12-15", umbrales: { minimo_por_100: 5, maximo_filas: 20 }, motivo: null,
+  fecha: "2026-12-15", umbrales: { minimo_por_100: 5, minimo_de_calorias: 0.2, maximo_filas: 20 }, motivo: null,
 };
 
 const nada = () => {};
@@ -79,6 +79,7 @@ describe("Nutrición por peso", () => {
     );
     expect(texto()).toContain("25 g de proteína cada 100 g");
     expect(texto()).toContain("Se compararon 1.234 productos con tabla y al menos 5 g de proteína");
+    expect(texto()).toContain("donde la proteína aporta al menos el 20% de las calorías");
     expect(texto()).toContain("Open Food Facts (ODbL), al 15/12");
     expect(obtenerRankingNutricional).toHaveBeenCalledWith("proteina", undefined, undefined);
   });

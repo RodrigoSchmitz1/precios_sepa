@@ -152,7 +152,11 @@ referencia AS (
         -- Con menos de 3 empresas no hay mercado contra el cual contrastar: con
         -- dos, la mediana es el promedio de las dos y cualquiera de ellas puede
         -- ser la equivocada. En ese caso no se juzga a nadie (referencia NULL).
-        IF(empresas_con_precio >= 3, {{ mediana("precios") }}, NULL) AS precio_referencia
+        IF(empresas_con_precio >= 3, {{ mediana("precios") }}, NULL) AS precio_referencia,
+        -- Con exactamente dos, el precio de la empresa mas cara: contra el, el
+        -- mas barato no puede quedar debajo del piso (ver PRECIO BAJO CON UNA
+        -- SOLA EMPRESA PARA COMPARAR, mas abajo).
+        IF(empresas_con_precio = 2, precios[OFFSET(1)], NULL) AS precio_de_la_otra
     FROM precios_del_mercado
 ),
 
@@ -161,15 +165,35 @@ en_rango AS (
         p.*,
         r.precio_referencia,
         -- Sin referencia no se puede juzgar, asi que se toma como creible: el
-        -- filtro nunca inventa sospechas donde no hay con que compararlas.
-        r.precio_referencia IS NULL
-            OR p.precio_mediano BETWEEN r.precio_referencia * {{ var("mismo_producto_piso_creible") }}
+        -- filtro nunca inventa sospechas donde no hay con que compararlas. La
+        -- unica excepcion es el piso contra la otra empresa cuando son dos.
+        IF(
+            r.precio_referencia IS NULL,
+            NOT (
+                r.precio_de_la_otra IS NOT NULL
+                AND COALESCE(p.formato, 'supermercado') != 'mayorista'
+                AND p.precio_mediano < r.precio_de_la_otra * {{ var("mismo_producto_piso_creible") }}
+            ),
+            p.precio_mediano BETWEEN r.precio_referencia * {{ var("mismo_producto_piso_creible") }}
                                     AND r.precio_referencia * {{ var("mismo_producto_techo_creible") }}
-            AS precio_en_rango
+        ) AS precio_en_rango,
+        r.precio_de_la_otra IS NOT NULL AS son_dos_empresas
     FROM precios AS p
     JOIN referencia AS r USING (id_producto)
 ),
 
+-- PRECIO BAJO CON UNA SOLA EMPRESA PARA COMPARAR (2026-12-15)
+--
+-- Con exactamente dos empresas no hay mediana que juzgue (cualquiera de las dos
+-- puede ser la equivocada), asi que todo era creible. ARROZ LUCCHETTI PARBOIL
+-- 500G: California a $190 (7 sucursales) y La Agricola Regional a $1.320; el
+-- error encabezaba el ranking de proteina y daba una brecha de 594%. Un error de
+-- carga hace dano en el "mas barato", no en el caro, asi que solo se marca el
+-- mas bajo: si es menor que el piso (el mismo de siempre) por el precio de la
+-- otra empresa, queda sin verificar. No hay tercera empresa que lo confirme, y
+-- la tolerancia de coincidencias no lo rescata. Con una sola empresa o con tres
+-- o mas, la regla no cambia. Medicion previa: 314 productos (docs/DECISIONES.md).
+--
 -- UN PRECIO FUERA DE RANGO QUE OTRO CONFIRMA (2026-09-23)
 --
 -- El rango contra la mediana trataba igual a un precio aislado que a uno que
@@ -275,8 +299,12 @@ por_producto AS (
     WHERE {{ no_mayorista }}
     GROUP BY id_producto
     -- Con una sola cadena creible no hay contra que comparar, igual que antes
-    -- pero contando las que sirven.
+    -- pero contando las que sirven. Excepcion (2026-12-15): un producto de
+    -- exactamente dos empresas cuyo precio bajo quedo sin verificar sigue en el
+    -- mart con el otro precio, para que se pueda buscar y cargar; la brecha es 0
+    -- y el sin verificar viaja marcado.
     HAVING COUNTIF(precio_creible) >= 2
+        OR (COUNTIF(precio_creible) >= 1 AND LOGICAL_OR(son_dos_empresas))
 ),
 
 -- NOMBRES (2026-10-08). Cada cadena informa su propia descripcion del mismo

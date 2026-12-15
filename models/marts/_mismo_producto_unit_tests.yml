@@ -345,3 +345,93 @@ unit_tests:
         - {cadena: Dia, precio_en_rango: true, precio_creible: true, es_el_mas_barato: true}
         - {cadena: Coto, precio_en_rango: true, precio_creible: true, es_el_mas_barato: false}
         - {cadena: Jumbo, precio_en_rango: true, precio_creible: true, es_el_mas_barato: false}
+
+  - name: mismo_producto_dos_empresas_el_bajo_bajo_el_piso_no_es_creible
+    description: >
+      ARROZ LUCCHETTI PARBOIL 500G del 15-12. California a $190 contra La Agricola Regional a $1.320: con dos empresas no hay mediana, pero el mas bajo queda en 0,14 del otro y no es creible. El caro si.
+    model: mart_mismo_producto
+    overrides:
+      macros:
+        ultima_fecha: "2026-12-15"
+    given:
+      - input: ref('int_precio_producto_cadena')
+        rows:
+          - {fecha_datos: "2026-12-15", id_producto: "901", cadena: California, empresa: "7", precio_mediano: 190, precio_minimo: 190, precio_maximo: 190, sucursales: 7, cantidad_normalizada: 500, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-15", id_producto: "901", cadena: La Agricola Regional, empresa: "8", precio_mediano: 1320, precio_minimo: 1320, precio_maximo: 1320, sucursales: 5, cantidad_normalizada: 500, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "901", descripcion: ARROZ PARBOIL 500G, marca: MARCA, categoria: Arroz, rubro: Almacen}
+      - input: source('sepa', 'productos')
+        rows: []
+    expect:
+      rows:
+        - {cadena: California, precio_creible: false, es_el_mas_barato: false, empresas: 1, diferencia_pct: 0, cadenas_descartadas: 1}
+        - {cadena: La Agricola Regional, precio_creible: true, es_el_mas_barato: true, empresas: 1, diferencia_pct: 0, cadenas_descartadas: 1}
+
+  - name: mismo_producto_dos_empresas_parecidas_son_creibles
+    description: >
+      Dos empresas a $1.200 y $1.400 (0,86): ninguna esta bajo el piso.
+    model: mart_mismo_producto
+    overrides:
+      macros:
+        ultima_fecha: "2026-12-15"
+    given:
+      - input: ref('int_precio_producto_cadena')
+        rows:
+          - {fecha_datos: "2026-12-15", id_producto: "902", cadena: Carrefour, empresa: "2", precio_mediano: 1200, precio_minimo: 1200, precio_maximo: 1200, sucursales: 60, cantidad_normalizada: 500, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-15", id_producto: "902", cadena: Coto, empresa: "12", precio_mediano: 1400, precio_minimo: 1400, precio_maximo: 1400, sucursales: 50, cantidad_normalizada: 500, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "902", descripcion: ARROZ 500G, marca: MARCA, categoria: Arroz, rubro: Almacen}
+      - input: source('sepa', 'productos')
+        rows: []
+    expect:
+      rows:
+        - {cadena: Carrefour, precio_creible: true}
+        - {cadena: Coto, precio_creible: true}
+
+  - name: mismo_producto_una_sola_empresa_es_creible
+    description: >
+      Con una sola empresa no hay con que comparar: el precio es creible.
+    model: mart_mismo_producto
+    overrides:
+      macros:
+        ultima_fecha: "2026-12-15"
+    given:
+      - input: ref('int_precio_producto_cadena')
+        rows:
+          - {fecha_datos: "2026-12-15", id_producto: "903", cadena: Carrefour, empresa: "2", precio_mediano: 190, precio_minimo: 190, precio_maximo: 190, sucursales: 60, cantidad_normalizada: 500, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-15", id_producto: "903", cadena: Jumbo, empresa: "2", precio_mediano: 1400, precio_minimo: 1400, precio_maximo: 1400, sucursales: 50, cantidad_normalizada: 500, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "903", descripcion: ARROZ 500G, marca: MARCA, categoria: Arroz, rubro: Almacen}
+      - input: source('sepa', 'productos')
+        rows: []
+    expect:
+      rows:
+        - {cadena: Carrefour, precio_creible: true}
+        - {cadena: Jumbo, precio_creible: true}
+
+  - name: mismo_producto_tres_empresas_siguen_con_la_mediana
+    description: >
+      Con tres empresas la regla sigue siendo la mediana ($1.100): $1.000, $1.100 y $1.200 estan en rango y no cambia nada.
+    model: mart_mismo_producto
+    overrides:
+      macros:
+        ultima_fecha: "2026-12-15"
+    given:
+      - input: ref('int_precio_producto_cadena')
+        rows:
+          - {fecha_datos: "2026-12-15", id_producto: "904", cadena: Carrefour, empresa: "2", precio_mediano: 1000, precio_minimo: 1000, precio_maximo: 1000, sucursales: 60, cantidad_normalizada: 500, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-15", id_producto: "904", cadena: Coto, empresa: "12", precio_mediano: 1100, precio_minimo: 1100, precio_maximo: 1100, sucursales: 50, cantidad_normalizada: 500, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-15", id_producto: "904", cadena: Jumbo, empresa: "15", precio_mediano: 1200, precio_minimo: 1200, precio_maximo: 1200, sucursales: 40, cantidad_normalizada: 500, unidad_normalizada: g}
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "904", descripcion: ARROZ 500G, marca: MARCA, categoria: Arroz, rubro: Almacen}
+      - input: source('sepa', 'productos')
+        rows: []
+    expect:
+      rows:
+        - {cadena: Carrefour, precio_creible: true}
+        - {cadena: Coto, precio_creible: true}
+        - {cadena: Jumbo, precio_creible: true}

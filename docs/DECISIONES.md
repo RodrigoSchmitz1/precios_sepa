@@ -3230,3 +3230,38 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
 - **Desperdicio**: cada alimento trae el porcentaje que se tira (USDA SR28,
   `Refuse`) y la página dice cuánto pesa una unidad con eso: la banana mediana
   son 118 g que se comen y unos 184 g con cáscara.
+
+## 2026-12-15 — Proteína que rinde (openspec proteina-que-rinde)
+
+- **Problema.** El ranking de proteína del 15-12 lo encabezaban arroz, fideos,
+  harinas y galletitas (Chocolinas, Maná): por peso es correcto, pero el 88% de
+  sus calorías no es proteína. Y el primero era un arroz Lucchetti de 500 g a
+  $ 190 en California contra $ 1.320 en La Agrícola Regional.
+- **Ranking.** La proteína entra solo si aporta al menos el 20% de las
+  calorías (4 × proteínas ÷ kcal). En `nutricion.json`, de 4.316 tablas con 5 g
+  o más: 1.733 pasan el 15%, 1.311 el 20% y 1.091 el 25%. El 20% deja huevo,
+  lentejas, quesos y leche en polvo; deja afuera maní (18%), avena (13%) y pan.
+- **Medición previa (15-12, índice en memoria, 51.688 productos).** Con
+  exactamente dos empresas y el precio creíble más bajo debajo de la mitad del
+  otro: **314 productos**; 313 con brecha mayor al 100%, y en los 314 el "más
+  barato" sale justo de ese precio. Por razón: 107 por debajo de 0,20, 32 entre
+  0,20 y 0,35, y 175 entre 0,35 y 0,50. Por cadena del precio bajo: California
+  102, Unicoop 46, Mariano Max 38, Carrefour 23, Cooperativa Obrera 22. Solo 27
+  tienen tabla nutricional; 6 estaban en el top 20 de proteína (el arroz, un
+  fideo y cuatro galletitas).
+- **Veinte a mano.** Los de razón baja son errores claros (pañal Huggies a
+  $ 299 contra $ 16.779, detergente de 3 l a $ 387 contra $ 11.600, capuccino a
+  $ 236 contra $ 5.000, casi todos de California). Los de 0,35 a 0,50 son
+  dudosos: un gin a $ 5.289 contra $ 11.150 o una taza a $ 999 contra $ 2.200
+  pueden ser reales. Se aplica el piso que ya existe (0,5) y no un umbral
+  nuevo; el precio queda marcado "sin verificar", no se borra.
+- **Regla en el mart.** Con exactamente dos empresas, el precio más bajo no es
+  creíble si es menor que `mismo_producto_piso_creible` × el precio más alto.
+  Con tres o más sigue la mediana; con una sola, creíble.
+- **Se quedan en el mart (15-12).** El mart descarta los productos con menos de
+  dos precios creíbles, y con esta regla los 314 quedaban con uno: salían del
+  buscador, del detalle y de Mis comidas. Se hizo una excepción para
+  exactamente dos empresas: el producto queda con el precio creíble de la otra,
+  brecha 0 y el precio bajo marcado "sin verificar". Con tres o más empresas el
+  descarte por una sola cadena creíble sigue igual. Lo que pide 3 empresas
+  (destacados) o 2 (ahorro por categoría) no los ve.

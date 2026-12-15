@@ -771,7 +771,7 @@ export type RankingNutricional = {
   comparados: number;
   categorias: string[];
   fecha: string | null;
-  umbrales: { minimo_por_100: number; maximo_filas: number };
+  umbrales: { minimo_por_100: number; minimo_de_calorias: number | null; maximo_filas: number };
   motivo: string | null;
 };
 
