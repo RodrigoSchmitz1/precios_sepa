@@ -9,8 +9,9 @@ import ListaPage from "./pages/ListaPage";
 import GastosPage from "./pages/GastosPage";
 import NoEncontradaPage from "./pages/NoEncontradaPage";
 import ErrorDeSeccion from "./pages/ErrorDeSeccion";
+import RedirigirAFitness from "./components/RedirigirAFitness";
 // Lo del menu Mas se descarga recien al abrirlo (pages/diferidas.tsx).
-import { ComidasPage, ComoSeCalculaPage, EspecialPage, FrutasYVerdurasPage, InflacionPage, NutricionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
+import { ComoSeCalculaPage, EspecialPage, FitnessPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
 
 const router = createBrowserRouter([
   {
@@ -33,12 +34,12 @@ const router = createBrowserRouter([
           { path: "promos/super/:cadena", element: <PromosSuperPage /> },
           { path: "quien-gana", element: <QuienGanaPage /> },
           { path: "mismo-producto", element: <MismoProductoPage /> },
-          // Nutricion por peso (openspec nutricion-por-peso).
-          { path: "nutricion", element: <NutricionPage /> },
-          // Mis comidas (openspec registro-de-comidas).
-          { path: "comidas", element: <ComidasPage /> },
-          // Frutas y verduras (openspec frutas-y-verduras).
-          { path: "frutas-y-verduras", element: <FrutasYVerdurasPage /> },
+          // Fitness (openspec seccion-fitness): Hoy, Progreso y Alimentos son una sola pagina con tres
+          // direcciones (fitness, fitness/progreso, fitness/alimentos). Las viejas redirigen.
+          { path: "fitness/*", element: <FitnessPage /> },
+          { path: "nutricion", element: <RedirigirAFitness desde="nutricion" /> },
+          { path: "comidas", element: <RedirigirAFitness desde="comidas" /> },
+          { path: "frutas-y-verduras", element: <RedirigirAFitness desde="frutas-y-verduras" /> },
           { path: "lista", element: <ListaPage /> },
           { path: "gastos", element: <GastosPage /> },
           // La invitacion a un hogar (openspec gastos-compartidos): el codigo va en el fragmento (#c=).

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fitness · maqueta v3</title>
+<style>
+  :root { --tinta:#16133a; --media:#55527a; --suave:#8a87a8; --linea:#e8e6f3; --fondo:#f4f3fb; --papel:#fff; --marca:#5b3df5; --tenue:#efebff; --ok:#0f9d6b;
+    --oscuro:#16133a; --o2:#221f4d; --ot:#f3f2ff; --ot2:#a9a6cc; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:#d9d7e8; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--tinta); font-variant-numeric:tabular-nums; }
+  .tel { max-width:390px; margin:0 auto; min-height:100vh; padding-bottom:48px; background:var(--fondo); }
+  .nota { font-size:11px; color:var(--suave); padding:8px 18px 0; letter-spacing:.04em; text-transform:uppercase; }
+  .cab { display:flex; align-items:center; justify-content:space-between; padding:10px 18px 4px; }
+  .cab h1 { margin:0; font-size:24px; font-weight:700; letter-spacing:-.02em; }
+  .cab .fecha { font-size:12px; color:var(--media); background:#fff; border:1px solid var(--linea); padding:5px 10px; border-radius:99px; }
+  .tabs { display:flex; gap:2px; margin:12px 18px 6px; padding:4px; background:#fff; border:1px solid var(--linea); border-radius:14px; }
+  .tabs button { flex:1; font:inherit; font-size:13px; font-weight:600; color:var(--suave); background:none; border:0; border-radius:10px; min-height:40px; }
+  .tabs button.on { color:#fff; background:var(--oscuro); }
+  section { display:none; padding:12px 18px; }
+  section.on { display:block; }
+  .card { background:#fff; border:1px solid var(--linea); border-radius:20px; padding:18px; margin-bottom:12px; }
+  .card.osc { background:var(--oscuro); border-color:var(--oscuro); color:var(--ot); }
+  .rot { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--suave); font-weight:600; }
+
+  .hero { display:flex; align-items:center; gap:18px; }
+  .anillo { position:relative; width:128px; height:128px; flex:none; }
+  .anillo .c { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .anillo .c b { font-size:28px; font-weight:700; letter-spacing:-.03em; }
+  .anillo .c span { font-size:11px; color:var(--ot2); }
+  .datos { flex:1; display:grid; gap:10px; }
+  .dato small { display:block; font-size:11px; color:var(--ot2); text-transform:uppercase; letter-spacing:.08em; }
+  .dato b { font-size:20px; font-weight:700; letter-spacing:-.02em; }
+  .dato b em { font-style:normal; font-size:12px; color:var(--ot2); font-weight:500; margin-left:3px; }
+
+  .macros { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px; padding-top:16px; border-top:1px solid rgba(255,255,255,.12); }
+  .macro .n { display:flex; justify-content:space-between; font-size:11px; color:var(--ot2); font-weight:600; letter-spacing:.06em; }
+  .macro .v { font-size:17px; font-weight:700; margin:4px 0 8px; letter-spacing:-.02em; }
+  .macro .v em { font-style:normal; font-size:11px; color:var(--ot2); font-weight:500; }
+  .macro .f { height:4px; background:rgba(255,255,255,.14); border-radius:9px; overflow:hidden; }
+  .macro .f i { display:block; height:100%; border-radius:9px; background:#fff; }
+  .costo { display:flex; justify-content:space-between; align-items:center; margin-top:16px; font-size:13px; color:var(--ot2); }
+  .costo b { color:#fff; font-size:17px; font-weight:700; }
+
+  .acciones { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:6px; }
+  .acciones button { font:inherit; font-size:11px; font-weight:600; color:var(--tinta); background:#fff; border:1px solid var(--linea); border-radius:16px; padding:12px 2px 10px; display:flex; flex-direction:column; align-items:center; gap:7px; min-height:68px; }
+  .acciones svg { width:22px; height:22px; stroke:var(--marca); fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .tit { display:flex; justify-content:space-between; align-items:baseline; margin:18px 2px 10px; }
+  .tit h2 { margin:0; font-size:15px; font-weight:700; }
+  .tit span { font-size:12px; color:var(--suave); }
+  .momento { display:flex; align-items:center; gap:12px; background:#fff; border:1px solid var(--linea); border-radius:16px; padding:12px 14px; margin-bottom:8px; }
+  .momento .hora { width:34px; height:34px; border-radius:10px; background:var(--fondo); display:grid; place-items:center; font-size:10px; font-weight:700; color:var(--media); letter-spacing:.04em; }
+  .momento .n { flex:1; }
+  .momento .n b { display:block; font-size:14px; font-weight:600; }
+  .momento .n small { color:var(--media); font-size:12px; }
+  .momento .kc { font-size:15px; font-weight:700; margin-right:4px; }
+  .momento .kc em { font-style:normal; font-size:11px; color:var(--suave); font-weight:500; }
+  .momento .mas { width:36px; height:36px; border-radius:11px; border:0; background:var(--tenue); color:var(--marca); font-size:20px; line-height:1; }
+  .momento.vacio { background:transparent; border-style:dashed; border-color:#d3d0e6; padding:8px 14px; }
+  .momento.vacio .n b { color:var(--media); font-weight:500; }
+
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .dos .card { margin:0; }
+  .kpi b { display:block; font-size:28px; font-weight:700; letter-spacing:-.03em; margin:4px 0 2px; }
+  .kpi small { font-size:12px; color:var(--media); }
+  .frase { font-size:15px; font-weight:600; line-height:1.35; margin-top:6px; }
+  .frase em { font-style:normal; color:var(--marca); }
+  .barras { position:relative; display:flex; align-items:flex-end; gap:8px; height:100px; margin:16px 0 6px; }
+  .barras:before { content:""; position:absolute; left:0; right:0; top:22%; border-top:1px dashed #cfcce4; }
+  .barras div { flex:1; border-radius:6px 6px 2px 2px; background:#d8d3f7; }
+  .barras div.hoy { background:var(--marca); }
+  .eje { display:flex; gap:8px; font-size:11px; color:var(--suave); text-align:center; }
+  .eje span { flex:1; }
+  .pie { font-size:12px; color:var(--suave); margin-top:8px; }
+
+  input[type=search] { width:100%; font:inherit; font-size:16px; color:var(--tinta); padding:14px 16px 14px 44px; border:1px solid var(--linea); border-radius:16px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a87a8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center/20px; }
+  .filtros { display:flex; gap:8px; overflow-x:auto; padding:12px 0 4px; scrollbar-width:none; }
+  .filtros span { white-space:nowrap; font-size:12px; font-weight:600; padding:9px 13px; border-radius:99px; background:#fff; border:1px solid var(--linea); color:var(--media); }
+  .filtros span.on { color:#fff; background:var(--oscuro); border-color:var(--oscuro); }
+  .fila { display:flex; align-items:center; gap:12px; background:#fff; border:1px solid var(--linea); border-radius:16px; padding:12px 14px; margin-bottom:8px; }
+  .fila .pos { width:22px; font-size:12px; font-weight:700; color:var(--suave); }
+  .fila .n { flex:1; font-size:14px; font-weight:600; }
+  .fila .n small { display:block; color:var(--media); font-weight:400; font-size:12px; margin-top:2px; }
+  .fila .pr { text-align:right; font-weight:700; font-size:14px; }
+  .fila .pr small { display:block; color:var(--suave); font-weight:500; font-size:11px; }
+
+  .ficha { margin-top:16px; border-radius:20px; padding:18px; background:var(--oscuro); color:var(--ot); }
+  .ficha .top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .ficha .rot { color:var(--ot2); }
+  .ficha h3 { margin:2px 0 0; font-size:20px; letter-spacing:-.02em; }
+  .ficha .kc { text-align:right; font-size:26px; font-weight:700; letter-spacing:-.03em; line-height:1; }
+  .ficha .kc small { display:block; font-size:11px; color:var(--ot2); font-weight:500; margin-top:4px; }
+  .ficha .g { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:16px 0; }
+  .ficha .g div { background:var(--o2); border-radius:12px; padding:9px 4px; text-align:center; }
+  .ficha .g b { display:block; font-size:15px; }
+  .ficha .g small { font-size:10px; color:var(--ot2); text-transform:uppercase; letter-spacing:.06em; }
+  .ficha .l { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:8px 0; border-top:1px solid rgba(255,255,255,.12); color:var(--ot2); }
+  .ficha .l b { color:var(--ot); font-weight:600; text-align:right; }
+  .ficha .btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+  .ficha .btns button { font:inherit; font-weight:600; font-size:14px; border-radius:14px; padding:13px; min-height:46px; border:1px solid rgba(255,255,255,.25); background:transparent; color:#fff; }
+  .ficha .btns button.p { border:0; background:var(--marca); }
+  .fuente { font-size:11px; color:var(--ot2); margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="tel">
+  <div class="nota">Maqueta v3 · datos de ejemplo · 375 px</div>
+  <div class="cab"><h1>Fitness</h1><span class="fecha">Mar 16 dic</span></div>
+  <div class="tabs">
+    <button class="on" data-t="hoy">Hoy</button>
+    <button data-t="progreso">Progreso</button>
+    <button data-t="alimentos">Alimentos</button>
+  </div>
+
+  <!-- HOY -->
+  <section id="hoy" class="on">
+    <div class="card osc">
+      <div class="hero">
+        <div class="anillo">
+          <svg width="128" height="128" viewBox="0 0 132 132">
+            <circle cx="66" cy="66" r="56" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/>
+            <circle cx="66" cy="66" r="56" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="246.3 352" transform="rotate(-90 66 66)"/>
+          </svg>
+          <div class="c"><b>70%</b><span>de la meta</span></div>
+        </div>
+        <div class="datos">
+          <div class="dato"><small>Consumido</small><b>1.550<em>kcal</em></b></div>
+          <div class="dato"><small>Meta diaria</small><b>2.200<em>kcal</em></b></div>
+          <div class="dato"><small>Disponible</small><b>650<em>kcal</em></b></div>
+        </div>
+      </div>
+      <div class="macros">
+        <div class="macro"><div class="n"><span>PROT</span><span>63%</span></div><div class="v">82<em> / 130 g</em></div><div class="f"><i style="width:63%"></i></div></div>
+        <div class="macro"><div class="n"><span>HIDR</span><span>68%</span></div><div class="v">170<em> / 250 g</em></div><div class="f"><i style="width:68%"></i></div></div>
+        <div class="macro"><div class="n"><span>GRAS</span><span>74%</span></div><div class="v">52<em> / 70 g</em></div><div class="f"><i style="width:74%"></i></div></div>
+      </div>
+      <div class="costo"><span>Costo de comer hoy</span><b>$ 4.850</b></div>
+    </div>
+
+    <div class="acciones">
+      <button><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
+      <button><svg viewBox="0 0 24 24"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M7 8v8M11 8v8M14 8v8M17 8v8"/></svg>Escanear</button>
+      <button><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+      <button><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Repetir ayer</button>
+    </div>
+
+    <div class="tit"><h2>Comidas del día</h2><span>3 de 5 momentos</span></div>
+    <div class="momento"><div class="hora">DES</div><div class="n"><b>Desayuno</b><small>18 g proteínas</small></div><div class="kc">420<em> kcal</em></div><button class="mas" aria-label="Sumar al desayuno">+</button></div>
+    <div class="momento"><div class="hora">ALM</div><div class="n"><b>Almuerzo</b><small>44 g proteínas</small></div><div class="kc">780<em> kcal</em></div><button class="mas" aria-label="Sumar al almuerzo">+</button></div>
+    <div class="momento"><div class="hora">MER</div><div class="n"><b>Merienda</b><small>20 g proteínas</small></div><div class="kc">350<em> kcal</em></div><button class="mas" aria-label="Sumar a la merienda">+</button></div>
+    <div class="momento vacio"><div class="hora">CEN</div><div class="n"><b>Cena</b></div><button class="mas" aria-label="Sumar a la cena">+</button></div>
+    <div class="momento vacio"><div class="hora">COL</div><div class="n"><b>Colación</b></div><button class="mas" aria-label="Sumar a la colación">+</button></div>
+  </section>
+
+  <!-- PROGRESO -->
+  <section id="progreso">
+    <div class="dos">
+      <div class="card kpi"><span class="rot">Racha</span><b>12</b><small>días seguidos anotando</small></div>
+      <div class="card kpi"><span class="rot">Costo / día</span><b>$ 5.200</b><small>promedio de comer</small></div>
+    </div>
+    <div class="card">
+      <span class="rot">Calorías · semana</span>
+      <div class="frase">Promedio de <em>2.050 kcal</em> por día, 150 por debajo de tu meta</div>
+      <div class="barras"><div style="height:72%"></div><div style="height:84%"></div><div style="height:64%"></div><div style="height:96%"></div><div style="height:78%"></div><div style="height:55%"></div><div class="hoy" style="height:64%"></div></div>
+      <div class="eje"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    </div>
+    <div class="card">
+      <span class="rot">Proteínas · semana</span>
+      <div class="frase">Llegaste a la meta <em>4 de 7 días</em></div>
+      <div class="barras"><div style="height:80%"></div><div style="height:72%"></div><div style="height:44%"></div><div style="height:80%"></div><div style="height:48%"></div><div style="height:80%"></div><div class="hoy" style="height:40%"></div></div>
+      <div class="eje"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    </div>
+    <div class="card">
+      <span class="rot">Mes</span>
+      <div class="frase">En diciembre: <em>2.110 kcal</em> y <em>118 g</em> de proteínas por día</div>
+      <div class="pie">Los días sin anotaciones no cuentan en el promedio.</div>
+    </div>
+  </section>
+
+  <!-- ALIMENTOS -->
+  <section id="alimentos">
+    <input type="search" placeholder="Buscar pollo, banana, milanesa…" />
+    <div class="filtros">
+      <span class="on">Proteína barata</span><span>Proteína liviana</span><span>Fibra barata</span><span>Frutas</span><span>Verduras</span><span>Platos</span>
+    </div>
+    <div class="tit"><h2>Proteína barata</h2><span>$ cada 10 g de proteína</span></div>
+    <div class="fila"><div class="pos">01</div><div class="n">Pechuga de pollo<small>31 g prot. cada 100 g</small></div><div class="pr">$ 78<small>/ 10 g prot.</small></div></div>
+    <div class="fila"><div class="pos">02</div><div class="n">Atún al natural<small>26 g prot. cada 100 g</small></div><div class="pr">$ 112<small>/ 10 g prot.</small></div></div>
+    <div class="fila"><div class="pos">03</div><div class="n">Huevo<small>13 g prot. cada 100 g</small></div><div class="pr">$ 121<small>/ 10 g prot.</small></div></div>
+
+    <div class="ficha">
+      <div class="top"><div><span class="rot">Ficha · ejemplo</span><h3>Banana</h3></div><div class="kc">89<small>kcal / 100 g</small></div></div>
+      <div class="g">
+        <div><b>1,1</b><small>Prot</small></div><div><b>22,8</b><small>Hidr</small></div><div><b>0,3</b><small>Gras</small></div><div><b>2,6</b><small>Fibra</small></div>
+      </div>
+      <div class="l"><span>Porción</span><b>1 mediana = 118 g</b></div>
+      <div class="l"><span>Desperdicio</span><b>Se tira el 36%: cáscara</b></div>
+      <div class="btns"><button class="p">Anotar</button><button>Sumar a la compra</button></div>
+      <div class="fuente">Fuente: USDA FoodData Central</div>
+    </div>
+  </section>
+</div>
+<script>
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.t));
+  });
+  document.querySelectorAll('.filtros span').forEach(f => f.onclick = () => {
+    document.querySelectorAll('.filtros span').forEach(x => x.classList.toggle('on', x === f));
+  });
+</script>
+</body>
+</html>

@@ -1678,7 +1678,7 @@ def donde_comprar_lista(datos: DondeComprarLista):
 # ---------------------------------------------------------------------------
 @api.get("/nutricion/ranking")
 def obtener_ranking_nutricional(
-    nutriente: Literal["proteina", "kcal", "fibra"] = "proteina",
+    nutriente: Literal["proteina", "proteina_liviana", "fibra"] = "proteina",
     categoria: Optional[str] = Query(None, max_length=80),
     cadenas: Optional[list[str]] = Query(None, description="Las cadenas de la zona del usuario"),
 ):

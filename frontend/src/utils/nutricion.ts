@@ -5,9 +5,9 @@ import { formatearPesos } from "./formato";
    sus umbrales estan en api/nutricion.py: aca solo se escribe lo que llega. */
 
 export const NUTRIENTES: Record<Nutriente, { opcion: string; titular: string; cada: string; trae: string }> = {
-  proteina: { opcion: "Proteína", titular: "La proteína más barata", cada: "cada 10 g", trae: "g de proteína" },
-  kcal: { opcion: "Calorías", titular: "Las calorías más baratas", cada: "cada 100 kcal", trae: "kcal" },
-  fibra: { opcion: "Fibra", titular: "La fibra más barata", cada: "cada 10 g", trae: "g de fibra" },
+  proteina: { opcion: "Proteína barata", titular: "La proteína más barata", cada: "cada 10 g", trae: "g de proteína" },
+  proteina_liviana: { opcion: "Proteína liviana", titular: "La proteína más liviana", cada: "", trae: "g de proteína cada 100 kcal" },
+  fibra: { opcion: "Fibra barata", titular: "La fibra más barata", cada: "cada 10 g", trae: "g de fibra" },
 };
 
 export function formatearValor(valor: number): string {
@@ -15,7 +15,7 @@ export function formatearValor(valor: number): string {
 }
 
 /** "$ 412 cada 10 g". */
-export function precioDelNutriente(precio: number, nutriente: Nutriente): string {
+export function precioDelNutriente(precio: number, nutriente: Exclude<Nutriente, "proteina_liviana">): string {
   return `${formatearPesos(precio)} ${NUTRIENTES[nutriente].cada}`;
 }
 

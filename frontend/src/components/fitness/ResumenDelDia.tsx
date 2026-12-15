@@ -1,0 +1,121 @@
+import type { Metas, Valores } from "../../utils/comidas";
+import { formatearKcal } from "../../utils/comidas";
+import { avanceDelAnillo } from "./anillo";
+import { formatearValor } from "../../utils/nutricion";
+
+/*
+  El resumen de Hoy (openspec seccion-fitness): un anillo con lo consumido
+  contra la meta de calorias, las barras de proteinas, hidratos y grasas, y
+  cuanto costo comer. Sin meta de calorias el anillo no inventa un porcentaje:
+  muestra lo consumido y ofrece poner una meta.
+*/
+
+const RADIO = 56;
+const CIRCUNFERENCIA = 2 * Math.PI * RADIO;
+
+type Props = {
+  total: Valores;
+  metas: Metas;
+  /** "Comer hoy te costó $ 6.300 (…)", si hay precios. */
+  frase: string | null;
+  onPonerMeta: () => void;
+};
+
+function Macro({ nombre, valor, meta }: { nombre: string; valor: number; meta?: number }) {
+  const avance = meta ? Math.min(valor / meta, 1) : null;
+  return (
+    <div className="min-w-0">
+      <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">{nombre}</p>
+      <p className="numero text-base font-bold">
+        {formatearValor(valor)}
+        {meta ? <span className="text-[11px] font-medium text-white/60"> / {formatearValor(meta)} g</span> : <span className="text-[11px] font-medium text-white/60"> g</span>}
+      </p>
+      {meta && valor > meta ? (
+        <p className="mt-1 text-[11px] font-semibold text-white/80 numero">+{formatearValor(valor - meta)} g</p>
+      ) : null}
+      {avance !== null && (
+        <div className="mt-1.5 h-1 rounded-full bg-white/15 overflow-hidden" role="presentation">
+          <div className="h-full rounded-full bg-white" style={{ width: `${Math.round(avance * 100)}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ResumenDelDia({ total, metas, frase, onPonerMeta }: Props) {
+  const avance = avanceDelAnillo(total.kcal, metas.kcal);
+  const faltante = metas.kcal ? metas.kcal - total.kcal : null;
+  return (
+    <section aria-label="Total del día" className="rounded-3xl bg-tinta text-white p-5 mb-3">
+      <div className="flex items-center gap-5">
+        <div className="relative w-32 h-32 shrink-0">
+          <svg viewBox="0 0 132 132" className="w-full h-full -rotate-90" role="img" aria-label={avance === null ? "Calorías de hoy" : `${Math.round(avance * 100)}% de la meta de calorías`}>
+            <circle cx="66" cy="66" r={RADIO} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="10" />
+            {avance !== null && (
+              <circle
+                cx="66"
+                cy="66"
+                r={RADIO}
+                fill="none"
+                stroke="white"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={`${avance * CIRCUNFERENCIA} ${CIRCUNFERENCIA}`}
+                data-testid="anillo"
+              />
+            )}
+          </svg>
+          <div className="absolute inset-0 grid place-content-center text-center">
+            {avance === null ? (
+              <>
+                <b className="numero text-2xl leading-none">{formatearKcal(total.kcal)}</b>
+                <span className="text-[11px] text-white/60">kcal hoy</span>
+              </>
+            ) : (
+              <>
+                <b className="numero text-3xl leading-none">{Math.round(avance * 100)}%</b>
+                <span className="text-[11px] text-white/60">de la meta</span>
+              </>
+            )}
+          </div>
+        </div>
+        <dl className="grid gap-2.5 min-w-0">
+          <div>
+            <dt className="text-[11px] tracking-wider text-white/60 uppercase">Consumido</dt>
+            <dd className="numero text-xl font-bold">
+              {formatearKcal(total.kcal)} <span className="text-xs font-medium text-white/60">kcal</span>
+            </dd>
+          </div>
+          {metas.kcal ? (
+            <>
+              <div>
+                <dt className="text-[11px] tracking-wider text-white/60 uppercase">Meta diaria</dt>
+                <dd className="numero text-xl font-bold">
+                  {formatearKcal(metas.kcal)} <span className="text-xs font-medium text-white/60">kcal</span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] tracking-wider text-white/60 uppercase">{faltante !== null && faltante < 0 ? "Por encima" : "Disponible"}</dt>
+                <dd className="numero text-xl font-bold">
+                  {formatearKcal(Math.abs(faltante ?? 0))} <span className="text-xs font-medium text-white/60">kcal</span>
+                </dd>
+              </div>
+            </>
+          ) : (
+            <button type="button" onClick={onPonerMeta} className="text-left text-sm font-bold underline underline-offset-2 py-1.5 min-h-11">
+              Poner una meta diaria
+            </button>
+          )}
+        </dl>
+      </div>
+
+      <dl className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/15">
+        <Macro nombre="Prot." valor={total.proteinas} meta={metas.proteinas} />
+        <Macro nombre="Hidr." valor={total.hidratos} meta={metas.hidratos} />
+        <Macro nombre="Gras." valor={total.grasas} meta={metas.grasas} />
+      </dl>
+
+      {frase && <p className="mt-4 pt-4 border-t border-white/15 text-sm font-semibold">{frase}</p>}
+    </section>
+  );
+}

@@ -142,8 +142,8 @@ class TestRanking(unittest.TestCase):
         self.assertEqual(([f["id_producto"] for f in filtrado["filas"]], filtrado["comparados"]), (["4"], 1))
         # El selector sigue ofreciendo las otras categorias.
         self.assertEqual(filtrado["categorias"], ["Conservas", "Lácteos"])
-        # Para calorias no hay minimo.
-        self.assertEqual(nutricion.ranking(idx, "kcal", datos=d)["comparados"], 4)
+        # Ya no hay ranking de calorias (openspec seccion-fitness).
+        self.assertNotIn("kcal", nutricion.RANKINGS)
 
     def test_proteina_pide_que_aporte_el_20_por_ciento_de_las_calorias(self):
         idx = indice(
@@ -155,11 +155,22 @@ class TestRanking(unittest.TestCase):
         r = nutricion.ranking(idx, "proteina", datos=d)
         self.assertEqual(([f["id_producto"] for f in r["filas"]], r["comparados"]), (["2"], 1))
         self.assertEqual(r["umbrales"]["minimo_de_calorias"], 0.2)
-        # Calorias y fibra no piden proporcion: la harina sigue en kcal.
-        self.assertEqual(nutricion.ranking(idx, "kcal", datos=d)["comparados"], 2)
-        self.assertIsNone(nutricion.ranking(idx, "kcal", datos=d)["umbrales"]["minimo_de_calorias"])
+        # La proteina liviana pide lo mismo; la fibra no pide proporcion.
+        self.assertEqual(nutricion.ranking(idx, "proteina_liviana", datos=d)["comparados"], 1)
+        self.assertIsNone(nutricion.ranking(idx, "fibra", datos=d)["umbrales"]["minimo_de_calorias"])
         d_fibra = datos({1: tabla(proteinas=10, kcal=340, hidratos=70, grasas=1, fibra=8)})
         self.assertEqual(nutricion.ranking(idx, "fibra", datos=d_fibra)["comparados"], 1)
+
+    def test_proteina_liviana_ordena_por_gramos_cada_100_kcal_sin_precio_por_nutriente(self):
+        # Atun: 26 g y 116 kcal (22,4 cada 100 kcal), mas caro. Queso: 25 g y 360 kcal (6,9), mas barato.
+        idx = indice(producto(1, {"Dia": 3000}), producto(2, {"Dia": 1000}))
+        d = datos({1: tabla(proteinas=26, kcal=116, hidratos=0, grasas=1.3),
+                   2: tabla(proteinas=25, kcal=360, hidratos=3, grasas=27)})
+        r = nutricion.ranking(idx, "proteina_liviana", datos=d)
+        self.assertEqual([f["id_producto"] for f in r["filas"]], ["1", "2"])
+        self.assertEqual([f["por_100"] for f in r["filas"]], [22.4, 6.9])
+        self.assertTrue(all(f["precio_nutriente"] is None for f in r["filas"]))
+        self.assertIsNone(r["porcion"])
 
     def test_a_igual_precio_del_nutriente_va_el_mas_barato(self):
         idx = indice(producto(1, {"Dia": 2000}, cantidad=200), producto(2, {"Dia": 1000}, cantidad=100))
@@ -255,6 +266,10 @@ class TestEndpoints(unittest.TestCase):
 
     def test_nutriente_invalido(self):
         self.assertEqual(self.cliente.get("/nutricion/ranking?nutriente=sal").status_code, 422)
+
+    def test_sin_calorias_baratas(self):
+        self.assertEqual(self.cliente.get("/nutricion/ranking?nutriente=kcal").status_code, 422)
+        self.assertEqual(self.cliente.get("/nutricion/ranking?nutriente=proteina_liviana").status_code, 200)
 
     def test_cadenas_desconocidas(self):
         r = self.cliente.get("/nutricion/ranking?cadenas=Otra").json()

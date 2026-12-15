@@ -49,10 +49,19 @@ PISO_PRECIO_POR_KILO = 0.1
 # 10 g de proteina cada 100 g pero el 88% de sus calorias no lo son (15-12): el
 # ranking de proteina pide que al menos el 20% de las calorias (4 kcal por gramo)
 # sean proteina. Quedan huevo, lentejas, quesos y leche en polvo.
+# "proteina_liviana" (openspec seccion-fitness) pide lo mismo que "proteina" pero
+# ordena por gramos de proteina cada 100 kcal, de mayor a menor: no tiene precio
+# por nutriente (porcion None). Ya no hay ranking de "las calorias mas baratas".
 RANKINGS = {
     "proteina": ("proteinas", 10, 5, 0.20),
-    "kcal": ("kcal", 100, 0, None),
+    "proteina_liviana": ("proteinas", None, 5, 0.20),
     "fibra": ("fibra", 10, 3, None),
+}
+# Lo que cuesta cada nutriente en el detalle de un producto (no es un ranking).
+PRECIOS_DEL_NUTRIENTE = {
+    "proteina": ("proteinas", 10),
+    "kcal": ("kcal", 100),
+    "fibra": ("fibra", 10),
 }
 KCAL_POR_GRAMO_DE_PROTEINA = 4
 MAXIMO_FILAS = 20
@@ -180,7 +189,7 @@ def _tamano(producto: dict) -> float | None:
 
 def precio_del_nutriente(precio: float, cantidad: float, tabla: dict, nutriente: str) -> float | None:
     """Cuanto cuestan 10 g de proteina, 100 kcal o 10 g de fibra, o None."""
-    campo, porcion, _, _ = RANKINGS[nutriente]
+    campo, porcion = PRECIOS_DEL_NUTRIENTE[nutriente]
     valor = tabla.get(campo)
     if not valor or valor <= 0:
         return None
@@ -211,6 +220,7 @@ def ranking(indice: dict, nutriente: str, categoria: str | None = None,
     datos = DATOS if datos is None else datos
     zona = set(cadenas) if cadenas else None
     campo, porcion, minimo, proporcion = RANKINGS[nutriente]
+    liviana = porcion is None
     candidatos, categorias = [], set()
     pares, medianas = _cruce(indice, datos)
     for producto, tabla in pares:
@@ -222,14 +232,20 @@ def ranking(indice: dict, nutriente: str, categoria: str | None = None,
         base = _precio_y_tamano(producto, zona, medianas)
         if base is None:
             continue
-        precio_nutriente = precio_del_nutriente(base[0], base[2], tabla, nutriente)
-        if precio_nutriente is None:
-            continue
+        if liviana:
+            # Gramos de proteina cada 100 kcal: el mas alto primero (se ordena con el signo cambiado).
+            precio_nutriente = None
+            orden = -100 * tabla[campo] / tabla["kcal"]
+        else:
+            precio_nutriente = precio_del_nutriente(base[0], base[2], tabla, nutriente)
+            if precio_nutriente is None:
+                continue
+            orden = precio_nutriente
         if producto["categoria"]:
             categorias.add(producto["categoria"])
         if categoria and producto["categoria"] != categoria:
             continue
-        candidatos.append((precio_nutriente, base[0], producto["id_producto"], base[1], producto, tabla))
+        candidatos.append((orden, base[0], producto["id_producto"], base[1], producto, tabla, precio_nutriente))
     candidatos.sort(key=lambda c: c[:3])
     return {
         "nutriente": nutriente,
@@ -240,9 +256,9 @@ def ranking(indice: dict, nutriente: str, categoria: str | None = None,
                 "cadena": cadena,
                 "precio": precio,
                 "precio_nutriente": precio_nutriente,
-                "por_100": tabla[campo],
+                "por_100": round(100 * tabla[campo] / tabla["kcal"], 1) if liviana else tabla[campo],
             }
-            for precio_nutriente, precio, _, cadena, producto, tabla in candidatos[:MAXIMO_FILAS]
+            for _, precio, _, cadena, producto, tabla, precio_nutriente in candidatos[:MAXIMO_FILAS]
         ],
         "comparados": len(candidatos),
         "categorias": sorted(categorias),
@@ -305,7 +321,7 @@ def del_producto(indice: dict, id_producto: str, cadenas: list[str] | None = Non
     base = _precio_y_tamano(producto, zona, _cruce(indice, datos)[1])
     por_nutriente = None
     if tabla and base:
-        por_nutriente = {n: precio_del_nutriente(base[0], base[2], tabla, n) for n in RANKINGS}
+        por_nutriente = {n: precio_del_nutriente(base[0], base[2], tabla, n) for n in PRECIOS_DEL_NUTRIENTE}
     return {
         "id_producto": producto["id_producto"],
         "unidad_normalizada": producto.get("unidad_normalizada"),

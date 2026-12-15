@@ -1,18 +1,23 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { obtenerRankingNutricional } from "../api/client";
-import ProveedorLista from "../components/ProveedorLista";
-import { ContextoZona, type EstadoZona } from "../contexto/zona";
-import type { FilaNutricional, RankingNutricional } from "../types";
-import type { Zona } from "../utils/zona";
-import NutricionPage from "./NutricionPage";
+import { obtenerRankingNutricional } from "../../api/client";
+import ProveedorLista from "../ProveedorLista";
+import { ContextoZona, type EstadoZona } from "../../contexto/zona";
+import type { FilaNutricional, Nutriente, RankingNutricional } from "../../types";
+import type { Zona } from "../../utils/zona";
+import RankingDeProductos from "./RankingDeProductos";
 
-/* Nutricion por peso (openspec nutricion-por-peso). */
+/* Los rankings de Alimentos (openspec nutricion-por-peso y seccion-fitness). */
 
-vi.mock("../api/client", () => ({
+function Con({ nutriente }: { nutriente: Nutriente }) {
+  const [categoria, setCategoria] = useState("");
+  return <RankingDeProductos nutriente={nutriente} categoria={categoria} onCategoria={setCategoria} />;
+}
+
+vi.mock("../../api/client", () => ({
   obtenerRankingNutricional: vi.fn(),
   obtenerNutricionDelProducto: vi.fn(),
   cotizarLista: vi.fn(() => new Promise(() => {})),
@@ -54,13 +59,13 @@ afterEach(() => {
 
 const texto = () => (contenedor.textContent ?? "").replace(/[\u00a0\u202f]/g, " ");
 
-async function mostrar(zona: Zona | null = null) {
+async function mostrar(zona: Zona | null = null, nutriente: Nutriente = "proteina") {
   await act(async () => {
     raiz.render(
       <MemoryRouter initialEntries={["/nutricion"]}>
         <ContextoZona.Provider value={{ ...SIN_ZONA, zona }}>
           <ProveedorLista>
-            <NutricionPage />
+            <Con nutriente={nutriente} />
           </ProveedorLista>
         </ContextoZona.Provider>
       </MemoryRouter>,
@@ -74,7 +79,7 @@ const boton = (nombre: string) => [...contenedor.querySelectorAll("button")].fin
 describe("Nutrición por peso", () => {
   it("el titular dice el primero, y la lista cuántos se compararon y la fuente", async () => {
     await mostrar();
-    expect(contenedor.querySelector("h1")?.textContent?.replace(/\u00a0/g, " ")).toContain(
+    expect(contenedor.querySelector("[data-testid=frase-del-ranking]")?.textContent?.replace(/\u00a0/g, " ")).toContain(
       "La proteína más barata en todo el país: Atun al natural 170g en Día, $ 412 cada 10 g",
     );
     expect(texto()).toContain("25 g de proteína cada 100 g");
@@ -98,8 +103,24 @@ describe("Nutrición por peso", () => {
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
     expect(obtenerRankingNutricional).toHaveBeenLastCalledWith("proteina", "Yogur", undefined);
-    await act(async () => boton("Fibra").click());
-    expect(obtenerRankingNutricional).toHaveBeenLastCalledWith("fibra", undefined, undefined);
+  });
+
+  it("proteína liviana pide su ranking, dice los g cada 100 kcal y no muestra precio por nutriente", async () => {
+    vi.mocked(obtenerRankingNutricional).mockResolvedValue({
+      ...RANKING,
+      nutriente: "proteina_liviana",
+      porcion: null,
+      filas: [{ ...fila, precio_nutriente: null, por_100: 22.4 }],
+    });
+    await mostrar(null, "proteina_liviana");
+    expect(obtenerRankingNutricional).toHaveBeenCalledWith("proteina_liviana", undefined, undefined);
+    expect(texto()).toContain("La proteína más liviana en todo el país: Atun al natural 170g en Día, 22,4 g de proteína cada 100 kcal");
+    expect(texto()).not.toContain("cada 10 g");
+  });
+
+  it("la fibra pide su ranking", async () => {
+    await mostrar(null, "fibra");
+    expect(obtenerRankingNutricional).toHaveBeenCalledWith("fibra", undefined, undefined);
   });
 
   it("Sumar deja el producto en la lista", async () => {

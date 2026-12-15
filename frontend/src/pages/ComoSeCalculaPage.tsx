@@ -68,27 +68,28 @@ const SECCIONES: Seccion[] = [
     ],
   },
   {
-    ruta: "/nutricion",
-    nombre: "Nutrición por peso",
+    ruta: "/fitness/alimentos",
+    nombre: "Fitness · Alimentos",
     parrafos: [
       "La tabla nutricional de cada producto sale de Open Food Facts, una base abierta que carga la gente (licencia ODbL), cruzada por código de barras. Puede tener errores, y no todos los productos la tienen. Se descarta la que no cierra: un nutriente de más de 100 g cada 100 g, proteínas, hidratos y grasas que suman más de 105 g, o calorías que se alejan más de un 20% y más de 15 kcal de lo que dan esos tres, sumando la fibra a entre 0 y 2 kcal por gramo (según el país, la fibra se cuenta de una forma u otra).",
       "El precio de cada nutriente usa el precio más bajo entre las cadenas de súper (las de tu zona si elegiste una), sin mayoristas ni farmacias, y el peso o volumen del envase. Es el precio de la cadena en todo el país, no el de una sucursal. Para entrar en proteína un producto necesita 5 g cada 100 g y que la proteína aporte al menos el 20% de sus calorías (una harina tiene proteína, pero el 88% de sus calorías no lo es); para fibra, 3 g. Lo que se vende por unidad, sin peso, no entra.",
+      "Proteína liviana ordena los mismos productos por los gramos de proteína que traen cada 100 kcal, de más a menos: un atún al natural (unos 22 g cada 100 kcal) va antes que un queso (unos 7). No ordena por precio, y no hay un ranking de calorías baratas: con un precio mal cargado, las calorías más baratas eran las del arroz a $ 190, no una buena noticia para quien cuida lo que come.",
       "La alternativa que se muestra en un producto es de la misma categoría, no cuesta más por kilo o litro y tiene al menos un 25% y 2 g más de proteína, o un 25% y 3 g menos de azúcar. Compara números: no dice que un producto sea más sano.",
     ],
   },
   {
-    ruta: "/comidas",
-    nombre: "Mis comidas",
+    ruta: "/fitness",
+    nombre: "Fitness · Hoy",
     parrafos: [
       "Los cortes de pollo y vaca salen de USDA FoodData Central (dominio público), cada 100 g crudos o cocidos. Son valores de referencia: la grasa real depende de cuánta grasa tenga la pieza. La carne cocida pesa menos que cruda, así que hay que decir cómo se pesó.",
       "Los productos del súper usan la tabla de Open Food Facts (ODbL), y los que cargás vos, la del envase, con las mismas reglas. Lo que anotás queda en tu teléfono: no se manda a ningún lado.",
       "Los platos (milanesa, fideos, puré, empanada, pizza y otros) salen de USDA FoodData Central, que no es una receta argentina: cada plato aclara en qué se parece y en qué no. Con la foto del plato, una IA reconoce qué hay y estima los gramos; si el plato está en nuestras bases, los valores salen de ahí; si no está, la IA estima los valores y la anotación queda marcada como estimada. Los gramos siempre son una estimación que revisás y editás antes de anotar. La foto no se guarda.",
-      "El costo de lo que comés: un producto del súper usa el precio por kilo de la cadena más barata y creíble de tu zona, el mismo de Nutrición por peso, guardado el día que lo anotás (el precio de un producto exacto es por cadena, no por sucursal). Para un corte, una fruta, una verdura o un producto tuyo, el precio es el que pusiste vos en \"¿Cuánto pagaste el kilo?\", y se recuerda por alimento. Se paga lo que se compra: en una fruta o verdura se suma la cáscara o el carozo (los gramos que comés divididos por la parte que se come), y una carne anotada cocida se lleva a su peso crudo con la proteína, que no se pierde al cocinar (gramos cocidos × proteína cocida ÷ proteína cruda). Es una aproximación: la merma real depende de la cocción, pero es mejor que ignorarla. Sin precio, la anotación no cuesta nada en la cuenta, y si menos de la mitad tiene precio, el total del día se dice parcial.",
+      "El costo de lo que comés: un producto del súper usa el precio por kilo de la cadena más barata y creíble de tu zona, el mismo de los rankings de Alimentos, guardado el día que lo anotás (el precio de un producto exacto es por cadena, no por sucursal). Para un corte, una fruta, una verdura o un producto tuyo, el precio es el que pusiste vos en \"¿Cuánto pagaste el kilo?\", y se recuerda por alimento. Se paga lo que se compra: en una fruta o verdura se suma la cáscara o el carozo (los gramos que comés divididos por la parte que se come), y una carne anotada cocida se lleva a su peso crudo con la proteína, que no se pierde al cocinar (gramos cocidos × proteína cocida ÷ proteína cruda). Es una aproximación: la merma real depende de la cocción, pero es mejor que ignorarla. Sin precio, la anotación no cuesta nada en la cuenta, y si menos de la mitad tiene precio, el total del día se dice parcial.",
     ],
   },
   {
-    ruta: "/frutas-y-verduras",
-    nombre: "Frutas y verduras",
+    ruta: "/fitness/alimentos?filtro=frutas",
+    nombre: "Fitness · Frutas y verduras",
     parrafos: [
       "Los valores salen de USDA FoodData Central, SR Legacy (dominio público): cada 100 g de la parte que se come, con los hidratos disponibles (sin la fibra), como en los rótulos argentinos. Se controlaron contra las tablas argentinas ARGENFOODS (UNLu): coinciden dentro del 15% salvo en frutas que la UNLu pesa sin cáscara. Las unidades (una banana mediana, 118 g) son porciones comestibles del USDA.",
       "El desperdicio (cáscara, carozo, chala) sale de USDA SR28 y vale para lo que se compra crudo y entero. El peso con cáscara es los gramos que se comen divididos por la parte que se come: una banana mediana son 118 g que se comen y unos 184 g con cáscara. Sin ese dato no se calcula.",

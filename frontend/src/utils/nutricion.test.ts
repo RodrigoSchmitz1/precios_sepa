@@ -24,7 +24,7 @@ describe("compararValores", () => {
 describe("formato", () => {
   it("el precio de un nutriente va en pesos enteros", () => {
     expect(limpio(precioDelNutriente(411.76, "proteina"))).toBe("$ 412 cada 10 g");
-    expect(limpio(precioDelNutriente(1234.2, "kcal"))).toBe("$ 1.234 cada 100 kcal");
+    expect(limpio(precioDelNutriente(1234.2, "fibra"))).toBe("$ 1.234 cada 10 g");
   });
 
   it("los líquidos van cada 100 ml", () => {

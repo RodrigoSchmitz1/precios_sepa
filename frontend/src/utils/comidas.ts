@@ -232,13 +232,14 @@ export function recientesYFrecuentes(dias: Dias, hoy: string): { recientes: Reci
 
 export type Nutriente = "kcal" | "proteinas";
 export const DIAS_DE_SEMANA = 7;
+export const DIAS_DE_MES = 30;
 
 export type Semana = { filas: { fecha: string; valor: number | null }[]; promedio: number | null; anotados: number };
 
-/** Los 7 dias que terminan en `hasta`; un dia sin anotaciones es null, no cero. */
-export function semana(dias: Dias, hasta: string, nutriente: Nutriente): Semana {
-  const filas = Array.from({ length: DIAS_DE_SEMANA }, (_, i) => {
-    const fecha = correrDia(hasta, i - (DIAS_DE_SEMANA - 1));
+/** Los `cantidad` dias que terminan en `hasta`; un dia sin anotaciones es null, no cero. */
+export function periodo(dias: Dias, hasta: string, nutriente: Nutriente, cantidad: number): Semana {
+  const filas = Array.from({ length: cantidad }, (_, i) => {
+    const fecha = correrDia(hasta, i - (cantidad - 1));
     const lista = dias[fecha] ?? [];
     return { fecha, valor: lista.length > 0 ? totalDelDia(lista)[nutriente] : null };
   });
@@ -247,14 +248,30 @@ export function semana(dias: Dias, hasta: string, nutriente: Nutriente): Semana 
   return { filas, promedio, anotados: anotados.length };
 }
 
+/** Los 7 dias que terminan en `hasta`. */
+export function semana(dias: Dias, hasta: string, nutriente: Nutriente): Semana {
+  return periodo(dias, hasta, nutriente, DIAS_DE_SEMANA);
+}
+
+/** Los dias seguidos con anotaciones que terminan hoy; si hoy todavia no anotaste, que terminan ayer. */
+export function diasSeguidos(dias: Dias, hoy: string): number {
+  let fecha = (dias[hoy] ?? []).length > 0 ? hoy : correrDia(hoy, -1);
+  let cuenta = 0;
+  while ((dias[fecha] ?? []).length > 0) {
+    cuenta += 1;
+    fecha = correrDia(fecha, -1);
+  }
+  return cuenta;
+}
+
 /** "Esta semana promediaste 132 g de proteína, 8 menos que tu meta (5 días anotados)". */
-export function fraseDeSemana(s: Semana, nutriente: Nutriente, meta?: number): string {
-  if (s.promedio === null) return "Todavía no anotaste nada esta semana";
+export function fraseDeSemana(s: Semana, nutriente: Nutriente, meta?: number, cuando = "esta semana"): string {
+  if (s.promedio === null) return `Todavía no anotaste nada ${cuando}`;
   const unidad = nutriente === "kcal" ? "kcal" : "g de proteína";
   const redondo = nutriente === "kcal" ? Math.round(s.promedio) : Math.round(s.promedio * 10) / 10;
   const numero = (n: number) => (nutriente === "kcal" ? formatearNumero(n) : formatearValor(n));
   const dias = `${s.anotados} ${s.anotados === 1 ? "día anotado" : "días anotados"}`;
-  let frase = `Esta semana promediaste ${numero(redondo)} ${unidad}`;
+  let frase = `${cuando.charAt(0).toUpperCase()}${cuando.slice(1)} promediaste ${numero(redondo)} ${unidad}`;
   if (meta) {
     const diferencia = Math.round((meta - redondo) * 10) / 10;
     if (diferencia > 0) frase += `, ${numero(diferencia)} menos que tu meta`;
@@ -336,12 +353,17 @@ export function fraseDelCosto(lista: Anotacion[], cuando = "hoy"): string | null
   return `${partes.join(". ")}`;
 }
 
-/** El costo promedio de los dias de la semana que tienen anotaciones con precio. */
-export function costoDeLaSemana(dias: Dias, hasta: string): { promedio: number | null; dias: number } {
-  const costos = Array.from({ length: DIAS_DE_SEMANA }, (_, i) => costoDeLista(dias[correrDia(hasta, i - (DIAS_DE_SEMANA - 1))] ?? []))
+/** El costo promedio de los dias de los ultimos `cantidad` que tienen anotaciones con precio. */
+export function costoDelPeriodo(dias: Dias, hasta: string, cantidad: number): { promedio: number | null; dias: number } {
+  const costos = Array.from({ length: cantidad }, (_, i) => costoDeLista(dias[correrDia(hasta, i - (cantidad - 1))] ?? []))
     .filter((c) => c.conPrecio > 0)
     .map((c) => c.costo);
   return { promedio: costos.length ? costos.reduce((s, c) => s + c, 0) / costos.length : null, dias: costos.length };
+}
+
+/** El costo promedio de los dias de la semana que tienen anotaciones con precio. */
+export function costoDeLaSemana(dias: Dias, hasta: string): { promedio: number | null; dias: number } {
+  return costoDelPeriodo(dias, hasta, DIAS_DE_SEMANA);
 }
 
 export function fraseDeCostoSemanal(s: { promedio: number | null; dias: number }): string | null {

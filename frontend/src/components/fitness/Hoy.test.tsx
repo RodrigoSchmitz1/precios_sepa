@@ -3,18 +3,18 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buscarProductos, obtenerCortes, obtenerFrutasYVerduras, obtenerNutricionDelProducto, obtenerPlatos, obtenerTablaDeUsuarios } from "../api/client";
-import type { CortesRespuesta, FrescosRespuesta, NutricionProducto, ProductoDetalle } from "../types";
-import { borrarTodo, correrDia, fechaLocal, guardarComidasGuardadas, guardarDias, type Anotacion } from "../utils/comidasGuardadas";
-import { pedir } from "../api/cuentas";
-import { ContextoCuenta, CUENTA_APAGADA } from "../contexto/cuenta";
-import ComidasPage from "./ComidasPage";
+import { buscarProductos, obtenerCortes, obtenerFrutasYVerduras, obtenerNutricionDelProducto, obtenerPlatos, obtenerTablaDeUsuarios } from "../../api/client";
+import type { CortesRespuesta, FrescosRespuesta, NutricionProducto, ProductoDetalle } from "../../types";
+import { borrarTodo, correrDia, fechaLocal, guardarComidasGuardadas, guardarDias, type Anotacion } from "../../utils/comidasGuardadas";
+import { pedir } from "../../api/cuentas";
+import { ContextoCuenta, CUENTA_APAGADA } from "../../contexto/cuenta";
+import Hoy from "./Hoy";
 
 /* Mis comidas (openspec registro-de-comidas). */
 
-vi.mock("../api/cuentas", () => ({ pedir: vi.fn() }));
+vi.mock("../../api/cuentas", () => ({ pedir: vi.fn() }));
 
-vi.mock("../api/client", () => ({
+vi.mock("../../api/client", () => ({
   obtenerCortes: vi.fn(),
   obtenerFrutasYVerduras: vi.fn(),
   obtenerPlatos: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock("../api/client", () => ({
 }));
 
 // La camara no existe en jsdom: el lector "lee" un codigo al tocar un boton.
-vi.mock("../components/Escaner", () => ({
+vi.mock("../Escaner", () => ({
   default: ({ onLeido }: { onLeido: (codigo: string, p: ProductoDetalle | null) => void }) => (
     <button
       type="button"
@@ -147,7 +147,7 @@ async function mostrar(cuenta = CUENTA_APAGADA) {
     raiz.render(
       <MemoryRouter>
         <ContextoCuenta.Provider value={cuenta}>
-          <ComidasPage />
+          <Hoy />
         </ContextoCuenta.Provider>
       </MemoryRouter>,
     );
@@ -157,7 +157,7 @@ async function mostrar(cuenta = CUENTA_APAGADA) {
 }
 
 async function anotarSuprema(gramos: string) {
-  await tocar(boton("Anotar una comida"));
+  await tocar(boton("Buscar"));
   await tocar(boton("Pechuga sin piel (suprema)"));
   await tocar(campo('input[value="cocido"]'));
   await escribir(campo('input[name="gramos"]'), gramos);
@@ -167,8 +167,8 @@ async function anotarSuprema(gramos: string) {
 describe("Mis comidas", () => {
   it("la primera visita no muestra frases de meta y nombra las fuentes", async () => {
     await mostrar();
-    expect(texto()).toContain("Anotá lo que comés");
-    expect(texto()).not.toContain("Te faltan");
+    expect(texto()).toContain("kcal hoy");
+    expect(texto()).not.toContain("% de la meta");
     expect(texto()).toContain("USDA FoodData Central");
     expect(texto()).toContain("Open Food Facts (ODbL)");
   });
@@ -176,7 +176,8 @@ describe("Mis comidas", () => {
   it("anotar una suprema cocida y cambiarle los gramos", async () => {
     await mostrar();
     await anotarSuprema("150");
-    expect(texto()).toContain("Hoy sumás 248 kcal y 46,5 g de proteína");
+    expect(texto()).toContain("Consumido248 kcal");
+    expect(texto()).toContain("Prot.46,5 g");
     expect(texto()).toContain("Valor de referencia del USDA");
 
     await escribir(campo('input[aria-label^="Gramos de"]'), "100");
@@ -188,7 +189,7 @@ describe("Mis comidas", () => {
 
   it("dos bananas medianas: 236 g, 210 kcal, y se anotan con su nombre", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Banana"));
     const cantidad = contenedor.querySelector<HTMLSelectElement>('select[name="cantidad"]')!;
     await act(async () => {
@@ -207,7 +208,7 @@ describe("Mis comidas", () => {
 
   it("media palta: 101 g", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Palta"));
     const cantidad = contenedor.querySelector<HTMLSelectElement>('select[name="cantidad"]')!;
     await act(async () => {
@@ -222,7 +223,7 @@ describe("Mis comidas", () => {
 
   it("buscar sin tilde encuentra la fruta con tilde", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await escribir(campo('input[type="search"]'), "anana");
     expect(boton("Ananá")).toBeDefined();
     expect(boton("Palta")).toBeUndefined();
@@ -231,14 +232,14 @@ describe("Mis comidas", () => {
   it("sin unidades se anota en gramos; sin la API de frescos igual anda", async () => {
     vi.mocked(obtenerFrutasYVerduras).mockRejectedValue(new Error("caído"));
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     expect(boton("Pechuga sin piel (suprema)")).toBeDefined();
     expect(boton("Banana")).toBeUndefined();
   });
 
   it("no deja anotar gramos fuera de rango", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Pechuga sin piel (suprema)"));
     await tocar(campo('input[value="crudo"]'));
     await escribir(campo('input[name="gramos"]'), "0");
@@ -248,7 +249,7 @@ describe("Mis comidas", () => {
 
   it("crudo o cocido se elige la primera vez y se recuerda", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Vacío"));
     expect(contenedor.querySelectorAll("input[type=radio]:checked")).toHaveLength(0);
     expect(texto()).toContain("Sin la grasa de afuera.");
@@ -256,23 +257,23 @@ describe("Mis comidas", () => {
     await escribir(campo('input[name="gramos"]'), "200");
     await tocar(contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!);
 
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Vacío"));
     expect(campo('input[value="cocido"]').checked).toBe(true);
   });
 
-  it("con meta de proteína dice cuánto falta", async () => {
+  it("con meta de proteína muestra lo anotado contra la meta", async () => {
     await mostrar();
     await tocar(boton("Poner una meta diaria"));
     await escribir(campo('input[name="meta-proteinas"]'), "140");
     await tocar(boton("Guardar metas"));
     await anotarSuprema("150");
-    expect(texto()).toContain("Te faltan 93,5 g de proteína");
+    expect(texto()).toContain("Prot.46,5 / 140 g");
   });
 
   it("escanear un producto sin tabla ofrece cargarla", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("📷 Escanear"));
     await act(async () => {});
     await tocar(boton("leer código"));
@@ -287,7 +288,7 @@ describe("Mis comidas", () => {
   it("escanear un producto con tabla deja solo poner los gramos", async () => {
     vi.mocked(obtenerNutricionDelProducto).mockResolvedValue({ tabla: { kcal: 450, proteinas: 7 } } as NutricionProducto);
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("📷 Escanear"));
     await act(async () => {});
     await tocar(boton("leer código"));
@@ -297,7 +298,7 @@ describe("Mis comidas", () => {
 
   it("una tabla que no cierra no se guarda; la buena, sí, sin botón de compartir", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Cargar un producto del envase"));
     await escribir(campo('input[name="nombre"]'), "Barra");
     for (const [nombre, valor] of [["kcal", "50"], ["proteinas", "20"], ["hidratos", "0"], ["grasas", "10"]]) {
@@ -328,14 +329,14 @@ describe("Mis comidas", () => {
     await anotarSuprema("150");
     await tocar(boton("Borrar todo lo de Mis comidas"));
     await tocar(boton("Sí, borrar todo"));
-    expect(texto()).toContain("Anotá lo que comés");
+    expect(texto()).toContain("kcal hoy");
     expect(window.localStorage.getItem("changuito.comidas.v1")).toBeNull();
   });
 
   it("compartir sin sesión pide iniciarla y no manda la tabla", async () => {
     vi.mocked(obtenerCortes).mockResolvedValue({ ...CORTES, tablas_compartidas: true });
     await mostrar({ ...CUENTA_APAGADA, activo: true });
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Cargar un producto del envase"));
     for (const [nombre, valor] of [["nombre", "Barra"], ["codigo", "7790000000017"], ["kcal", "170"], ["proteinas", "20"], ["hidratos", "0"], ["grasas", "10"]]) {
       await escribir(campo(`input[name="${nombre}"]`), valor);
@@ -350,7 +351,7 @@ describe("Mis comidas", () => {
     vi.mocked(obtenerCortes).mockResolvedValue({ ...CORTES, tablas_compartidas: true });
     vi.mocked(obtenerTablaDeUsuarios).mockResolvedValue({ tabla: { kcal: 95, proteinas: 3.1 }, fuente: "usuarios", personas: 2 });
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("📷 Escanear"));
     await act(async () => {});
     await tocar(boton("leer código"));
@@ -373,6 +374,55 @@ const parte = (id: string, nombre: string, gramos: number, momento?: Anotacion["
 const AYER = () => correrDia(fechaLocal(), -1);
 const HOY = () => fechaLocal();
 
+describe("Hoy (openspec seccion-fitness)", () => {
+  it("con meta de 2.200 kcal y 1.550 consumidas el anillo está al 70% y dice lo disponible", async () => {
+    window.localStorage.setItem("changuito.comidas.metas.v1", JSON.stringify({ kcal: 2200 }));
+    guardarDias({ [HOY()]: [parte("h1", "Comida", 100, "almuerzo", { kcal: 1550, proteinas: 50, hidratos: 100, grasas: 40 })] });
+    await mostrar();
+    expect(texto()).toContain("70%");
+    expect(texto()).toContain("Consumido1.550 kcal");
+    expect(texto()).toContain("Meta diaria2.200 kcal");
+    expect(texto()).toContain("Disponible650 kcal");
+    expect(contenedor.querySelector('[data-testid="anillo"]')).not.toBeNull();
+  });
+
+  it("sin meta el anillo muestra solo lo consumido y ofrece poner una meta", async () => {
+    guardarDias({ [HOY()]: [parte("h1", "Suprema", 150, "almuerzo")] });
+    await mostrar();
+    expect(contenedor.querySelector('[data-testid="anillo"]')).toBeNull();
+    expect(texto()).not.toContain("% de la meta");
+    expect(texto()).toContain("Poner una meta diaria");
+    await tocar(boton("Poner una meta diaria"));
+    expect(campo('input[name="meta-kcal"]')).not.toBeNull();
+  });
+
+  it("los cinco momentos se ven siempre y el \"+\" de la merienda abre Anotar con la merienda elegida", async () => {
+    await mostrar();
+    for (const m of ["Desayuno", "Almuerzo", "Merienda", "Cena", "Colación"]) expect(texto()).toContain(m);
+    await tocar(boton("Sumar a la merienda"));
+    expect(contenedor.querySelector<HTMLSelectElement>('select[name="momento"]')!.value).toBe("merienda");
+  });
+
+  it("las acciones rápidas están a la vista y Repetir ayer solo aparece si ayer tiene anotaciones", async () => {
+    await mostrar();
+    expect(boton("Foto del plato")).toBeDefined();
+    expect(boton("Escanear")).toBeDefined();
+    expect(boton("Buscar")).toBeDefined();
+    expect(boton("Repetir ayer")).toBeUndefined();
+    act(() => raiz.unmount());
+    raiz = createRoot(contenedor);
+    guardarDias({ [AYER()]: [parte("a1", "Suprema", 150, "almuerzo")] });
+    await mostrar();
+    expect(boton("Repetir ayer")).toBeDefined();
+  });
+
+  it("la acción Foto del plato abre Anotar en la foto", async () => {
+    await mostrar();
+    await tocar(boton("Foto del plato"));
+    expect(texto()).toContain("Sacar foto del plato");
+  });
+});
+
 describe("Mis comidas, de todos los días", () => {
   it("repetir lo de ayer copia todo y se deshace", async () => {
     guardarDias({
@@ -383,7 +433,7 @@ describe("Mis comidas, de todos los días", () => {
       ],
     });
     await mostrar();
-    await tocar(boton("Repetir lo de ayer"));
+    await tocar(boton("Repetir ayer"));
     expect(texto()).toContain("Desayuno");
     expect(texto()).toContain("Almuerzo");
     expect(texto()).toContain("Sin momento");
@@ -400,7 +450,7 @@ describe("Mis comidas, de todos los días", () => {
       [HOY()]: [parte("h1", "Suprema", 150, "almuerzo")],
     });
     await mostrar();
-    expect(boton("Repetir lo de ayer")).toBeUndefined();
+    expect(boton("Repetir ayer")).toBeDefined();
     await tocar(boton("Repetir el desayuno de ayer"));
     expect(contenedor.querySelectorAll('input[aria-label^="Gramos de"]')).toHaveLength(3);
     expect(texto()).toContain("Café con leche");
@@ -424,12 +474,12 @@ describe("Mis comidas, de todos los días", () => {
     dias[correrDia(HOY(), -1)] = [parte("u", "Banana", 120)];
     guardarDias(dias);
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     expect(texto()).toContain("Recientes");
     await tocar(boton("Suprema, 200 g"));
     expect(campo('input[name="gramos"]').value).toBe("200");
     await tocar(contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!);
-    expect(texto()).toContain("Hoy sumás 330 kcal");
+    expect(texto()).toContain("Consumido330 kcal");
   });
 
   it("una comida guardada se anota con las partes editables", async () => {
@@ -437,7 +487,7 @@ describe("Mis comidas, de todos los días", () => {
       { id: "g1", nombre: "Mi desayuno", partes: [parte("x1", "Café con leche", 200, undefined, CAFE), parte("x2", "Tostadas", 60, undefined, CAFE)] },
     ]);
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Mi desayuno2 partes"));
     await escribir(campo('input[aria-label="Gramos de Tostadas"]'), "100");
     await tocar(boton("Anotar todo"));
@@ -451,21 +501,8 @@ describe("Mis comidas, de todos los días", () => {
     await tocar(boton("Guardar como comida"));
     await escribir(campo('input[aria-label="Nombre de la comida"]'), "Mi desayuno");
     await tocar(boton("Guardar"));
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     expect(texto()).toContain("Mi desayuno");
-  });
-
-  it("la semana con dos días vacíos no los cuenta", async () => {
-    const dias: Record<string, Anotacion[]> = {};
-    for (let i = 0; i < 5; i++) dias[correrDia(HOY(), -i)] = [parte(`s${i}`, "Suprema", 400)];
-    guardarDias(dias);
-    await mostrar();
-    await tocar(boton("Poner una meta diaria"));
-    await escribir(campo('input[name="meta-proteinas"]'), "140");
-    await tocar(boton("Guardar metas"));
-    expect(texto()).toContain("Esta semana promediaste 124 g de proteína, 16 menos que tu meta (5 días anotados)");
-    expect(contenedor.querySelectorAll('[data-testid="dia-vacio"]')).toHaveLength(2);
-    expect(contenedor.querySelector('[data-testid="linea-de-meta"]')).not.toBeNull();
   });
 
   it("metas de hidratos y grasas", async () => {
@@ -474,7 +511,8 @@ describe("Mis comidas, de todos los días", () => {
     await tocar(boton("Poner una meta diaria"));
     await escribir(campo('input[name="meta-hidratos"]'), "250");
     await tocar(boton("Guardar metas"));
-    expect(texto()).toContain("Te pasaste 20 g de hidratos");
+    expect(texto()).toContain("Hidr.270 / 250 g");
+    expect(texto()).toContain("+20 g");
   });
 
   describe("el respaldo en la cuenta (openspec comidas-en-la-cuenta)", () => {
@@ -517,7 +555,7 @@ describe("Mis comidas, cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)
       cadena: "Dia",
     } as NutricionProducto);
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("📷 Escanear"));
     await act(async () => {});
     await tocar(boton("leer código"));
@@ -533,7 +571,7 @@ describe("Mis comidas, cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)
 
   it("la nalga con \"Tu precio\" cuesta $ 2.800 los 200 g y al día siguiente se recuerda", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Nalga"));
     await tocar(campo('input[name="estado"][value="crudo"]') ?? campo('input[name="gramos"]'));
     await escribir(campo('input[name="gramos"]'), "200");
@@ -544,7 +582,7 @@ describe("Mis comidas, cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)
     expect(texto()).toContain("$ 14.000 el kilo, tu precio");
     expect(texto()).toContain("Comer hoy te costó $ 2.800 (1 de 1 con precio)");
     // La próxima nalga ya trae el precio.
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Nalga"));
     await escribir(campo('input[name="gramos"]'), "100");
     expect(texto()).toContain("$ 1.400 · tu precio");
@@ -552,7 +590,7 @@ describe("Mis comidas, cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)
 
   it("un precio fuera de rango no se guarda", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Nalga"));
     await escribir(campo('input[name="gramos"]'), "200");
     await anotarElegido();
@@ -564,7 +602,7 @@ describe("Mis comidas, cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)
 
   it("la banana se paga con cáscara: 118 g comidos son 184 g pagados", async () => {
     await mostrar();
-    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Buscar"));
     await tocar(boton("Banana"));
     await anotarElegido();
     await cargarPrecio("2790");
@@ -585,7 +623,7 @@ describe("Mis comidas, cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)
     await anotarSuprema("150");
     await cargarPrecio("10000");
     for (let i = 0; i < 3; i++) {
-      await tocar(boton("Anotar una comida"));
+      await tocar(boton("Buscar"));
       await tocar(boton("Palta"));
       await anotarElegido();
     }

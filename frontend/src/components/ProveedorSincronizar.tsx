@@ -75,7 +75,7 @@ export default function ProveedorSincronizar({ children }: { children: ReactNode
   useEffect(() => {
     if (!habilitado) return;
     const reloj = setInterval(() => {
-      if (aLaVista()) void correr(pathname === "/comidas" || leerPendientesComidas().length > 0);
+      if (aLaVista()) void correr(pathname.startsWith("/fitness") || leerPendientesComidas().length > 0);
     }, cada);
     return () => clearInterval(reloj);
   }, [habilitado, cada, correr, pathname]);

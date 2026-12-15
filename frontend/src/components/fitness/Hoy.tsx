@@ -1,25 +1,22 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { obtenerCortes, obtenerFrutasYVerduras, obtenerPlatos } from "../api/client";
-import Anotar from "../components/comidas/Anotar";
-import { GuardarComida } from "../components/comidas/ComidasGuardadas";
-import SemanaDeComidas from "../components/comidas/Semana";
-import Titular, { Resaltado } from "../components/Titular";
-import type { AlimentoFresco, CortesRespuesta } from "../types";
+import { obtenerCortes, obtenerFrutasYVerduras, obtenerPlatos } from "../../api/client";
+import Anotar from "../comidas/Anotar";
+import { GuardarComida } from "../comidas/ComidasGuardadas";
+import AccionesRapidas, { type AccionRapida } from "./AccionesRapidas";
+import ResumenDelDia from "./ResumenDelDia";
+import type { AlimentoFresco, CortesRespuesta } from "../../types";
 import {
   claveDeAlimento,
   conversionDeCocido,
   copiarAnotaciones,
   costoDeAnotacion,
-  costoDeLaSemana,
   formatearCosto,
-  fraseDeCostoSemanal,
   fraseDelCosto,
   gramosComprados,
   leerPrecioKg,
   MOTIVO_PRECIO,
   formatearKcal,
-  frasesDeMeta,
   fuenteDe,
   leerDecimal,
   leerGramos,
@@ -27,12 +24,10 @@ import {
   MOTIVO_GRAMOS,
   NOMBRE_DE_MOMENTO,
   recientesYFrecuentes,
-  semana as calcularSemana,
   totalDelDia,
   valoresPorGramos,
   type Metas,
-  type Nutriente,
-} from "../utils/comidas";
+} from "../../utils/comidas";
 import {
   borrarTodo,
   correrDia,
@@ -50,11 +45,11 @@ import {
   sumarComidaGuardada,
   type Anotacion,
   type Momento,
-} from "../utils/comidasGuardadas";
-import { useCuenta } from "../contexto/cuenta";
-import { EVENTO_COMIDAS_REMOTAS, leerPendientesComidas } from "../utils/comidasPendientes";
-import { fechaEnPalabras, formatearNumero, formatearPesos } from "../utils/formato";
-import { formatearValor } from "../utils/nutricion";
+} from "../../utils/comidasGuardadas";
+import { useCuenta } from "../../contexto/cuenta";
+import { EVENTO_COMIDAS_REMOTAS, leerPendientesComidas } from "../../utils/comidasPendientes";
+import { fechaEnPalabras, formatearNumero, formatearPesos } from "../../utils/formato";
+import { formatearValor } from "../../utils/nutricion";
 
 /*
   Mis comidas (openspec registro-de-comidas): lo que comiste, con sus gramos.
@@ -86,6 +81,15 @@ const CON_ARTICULO: Record<Momento, string> = {
   merienda: "la merienda",
   cena: "la cena",
   colacion: "la colación",
+};
+
+/** "al desayuno", "a la merienda": para el boton "+" de cada tarjeta. */
+const A_ARTICULO: Record<Momento, string> = {
+  desayuno: "al desayuno",
+  almuerzo: "al almuerzo",
+  merienda: "a la merienda",
+  cena: "a la cena",
+  colacion: "a la colación",
 };
 
 const BOTON_DE_REPETIR = "rounded-xl border border-linea-fuerte text-sm font-bold text-tinta px-4 py-2.5 min-h-11 text-left";
@@ -120,22 +124,23 @@ function EstadoDelRespaldo() {
   );
 }
 
-function ComidasPage() {
+function Hoy() {
   const { cuenta } = useCuenta();
   const [dias, setDias] = useState(leerDias);
   const [metas, setMetas] = useState(leerMetas);
   const [propios, setPropios] = useState(leerPropios);
   const [guardadas, setGuardadas] = useState(leerComidasGuardadas);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const [nutriente, setNutriente] = useState<Nutriente>("proteinas");
   const [cortes, setCortes] = useState<CortesRespuesta | null>(null);
   const [frescos, setFrescos] = useState<AlimentoFresco[]>([]);
-  // "Anotar en Mis comidas" de Frutas y verduras llega con ?alimento=clave.
+  // "Anotar" de la ficha de un alimento llega con ?alimento=clave.
   const [params, setParams] = useSearchParams();
-  const [desdeFrutas, setDesdeFrutas] = useState<string | null>(null);
+  const [desdeFicha, setDesdeFicha] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState(false);
-  const [anotando, setAnotando] = useState(false);
+  // Anotar abierto: con el momento del "+" que se toco o la accion rapida que lo abrio.
+  const [anotando, setAnotando] = useState<{ momento?: Momento; abrirEn?: "foto" | "escanear" } | null>(null);
+  const [metasAbiertas, setMetasAbiertas] = useState(false);
   // null: el dia de hoy, tambien si pasa la medianoche con la pagina abierta.
   const [elegida, setElegida] = useState<string | null>(null);
   const [borrando, setBorrando] = useState(false);
@@ -172,13 +177,19 @@ function ComidasPage() {
     };
   }, []);
 
+  // La ficha de Alimentos manda ?alimento=clave (corte, fruta, verdura o plato) o ?propio=id.
   const pedido = params.get("alimento");
+  const pedidoPropio = params.get("propio");
+  const alimentoPedido = pedido ? (frescos.find((a) => a.clave === pedido) ?? cortes?.cortes.find((c) => c.clave === pedido)) : undefined;
+  const propioPedido = pedidoPropio ? propios.find((p) => p.id === pedidoPropio) : undefined;
   useEffect(() => {
-    if (!pedido || !cortes || !frescos.some((a) => a.clave === pedido)) return;
-    setDesdeFrutas(pedido);
-    setAnotando(true);
+    if (!cortes || (!alimentoPedido && !propioPedido)) return;
+    setDesdeFicha(pedido ?? `propio:${pedidoPropio}`);
+    setAnotando({});
     setParams({}, { replace: true });
-  }, [pedido, cortes, frescos, setParams]);
+    // alimentoPedido y propioPedido salen de pedido, cortes, frescos y propios.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido, pedidoPropio, cortes, frescos, propios, setParams]);
 
   const avisarSiNoGuardo = (guardado: boolean) => !guardado && setSinGuardar(true);
 
@@ -193,7 +204,6 @@ function ComidasPage() {
   const anterior = dias[anteriorFecha] ?? [];
   const deAyer = fecha === hoy ? "de ayer" : "del día anterior";
   const { recientes, frecuentes } = useMemo(() => recientesYFrecuentes(dias, hoy), [dias, hoy]);
-  const lasemana = calcularSemana(dias, fecha, nutriente);
 
   /** Copia a un dia, suma sin reemplazar y deja deshacer. */
   const repetir = (origen: Anotacion[], destino: string, momento: Momento | undefined, texto: string) => {
@@ -225,28 +235,16 @@ function ComidasPage() {
     return null;
   };
 
+  // Los cinco momentos se ven siempre (vacios, compactos, con su "+"); "sin momento" solo si hay algo.
   const grupos = [...MOMENTOS, "sin" as const]
     .map((m) => ({ momento: m, lista: anotaciones.filter((a) => (m === "sin" ? !a.momento || !MOMENTOS.includes(a.momento) : a.momento === m)) }))
-    .filter((g) => g.lista.length > 0);
+    .filter((g) => g.momento !== "sin" || g.lista.length > 0);
   const total = totalDelDia(anotaciones);
   const fraseDeCosto = fraseDelCosto(anotaciones, cuandoDecimos(fecha, hoy));
-  const costoSemanal = fraseDeCostoSemanal(costoDeLaSemana(dias, fecha));
-  const frases = frasesDeMeta(total, metas);
   const dia = nombreDelDia(fecha, hoy);
-  const cuando = dia === "Hoy" || dia === "Ayer" ? dia : `El ${dia}`;
 
   return (
     <div className="max-w-2xl mx-auto">
-      <Titular antetitulo="Mis comidas" compacto>
-        {anotaciones.length === 0 ? (
-          <>Anotá lo que comés y mirá cuánta proteína sumás</>
-        ) : (
-          <>
-            {cuando} sumás {formatearKcal(total.kcal)} kcal y <Resaltado tono="barato">{formatearValor(total.proteinas)} g de proteína</Resaltado>
-          </>
-        )}
-      </Titular>
-
       <div className="flex items-center justify-between gap-3 mb-3">
         <button type="button" aria-label="Día anterior" onClick={() => setElegida(correrDia(fecha, -1))} className={FLECHA}>
           ‹
@@ -266,40 +264,9 @@ function ComidasPage() {
         </button>
       </div>
 
-      <section aria-label="Total del día" className="tarjeta p-4 mb-3">
-        <dl className="grid grid-cols-2 gap-3">
-          {[
-            ["Calorías", `${formatearKcal(total.kcal)} kcal`],
-            ["Proteínas", `${formatearValor(total.proteinas)} g`],
-          ].map(([nombre, valor]) => (
-            <div key={nombre}>
-              <dt className="text-xs text-tinta-suave">{nombre}</dt>
-              <dd className="numero text-2xl font-bold text-tinta">{valor}</dd>
-            </div>
-          ))}
-          {[
-            ["Hidratos", `${formatearValor(total.hidratos)} g`],
-            ["Grasas", `${formatearValor(total.grasas)} g`],
-          ].map(([nombre, valor]) => (
-            <div key={nombre}>
-              <dt className="text-xs text-tinta-suave">{nombre}</dt>
-              <dd className="numero text-base text-tinta-media">{valor}</dd>
-            </div>
-          ))}
-        </dl>
-        {fraseDeCosto && <p className="mt-3 pt-3 border-t border-linea text-sm font-semibold text-tinta">{fraseDeCosto}</p>}
-        {frases.length > 0 && (
-          <ul className="mt-3 pt-3 border-t border-linea text-sm font-semibold text-tinta">
-            {frases.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <ResumenDelDia total={total} metas={metas} frase={fraseDeCosto} onPonerMeta={() => setMetasAbiertas(true)} />
 
       <EstadoDelRespaldo />
-
-      <SemanaDeComidas costo={costoSemanal} semana={lasemana} nutriente={nutriente} meta={metas[nutriente]} onNutriente={setNutriente} />
 
       {sinGuardar && (
         <p role="alert" className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">
@@ -308,29 +275,14 @@ function ComidasPage() {
       )}
       {error && <p className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">{error}</p>}
 
-      {anterior.length > 0 && (
-        <div className="flex flex-col gap-2 mb-3" aria-label="Repetir">
-          {anotaciones.length === 0 && (
-            <button
-              type="button"
-              onClick={() => repetir(anterior, fecha, undefined, `Repetiste lo ${deAyer}`)}
-              className="rounded-xl fondo-marca text-white text-sm font-bold px-4 py-3 min-h-11"
-            >
-              Repetir lo {deAyer}
-            </button>
-          )}
-          {MOMENTOS.filter((m) => anterior.some((a) => a.momento === m) && !anotaciones.some((a) => a.momento === m)).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => repetir(anterior, fecha, m, `Repetiste ${CON_ARTICULO[m]} ${deAyer}`)}
-              className={BOTON_DE_REPETIR}
-            >
-              Repetir {CON_ARTICULO[m]} {deAyer}
-            </button>
-          ))}
-        </div>
-      )}
+      <AccionesRapidas
+        conAyer={anterior.length > 0}
+        deshabilitado={!cortes}
+        onElegir={(accion: AccionRapida) => {
+          if (accion === "repetir") repetir(anterior, fecha, undefined, `Repetiste lo ${deAyer}`);
+          else setAnotando(accion === "buscar" ? {} : { abrirEn: accion });
+        }}
+      />
 
       {aviso && aviso.desde === fecha && (
         <p role="status" className="flex items-center justify-between gap-3 text-sm text-tinta bg-marca-tenue border border-linea rounded-lg px-3 py-2 mb-3">
@@ -341,60 +293,43 @@ function ComidasPage() {
         </p>
       )}
 
-      {grupos.map(({ momento, lista }) => {
-        const subtotal = totalDelDia(lista);
-        const titulo = momento === "sin" ? "Sin momento" : NOMBRE_DE_MOMENTO[momento];
-        return (
-          <section key={momento} aria-label={titulo} className="mb-3">
-            <div className="flex items-baseline justify-between gap-3 mb-1 px-1">
-              <h3 className="text-sm font-bold text-tinta">{titulo}</h3>
-              <p className="text-xs text-tinta-suave numero">
-                {formatearKcal(subtotal.kcal)} kcal · {formatearValor(subtotal.proteinas)} g de proteína
-              </p>
-            </div>
-            <ul className="tarjeta divide-y divide-linea">
-              {lista.map((a) => (
-                <Renglon
-                  key={a.id}
-                  anotacion={a}
-                  onGramos={(gramos) => cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, gramos, porcion: undefined } : otra)))}
-                  onPrecio={(precio) => {
-                    avisarSiNoGuardo(guardarTuPrecio(claveDeAlimento(a), precio));
-                    cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, costo: { precio_kg: precio, fuente: "tuyo" } } : otra)));
-                  }}
-                  onBorrar={() => cambiarDia(anotaciones.filter((otra) => otra.id !== a.id))}
-                  onCopiar={fecha < hoy ? () => repetir([a], hoy, undefined, `Copiaste ${a.nombre} a hoy`) : undefined}
-                />
-              ))}
-            </ul>
-            {momento !== "sin" && <GuardarComida sugerido={`Mi ${NOMBRE_DE_MOMENTO[momento].toLowerCase()}`} onGuardar={(nombre) => guardarMomento(momento, nombre)} />}
-          </section>
-        );
-      })}
+      {anterior.length > 0 && MOMENTOS.some((m) => anterior.some((a) => a.momento === m) && !anotaciones.some((a) => a.momento === m)) && (
+        <div className="flex flex-col gap-2 mb-3" aria-label="Repetir">
+          {MOMENTOS.filter((m) => anterior.some((a) => a.momento === m) && !anotaciones.some((a) => a.momento === m)).map((m) => (
+            <button key={m} type="button" onClick={() => repetir(anterior, fecha, m, `Repetiste ${CON_ARTICULO[m]} ${deAyer}`)} className={BOTON_DE_REPETIR}>
+              Repetir {CON_ARTICULO[m]} {deAyer}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {anotando && cortes ? (
+      {anotando && cortes && (
         <Anotar
           cortes={cortes}
           frescos={frescos}
-          inicial={desdeFrutas ? frescos.find((a) => a.clave === desdeFrutas) : undefined}
+          momentoInicial={anotando.momento}
+          abrirEn={anotando.abrirEn}
+          inicial={desdeFicha ? frescos.find((a) => a.clave === desdeFicha) : undefined}
+          inicialCorte={desdeFicha ? cortes.cortes.find((c) => c.clave === desdeFicha) : undefined}
+          inicialPropio={desdeFicha?.startsWith("propio:") ? propios.find((p) => `propio:${p.id}` === desdeFicha) : undefined}
           propios={propios}
           recientes={recientes}
           frecuentes={frecuentes}
           comidasGuardadas={guardadas}
           onAnotarVarias={(partes, momento) => {
             cambiarDia([...anotaciones, ...partes.map((p) => ({ ...p, id: nuevoId(), momento }))]);
-            setAnotando(false);
+            setAnotando(null);
           }}
           onRenombrarComida={(id, nombre) => cambiarGuardadas(guardadas.map((c) => (c.id === id ? { ...c, nombre } : c)))}
           onBorrarComida={(id) => cambiarGuardadas(guardadas.filter((c) => c.id !== id))}
           onCerrar={() => {
-            setAnotando(false);
-            setDesdeFrutas(null);
+            setAnotando(null);
+            setDesdeFicha(null);
           }}
           onAnotar={(anotacion) => {
-            setDesdeFrutas(null);
+            setDesdeFicha(null);
             cambiarDia([...anotaciones, anotacion]);
-            setAnotando(false);
+            setAnotando(null);
           }}
           onProducto={(producto) => {
             const nuevos = [...propios, producto];
@@ -407,18 +342,67 @@ function ComidasPage() {
             avisarSiNoGuardo(guardarPropios(nuevos));
           }}
         />
-      ) : (
-        <button
-          type="button"
-          disabled={!cortes}
-          onClick={() => setAnotando(true)}
-          className="w-full rounded-xl fondo-marca text-white text-sm font-bold px-4 py-3 min-h-11 disabled:opacity-50"
-        >
-          {cortes || error ? "Anotar una comida" : "Cargando…"}
-        </button>
       )}
 
+      <div className="flex items-baseline justify-between gap-3 mt-5 mb-2 px-0.5">
+        <h2 className="text-base font-bold text-tinta">Comidas del día</h2>
+      </div>
+
+      {grupos.map(({ momento, lista }) => {
+        const subtotal = totalDelDia(lista);
+        const titulo = momento === "sin" ? "Sin momento" : NOMBRE_DE_MOMENTO[momento];
+        const vacio = lista.length === 0;
+        return (
+          <section key={momento} aria-label={titulo} className="mb-2">
+            <div className={`tarjeta flex items-center gap-3 px-4 ${vacio ? "py-2 border-dashed" : "py-3"}`}>
+              <div className="min-w-0 flex-1">
+                <h3 className={`text-sm ${vacio ? "font-medium text-tinta-media" : "font-bold text-tinta"}`}>{titulo}</h3>
+                {!vacio && <p className="text-xs text-tinta-suave numero">{formatearValor(subtotal.proteinas)} g de proteína</p>}
+              </div>
+              {!vacio && (
+                <p className="numero text-sm font-bold text-tinta">
+                  {formatearKcal(subtotal.kcal)} <span className="text-[11px] font-medium text-tinta-suave">kcal</span>
+                </p>
+              )}
+              {momento !== "sin" && (
+                <button
+                  type="button"
+                  disabled={!cortes}
+                  aria-label={`Sumar ${A_ARTICULO[momento]}`}
+                  onClick={() => setAnotando({ momento })}
+                  className="w-11 h-11 shrink-0 grid place-items-center rounded-xl bg-marca-tenue text-marca text-xl disabled:opacity-50"
+                >
+                  +
+                </button>
+              )}
+            </div>
+            {!vacio && (
+              <>
+                <ul className="tarjeta divide-y divide-linea mt-1">
+                  {lista.map((a) => (
+                    <Renglon
+                      key={a.id}
+                      anotacion={a}
+                      onGramos={(gramos) => cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, gramos, porcion: undefined } : otra)))}
+                      onPrecio={(precio) => {
+                        avisarSiNoGuardo(guardarTuPrecio(claveDeAlimento(a), precio));
+                        cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, costo: { precio_kg: precio, fuente: "tuyo" } } : otra)));
+                      }}
+                      onBorrar={() => cambiarDia(anotaciones.filter((otra) => otra.id !== a.id))}
+                      onCopiar={fecha < hoy ? () => repetir([a], hoy, undefined, `Copiaste ${a.nombre} a hoy`) : undefined}
+                    />
+                  ))}
+                </ul>
+                {momento !== "sin" && <GuardarComida sugerido={`Mi ${NOMBRE_DE_MOMENTO[momento].toLowerCase()}`} onGuardar={(nombre) => guardarMomento(momento, nombre)} />}
+              </>
+            )}
+          </section>
+        );
+      })}
+
       <FormularioMetas
+        abierto={metasAbiertas}
+        onAbierto={setMetasAbiertas}
         // Al borrar todo, los campos vuelven a quedar vacios.
         key={`${metas.proteinas ?? ""}|${metas.kcal ?? ""}|${metas.hidratos ?? ""}|${metas.grasas ?? ""}`}
         metas={metas}
@@ -451,7 +435,7 @@ function ComidasPage() {
                 setGuardadas([]);
                 setAviso(null);
                 setElegida(null);
-                setAnotando(false);
+                setAnotando(null);
                 setBorrando(false);
               }}
               className="rounded-xl bg-alerta text-white text-sm font-bold px-4 py-2 min-h-11"
@@ -595,8 +579,7 @@ function Renglon({ anotacion: a, onGramos, onPrecio, onBorrar, onCopiar }: Rengl
 }
 
 /** Las metas las pone la persona: la pagina no calcula ni recomienda. */
-function FormularioMetas({ metas, onGuardar }: { metas: Metas; onGuardar: (metas: Metas) => void }) {
-  const [abierto, setAbierto] = useState(false);
+function FormularioMetas({ metas, onGuardar, abierto, onAbierto: setAbierto }: { metas: Metas; onGuardar: (metas: Metas) => void; abierto: boolean; onAbierto: (v: boolean) => void }) {
   const [proteinas, setProteinas] = useState(String(metas.proteinas ?? ""));
   const [kcal, setKcal] = useState(String(metas.kcal ?? ""));
   const [hidratos, setHidratos] = useState(String(metas.hidratos ?? ""));
@@ -657,4 +640,4 @@ function FormularioMetas({ metas, onGuardar }: { metas: Metas; onGuardar: (metas
   );
 }
 
-export default ComidasPage;
+export default Hoy;

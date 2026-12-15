@@ -18,9 +18,5 @@ export const TarjetaPage = lazy(() => import("./TarjetaPage"));
 export const EspecialPage = lazy(() => import("./EspecialPage"));
 // Tu mes (socios-fundadores): se abre desde Mas o desde Mis gastos.
 export const TuMesPage = lazy(() => import("./TuMesPage"));
-// Precio y nutricion (nutricion-por-peso): se abre desde Mas.
-export const NutricionPage = lazy(() => import("./NutricionPage"));
-// Frutas y verduras (frutas-y-verduras): se abre desde Mas.
-export const FrutasYVerdurasPage = lazy(() => import("./FrutasYVerdurasPage"));
-// Mis comidas (registro-de-comidas): se abre desde Mas.
-export const ComidasPage = lazy(() => import("./ComidasPage"));
+// Fitness (seccion-fitness): se abre desde Mas; cada pestaña se descarga aparte, adentro.
+export const FitnessPage = lazy(() => import("./FitnessPage"));

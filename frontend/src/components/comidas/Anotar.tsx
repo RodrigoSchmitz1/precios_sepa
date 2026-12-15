@@ -80,8 +80,15 @@ type Props = {
   cortes: CortesRespuesta;
   /** Las frutas y verduras; vacio si la API no las pudo traer. */
   frescos?: AlimentoFresco[];
-  /** Para abrir directo en este alimento (viene de Frutas y verduras). */
+  /** Para abrir directo en este alimento (viene de la ficha de Alimentos). */
   inicial?: AlimentoFresco;
+  /** Lo mismo para un corte o un producto propio (la ficha de Alimentos). */
+  inicialCorte?: Corte;
+  inicialPropio?: ProductoPropio;
+  /** El momento elegido de entrada (el "+" de una tarjeta de Hoy); sin esto, el de la hora. */
+  momentoInicial?: Momento;
+  /** Abre directo en la foto del plato o en el escaner (las acciones rapidas de Hoy). */
+  abrirEn?: "foto" | "escanear";
   propios: ProductoPropio[];
   onAnotar: (anotacion: Anotacion) => void;
   /** Los ultimos 30 dias, calculados por la pagina. */
@@ -108,6 +115,10 @@ export default function Anotar({
   cortes,
   frescos = [],
   inicial,
+  inicialCorte,
+  inicialPropio,
+  momentoInicial,
+  abrirEn,
   propios,
   onAnotar,
   recientes = [],
@@ -121,11 +132,19 @@ export default function Anotar({
   onCerrar,
 }: Props) {
   // Se propone por la hora del telefono y se cambia con un toque.
-  const [momento, setMomento] = useState<Momento>(() => momentoPorHora(new Date()));
+  const [momento, setMomento] = useState<Momento>(() => momentoInicial ?? momentoPorHora(new Date()));
   const [consulta, setConsulta] = useState("");
-  const [paso, setPaso] = useState<Paso>(inicial ? { paso: "gramos", elegido: { tipo: "fresco", corte: inicial } } : { paso: "buscar" });
+  const [paso, setPaso] = useState<Paso>(
+    inicial
+      ? { paso: "gramos", elegido: { tipo: "fresco", corte: inicial } }
+      : inicialCorte
+        ? { paso: "gramos", elegido: { tipo: "corte", corte: inicialCorte } }
+        : inicialPropio
+          ? { paso: "gramos", elegido: { tipo: "propio", producto: inicialPropio } }
+          : abrirEn === "foto" ? { paso: "foto" } : { paso: "buscar" },
+  );
   const [delSuper, setDelSuper] = useState<{ consulta: string; filas: DelSuper[]; error?: boolean } | null>(null);
-  const [escaneando, setEscaneando] = useState(false);
+  const [escaneando, setEscaneando] = useState(abrirEn === "escanear");
   const [error, setError] = useState<string | null>(null);
 
   const texto = normalizar(consulta);

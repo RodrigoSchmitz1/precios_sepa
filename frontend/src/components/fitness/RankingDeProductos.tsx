@@ -1,22 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { obtenerRankingNutricional } from "../api/client";
-import ChipFiltro from "../components/ChipFiltro";
-import { FuenteNutricion } from "../components/NutricionDelProducto";
-import Titular, { Resaltado } from "../components/Titular";
-import { useLista } from "../contexto/lista";
-import { useZona } from "../contexto/zona";
-import type { FilaNutricional, Nutriente, RankingNutricional } from "../types";
-import { formatearNumero, formatearPesos, formatearTamano, tamanoQueFalta } from "../utils/formato";
-import { nombreCategoria } from "../utils/nombres";
-import { NUTRIENTES, cada100, formatearValor, precioDelNutriente } from "../utils/nutricion";
-import { nombreLegible } from "../utils/texto";
-import { rotuloZona } from "../utils/zona";
+import { Link } from "react-router";
+import { obtenerRankingNutricional } from "../../api/client";
+import { useLista } from "../../contexto/lista";
+import { useZona } from "../../contexto/zona";
+import type { FilaNutricional, Nutriente, RankingNutricional } from "../../types";
+import { formatearNumero, formatearPesos, formatearTamano, tamanoQueFalta } from "../../utils/formato";
+import { nombreCategoria } from "../../utils/nombres";
+import { NUTRIENTES, cada100, formatearValor, precioDelNutriente } from "../../utils/nutricion";
+import { nombreLegible } from "../../utils/texto";
+import { FuenteNutricion } from "../NutricionDelProducto";
 
 /*
-  Nutricion por peso (openspec nutricion-por-peso): donde sale mas barato cada
-  nutriente. El orden, los minimos y la validacion de las tablas los decide la
-  API (api/nutricion.py).
+  Los rankings de Alimentos (openspec nutricion-por-peso y seccion-fitness):
+  proteina barata, proteina liviana y fibra barata. El orden, los minimos y la
+  validacion de las tablas los decide la API (api/nutricion.py).
 */
 
 type Estado = { clave: string; ranking?: RankingNutricional; error?: string };
@@ -29,12 +26,9 @@ function nombreConTamano(f: FilaNutricional): string {
   return tamano ? `${legible} (${tamano})` : legible;
 }
 
-function NutricionPage() {
-  // El filtro va en la direccion: al volver del producto queda como estaba.
-  const [params, setParams] = useSearchParams();
-  const pedido = params.get("n");
-  const nutriente: Nutriente = pedido === "kcal" || pedido === "fibra" ? pedido : "proteina";
-  const categoria = params.get("categoria") ?? "";
+type Props = { nutriente: Nutriente; categoria: string; onCategoria: (categoria: string) => void };
+
+export default function RankingDeProductos({ nutriente, categoria, onCategoria }: Props) {
   const { zona, lista: zonaResuelta } = useZona();
   const conZona = zona !== null && zona.cadenas.length > 0;
   const cadenas = conZona ? zona.cadenas : undefined;
@@ -51,7 +45,7 @@ function NutricionPage() {
       .then((ranking) => {
         if (!cancelado) setEstado({ clave, ranking });
       })
-      .catch((err) => {
+      .catch((err: Error) => {
         if (!cancelado) setEstado({ clave, error: err.message });
       });
     return () => {
@@ -61,50 +55,36 @@ function NutricionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave, zonaResuelta]);
 
-  const filtrar = (cambios: { n?: Nutriente; categoria?: string }) =>
-    setParams(
-      (actuales) => {
-        const nuevos = new URLSearchParams(actuales);
-        for (const [campo, valor] of Object.entries(cambios)) {
-          if (valor) nuevos.set(campo, valor);
-          else nuevos.delete(campo);
-        }
-        return nuevos;
-      },
-      { replace: true },
-    );
-
   const ranking = estado?.ranking;
   const primero = ranking?.filas[0];
   const textos = NUTRIENTES[nutriente];
+  const liviana = nutriente === "proteina_liviana";
   const donde = conZona ? "de tu zona" : "en todo el país";
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <Titular antetitulo={conZona ? `Nutrición por peso · ${rotuloZona(zona)}` : "Nutrición por peso"} compacto>
+    <div>
+      <p className="text-sm font-semibold text-tinta mb-3" data-testid="frase-del-ranking">
         {primero ? (
           <>
             {textos.titular} {donde}: {nombreConTamano(primero)} en {primero.cadena},{" "}
-            <Resaltado tono="barato">{precioDelNutriente(primero.precio_nutriente, nutriente)}</Resaltado>
+            <span className="text-marca">
+              {liviana || primero.precio_nutriente === null
+                ? `${formatearValor(primero.por_100)} ${textos.trae}`
+                : precioDelNutriente(primero.precio_nutriente, nutriente as Exclude<Nutriente, "proteina_liviana">)}
+            </span>
           </>
         ) : (
           <>
             {textos.titular} {donde}
           </>
         )}
-      </Titular>
+      </p>
 
-      <div role="group" aria-label="Nutriente" className="flex flex-wrap gap-2 mb-3">
-        {(Object.keys(NUTRIENTES) as Nutriente[]).map((n) => (
-          // La categoria se suelta: puede no tener productos con el otro nutriente.
-          <ChipFiltro key={n} activo={n === nutriente} texto={NUTRIENTES[n].opcion} onClick={() => filtrar({ n, categoria: "" })} />
-        ))}
-      </div>
       <label className="block mb-4">
         <span className="block text-xs text-tinta-suave mb-1">Categoría</span>
         <select
           value={categoria}
-          onChange={(e) => filtrar({ categoria: e.target.value })}
+          onChange={(e) => onCategoria(e.target.value)}
           className="w-full sm:w-72 rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta"
         >
           <option value="">Todas</option>
@@ -141,12 +121,18 @@ function NutricionPage() {
                       {formatearPesos(f.precio)} en {f.cadena}
                     </span>
                     <span className="block text-xs text-tinta-media">
-                      {formatearValor(f.por_100)} {textos.trae} {cada100(f.unidad_normalizada)}
+                      {liviana
+                        ? `${formatearValor(f.por_100)} ${textos.trae}`
+                        : `${formatearValor(f.por_100)} ${textos.trae} ${cada100(f.unidad_normalizada)}`}
                     </span>
                   </Link>
                   <span className="shrink-0 text-right">
-                    <span className="block numero text-base font-bold text-tinta">{formatearPesos(f.precio_nutriente)}</span>
-                    <span className="block text-xs text-tinta-suave mb-1.5">{textos.cada}</span>
+                    {f.precio_nutriente !== null && (
+                      <>
+                        <span className="block numero text-base font-bold text-tinta">{formatearPesos(f.precio_nutriente)}</span>
+                        <span className="block text-xs text-tinta-suave mb-1.5">{textos.cada}</span>
+                      </>
+                    )}
                     {enLista(f.id_producto) ? (
                       <span className="inline-block text-xs text-marca py-1">✓ En la lista</span>
                     ) : (
@@ -172,15 +158,14 @@ function NutricionPage() {
         <div className="mt-3 space-y-1">
           <p className="text-xs text-tinta-suave leading-relaxed">
             Se compararon {formatearNumero(ranking.comparados)} productos con tabla
-            {ranking.umbrales.minimo_por_100 > 0 &&
-              ` y al menos ${ranking.umbrales.minimo_por_100} ${textos.trae} cada 100 g o 100 ml`}
+            {ranking.umbrales.minimo_por_100 > 0 && ` y al menos ${ranking.umbrales.minimo_por_100} g de ${liviana ? "proteína" : textos.trae.replace(/^g de /, "")} cada 100 g o 100 ml`}
             {ranking.umbrales.minimo_de_calorias != null &&
               `, donde la proteína aporta al menos el ${Math.round(ranking.umbrales.minimo_de_calorias * 100)}% de las calorías`}
             . Cada precio es el de la cadena en todo el país, no el de una sucursal.
           </p>
           <FuenteNutricion fecha={ranking.fecha} />
           <p className="text-xs">
-            <Link to="/como-se-calcula" className="text-marca underline underline-offset-2">
+            <Link to="/como-se-calcula" className="inline-block py-1.5 text-marca underline underline-offset-2">
               Cómo se calcula
             </Link>
           </p>
@@ -189,5 +174,3 @@ function NutricionPage() {
     </div>
   );
 }
-
-export default NutricionPage;

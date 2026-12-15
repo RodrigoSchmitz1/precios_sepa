@@ -733,7 +733,8 @@ export type PromoBancaria = {
 };
 
 /* Precio y nutricion (openspec nutricion-por-peso). Valores cada 100 g o 100 ml. */
-export type Nutriente = "proteina" | "kcal" | "fibra";
+/** Los rankings de Alimentos (openspec seccion-fitness): ya no hay "calorias mas baratas". */
+export type Nutriente = "proteina" | "proteina_liviana" | "fibra";
 
 export type TablaNutricional = {
   kcal: number;
@@ -760,13 +761,15 @@ export type ProductoNutricional = {
 export type FilaNutricional = ProductoNutricional & {
   cadena: string;
   precio: number;
-  precio_nutriente: number;
+  /** null en proteina liviana: ahi no se ordena por precio. */
+  precio_nutriente: number | null;
+  /** Lo que ordena: g cada 100 g, o g de proteina cada 100 kcal en proteina liviana. */
   por_100: number;
 };
 
 export type RankingNutricional = {
   nutriente: Nutriente;
-  porcion: number;
+  porcion: number | null;
   filas: FilaNutricional[];
   comparados: number;
   categorias: string[];
@@ -788,7 +791,8 @@ export type NutricionProducto = {
   id_producto: string;
   unidad_normalizada: "g" | "cc" | "unidad" | null;
   tabla: TablaNutricional | null;
-  por_nutriente: Record<Nutriente, number | null> | null;
+  /** Cuanto cuestan 10 g de proteina, 100 kcal y 10 g de fibra. */
+  por_nutriente: Record<"proteina" | "kcal" | "fibra", number | null> | null;
   cadena: string | null;
   precio_por_kilo: number | null;
   alternativas: AlternativaNutricional[];

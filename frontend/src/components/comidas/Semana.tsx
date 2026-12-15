@@ -1,4 +1,4 @@
-import { fraseDeSemana, type Nutriente, type Semana as DatosSemana } from "../../utils/comidas";
+import { DIAS_DE_SEMANA, fraseDeSemana, type Nutriente, type Semana as DatosSemana } from "../../utils/comidas";
 import { fechaEnPalabras, formatearNumero } from "../../utils/formato";
 
 /*
@@ -17,19 +17,23 @@ type Props = {
   meta?: number;
   /** "Comer te costó $ 5.000 por día en promedio (...)", si hay precios. */
   costo?: string | null;
-  onNutriente: (n: Nutriente) => void;
+  /** Sin esto no hay selector: la tarjeta muestra solo `nutriente`. */
+  onNutriente?: (n: Nutriente) => void;
+  titulo?: string;
+  /** "esta semana", "este mes": para la frase. */
+  cuando?: string;
 };
 
-export default function Semana({ semana, nutriente, meta, costo, onNutriente }: Props) {
+export default function Semana({ semana, nutriente, meta, costo, onNutriente, titulo = "La semana", cuando }: Props) {
   const maximo = Math.max(meta ?? 0, ...semana.filas.map((f) => f.valor ?? 0), 1);
   const alto = (v: number) => (v / maximo) * (BASE - 10);
   const paso = ANCHO / semana.filas.length;
   const nombre = nutriente === "kcal" ? "calorías" : "proteínas";
   return (
-    <section aria-label="La semana" className="tarjeta p-4 mb-3">
+    <section aria-label={titulo} className="tarjeta p-4 mb-3">
       <div className="flex items-center justify-between gap-3 mb-2">
-        <h2 className="text-base font-bold text-tinta">La semana</h2>
-        <div role="group" aria-label="Qué mirar" className="flex gap-1">
+        <h2 className="text-base font-bold text-tinta">{titulo}</h2>
+        {onNutriente && <div role="group" aria-label="Qué mirar" className="flex gap-1">
           {(["kcal", "proteinas"] as const).map((n) => (
             <button
               key={n}
@@ -41,11 +45,11 @@ export default function Semana({ semana, nutriente, meta, costo, onNutriente }: 
               {n === "kcal" ? "Calorías" : "Proteínas"}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
-      <p className="text-sm font-semibold text-tinta mb-2">{fraseDeSemana(semana, nutriente, meta)}</p>
+      <p className="text-sm font-semibold text-tinta mb-2">{fraseDeSemana(semana, nutriente, meta, cuando)}</p>
       {costo && <p className="text-sm text-tinta-media mb-2">{costo}</p>}
-      <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={`Barras de ${nombre} de los últimos 7 días`} className="w-full h-auto">
+      <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={`Barras de ${nombre} de los últimos ${semana.filas.length} días`} className="w-full h-auto">
         {meta && (
           <>
             <line x1={0} x2={ANCHO} y1={BASE - alto(meta)} y2={BASE - alto(meta)} stroke="currentColor" strokeDasharray="4 3" className="text-tinta-suave" data-testid="linea-de-meta" />
@@ -66,9 +70,11 @@ export default function Semana({ semana, nutriente, meta, costo, onNutriente }: 
                 </rect>
               )}
               {f.valor === null && <rect x={x} y={BASE - 2} width={paso * 0.6} height={2} className="fill-linea-fuerte" data-testid="dia-vacio" />}
-              <text x={x + paso * 0.3} y={BASE + 14} textAnchor="middle" fontSize="10" className="fill-tinta-suave">
-                {letra}
-              </text>
+              {semana.filas.length <= DIAS_DE_SEMANA && (
+                <text x={x + paso * 0.3} y={BASE + 14} textAnchor="middle" fontSize="10" className="fill-tinta-suave">
+                  {letra}
+                </text>
+              )}
             </g>
           );
         })}
