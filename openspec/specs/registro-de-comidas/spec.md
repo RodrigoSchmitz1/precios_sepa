@@ -56,7 +56,7 @@ El usuario SHALL poder anotar un alimento con sus gramos en el día de hoy o en 
 - **THEN** queda en el día de hoy, no en el de mañana
 
 ### Requirement: Totales del día y meta
-La página SHALL mostrar el total del día de calorías, proteínas, hidratos y grasas. El usuario SHALL poder poner una meta diaria para cada uno de los cuatro, todas opcionales. Con meta, la página SHALL decir cuánto falta o cuánto se pasó en una frase. La página NO SHALL calcular ni recomendar metas.
+La página SHALL mostrar el total del día de calorías, proteínas, hidratos y grasas. El usuario SHALL poder poner una meta diaria para cada uno de los cuatro, todas opcionales. Con meta, la página SHALL decir cuánto falta o cuánto se pasó en una frase. La página SHALL poder sugerir metas a partir del objetivo y los datos del usuario, pero una meta sugerida SHALL aplicarse solo cuando el usuario la acepta, y SHALL poder editarse.
 
 #### Scenario: Con meta de proteína
 - **GIVEN** la meta de proteína es 140 g y el día suma 100 g
@@ -72,6 +72,11 @@ La página SHALL mostrar el total del día de calorías, proteínas, hidratos y 
 - **GIVEN** el usuario no puso metas
 - **WHEN** mira el día
 - **THEN** ve solo los totales, sin frases de meta
+
+#### Scenario: Meta sugerida sin aceptar
+- **GIVEN** la app sugirió 2.200 kcal
+- **WHEN** el usuario no la acepta
+- **THEN** la meta de calorías sigue como estaba
 
 ### Requirement: Productos del súper con tabla
 El buscador de alimentos SHALL ofrecer, además de los cortes, los productos de SEPA que tienen tabla válida, por nombre o escaneando el código. Un producto de SEPA sin tabla SHALL aparecer con la opción de cargar su tabla como producto propio.
