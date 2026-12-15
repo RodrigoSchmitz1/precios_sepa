@@ -22,4 +22,4 @@
 
 - [x] 4.1 Tests de API y frontend, build y `openspec validate comidas-en-la-cuenta`
 - [ ] 4.2 Probar entre dos teléfonos con cuentas en modo prueba
-- [ ] 4.3 Commit, deploy y archivado solo con el OK de Rodrigo
+- [x] 4.3 Commit, deploy y archivado solo con el OK de Rodrigo
