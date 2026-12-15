@@ -22,10 +22,12 @@ import {
   guardarComidasGuardadas,
   guardarDias,
   guardarMetas,
+  guardarPorciones,
   guardarPropios,
   leerComidasGuardadas,
   leerDias,
   leerMetas,
+  leerPorciones,
   leerPropios,
   type Anotacion,
   type ComidaGuardada,
@@ -41,6 +43,7 @@ import {
   idDeGuardada,
   idDePropio,
   ID_METAS,
+  ID_PORCIONES,
   leerPendientesComidas,
   leerVersionComidas,
   marcarPendientesComidas,
@@ -53,7 +56,7 @@ import {
 import { leerCuenta } from "./sincronizar";
 
 export const TANDA_COMIDAS = 50;
-const TIPOS: ReadonlySet<string> = new Set<TipoComida>(["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada"]);
+const TIPOS: ReadonlySet<string> = new Set<TipoComida>(["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones"]);
 const CAMPOS_ANOTACION = ["id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "gramos", "por100"] as const;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -97,6 +100,7 @@ export function registroDeComidas(p: PendienteComida): RegistroSubida | null {
     return anotaciones.length === 0 ? { id: p.id, tipo: p.tipo, borrado: true } : { id: p.id, tipo: p.tipo, datos: { fecha, anotaciones: anotaciones.map(paraSubir) } };
   }
   if (p.tipo === "comidas_metas") return { id: p.id, tipo: p.tipo, datos: metasParaSubir() };
+  if (p.tipo === "comidas_porciones") return Object.keys(leerPorciones()).length === 0 ? { id: p.id, tipo: p.tipo, borrado: true } : { id: p.id, tipo: p.tipo, datos: { razones: leerPorciones() } };
   if (p.tipo === "producto_propio") {
     const propio = leerPropios().find((x) => idDePropio(x.id) === p.id);
     return propio ? { id: p.id, tipo: p.tipo, datos: { id: propio.id, nombre: propio.nombre, ...(propio.codigo ? { codigo: propio.codigo } : {}), tabla: propio.tabla } } : null;
@@ -110,6 +114,7 @@ function marcarTodoLoLocal(): void {
   const marcas: PendienteComida[] = [];
   for (const [fecha, anotaciones] of Object.entries(leerDias())) if (anotaciones.length > 0) marcas.push({ id: idDeDia(fecha), tipo: "comidas_dia", borrado: false });
   if (Object.keys(metasParaSubir()).length > 0) marcas.push({ id: ID_METAS, tipo: "comidas_metas", borrado: false });
+  if (Object.keys(leerPorciones()).length > 0) marcas.push({ id: ID_PORCIONES, tipo: "comidas_porciones", borrado: false });
   for (const p of leerPropios()) marcas.push({ id: idDePropio(p.id), tipo: "producto_propio", borrado: false });
   for (const c of leerComidasGuardadas()) marcas.push({ id: idDeGuardada(c.id), tipo: "comida_guardada", borrado: false });
   marcarPendientesComidas(marcas);
@@ -137,6 +142,8 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
     reemplazar ? lista.filter((x) => pendientes.has(`${tipo}|${id(x)}`)) : lista;
   const dias: Dias = Object.fromEntries(Object.entries(leerDias()).filter(([f]) => !reemplazar || pendientes.has(`comidas_dia|${idDeDia(f)}`)));
   let metas = reemplazar && !pendientes.has(`comidas_metas|${ID_METAS}`) ? {} : leerMetas();
+  let porciones = reemplazar && !pendientes.has(`comidas_porciones|${ID_PORCIONES}`) ? {} : leerPorciones();
+  let cambioPorciones = reemplazar;
   const propios = new Map(delTelefono(leerPropios(), (x) => idDePropio(x.id), "producto_propio").map((x) => [x.id, x]));
   const guardadas = new Map(delTelefono(leerComidasGuardadas(), (x) => idDeGuardada(x.id), "comida_guardada").map((x) => [x.id, x]));
   let cambioMetas = reemplazar;
@@ -169,6 +176,15 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
       const d = (r.borrado ? null : r.datos) as Record<string, unknown> | null;
       metas = d ? Object.fromEntries(Object.entries(d).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {};
       cambioMetas = true;
+    } else if (r.tipo === "comidas_porciones") {
+      if (pendiente) continue;
+      const razones = (r.borrado ? null : (r.datos as { razones?: unknown } | null)?.razones) as Record<string, unknown> | null;
+      porciones = {};
+      for (const [k, v] of Object.entries(razones && typeof razones === "object" ? razones : {})) {
+        const lista = Array.isArray(v) ? v.filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0).slice(-10) : [];
+        if (lista.length > 0) porciones[k] = lista;
+      }
+      cambioPorciones = true;
     } else if (r.tipo === "producto_propio") {
       if (pendiente) continue;
       const d = r.datos as Partial<ProductoPropio> | null;
@@ -187,6 +203,7 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
   // Lo que llega de la cuenta se guarda sin volver a marcarlo para subir.
   guardarDias(dias, false);
   if (cambioMetas) guardarMetas(metas, false);
+  if (cambioPorciones) guardarPorciones(porciones, false);
   if (cambioPropios) guardarPropios([...propios.values()], false);
   if (cambioGuardadas) guardarComidasGuardadas([...guardadas.values()], false);
   return volver;

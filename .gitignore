@@ -33,3 +33,6 @@ Thumbs.db
 frontend/test-results/
 frontend/playwright-report/
 orquestacion/scripts/openfoodfacts/
+
+# Fotos y pesadas de platos de Rodrigo (openspec foto-del-plato-precisa): el repo es publico
+datos_privados/

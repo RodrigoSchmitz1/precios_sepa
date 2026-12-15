@@ -852,7 +852,24 @@ export type ParteLeida = {
   estimado?: { kcal: number; proteinas: number; hidratos: number; grasas: number };
 };
 
-export type LecturaDePlato = { hay_comida: boolean; partes: ParteLeida[] };
+/** Lo que una respuesta a una pregunta cambia (openspec foto-del-plato-precisa): efectos cerrados. */
+export type EfectoDePregunta =
+  | { tipo: "nada" }
+  | { tipo: "estado"; estado: "crudo" | "cocido" }
+  | { tipo: "factor"; factor: number }
+  | { tipo: "sumar"; clave: string | null; nombre: string; gramos: number; estimado?: { kcal: number; proteinas: number; hidratos: number; grasas: number } };
+
+export type PreguntaDePlato = {
+  /** Posicion de la parte (desde 0) a la que se refiere. */
+  parte: number;
+  texto: string;
+  opciones: { etiqueta: string; efecto: EfectoDePregunta }[];
+};
+
+export type LecturaDePlato = { hay_comida: boolean; partes: ParteLeida[]; preguntas?: PreguntaDePlato[] };
+
+/** Una parte como la manda la pagina para corregir con palabras. */
+export type ParteParaCorregir = { clave: string | null; nombre: string; estado: "crudo" | "cocido" | null; gramos: number; estimado?: { kcal: number; proteinas: number; hidratos: number; grasas: number } };
 
 export type FrescosRespuesta = {
   fecha: string | null;

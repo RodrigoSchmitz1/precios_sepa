@@ -1,8 +1,20 @@
 import { useMemo, useRef, useState } from "react";
-import { leerPlato } from "../../api/client";
-import type { AlimentoFresco, Corte, ParteLeida, TablaNutricional, UmbralesTabla } from "../../types";
-import { formatearKcal, leerDecimal, leerGramos, MOTIVO_GRAMOS, separarTabla, validarTabla, valoresPorGramos } from "../../utils/comidas";
-import { nuevoId, type Anotacion, type EstadoCorte, type ProductoPropio } from "../../utils/comidasGuardadas";
+import { corregirPlato, leerPlato } from "../../api/client";
+import type { AlimentoFresco, Corte, EfectoDePregunta, LecturaDePlato, ParteLeida, ParteParaCorregir, PreguntaDePlato, TablaNutricional, UmbralesTabla } from "../../types";
+import {
+  aplicarEfectoAParte,
+  coincidenciaDeSiempre,
+  factoresDePorcion,
+  formatearKcal,
+  leerDecimal,
+  leerGramos,
+  MOTIVO_GRAMOS,
+  separarTabla,
+  sumarRazon,
+  validarTabla,
+  valoresPorGramos,
+} from "../../utils/comidas";
+import { fechaLocal, guardarPorciones, leerComidasGuardadas, leerDias, leerPorciones, nuevoId, type Anotacion, type ComidaGuardada, type Dias, type EstadoCorte, type ProductoPropio } from "../../utils/comidasGuardadas";
 import { achicarFoto } from "../../utils/fotos";
 import { normalizar } from "../../utils/texto";
 import { formatearValor } from "../../utils/nutricion";
@@ -36,7 +48,16 @@ type Parte = {
   estado: EstadoCorte;
   gramos: string;
   confianza: ParteLeida["confianza"];
+  /** La clave del catalogo que dio la API: con ella se aprende cuanto corrige la persona cada alimento. */
+  claveApi?: string;
+  /** Lo que estimo el modelo, antes de tus porciones: la base para aprender. */
+  gramosModelo?: number;
+  /** Los gramos salieron de tus porciones, no solo de la foto. */
+  ajustada?: boolean;
 };
+
+/** Una pregunta de aclaracion, ya atada a la parte por su id. */
+type PreguntaPendiente = { parteId: string; texto: string; opciones: PreguntaDePlato["opciones"] };
 
 const CAMPOS_ESTIMADOS = [
   ["kcal", "Calorías (kcal)"],
@@ -55,6 +76,9 @@ type Props = {
   /** Las partes ya con sus gramos; la pagina las suma en el momento elegido. */
   onAnotarTodo: (partes: Anotacion[]) => void;
   onVolver: () => void;
+  /** Para ofrecer tu comida de siempre; sin ellas se leen de lo guardado en el telefono. */
+  guardadas?: ComidaGuardada[];
+  dias?: Dias;
 };
 
 /** De "plato:pure-de-papas" a la opcion de las bases, o null si no esta. */
@@ -130,8 +154,22 @@ function opcionesParaElegir(cortes: Corte[], frescos: AlimentoFresco[], propios:
   ];
 }
 
-export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAnotarTodo, onVolver }: Props) {
-  const [fase, setFase] = useState<"inicio" | "leyendo" | "revisar" | "sin-comida">("inicio");
+/** "220 g", "220 g y 180 g", "220 g, 180 g y 90 g". */
+function frasePorGramos(gramos: number[]): string {
+  const textos = gramos.map((g) => `${g} g`);
+  return textos.length < 2 ? textos.join("") : `${textos.slice(0, -1).join(", ")} y ${textos[textos.length - 1]}`;
+}
+
+export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAnotarTodo, onVolver, guardadas, dias }: Props) {
+  const [fase, setFase] = useState<"inicio" | "leyendo" | "preguntas" | "revisar" | "sin-comida">("inicio");
+  // Lo que la persona cuenta con palabras, antes de leer.
+  const [texto, setTexto] = useState("");
+  const [preguntas, setPreguntas] = useState<PreguntaPendiente[]>([]);
+  // "¿Qué cambio?": la frase y si se esta corrigiendo.
+  const [frase, setFrase] = useState("");
+  const [corrigiendo, setCorrigiendo] = useState(false);
+  const [errorDeCorreccion, setErrorDeCorreccion] = useState<string | null>(null);
+  const [descartoSiempre, setDescartoSiempre] = useState(false);
   const [partes, setPartes] = useState<Parte[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Que parte esta cambiando de alimento ("nueva" para sumar una).
@@ -139,32 +177,114 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
   const entrada = useRef<HTMLInputElement>(null);
   const opciones = useMemo(() => opcionesParaElegir(cortes, frescos, propios), [cortes, frescos, propios]);
 
-  const leerFoto = async (archivo: File | undefined) => {
+  /** De lo que leyo la API a las partes de la pantalla, con tus porciones aplicadas. */
+  const armarPartes = (lectura: LecturaDePlato, conPorciones: boolean): Parte[] => {
+    const factores = conPorciones ? factoresDePorcion(leerPorciones()) : {};
+    return lectura.partes.map((p) => {
+      const opcion = opcionDeClave(p.clave, cortes, frescos);
+      const factor = opcion && p.clave ? factores[p.clave] : undefined;
+      const ajustados = factor ? Math.round(p.gramos * factor) : p.gramos;
+      return {
+        id: nuevoId(),
+        opcion,
+        nombreLeido: p.nombre,
+        estimado: !opcion && p.estimado ? (Object.fromEntries(CAMPOS_ESTIMADOS.map(([c]) => [c, String(p.estimado![c]).replace(".", ",")])) as Record<CampoEstimado, string>) : undefined,
+        estado: p.estado === "cocido" && tieneCocido(opcion) ? "cocido" : "crudo",
+        gramos: String(ajustados),
+        confianza: p.confianza,
+        claveApi: opcion && p.clave ? p.clave : undefined,
+        gramosModelo: p.gramos,
+        ajustada: !!factor && ajustados !== p.gramos,
+      };
+    });
+  };
+
+  const leer = async (foto: File | undefined) => {
     if (entrada.current) entrada.current.value = "";
-    if (!archivo) return;
+    const palabras = texto.trim();
+    if (!foto && !palabras) return;
     setFase("leyendo");
     setError(null);
     try {
-      const lectura = await leerPlato(await achicarFoto(archivo));
+      const lectura = await leerPlato(foto ? await achicarFoto(foto) : null, palabras || undefined);
       if (!lectura.hay_comida || lectura.partes.length === 0) return setFase("sin-comida");
+      const nuevas = armarPartes(lectura, true);
+      setPartes(nuevas);
+      setDescartoSiempre(false);
+      // Las preguntas apuntan a la posicion de la parte en la lectura.
+      const pendientes = (lectura.preguntas ?? []).flatMap((q) => (nuevas[q.parte] ? [{ parteId: nuevas[q.parte].id, texto: q.texto, opciones: q.opciones }] : []));
+      setPreguntas(pendientes);
+      setFase(pendientes.length > 0 ? "preguntas" : "revisar");
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "No pudimos leer el plato.");
+      setFase("inicio");
+    }
+  };
+
+  /** Aplica la respuesta en el telefono, sin otro pedido, y pasa a la pregunta siguiente. */
+  const responder = (pregunta: PreguntaPendiente, efecto: EfectoDePregunta) => {
+    setPartes((antes) => {
+      if (efecto.tipo === "sumar") {
+        const opcion = opcionDeClave(efecto.clave, cortes, frescos);
+        const estimado = !opcion && efecto.estimado ? (Object.fromEntries(CAMPOS_ESTIMADOS.map(([c]) => [c, String(efecto.estimado![c]).replace(".", ",")])) as Record<CampoEstimado, string>) : undefined;
+        if (!opcion && !estimado) return antes;
+        return [...antes, { id: nuevoId(), opcion, nombreLeido: efecto.nombre, estimado, estado: "crudo", gramos: String(efecto.gramos), confianza: "media" }];
+      }
+      return antes.map((p) => (p.id === pregunta.parteId ? aplicarEfectoAParte(p, efecto) : p));
+    });
+    siguientePregunta();
+  };
+  const siguientePregunta = () => {
+    setPreguntas((antes) => antes.slice(1));
+    setFase(preguntas.length > 1 ? "preguntas" : "revisar");
+  };
+  const saltearPreguntas = () => {
+    setPreguntas([]);
+    setFase("revisar");
+  };
+
+  /** "¿Qué cambio?": las partes de ahora y una frase, sin la foto. Lo editado a mano viaja con sus gramos. */
+  const corregir = async () => {
+    const dicho = frase.trim();
+    if (!dicho) return;
+    const aEnviar: ParteParaCorregir[] = [];
+    for (const p of partes) {
+      const gramosActuales = leerGramos(p.gramos);
+      if (!gramosActuales) return setErrorDeCorreccion("Revisá los gramos antes de corregir.");
+      const tabla = leerEstimado(p, umbrales);
+      aEnviar.push({
+        clave: p.claveApi ?? p.opcion?.clave ?? null,
+        nombre: p.opcion ? p.opcion.nombre : p.nombreLeido,
+        estado: tieneCocido(p.opcion) ? p.estado : null,
+        gramos: gramosActuales,
+        ...(tabla && "tabla" in tabla ? { estimado: { kcal: tabla.tabla.kcal, proteinas: tabla.tabla.proteinas, hidratos: tabla.tabla.hidratos ?? 0, grasas: tabla.tabla.grasas ?? 0 } } : {}),
+      });
+    }
+    setCorrigiendo(true);
+    setErrorDeCorreccion(null);
+    try {
+      const lectura = await corregirPlato(aEnviar, dicho);
+      if (!lectura.hay_comida || lectura.partes.length === 0) {
+        setErrorDeCorreccion("No pudimos aplicar ese cambio. Probá con otras palabras.");
+        return;
+      }
+      const nuevas = armarPartes(lectura, false);
+      // Una parte que sigue igual conserva lo que la persona le hizo; una que cambio no cuenta para aprender sus porciones.
+      const sinUsar = [...partes];
       setPartes(
-        lectura.partes.map((p) => {
-          const opcion = opcionDeClave(p.clave, cortes, frescos);
-          return {
-            id: nuevoId(),
-            opcion,
-            nombreLeido: p.nombre,
-            estimado: !opcion && p.estimado ? Object.fromEntries(CAMPOS_ESTIMADOS.map(([c]) => [c, String(p.estimado![c]).replace(".", ",")])) as Record<CampoEstimado, string> : undefined,
-            estado: p.estado === "cocido" && tieneCocido(opcion) ? "cocido" : "crudo",
-            gramos: String(p.gramos),
-            confianza: p.confianza,
-          };
+        nuevas.map((n, i) => {
+          const leida = lectura.partes[i];
+          const indice = sinUsar.findIndex((p) => (leida.clave ? (p.claveApi ?? p.opcion?.clave) === leida.clave : !p.opcion && p.nombreLeido === leida.nombre) && leerGramos(p.gramos) === leida.gramos);
+          if (indice === -1) return { ...n, gramosModelo: leida.gramos, ajustada: false };
+          return sinUsar.splice(indice, 1)[0];
         }),
       );
-      setFase("revisar");
+      setFrase("");
+      setDescartoSiempre(false);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "No pudimos leer la foto.");
-      setFase("inicio");
+      setErrorDeCorreccion(e instanceof Error && e.message ? e.message : "No pudimos corregir el plato.");
+    } finally {
+      setCorrigiendo(false);
     }
   };
 
@@ -195,15 +315,55 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
   // Una parte con valores que no sirven (gramos o valores editados mal) frena "Anotar todo".
   const hayErrores = conValores.some((p) => !leerGramos(p.gramos) || !tablaDe(p, umbrales));
 
+  // Tu comida de siempre: se compara en el telefono con lo guardado y lo anotado.
+  const comidasGuardadas = useMemo(() => guardadas ?? leerComidasGuardadas(), [guardadas]);
+  const diasAnotados = useMemo(() => dias ?? leerDias(), [dias]);
+  const nombresDeLasPartes = partes.map((p) => (p.opcion ? p.opcion.nombre : p.nombreLeido.trim()));
+  const siempre = fase === "revisar" ? coincidenciaDeSiempre(nombresDeLasPartes, comidasGuardadas, diasAnotados, fechaLocal()) : null;
+  const normal = (t: string) => normalizar(t);
+  const gramosDeSiempre = (p: Parte) => siempre?.partes.find((x) => normal(x.nombre) === normal(p.opcion ? p.opcion.nombre : p.nombreLeido))?.gramos;
+  // Si los gramos ya son los de siempre no hay nada que ofrecer.
+  const yaSonDeSiempre = !!siempre && partes.every((p) => gramosDeSiempre(p) === leerGramos(p.gramos));
+  const usarDeSiempre = () => {
+    if (!siempre) return;
+    // Lo de siempre es lo que la persona confirmo antes: no cuenta como estimacion para aprender.
+    setPartes((antes) => antes.map((p) => {
+      const g = gramosDeSiempre(p);
+      return g ? { ...p, gramos: String(g), gramosModelo: g, ajustada: false } : p;
+    }));
+  };
+
+  /** Anota y, de paso, aprende cuanto corrige la persona cada alimento (se queda en el telefono). */
+  const anotarTodo = () => {
+    let razones = leerPorciones();
+    for (const p of partes) {
+      const confirmados = leerGramos(p.gramos);
+      if (p.claveApi && p.gramosModelo && confirmados) razones = sumarRazon(razones, p.claveApi, p.gramosModelo, confirmados);
+    }
+    guardarPorciones(razones);
+    onAnotarTodo(listas);
+  };
+
   if (eligiendo) return <Buscador opciones={opciones} onElegir={elegirOpcion} onCancelar={() => setEligiendo(null)} />;
 
   return (
     <div className="space-y-3" aria-busy={fase === "leyendo"}>
-      <input ref={entrada} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Foto del plato" onChange={(e) => leerFoto(e.target.files?.[0])} />
+      <input ref={entrada} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Foto del plato" onChange={(e) => leer(e.target.files?.[0])} />
 
       {(fase === "inicio" || fase === "leyendo") && (
         <>
-          <p className="text-sm text-tinta">Sacale una foto al plato y te proponemos qué hay y cuántos gramos. Vos revisás antes de anotar. La foto se manda a Google para leerla y no se guarda.</p>
+          <p className="text-sm text-tinta">Sacale una foto al plato y te proponemos qué hay y cuántos gramos. Vos revisás antes de anotar. La foto y lo que escribas se mandan a Google para leerlos y no se guardan.</p>
+          <label className="block">
+            <span className="block text-xs text-tinta-suave mb-1">Contalo con palabras (opcional)</span>
+            <input
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              maxLength={300}
+              placeholder="Milanesa napolitana con fritas, la mitad"
+              aria-label="Contalo con palabras"
+              className={CAMPO}
+            />
+          </label>
           {error && (
             <p role="alert" className="text-sm text-alerta">
               {error} Podés buscar el plato a mano.
@@ -213,11 +373,35 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
             <button type="button" disabled={fase === "leyendo"} onClick={() => entrada.current?.click()} className={`${BOTON} disabled:opacity-60`}>
               {fase === "leyendo" ? "Leyendo el plato…" : "📷 Sacar foto del plato"}
             </button>
+            {texto.trim() && (
+              <button type="button" disabled={fase === "leyendo"} onClick={() => leer(undefined)} className={`${BOTON} disabled:opacity-60`}>
+                Anotar solo con el texto
+              </button>
+            )}
             <button type="button" onClick={onVolver} className={BOTON}>
               Buscar a mano
             </button>
           </div>
         </>
+      )}
+
+      {fase === "preguntas" && preguntas[0] && (
+        <div className="space-y-2" role="group" aria-label="Una pregunta para afinar el plato">
+          <p className="text-xs text-tinta-suave">
+            {preguntas.length > 1 ? `Quedan ${preguntas.length} preguntas.` : "Última pregunta."} Con tu respuesta afinamos las calorías.
+          </p>
+          <p className="text-sm font-semibold text-tinta break-words">{preguntas[0].texto}</p>
+          <div className="flex flex-wrap gap-2">
+            {preguntas[0].opciones.map((o) => (
+              <button key={o.etiqueta} type="button" onClick={() => responder(preguntas[0], o.efecto)} className={BOTON}>
+                {o.etiqueta}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={saltearPreguntas} className="text-xs text-tinta-suave underline underline-offset-2 py-1.5">
+            Saltear
+          </button>
+        </div>
       )}
 
       {fase === "sin-comida" && (
@@ -241,6 +425,22 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
           <p role="note" className="text-sm text-tinta">
             Los gramos son una estimación por la foto. Revisalos antes de anotar.
           </p>
+
+          {siempre && !descartoSiempre && !yaSonDeSiempre && (
+            <div role="group" aria-label="Tu comida de siempre" className="rounded-2xl bg-marca-tenue px-3 py-2.5 space-y-2">
+              <p className="text-sm text-tinta break-words">
+                ¿Es tu <span className="font-semibold">{siempre.nombre}</span>? <span className="numero">{frasePorGramos(siempre.partes.map((p) => p.gramos))}</span>, como siempre.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={usarDeSiempre} className={BOTON}>
+                  Sí, usar esos gramos
+                </button>
+                <button type="button" onClick={() => setDescartoSiempre(true)} className={BOTON}>
+                  No, es otra
+                </button>
+              </div>
+            </div>
+          )}
 
           {sinValores.length > 0 && (
             <ul className="rounded-2xl border border-linea divide-y divide-linea" aria-label="Partes sin valores">
@@ -301,6 +501,7 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
                         g
                       </label>
                     </div>
+                    {p.ajustada && <p className="text-xs text-tinta-suave">Ajustado a tus porciones.</p>}
                     {estimada && (
                       <p className="text-xs text-tinta-suave">
                         ✨ No la teníamos en la base: la IA estimó estos valores. Revisalos o cambiá el alimento.
@@ -364,6 +565,28 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
             + Sumar otra parte
           </button>
 
+          <details open={!!errorDeCorreccion}>
+            <summary className="text-sm font-bold text-marca cursor-pointer py-1.5">¿Qué cambio?</summary>
+            <div className="space-y-2 pt-1">
+              <input
+                value={frase}
+                onChange={(e) => setFrase(e.target.value)}
+                maxLength={300}
+                placeholder="Era arroz integral, comí la mitad del puré"
+                aria-label="Qué cambio"
+                className={CAMPO}
+              />
+              {errorDeCorreccion && (
+                <p role="alert" className="text-sm text-alerta">
+                  {errorDeCorreccion}
+                </p>
+              )}
+              <button type="button" disabled={!frase.trim() || corrigiendo} onClick={corregir} className={`${BOTON} disabled:opacity-60`}>
+                {corrigiendo ? "Corrigiendo…" : "Corregir"}
+              </button>
+            </div>
+          </details>
+
           {listas.length > 0 && (
             <p role="status" className="text-sm text-tinta">
               Total: <span className="numero font-bold text-base">{formatearKcal(total.kcal)} kcal</span> y{" "}
@@ -376,7 +599,7 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
             <button
               type="button"
               disabled={listas.length === 0 || hayErrores}
-              onClick={() => onAnotarTodo(listas)}
+              onClick={anotarTodo}
               className="rounded-xl fondo-marca text-white text-sm font-bold px-5 py-2.5 min-h-11 disabled:opacity-50"
             >
               Anotar todo

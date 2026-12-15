@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Anotacion } from "./comidasGuardadas";
-import { costoDeAnotacion, costoDeLaSemana, fraseDelCosto, fraseDeCostoSemanal, gramosComprados, leerPrecioKg, UMBRAL_DE_PARCIAL } from "./comidas";
+import { aplicarEfectoAParte, coincidenciaDeSiempre, factoresDePorcion, sumarRazon, costoDeAnotacion, costoDeLaSemana, fraseDelCosto, fraseDeCostoSemanal, gramosComprados, leerPrecioKg, UMBRAL_DE_PARCIAL } from "./comidas";
 import { aCada100, CANTIDADES, describirPorcion, formatearCantidad, gramosDeUnidades, frasesDeMeta, momentoPorHora, recientesYFrecuentes, semana, fraseDeSemana, copiarAnotaciones, fuenteDe, leerGramos, totalDelDia, valoresPorGramos, validarTabla } from "./comidas";
 
 /* Las cuentas de Mis comidas (openspec registro-de-comidas). */
@@ -275,4 +275,89 @@ describe("el costo de lo que se come (openspec cuanto-te-cuesta-comer)", () => {
   it.each([["13.500", 13500], ["14000", 14000], ["99", null], ["200001", null], ["abc", null], ["", null]])("Tu precio %j", (texto, precio) => {
     expect(leerPrecioKg(texto as string)).toBe(precio);
   });
+});
+
+
+describe("tus porciones (openspec foto-del-plato-precisa)", () => {
+  it("con menos de 3 correcciones no ajusta", () => {
+    expect(factoresDePorcion({ fideos: [1.3, 1.3] })).toEqual({});
+  });
+
+  it("usa la mediana de las últimas correcciones", () => {
+    expect(factoresDePorcion({ fideos: [1.3, 1.25, 1.35, 1.3] }).fideos).toBeCloseTo(1.3);
+    expect(factoresDePorcion({ fideos: [1, 1, 1, 1, 1, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9] }).fideos).toBeGreaterThan(1.5); // solo las últimas 10
+  });
+
+  it("el factor queda entre 0,5 y 2", () => {
+    expect(factoresDePorcion({ a: [5, 6, 7], b: [0.1, 0.2, 0.1] })).toEqual({ a: 2, b: 0.5 });
+  });
+
+  it("sumarRazon recuerda 10 y descarta lo que no sirve", () => {
+    let r = {};
+    for (let i = 0; i < 12; i++) r = sumarRazon(r, "x", 100, 100 + i);
+    expect((r as Record<string, number[]>).x).toHaveLength(10);
+    expect(sumarRazon({}, "x", 0, 100)).toEqual({});
+    expect(sumarRazon({}, "x", 100, NaN)).toEqual({});
+  });
+
+  it("un cálculo de ejemplo: 200 g estimados con 30% de corrección dan 260 g", () => {
+    const f = factoresDePorcion({ fideos: [1.3, 1.25, 1.35, 1.3] }).fideos;
+    expect(Math.round(200 * f)).toBe(260);
+  });
+});
+
+describe("tus comidas de siempre", () => {
+  const anot = (nombre: string, gramos: number, momento: "almuerzo" | "cena" = "almuerzo"): Anotacion => ({
+    id: nombre + gramos + Math.random(), nombre, origen: "fresco", gramos, momento, por100: SUPREMA_COCIDA,
+  });
+  const guardada = { id: "g", nombre: "Milanesa con puré", partes: [anot("Milanesa", 220), anot("Puré", 180)] };
+
+  it("una comida guardada con las mismas partes, sin importar el orden ni las mayúsculas", () => {
+    const r = coincidenciaDeSiempre(["puré", "MILANESA"], [guardada], {}, "2026-12-16");
+    expect(r?.nombre).toBe("Milanesa con puré");
+    expect(r?.origen).toBe("guardada");
+    expect(r?.partes).toEqual([{ nombre: "Milanesa", gramos: 220 }, { nombre: "Puré", gramos: 180 }]);
+  });
+
+  it("otras partes, o más o menos, no coinciden", () => {
+    expect(coincidenciaDeSiempre(["Milanesa"], [guardada], {}, "2026-12-16")).toBeNull();
+    expect(coincidenciaDeSiempre(["Milanesa", "Puré", "Ensalada"], [guardada], {}, "2026-12-16")).toBeNull();
+    expect(coincidenciaDeSiempre(["Milanesa", "Arroz"], [guardada], {}, "2026-12-16")).toBeNull();
+    expect(coincidenciaDeSiempre([], [guardada], {}, "2026-12-16")).toBeNull();
+  });
+
+  it("una combinación anotada 3 veces en 30 días con los gramos de la última", () => {
+    const dias = {
+      "2026-12-01": [anot("Milanesa", 200), anot("Puré", 150)],
+      "2026-12-08": [anot("Milanesa", 210), anot("Puré", 160)],
+      "2026-12-14": [anot("Milanesa", 230), anot("Puré", 170)],
+    };
+    const r = coincidenciaDeSiempre(["Milanesa", "Puré"], [], dias, "2026-12-16");
+    expect(r?.origen).toBe("frecuente");
+    expect(r?.partes).toEqual([{ nombre: "Milanesa", gramos: 230 }, { nombre: "Puré", gramos: 170 }]);
+  });
+
+  it("2 veces, o hace más de 30 días, o en otro momento del día, no alcanza", () => {
+    const dos = { "2026-12-08": [anot("Milanesa", 210), anot("Puré", 160)], "2026-12-14": [anot("Milanesa", 230), anot("Puré", 170)] };
+    expect(coincidenciaDeSiempre(["Milanesa", "Puré"], [], dos, "2026-12-16")).toBeNull();
+    const viejas = { "2026-10-01": [anot("Milanesa", 1), anot("Puré", 1)], "2026-10-08": [anot("Milanesa", 1), anot("Puré", 1)], "2026-10-14": [anot("Milanesa", 1), anot("Puré", 1)] };
+    expect(coincidenciaDeSiempre(["Milanesa", "Puré"], [], viejas, "2026-12-16")).toBeNull();
+    const mezcladas = { "2026-12-01": [anot("Milanesa", 1), anot("Puré", 1, "cena")], "2026-12-08": [anot("Milanesa", 1), anot("Puré", 1, "cena")], "2026-12-14": [anot("Milanesa", 1), anot("Puré", 1, "cena")] };
+    expect(coincidenciaDeSiempre(["Milanesa", "Puré"], [], mezcladas, "2026-12-16")).toBeNull();
+  });
+});
+
+describe("el efecto de una respuesta", () => {
+  const parte = { estado: "crudo" as const, gramos: "200", gramosModelo: 200 };
+  it("cambia el estado", () => expect(aplicarEfectoAParte(parte, { tipo: "estado", estado: "cocido" }).estado).toBe("cocido"));
+  it("multiplica los gramos sin tocar lo que se aprende de la persona", () => {
+    const r = aplicarEfectoAParte(parte, { tipo: "factor", factor: 0.5 });
+    expect(r.gramos).toBe("100");
+    expect(r.gramosModelo).toBe(100);
+  });
+  it("nada y sumar no cambian la parte", () => {
+    expect(aplicarEfectoAParte(parte, { tipo: "nada" })).toBe(parte);
+    expect(aplicarEfectoAParte(parte, { tipo: "sumar", clave: null, nombre: "x", gramos: 5 })).toBe(parte);
+  });
+  it("con gramos ilegibles no inventa", () => expect(aplicarEfectoAParte({ ...parte, gramos: "mucho" }, { tipo: "factor", factor: 2 }).gramos).toBe("mucho"));
 });

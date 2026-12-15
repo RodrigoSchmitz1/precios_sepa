@@ -5,9 +5,10 @@
   mientras dure la visita y la pagina lo avisa.
 */
 import type { TablaNutricional } from "../types";
-import type { Metas } from "./comidas";
+import type { Metas, Razones } from "./comidas";
 import {
   ID_METAS,
+  ID_PORCIONES,
   idDeDia,
   idDeGuardada,
   idDePropio,
@@ -22,6 +23,7 @@ const CLAVE_METAS = "changuito.comidas.metas.v1";
 const CLAVE_PROPIOS = "changuito.comidas.propios.v1";
 const CLAVE_ESTADOS = "changuito.comidas.estado-por-corte.v1";
 const CLAVE_GUARDADAS = "changuito.comidas.guardadas.v1";
+const CLAVE_PORCIONES = "changuito.comidas.porciones.v1";
 const CLAVE_TU_PRECIO = "changuito.comidas.tu-precio.v1";
 const CLAVE_AVISO_COMPARTIR = "changuito.comidas.aviso-compartir.v1";
 
@@ -153,6 +155,24 @@ export function guardarMetas(metas: Metas, marcar = true): boolean {
   return escribir(CLAVE_METAS, metas);
 }
 
+/** Tus porciones (openspec foto-del-plato-precisa): por alimento, las ultimas razones confirmados / estimados. */
+export function leerPorciones(): Razones {
+  const crudo = leer<Razones>(CLAVE_PORCIONES, esObjeto, {});
+  const limpio: Razones = {};
+  for (const [clave, lista] of Object.entries(crudo)) {
+    if (!Array.isArray(lista)) continue;
+    const numeros = lista.filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0).slice(-10);
+    if (numeros.length > 0) limpio[clave] = numeros;
+  }
+  return limpio;
+}
+export function guardarPorciones(razones: Razones, marcar = true): boolean {
+  if (marcar && JSON.stringify(leerPorciones()) !== JSON.stringify(razones)) {
+    marcarPendientesComidas([{ id: ID_PORCIONES, tipo: "comidas_porciones", borrado: Object.keys(razones).length === 0 }]);
+  }
+  return escribir(CLAVE_PORCIONES, razones);
+}
+
 export function leerPropios(): ProductoPropio[] {
   return leer<ProductoPropio[]>(CLAVE_PROPIOS, Array.isArray, []).filter(
     (p) => typeof p?.nombre === "string" && typeof p.tabla?.kcal === "number",
@@ -220,13 +240,15 @@ export function borrarTodo(): void {
   if (uidConSesion()) {
     guardarDias({});
     guardarMetas({}, false);
+    guardarPorciones({}, false);
+    marcarPendientesComidas([{ id: ID_PORCIONES, tipo: "comidas_porciones", borrado: true }]);
     guardarPropios([]);
     guardarComidasGuardadas([]);
     marcarPendientesComidas([{ id: ID_METAS, tipo: "comidas_metas", borrado: true }]);
     pedirBorrarTodoEnLaCuenta(true);
   }
   memoria.clear();
-  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR]) {
+  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR]) {
     try {
       window.localStorage.removeItem(clave);
     } catch {

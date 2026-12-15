@@ -3439,3 +3439,23 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
 - **Pendiente (no se hizo):** "Tu precio" no se respalda en la cuenta
   (comidas-en-la-cuenta): hace falta un tipo más en la sincronización y en la
   API. Queda solo en el teléfono.
+
+## Foto del plato precisa (16-12-2026, openspec foto-del-plato-precisa)
+
+- **Texto, preguntas y corrección.** Se puede contar el plato con palabras (con
+  foto o solo texto), la lectura puede traer hasta 3 preguntas con efectos
+  cerrados (estado, factor de gramos, sumar una parte) que se aplican en el
+  teléfono, y `POST /nutricion/corregir-plato` recalcula con una frase sin
+  foto. Tus porciones (`changuito.comidas.porciones.v1`, tipo `comidas_porciones`
+  en la cuenta): mediana de las últimas 10 razones confirmados/estimados, con
+  3 como mínimo y tope de 0,5 a 2.
+- **Prueba con Gemini real, solo texto (sin fotos todavía, 3 lecturas y 1
+  corrección con gemini-3.5-flash-lite, ~15.800 tokens de entrada y 750 de
+  salida en total).** Parte bien el texto y la corrección ("comí la mitad"
+  divide los gramos). Dos hallazgos: la primera unidad del USDA no siempre es
+  una porción (una "cabeza" de lechuga son 360 g: ahora una unidad de fresco
+  mayor a 250 g no se usa de ancla) y la empanada de carne ancla en 35 g,
+  chica para una empanada argentina (dato del USDA, sin corregir).
+- **Línea de base con comida pesada: pendiente.** Falta armar los 30 platos en
+  `datos_privados/platos/` (`foto.jpg` + `pesado.json`) y correr
+  `orquestacion/scripts/medir_fotos_del_plato.py`.

@@ -39,7 +39,7 @@ DIAS_LAPIDA = 90
 DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
 # Mis comidas (openspec comidas-en-la-cuenta): van solo al espacio personal.
-TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada"}
+TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones"}
 TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "fundador"} | TIPOS_COMIDAS
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
@@ -237,6 +237,20 @@ def _comidas_metas_validas(d: dict, id_reg: str) -> bool:
     return id_reg == "cm" and set(d) <= METAS and all(_numero(v, 0, 100_000) for v in d.values())
 
 
+def _comidas_porciones_validas(d: dict, id_reg: str) -> bool:
+    """Tus porciones (openspec foto-del-plato-precisa): por alimento, las ultimas
+    razones entre los gramos confirmados y los estimados."""
+    razones = d.get("razones")
+    return (
+        id_reg == "cp" and set(d) == {"razones"} and isinstance(razones, dict) and len(razones) <= 300
+        and all(
+            isinstance(k, str) and 0 < len(k) <= 80 and isinstance(v, list) and 1 <= len(v) <= 10
+            and all(_numero(x, 0.05, 20) for x in v)
+            for k, v in razones.items()
+        )
+    )
+
+
 def _producto_propio_valido(d: dict, id_reg: str) -> bool:
     return (
         set(d) <= {"id", "nombre", "codigo", "tabla"}
@@ -291,6 +305,7 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
         else _fundador_valido(datos, id_reg) if tipo == "fundador"
         else _comidas_dia_valido(datos, id_reg) if tipo == "comidas_dia"
         else _comidas_metas_validas(datos, id_reg) if tipo == "comidas_metas"
+        else _comidas_porciones_validas(datos, id_reg) if tipo == "comidas_porciones"
         else _producto_propio_valido(datos, id_reg) if tipo == "producto_propio"
         else _comida_guardada_valida(datos, id_reg) if tipo == "comida_guardada"
         else _rubros_validos(datos, id_reg)

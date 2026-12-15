@@ -21,7 +21,7 @@ import type {
   ProductoSugerido,
   PromoCerca,
   ResultadoLista,
-  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, TablaDeUsuarios } from "../types";
+  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, ParteParaCorregir, TablaDeUsuarios } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 
@@ -504,13 +504,24 @@ export async function leerTablaDelEnvase(foto: string): Promise<LecturaDeTabla> 
 
 /** Las partes de un plato leidas de una foto (openspec foto-del-plato). foto: JPEG en base64,
  *  sin el prefijo data:. Trae que alimento es cada parte y los gramos; los valores salen de las bases. */
-export async function leerPlato(foto: string): Promise<LecturaDePlato> {
+export async function leerPlato(foto: string | null, texto?: string): Promise<LecturaDePlato> {
   const respuesta = await fetch(`${API_BASE}/nutricion/leer-plato`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ foto }),
+    body: JSON.stringify({ ...(foto ? { foto } : {}), ...(texto ? { texto } : {}) }),
   });
   if (!respuesta.ok) await fallar(respuesta, "No se pudo leer el plato");
+  return respuesta.json();
+}
+
+/** Corrige un plato ya leido con una frase, sin mandar la foto (openspec foto-del-plato-precisa). */
+export async function corregirPlato(partes: ParteParaCorregir[], frase: string): Promise<LecturaDePlato> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/corregir-plato`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ partes, frase }),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "No se pudo corregir el plato");
   return respuesta.json();
 }
 

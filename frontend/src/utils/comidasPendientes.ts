@@ -13,13 +13,15 @@ const CLAVE_PENDIENTES = "changuito.comidas.pendientes.v1";
 const CLAVE_VERSION = "changuito.comidas.version.v1";
 const CLAVE_BORRAR_TODO = "changuito.comidas.borrar-todo.v1";
 
-export type TipoComida = "comidas_dia" | "comidas_metas" | "producto_propio" | "comida_guardada";
+export type TipoComida = "comidas_dia" | "comidas_metas" | "producto_propio" | "comida_guardada" | "comidas_porciones";
 export type PendienteComida = { id: string; tipo: TipoComida; borrado: boolean };
 /** Lo que se sabe de la copia en la cuenta: de quien es y hasta que version llego este telefono. */
 export type VersionComidas = { uid: string; version: number; ultima_vez: number | null };
 
 export const idDeDia = (fecha: string) => `cd-${fecha}`;
 export const ID_METAS = "cm";
+/** Tus porciones (openspec foto-del-plato-precisa): un solo registro. */
+export const ID_PORCIONES = "cp";
 export const idDePropio = (id: string) => `pp-${id}`;
 export const idDeGuardada = (id: string) => `cg-${id}`;
 

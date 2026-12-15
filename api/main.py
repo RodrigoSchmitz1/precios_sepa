@@ -1984,7 +1984,13 @@ def leer_tabla_del_envase(datos: FotoDeTabla, request: Request):
 
 
 class FotoDePlato(BaseModel):
-    foto: str
+    foto: str | None = None
+    texto: str | None = None
+
+
+class CorreccionDePlato(BaseModel):
+    partes: list
+    frase: str
 
 
 def _leer_plato_falso() -> dict:
@@ -2000,15 +2006,68 @@ def leer_plato(datos: FotoDePlato, request: Request):
     alimento de nuestras bases es cada una, crudo o cocido, y los gramos
     estimados. Los valores nutricionales NO salen de aca: la pagina los toma de
     sus bases. Misma foto en memoria, interruptor y topes que los tickets."""
-    foto, error = _recibir_foto(datos.foto, request, "buscar el plato a mano")
-    if error:
-        return error
+    texto = foto_del_plato.limpiar_texto(datos.texto)
+    if datos.foto is None and not texto:
+        return JSONResponse(status_code=422, content={"detail": "Mandá una foto o contá qué comiste."})
+    foto = None
+    if datos.foto is not None:
+        foto, error = _recibir_foto(datos.foto, request, "buscar el plato a mano")
+        if error:
+            return error
+    else:
+        error = _permitir_texto(request)
+        if error:
+            return error
     falsa = _leer_plato_falso() if os.getenv("PLATO_FALSO") and not os.getenv("K_SERVICE") else None
-    crudo, error = _leer_foto_con_gemini(
-        lambda cliente: foto_del_plato.leer_con_gemini(cliente, foto, foto_del_plato.catalogo()), falsa)
+    items = foto_del_plato.catalogo()
+    crudo, error = _leer_foto_con_gemini(lambda cliente: foto_del_plato.leer_con_gemini(cliente, foto, items, texto), falsa)
     if error:
         return error
-    return foto_del_plato.limpiar_plato(crudo, foto_del_plato.catalogo())
+    return foto_del_plato.limpiar_lectura(crudo, items)
+
+
+def _permitir_texto(request: Request):
+    """Un pedido sin foto (solo texto) comparte interruptor y topes con los de foto.
+    Devuelve None si pasa, o la respuesta de error."""
+    if not fotos_de_tickets_activas():
+        return JSONResponse(status_code=503, content={
+            "detail": "Por ahora la lectura con IA no está disponible. Podés buscar el plato a mano."})
+    tope = _topes_tickets.permitir(_ip_del_pedido(request))
+    if tope == "ip":
+        return JSONResponse(status_code=429, content={
+            "detail": "Hiciste muchos pedidos en la última hora. Probá de nuevo más tarde, o podés buscar el plato a mano."})
+    if tope == "dia":
+        return JSONResponse(status_code=503, content={
+            "detail": "Hoy se hicieron muchos pedidos y llegamos al tope del día. Podés buscar el plato a mano."})
+    return None
+
+
+@api.post("/nutricion/corregir-plato")
+def corregir_plato(datos: CorreccionDePlato, request: Request):
+    """Recalcula un plato con una frase (openspec foto-del-plato-precisa): las
+    partes ya leidas y lo que cambia la persona, sin volver a mandar la foto.
+    Mismo interruptor y topes que las fotos, con la misma limpieza."""
+    frase = foto_del_plato.limpiar_texto(datos.frase)
+    partes = foto_del_plato.limpiar_partes_enviadas(datos.partes)
+    if not frase or not partes:
+        return JSONResponse(status_code=422, content={"detail": "Contá qué cambiar."})
+    error = _permitir_texto(request)
+    if error:
+        return error
+    falsa = _corregir_plato_falso() if os.getenv("PLATO_FALSO") and not os.getenv("K_SERVICE") else None
+    items = foto_del_plato.catalogo()
+    crudo, error = _leer_foto_con_gemini(lambda cliente: foto_del_plato.corregir_con_gemini(cliente, partes, frase, items), falsa)
+    if error:
+        return error
+    return foto_del_plato.limpiar_plato(crudo, items)
+
+
+def _corregir_plato_falso() -> dict:
+    # Con PLATO_FALSO=<nombre> sirve fixtures/platos/<nombre>-corregido.json si existe. No vale en Cloud Run.
+    nombre = os.path.basename(os.getenv("PLATO_FALSO", ""))
+    ruta = os.path.join(_FIXTURES, "platos", f"{nombre}-corregido.json")
+    with open(ruta if os.path.exists(ruta) else os.path.join(_FIXTURES, "platos", f"{nombre}.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
 
 
 class CategoriasDeTuCanasta(BaseModel):

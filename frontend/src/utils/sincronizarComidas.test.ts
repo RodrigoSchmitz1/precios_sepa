@@ -7,10 +7,12 @@ import {
   guardarComidasGuardadas,
   guardarDias,
   guardarMetas,
+  guardarPorciones,
   guardarPropios,
   leerComidasGuardadas,
   leerDias,
   leerMetas,
+  leerPorciones,
   leerPropios,
   type Anotacion,
 } from "./comidasGuardadas";
@@ -40,7 +42,7 @@ function servidorFalso() {
     llamadas.push({ ruta, espacio: id, ids: (cuerpo.registros ?? []).map((r: { id: string }) => r.id) });
     if (ruta === "/espacio/subir") {
       for (const r of cuerpo.registros as { id: string; tipo: string; datos: unknown; borrado?: boolean }[]) {
-        const esComida = ["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada"].includes(r.tipo);
+        const esComida = ["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones"].includes(r.tipo);
         if ((esComida && !id.startsWith("p_")) || r.id === invalido) {
           return responder(422, { detail: { motivo: "dato_invalido", mensaje: "no", id: r.id } });
         }
@@ -245,5 +247,28 @@ describe("Mis comidas en la cuenta", () => {
     olvidarCuenta(true);
     expect(leerPendientesComidas()).toEqual([]);
     expect(leerDias()[fecha(0)]).toHaveLength(1);
+  });
+
+  it("tus porciones viajan con la cuenta y llegan a otro teléfono", async () => {
+    const irA = telefonos();
+    irA("viejo");
+    aplicarResumen(resumen("ro"));
+    guardarPorciones({ "plato:fideos-cocidos": [1.3, 1.25, 1.35] });
+    expect(await sincronizarComidas()).toEqual({ estado: "ok" });
+    expect(srv.vivos("p_ro").map((r) => r.id)).toEqual(["cp"]);
+    irA("nuevo");
+    aplicarResumen(resumen("ro"));
+    expect(await sincronizarComidas()).toEqual({ estado: "ok" });
+    expect(leerPorciones()).toEqual({ "plato:fideos-cocidos": [1.3, 1.25, 1.35] });
+  });
+
+  it("Borrar todo también borra tus porciones de la cuenta", async () => {
+    aplicarResumen(resumen("ro"));
+    guardarPorciones({ "plato:fideos-cocidos": [1.3, 1.25, 1.35] });
+    await sincronizarComidas();
+    borrarTodo();
+    await sincronizarComidas();
+    expect(srv.vivos("p_ro")).toEqual([]);
+    expect(leerPorciones()).toEqual({});
   });
 });

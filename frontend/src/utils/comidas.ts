@@ -4,8 +4,9 @@
   llegan de /nutricion/cortes y comidas.test.ts corre los mismos casos que el
   test de Python.
 */
-import type { TablaNutricional, UmbralesTabla } from "../types";
-import { correrDia, nuevoId, type Anotacion, type Dias, type Momento } from "./comidasGuardadas";
+import type { EfectoDePregunta, TablaNutricional, UmbralesTabla } from "../types";
+import { correrDia, nuevoId, type Anotacion, type ComidaGuardada, type Dias, type Momento } from "./comidasGuardadas";
+import { normalizar } from "./texto";
 import { formatearNumero, formatearPesos } from "./formato";
 import { formatearValor } from "./nutricion";
 
@@ -369,4 +370,95 @@ export function costoDeLaSemana(dias: Dias, hasta: string): { promedio: number |
 export function fraseDeCostoSemanal(s: { promedio: number | null; dias: number }): string | null {
   if (s.promedio === null) return null;
   return `Comer te costó ${formatearCosto(s.promedio)} por día en promedio (${s.dias} ${s.dias === 1 ? "día" : "días"} con precio)`;
+}
+
+
+/* Foto del plato precisa (openspec foto-del-plato-precisa). */
+
+/** Tus porciones: cuantas correcciones hacen falta, cuantas se recuerdan y el tope del factor. */
+export const CORRECCIONES_MINIMAS = 3;
+export const CORRECCIONES_RECORDADAS = 10;
+export const FACTOR_MINIMO = 0.5;
+export const FACTOR_MAXIMO = 2;
+/** Una comida "de siempre" por repeticion: veces en los ultimos dias. */
+export const VECES_DE_SIEMPRE = 3;
+export const DIAS_DE_SIEMPRE = 30;
+
+/** Por alimento (la clave del catalogo), las ultimas razones entre los gramos confirmados y los estimados. */
+export type Razones = Record<string, number[]>;
+
+function mediana(numeros: number[]): number {
+  const orden = [...numeros].sort((a, b) => a - b);
+  const medio = Math.floor(orden.length / 2);
+  return orden.length % 2 ? orden[medio] : (orden[medio - 1] + orden[medio]) / 2;
+}
+
+/** Suma una correccion: lo que la persona dejo sobre lo que estimo la foto. Ignora lo que no sirve. */
+export function sumarRazon(razones: Razones, clave: string, estimados: number, confirmados: number): Razones {
+  if (!(estimados > 0) || !(confirmados > 0) || !Number.isFinite(estimados) || !Number.isFinite(confirmados)) return razones;
+  const anteriores = razones[clave] ?? [];
+  return { ...razones, [clave]: [...anteriores, confirmados / estimados].slice(-CORRECCIONES_RECORDADAS) };
+}
+
+/** Cuanto corrige la persona cada alimento: la mediana de las ultimas razones, entre 0,5 y 2, y solo con 3 correcciones o mas. */
+export function factoresDePorcion(razones: Razones): Record<string, number> {
+  const factores: Record<string, number> = {};
+  for (const [clave, lista] of Object.entries(razones)) {
+    const validas = lista.filter((r) => Number.isFinite(r) && r > 0).slice(-CORRECCIONES_RECORDADAS);
+    if (validas.length < CORRECCIONES_MINIMAS) continue;
+    factores[clave] = Math.min(FACTOR_MAXIMO, Math.max(FACTOR_MINIMO, mediana(validas)));
+  }
+  return factores;
+}
+
+export type ParteDeSiempre = { nombre: string; gramos: number };
+export type ComidaDeSiempre = { nombre: string; partes: ParteDeSiempre[]; origen: "guardada" | "frecuente" };
+
+const conjunto = (nombres: string[]) => [...new Set(nombres.map(normalizar))].sort().join("|");
+
+/**
+ * Si las partes leidas son una comida guardada o una combinacion repetida (3 veces
+ * en 30 dias, en el mismo momento del dia), la devuelve con los gramos de siempre.
+ * Se compara por el nombre de las partes y se hace en el telefono.
+ */
+export function coincidenciaDeSiempre(nombres: string[], guardadas: ComidaGuardada[], dias: Dias, hoy: string): ComidaDeSiempre | null {
+  const actual = conjunto(nombres);
+  if (nombres.length === 0 || new Set(nombres.map(normalizar)).size !== nombres.length) return null;
+  for (const guardada of guardadas) {
+    if (guardada.partes.length === nombres.length && conjunto(guardada.partes.map((p) => p.nombre)) === actual) {
+      return { nombre: guardada.nombre, partes: guardada.partes.map((p) => ({ nombre: p.nombre, gramos: p.gramos })), origen: "guardada" };
+    }
+  }
+  const desde = correrDia(hoy, -(DIAS_DE_SIEMPRE - 1));
+  const veces = new Map<string, { fecha: string; partes: ParteDeSiempre[] }[]>();
+  for (const [fecha, anotaciones] of Object.entries(dias)) {
+    if (fecha < desde || fecha > hoy) continue;
+    const porMomento = new Map<string, Anotacion[]>();
+    for (const a of anotaciones) porMomento.set(a.momento ?? "", [...(porMomento.get(a.momento ?? "") ?? []), a]);
+    for (const grupo of porMomento.values()) {
+      if (grupo.length !== nombres.length) continue;
+      const clave = conjunto(grupo.map((a) => a.nombre));
+      veces.set(clave, [...(veces.get(clave) ?? []), { fecha, partes: grupo.map((a) => ({ nombre: a.nombre, gramos: a.gramos })) }]);
+    }
+  }
+  const repetidas = veces.get(actual);
+  if (!repetidas || repetidas.length < VECES_DE_SIEMPRE) return null;
+  const ultima = repetidas.reduce((a, b) => (b.fecha > a.fecha ? b : a));
+  return { nombre: ultima.partes.map((p) => p.nombre).join(" y "), partes: ultima.partes, origen: "frecuente" };
+}
+
+/** Lo minimo de una parte para aplicar el efecto de una respuesta. */
+export type ParteAjustable = { estado: "crudo" | "cocido"; gramos: string; gramosModelo?: number };
+
+/** Aplica el efecto de una respuesta a una parte: estado o gramos. "sumar" y "nada" no la cambian. */
+export function aplicarEfectoAParte<T extends ParteAjustable>(parte: T, efecto: EfectoDePregunta): T {
+  if (efecto.tipo === "estado") return { ...parte, estado: efecto.estado };
+  if (efecto.tipo === "factor") {
+    const actual = leerGramos(parte.gramos);
+    if (!actual) return parte;
+    const nuevos = Math.min(GRAMOS_MAXIMOS, Math.max(GRAMOS_MINIMOS, Math.round(actual * efecto.factor)));
+    // Lo que cambia una respuesta no es una correccion de la persona: no cuenta para aprender sus porciones.
+    return { ...parte, gramos: String(nuevos), gramosModelo: parte.gramosModelo === undefined ? undefined : parte.gramosModelo * (nuevos / actual) };
+  }
+  return parte;
 }

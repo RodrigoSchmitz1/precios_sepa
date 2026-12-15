@@ -50,6 +50,31 @@ class TestComidasEnLaCuenta(Base):
         self.assertEqual(set(bajado), {"cd-2026-12-14", "cd-2026-12-13", "cm", "pp-p1", "cg-g1"})
         self.assertEqual(bajado["cd-2026-12-14"]["datos"]["anotaciones"][0]["gramos"], 200)
 
+    def test_tus_porciones_se_guardan_y_se_validan(self):
+        # openspec foto-del-plato-precisa
+        self.entrar("ro")
+        bien = {"id": "cp", "tipo": "comidas_porciones", "datos": {"razones": {"plato:pure-de-papas": [1.3, 1.25, 1.35]}}}
+        self.assertEqual(self.subir("ro", "p_ro", bien).status_code, 200)
+        self.assertEqual([x["id"] for x in self.cambios("ro", "p_ro").json()["registros"]], ["cp"])
+        malos = [
+            {"razones": {"plato:pure": []}},                               # sin razones
+            {"razones": {"plato:pure": [1] * 11}},                         # mas de 10
+            {"razones": {"plato:pure": [50]}},                             # imposible
+            {"razones": {"plato:pure": ["mucho"]}},
+            {"razones": "basura"},
+            {"razones": {}, "otro": 1},
+        ]
+        for datos in malos:
+            res = self.subir("ro", "p_ro", {"id": "cp", "tipo": "comidas_porciones", "datos": datos})
+            self.assertEqual(res.status_code, 422, datos)
+        res = self.subir("ro", "p_ro", {"id": "otro", "tipo": "comidas_porciones", "datos": bien["datos"]})
+        self.assertEqual(res.status_code, 422)
+
+    def test_tus_porciones_no_van_a_un_hogar(self):
+        id_hogar = self.hogar_de_dos()
+        res = self.subir("ro", id_hogar, {"id": "cp", "tipo": "comidas_porciones", "datos": {"razones": {"x": [1]}}})
+        self.assertEqual(res.status_code, 422)
+
     def test_en_un_hogar_se_rechaza_y_no_se_guarda_nada(self):
         id_hogar = self.hogar_de_dos()
         for r in (dia(), METAS, propio(), guardada()):

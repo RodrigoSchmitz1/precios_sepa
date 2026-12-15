@@ -41,7 +41,7 @@ export type ResumenCuenta = {
 };
 
 /** Los de Mis comidas (openspec comidas-en-la-cuenta): solo en el espacio personal. */
-export type TipoDeComidas = "comidas_dia" | "comidas_metas" | "producto_propio" | "comida_guardada";
+export type TipoDeComidas = "comidas_dia" | "comidas_metas" | "producto_propio" | "comida_guardada" | "comidas_porciones";
 
 export type RegistroApi = {
   id: string;
