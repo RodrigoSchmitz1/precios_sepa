@@ -21,7 +21,7 @@ import type {
   ProductoSugerido,
   PromoCerca,
   ResultadoLista,
-  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto } from "../types";
+  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, TablaDeUsuarios } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 
@@ -402,6 +402,25 @@ export async function obtenerNutricionDelProducto(idProducto: string, cadenas?: 
   const consulta = conCadenas(new URLSearchParams(), cadenas);
   const respuesta = await fetch(`${API_BASE}/nutricion/producto/${encodeURIComponent(idProducto)}${consulta}`);
   if (!respuesta.ok) await fallar(respuesta, "Error al traer la tabla nutricional");
+  return leerJson(respuesta);
+}
+
+/* Mis comidas (openspec registro-de-comidas). */
+export async function obtenerCortes(): Promise<CortesRespuesta> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/cortes`);
+  if (!respuesta.ok) await fallar(respuesta, "Error al traer los cortes");
+  return leerJson(respuesta);
+}
+
+export async function obtenerFrutasYVerduras(): Promise<FrescosRespuesta> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/frutas-y-verduras`);
+  if (!respuesta.ok) await fallar(respuesta, "Error al traer las frutas y verduras");
+  return leerJson(respuesta);
+}
+
+export async function obtenerTablaDeUsuarios(codigo: string): Promise<TablaDeUsuarios> {
+  const respuesta = await fetch(`${API_BASE}/tablas-de-usuarios/${encodeURIComponent(codigo)}`);
+  if (!respuesta.ok) await fallar(respuesta, "Error al buscar la tabla");
   return leerJson(respuesta);
 }
 

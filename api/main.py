@@ -35,10 +35,13 @@ import espacio
 import fotos
 import mismo_producto
 import nutricion
+import nutricion_cortes
+import nutricion_frescos
 import paginas
 import promos_bancarias
 import precios_por_sucursal
 import senales
+import tablas_usuarios
 import tickets
 import vidriera_guardada
 
@@ -73,6 +76,11 @@ api = FastAPI(title="precios_sepa API")
 api.include_router(cuenta.router)
 api.include_router(espacio.router)
 api.include_router(especial.router)
+# Mis comidas (openspec registro-de-comidas): los cortes y las tablas compartidas,
+# estas detras de TABLAS_DE_USUARIOS_ACTIVAS.
+api.include_router(nutricion_cortes.router)
+api.include_router(nutricion_frescos.router)
+api.include_router(tablas_usuarios.router)
 
 # Origenes permitidos: en desarrollo el dev server de Vite, en produccion el
 # dominio donde quede publicado el frontend. Se pasa por variable de entorno

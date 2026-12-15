@@ -77,6 +77,14 @@ const SECCIONES: Seccion[] = [
     ],
   },
   {
+    ruta: "/comidas",
+    nombre: "Mis comidas",
+    parrafos: [
+      "Los cortes de pollo y vaca salen de USDA FoodData Central (dominio público), cada 100 g crudos o cocidos. Son valores de referencia: la grasa real depende de cuánta grasa tenga la pieza. La carne cocida pesa menos que cruda, así que hay que decir cómo se pesó.",
+      "Los productos del súper usan la tabla de Open Food Facts (ODbL), y los que cargás vos, la del envase, con las mismas reglas. Lo que anotás queda en tu teléfono: no se manda a ningún lado.",
+    ],
+  },
+  {
     ruta: "/inflacion",
     nombre: "Inflación",
     parrafos: [

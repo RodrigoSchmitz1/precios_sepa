@@ -10,7 +10,7 @@ import GastosPage from "./pages/GastosPage";
 import NoEncontradaPage from "./pages/NoEncontradaPage";
 import ErrorDeSeccion from "./pages/ErrorDeSeccion";
 // Lo del menu Mas se descarga recien al abrirlo (pages/diferidas.tsx).
-import { ComoSeCalculaPage, EspecialPage, InflacionPage, NutricionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
+import { ComidasPage, ComoSeCalculaPage, EspecialPage, InflacionPage, NutricionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
 
 const router = createBrowserRouter([
   {
@@ -35,6 +35,8 @@ const router = createBrowserRouter([
           { path: "mismo-producto", element: <MismoProductoPage /> },
           // Nutricion por peso (openspec nutricion-por-peso).
           { path: "nutricion", element: <NutricionPage /> },
+          // Mis comidas (openspec registro-de-comidas).
+          { path: "comidas", element: <ComidasPage /> },
           { path: "lista", element: <ListaPage /> },
           { path: "gastos", element: <GastosPage /> },
           // La invitacion a un hogar (openspec gastos-compartidos): el codigo va en el fragmento (#c=).

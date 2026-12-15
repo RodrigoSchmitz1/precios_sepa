@@ -62,7 +62,7 @@ function Layout() {
               contenido y, con el logo mas grande, empujaba la barra hasta
               meter scroll horizontal en pantallas angostas. Con min-w-0 hace
               lo que dice el comentario de arriba: scrollea ella sola. */}
-          <nav className="hidden sm:flex gap-1 overflow-x-auto -mx-1 px-1 min-w-0">
+          <nav className="hidden sm:flex gap-0.5 overflow-x-auto -mx-1 px-1 min-w-0">
             {SECCIONES.map((seccion) => (
               <NavLink
                 key={seccion.ruta}
@@ -70,7 +70,7 @@ function Layout() {
                 end={seccion.ruta === "/"}
                 className={({ isActive }) =>
                   [
-                    "whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors",
+                    "whitespace-nowrap rounded-full px-2 py-2 text-sm font-semibold transition-colors",
                     isActive
                       ? "bg-marca text-white shadow-[0_4px_12px_rgb(91_61_245/0.3)]"
                       : "text-tinta-media hover:text-marca hover:bg-marca-tenue",

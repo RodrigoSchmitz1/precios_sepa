@@ -1,0 +1,1450 @@
+{
+ "fecha": "2026-12-15",
+ "fuente": "USDA FoodData Central, SR Legacy; desperdicio de SR28",
+ "licencia": "Dominio público (CC0 1.0)",
+ "unidad": "cada 100 g de porción comestible; hidratos disponibles; sodio en mg",
+ "alimentos": [
+  {
+   "clave": "banana",
+   "nombre": "Banana",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 173944,
+    "kcal": 89.0,
+    "proteinas": 1.1,
+    "hidratos": 20.2,
+    "azucares": 12.2,
+    "grasas": 0.3,
+    "saturadas": 0.1,
+    "fibra": 2.6,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 118
+     },
+     {
+      "nombre": "1 chica",
+      "gramos": 101
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 136
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 36,
+    "que": "cáscara"
+   }
+  },
+  {
+   "clave": "manzana",
+   "nombre": "Manzana",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 171688,
+    "kcal": 52.0,
+    "proteinas": 0.3,
+    "hidratos": 11.4,
+    "azucares": 10.4,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 2.4,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 182
+     },
+     {
+      "nombre": "1 chica",
+      "gramos": 149
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 223
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 10,
+    "que": "corazón y cabo"
+   }
+  },
+  {
+   "clave": "naranja",
+   "nombre": "Naranja",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169097,
+    "kcal": 47.0,
+    "proteinas": 0.9,
+    "hidratos": 9.4,
+    "azucares": 9.3,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 2.4,
+    "sodio": 0.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 131
+     },
+     {
+      "nombre": "1 chica",
+      "gramos": 96
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 184
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 27,
+    "que": "cáscara y semillas"
+   }
+  },
+  {
+   "clave": "mandarina",
+   "nombre": "Mandarina",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169105,
+    "kcal": 53.0,
+    "proteinas": 0.8,
+    "hidratos": 11.5,
+    "azucares": 10.6,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 1.8,
+    "sodio": 2.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 88
+     },
+     {
+      "nombre": "1 chica",
+      "gramos": 76
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 120
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 26,
+    "que": "cáscara y semillas"
+   }
+  },
+  {
+   "clave": "limon",
+   "nombre": "Limón (pulpa y jugo)",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 167746,
+    "kcal": 29.0,
+    "proteinas": 1.1,
+    "hidratos": 6.5,
+    "azucares": 2.5,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 2.8,
+    "sodio": 2.0,
+    "unidades": [
+     {
+      "nombre": "1 limón",
+      "gramos": 84
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 47,
+    "que": "cáscara y semillas"
+   }
+  },
+  {
+   "clave": "pera",
+   "nombre": "Pera",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169118,
+    "kcal": 57.0,
+    "proteinas": 0.4,
+    "hidratos": 12.1,
+    "azucares": 9.8,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 3.1,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 178
+     },
+     {
+      "nombre": "1 chica",
+      "gramos": 148
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 230
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 10,
+    "que": "corazón, cabo y semillas"
+   }
+  },
+  {
+   "clave": "durazno",
+   "nombre": "Durazno",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169928,
+    "kcal": 39.0,
+    "proteinas": 0.9,
+    "hidratos": 8.0,
+    "azucares": 8.4,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 1.5,
+    "sodio": 0.0,
+    "unidades": [
+     {
+      "nombre": "1 mediano",
+      "gramos": 150
+     },
+     {
+      "nombre": "1 chico",
+      "gramos": 130
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 175
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 4,
+    "que": "carozo"
+   }
+  },
+  {
+   "clave": "frutilla",
+   "nombre": "Frutilla",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 167762,
+    "kcal": 32.0,
+    "proteinas": 0.7,
+    "hidratos": 5.7,
+    "azucares": 4.9,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 2.0,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 12
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 18
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 6,
+    "que": "cabito y hojas"
+   }
+  },
+  {
+   "clave": "uva",
+   "nombre": "Uva",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 174683,
+    "kcal": 69.0,
+    "proteinas": 0.7,
+    "hidratos": 17.2,
+    "azucares": 15.5,
+    "grasas": 0.2,
+    "saturadas": 0.1,
+    "fibra": 0.9,
+    "sodio": 2.0
+   },
+   "desperdicio": {
+    "porcentaje": 4,
+    "que": "escobajo"
+   }
+  },
+  {
+   "clave": "kiwi",
+   "nombre": "Kiwi",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 168153,
+    "kcal": 61.0,
+    "proteinas": 1.1,
+    "hidratos": 11.7,
+    "azucares": 9.0,
+    "grasas": 0.5,
+    "saturadas": 0.0,
+    "fibra": 3.0,
+    "sodio": 3.0,
+    "unidades": [
+     {
+      "nombre": "1 kiwi",
+      "gramos": 69
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 24,
+    "que": "cáscara"
+   }
+  },
+  {
+   "clave": "anana",
+   "nombre": "Ananá",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169124,
+    "kcal": 50.0,
+    "proteinas": 0.5,
+    "hidratos": 11.7,
+    "azucares": 9.8,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 1.4,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 rodaja",
+      "gramos": 84
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 49,
+    "que": "cáscara, corona y centro"
+   }
+  },
+  {
+   "clave": "sandia",
+   "nombre": "Sandía",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 167765,
+    "kcal": 30.0,
+    "proteinas": 0.6,
+    "hidratos": 7.1,
+    "azucares": 6.2,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 0.4,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 tajada",
+      "gramos": 286
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 48,
+    "que": "cáscara y semillas"
+   }
+  },
+  {
+   "clave": "melon",
+   "nombre": "Melón",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169092,
+    "kcal": 34.0,
+    "proteinas": 0.8,
+    "hidratos": 7.3,
+    "azucares": 7.9,
+    "grasas": 0.2,
+    "saturadas": 0.1,
+    "fibra": 0.9,
+    "sodio": 16.0,
+    "unidades": [
+     {
+      "nombre": "1 tajada",
+      "gramos": 69
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 49,
+    "que": "cáscara y semillas"
+   }
+  },
+  {
+   "clave": "ciruela",
+   "nombre": "Ciruela",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169949,
+    "kcal": 46.0,
+    "proteinas": 0.7,
+    "hidratos": 10.0,
+    "azucares": 9.9,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 1.4,
+    "sodio": 0.0,
+    "unidades": [
+     {
+      "nombre": "1 ciruela",
+      "gramos": 66
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 6,
+    "que": "carozo"
+   }
+  },
+  {
+   "clave": "palta",
+   "nombre": "Palta",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 171705,
+    "kcal": 160.0,
+    "proteinas": 2.0,
+    "hidratos": 1.8,
+    "azucares": 0.7,
+    "grasas": 14.7,
+    "saturadas": 2.1,
+    "fibra": 6.7,
+    "sodio": 7.0,
+    "unidades": [
+     {
+      "nombre": "1 palta",
+      "gramos": 201
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 26,
+    "que": "carozo y cáscara"
+   },
+   "nota": "La grasa varía mucho con la variedad: la Hass tiene más."
+  },
+  {
+   "clave": "pomelo",
+   "nombre": "Pomelo rosado",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 174673,
+    "kcal": 42.0,
+    "proteinas": 0.8,
+    "hidratos": 9.1,
+    "azucares": 6.9,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 1.6,
+    "sodio": 0.0
+   },
+   "desperdicio": {
+    "porcentaje": 49,
+    "que": "cáscara, semillas y membranas"
+   }
+  },
+  {
+   "clave": "damasco",
+   "nombre": "Damasco",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 171697,
+    "kcal": 48.0,
+    "proteinas": 1.4,
+    "hidratos": 9.1,
+    "azucares": 9.2,
+    "grasas": 0.4,
+    "saturadas": 0.0,
+    "fibra": 2.0,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 damasco",
+      "gramos": 35
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 7,
+    "que": "carozo"
+   }
+  },
+  {
+   "clave": "cereza",
+   "nombre": "Cereza",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 171719,
+    "kcal": 63.0,
+    "proteinas": 1.1,
+    "hidratos": 13.9,
+    "azucares": 12.8,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 2.1,
+    "sodio": 0.0,
+    "unidades": [
+     {
+      "nombre": "1 cereza",
+      "gramos": 8
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 8,
+    "que": "carozo y cabo"
+   }
+  },
+  {
+   "clave": "arandanos",
+   "nombre": "Arándanos",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 171711,
+    "kcal": 57.0,
+    "proteinas": 0.7,
+    "hidratos": 12.1,
+    "azucares": 10.0,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 2.4,
+    "sodio": 1.0
+   },
+   "desperdicio": {
+    "porcentaje": 5,
+    "que": "cabitos y frutos feos"
+   }
+  },
+  {
+   "clave": "mango",
+   "nombre": "Mango",
+   "grupo": "Frutas",
+   "crudo": {
+    "fdc": 169910,
+    "kcal": 60.0,
+    "proteinas": 0.8,
+    "hidratos": 13.4,
+    "azucares": 13.7,
+    "grasas": 0.4,
+    "saturadas": 0.1,
+    "fibra": 1.6,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 mango",
+      "gramos": 336
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 29,
+    "que": "carozo y cáscara"
+   }
+  },
+  {
+   "clave": "papa",
+   "nombre": "Papa",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170026,
+    "kcal": 77.0,
+    "proteinas": 2.0,
+    "hidratos": 15.4,
+    "azucares": 0.8,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 2.1,
+    "sodio": 6.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 213
+     },
+     {
+      "nombre": "1 chica",
+      "gramos": 170
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 369
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 170438,
+    "como": "hervida",
+    "kcal": 87.0,
+    "proteinas": 1.9,
+    "hidratos": 18.3,
+    "azucares": 0.9,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 1.8,
+    "sodio": 4.0,
+    "unidades": [
+     {
+      "nombre": "1 papa",
+      "gramos": 136
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 25,
+    "que": "cáscara y recortes"
+   }
+  },
+  {
+   "clave": "batata",
+   "nombre": "Batata",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 168482,
+    "kcal": 86.0,
+    "proteinas": 1.6,
+    "hidratos": 17.1,
+    "azucares": 4.2,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 3.0,
+    "sodio": 55.0,
+    "unidades": [
+     {
+      "nombre": "1 batata",
+      "gramos": 130
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 168484,
+    "como": "hervida",
+    "kcal": 76.0,
+    "proteinas": 1.4,
+    "hidratos": 15.2,
+    "azucares": 5.7,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 2.5,
+    "sodio": 27.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 151
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 28,
+    "que": "cáscara y recortes"
+   }
+  },
+  {
+   "clave": "tomate",
+   "nombre": "Tomate",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170457,
+    "kcal": 18.0,
+    "proteinas": 0.9,
+    "hidratos": 2.7,
+    "azucares": 2.6,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 1.2,
+    "sodio": 5.0,
+    "unidades": [
+     {
+      "nombre": "1 mediano",
+      "gramos": 123
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 182
+     },
+     {
+      "nombre": "1 cherry",
+      "gramos": 17
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 9,
+    "que": "centro y cabo"
+   }
+  },
+  {
+   "clave": "cebolla",
+   "nombre": "Cebolla",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170000,
+    "kcal": 40.0,
+    "proteinas": 1.1,
+    "hidratos": 7.6,
+    "azucares": 4.2,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 1.7,
+    "sodio": 4.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 110
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 150
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 10,
+    "que": "puntas y cáscara"
+   }
+  },
+  {
+   "clave": "zanahoria",
+   "nombre": "Zanahoria",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170393,
+    "kcal": 41.0,
+    "proteinas": 0.9,
+    "hidratos": 6.8,
+    "azucares": 4.7,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 2.8,
+    "sodio": 69.0,
+    "unidades": [
+     {
+      "nombre": "1 mediana",
+      "gramos": 61
+     },
+     {
+      "nombre": "1 chica",
+      "gramos": 50
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 170394,
+    "como": "hervida",
+    "kcal": 35.0,
+    "proteinas": 0.8,
+    "hidratos": 5.2,
+    "azucares": 3.5,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 3.0,
+    "sodio": 58.0,
+    "unidades": [
+     {
+      "nombre": "1 zanahoria",
+      "gramos": 46
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 11,
+    "que": "puntas y raspado"
+   }
+  },
+  {
+   "clave": "lechuga",
+   "nombre": "Lechuga",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169249,
+    "kcal": 15.0,
+    "proteinas": 1.4,
+    "hidratos": 1.6,
+    "azucares": 0.8,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 1.3,
+    "sodio": 28.0,
+    "unidades": [
+     {
+      "nombre": "1 planta",
+      "gramos": 360
+     },
+     {
+      "nombre": "1 hoja grande",
+      "gramos": 24
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 36,
+    "que": "hojas de afuera y troncho"
+   }
+  },
+  {
+   "clave": "zapallo-anco",
+   "nombre": "Zapallo anco",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169295,
+    "kcal": 45.0,
+    "proteinas": 1.0,
+    "hidratos": 9.7,
+    "azucares": 2.2,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 2.0,
+    "sodio": 4.0
+   },
+   "cocido": {
+    "fdc": 169296,
+    "como": "al horno",
+    "kcal": 40.0,
+    "proteinas": 0.9,
+    "hidratos": 7.3,
+    "azucares": 2.0,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 3.2,
+    "sodio": 4.0
+   },
+   "desperdicio": {
+    "porcentaje": 16,
+    "que": "semillas y cáscara"
+   }
+  },
+  {
+   "clave": "zapallo",
+   "nombre": "Zapallo",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 168448,
+    "kcal": 26.0,
+    "proteinas": 1.0,
+    "hidratos": 6.0,
+    "azucares": 2.8,
+    "grasas": 0.1,
+    "saturadas": 0.1,
+    "fibra": 0.5,
+    "sodio": 1.0
+   },
+   "cocido": {
+    "fdc": 168449,
+    "como": "hervido",
+    "kcal": 20.0,
+    "proteinas": 0.7,
+    "hidratos": 3.8,
+    "azucares": 2.1,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 1.1,
+    "sodio": 1.0
+   },
+   "desperdicio": {
+    "porcentaje": 30,
+    "que": "semillas, cáscara y cabo"
+   }
+  },
+  {
+   "clave": "zapallito",
+   "nombre": "Zapallito",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169291,
+    "kcal": 17.0,
+    "proteinas": 1.2,
+    "hidratos": 2.1,
+    "azucares": 2.5,
+    "grasas": 0.3,
+    "saturadas": 0.1,
+    "fibra": 1.0,
+    "sodio": 8.0,
+    "unidades": [
+     {
+      "nombre": "1 mediano",
+      "gramos": 196
+     },
+     {
+      "nombre": "1 chico",
+      "gramos": 118
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 5,
+    "que": "puntas"
+   },
+   "nota": "Valor del zucchini; el zapallito redondo es parecido."
+  },
+  {
+   "clave": "acelga",
+   "nombre": "Acelga",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169991,
+    "kcal": 19.0,
+    "proteinas": 1.8,
+    "hidratos": 2.1,
+    "azucares": 1.1,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 1.6,
+    "sodio": 213.0,
+    "unidades": [
+     {
+      "nombre": "1 hoja",
+      "gramos": 48
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 170401,
+    "como": "hervida",
+    "kcal": 20.0,
+    "proteinas": 1.9,
+    "hidratos": 2.0,
+    "azucares": 1.1,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 2.1,
+    "sodio": 179.0
+   },
+   "desperdicio": {
+    "porcentaje": 8,
+    "que": "tallos duros y hojas feas"
+   }
+  },
+  {
+   "clave": "espinaca",
+   "nombre": "Espinaca",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 168462,
+    "kcal": 23.0,
+    "proteinas": 2.9,
+    "hidratos": 1.4,
+    "azucares": 0.4,
+    "grasas": 0.4,
+    "saturadas": 0.1,
+    "fibra": 2.2,
+    "sodio": 79.0,
+    "unidades": [
+     {
+      "nombre": "1 atado",
+      "gramos": 340
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 168463,
+    "como": "hervida",
+    "kcal": 23.0,
+    "proteinas": 3.0,
+    "hidratos": 1.4,
+    "azucares": 0.4,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 2.4,
+    "sodio": 70.0
+   },
+   "desperdicio": {
+    "porcentaje": 28,
+    "que": "tallos y raíces"
+   }
+  },
+  {
+   "clave": "morron-rojo",
+   "nombre": "Morrón rojo",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170108,
+    "kcal": 26.0,
+    "proteinas": 1.0,
+    "hidratos": 3.9,
+    "azucares": 4.2,
+    "grasas": 0.3,
+    "saturadas": 0.1,
+    "fibra": 2.1,
+    "sodio": 4.0,
+    "unidades": [
+     {
+      "nombre": "1 mediano",
+      "gramos": 119
+     },
+     {
+      "nombre": "1 grande",
+      "gramos": 164
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 18,
+    "que": "cabo, semillas y centro"
+   }
+  },
+  {
+   "clave": "morron-verde",
+   "nombre": "Morrón verde",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170427,
+    "kcal": 20.0,
+    "proteinas": 0.9,
+    "hidratos": 2.9,
+    "azucares": 2.4,
+    "grasas": 0.2,
+    "saturadas": 0.1,
+    "fibra": 1.7,
+    "sodio": 3.0,
+    "unidades": [
+     {
+      "nombre": "1 mediano",
+      "gramos": 119
+     },
+     {
+      "nombre": "1 chico",
+      "gramos": 74
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 18,
+    "que": "cabo, semillas y centro"
+   }
+  },
+  {
+   "clave": "berenjena",
+   "nombre": "Berenjena",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169228,
+    "kcal": 25.0,
+    "proteinas": 1.0,
+    "hidratos": 2.9,
+    "azucares": 3.5,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 3.0,
+    "sodio": 2.0
+   },
+   "desperdicio": {
+    "porcentaje": 19,
+    "que": "puntas, cáscara y recortes"
+   }
+  },
+  {
+   "clave": "choclo",
+   "nombre": "Choclo (granos)",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169998,
+    "kcal": 86.0,
+    "proteinas": 3.3,
+    "hidratos": 16.7,
+    "azucares": 6.3,
+    "grasas": 1.4,
+    "saturadas": 0.3,
+    "fibra": 2.0,
+    "sodio": 15.0,
+    "unidades": [
+     {
+      "nombre": "1 choclo mediano",
+      "gramos": 102
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 169999,
+    "como": "hervido",
+    "kcal": 96.0,
+    "proteinas": 3.4,
+    "hidratos": 18.6,
+    "azucares": 4.5,
+    "grasas": 1.5,
+    "saturadas": 0.2,
+    "fibra": 2.4,
+    "sodio": 1.0,
+    "unidades": [
+     {
+      "nombre": "1 choclo mediano",
+      "gramos": 103
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 64,
+    "que": "chala, barba y marlo"
+   }
+  },
+  {
+   "clave": "brocoli",
+   "nombre": "Brócoli",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170379,
+    "kcal": 34.0,
+    "proteinas": 2.8,
+    "hidratos": 4.0,
+    "azucares": 1.7,
+    "grasas": 0.4,
+    "saturadas": 0.1,
+    "fibra": 2.6,
+    "sodio": 33.0,
+    "unidades": [
+     {
+      "nombre": "1 tallo",
+      "gramos": 151
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 169967,
+    "como": "hervido",
+    "kcal": 35.0,
+    "proteinas": 2.4,
+    "hidratos": 3.9,
+    "azucares": 1.4,
+    "grasas": 0.4,
+    "saturadas": 0.1,
+    "fibra": 3.3,
+    "sodio": 41.0,
+    "unidades": [
+     {
+      "nombre": "1 tallo",
+      "gramos": 180
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 39,
+    "que": "hojas y tallo duro"
+   }
+  },
+  {
+   "clave": "coliflor",
+   "nombre": "Coliflor",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169986,
+    "kcal": 25.0,
+    "proteinas": 1.9,
+    "hidratos": 3.0,
+    "azucares": 1.9,
+    "grasas": 0.3,
+    "saturadas": 0.1,
+    "fibra": 2.0,
+    "sodio": 30.0,
+    "unidades": [
+     {
+      "nombre": "1 chica",
+      "gramos": 265
+     },
+     {
+      "nombre": "1 mediana",
+      "gramos": 588
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 61,
+    "que": "hojas, troncho y recortes"
+   }
+  },
+  {
+   "clave": "repollo",
+   "nombre": "Repollo",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169975,
+    "kcal": 25.0,
+    "proteinas": 1.3,
+    "hidratos": 3.3,
+    "azucares": 3.2,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 2.5,
+    "sodio": 18.0,
+    "unidades": [
+     {
+      "nombre": "1 mediano",
+      "gramos": 908
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 20,
+    "que": "hojas de afuera y troncho"
+   }
+  },
+  {
+   "clave": "pepino",
+   "nombre": "Pepino",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 168409,
+    "kcal": 15.0,
+    "proteinas": 0.7,
+    "hidratos": 3.1,
+    "azucares": 1.7,
+    "grasas": 0.1,
+    "saturadas": 0.0,
+    "fibra": 0.5,
+    "sodio": 2.0,
+    "unidades": [
+     {
+      "nombre": "1 pepino",
+      "gramos": 301
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 3,
+    "que": "puntas"
+   }
+  },
+  {
+   "clave": "remolacha",
+   "nombre": "Remolacha",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169145,
+    "kcal": 43.0,
+    "proteinas": 1.6,
+    "hidratos": 6.8,
+    "azucares": 6.8,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 2.8,
+    "sodio": 78.0,
+    "unidades": [
+     {
+      "nombre": "1 remolacha",
+      "gramos": 82
+     }
+    ]
+   },
+   "cocido": {
+    "fdc": 169146,
+    "como": "hervida",
+    "kcal": 44.0,
+    "proteinas": 1.7,
+    "hidratos": 8.0,
+    "azucares": 8.0,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 2.0,
+    "sodio": 77.0
+   },
+   "desperdicio": {
+    "porcentaje": 33,
+    "que": "cáscara y hojas"
+   }
+  },
+  {
+   "clave": "ajo",
+   "nombre": "Ajo",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169230,
+    "kcal": 149.0,
+    "proteinas": 6.4,
+    "hidratos": 31.0,
+    "azucares": 1.0,
+    "grasas": 0.5,
+    "saturadas": 0.1,
+    "fibra": 2.1,
+    "sodio": 17.0,
+    "unidades": [
+     {
+      "nombre": "1 diente",
+      "gramos": 3
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 13,
+    "que": "cáscara y base"
+   }
+  },
+  {
+   "clave": "puerro",
+   "nombre": "Puerro",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169246,
+    "kcal": 61.0,
+    "proteinas": 1.5,
+    "hidratos": 12.4,
+    "azucares": 3.9,
+    "grasas": 0.3,
+    "saturadas": 0.0,
+    "fibra": 1.8,
+    "sodio": 20.0,
+    "unidades": [
+     {
+      "nombre": "1 puerro",
+      "gramos": 89
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 56,
+    "que": "hojas de arriba, raíz y cáscara"
+   }
+  },
+  {
+   "clave": "apio",
+   "nombre": "Apio",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169988,
+    "kcal": 14.0,
+    "proteinas": 0.7,
+    "hidratos": 1.4,
+    "azucares": 1.3,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 1.6,
+    "sodio": 80.0,
+    "unidades": [
+     {
+      "nombre": "1 rama",
+      "gramos": 40
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 11,
+    "que": "raíces y recortes"
+   }
+  },
+  {
+   "clave": "chaucha",
+   "nombre": "Chaucha",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169961,
+    "kcal": 31.0,
+    "proteinas": 1.8,
+    "hidratos": 4.3,
+    "azucares": 3.3,
+    "grasas": 0.2,
+    "saturadas": 0.1,
+    "fibra": 2.7,
+    "sodio": 6.0
+   },
+   "desperdicio": {
+    "porcentaje": 12,
+    "que": "puntas e hilos"
+   }
+  },
+  {
+   "clave": "arvejas",
+   "nombre": "Arvejas frescas",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170419,
+    "kcal": 81.0,
+    "proteinas": 5.4,
+    "hidratos": 8.7,
+    "azucares": 5.7,
+    "grasas": 0.4,
+    "saturadas": 0.1,
+    "fibra": 5.7,
+    "sodio": 5.0
+   },
+   "desperdicio": {
+    "porcentaje": 62,
+    "que": "vainas"
+   }
+  },
+  {
+   "clave": "champinon",
+   "nombre": "Champiñón",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169251,
+    "kcal": 22.0,
+    "proteinas": 3.1,
+    "hidratos": 2.3,
+    "azucares": 2.0,
+    "grasas": 0.3,
+    "saturadas": 0.1,
+    "fibra": 1.0,
+    "sodio": 5.0,
+    "unidades": [
+     {
+      "nombre": "1 mediano",
+      "gramos": 18
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 3,
+    "que": "recortes"
+   }
+  },
+  {
+   "clave": "rucula",
+   "nombre": "Rúcula",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 169387,
+    "kcal": 25.0,
+    "proteinas": 2.6,
+    "hidratos": 2.0,
+    "azucares": 2.0,
+    "grasas": 0.7,
+    "saturadas": 0.1,
+    "fibra": 1.6,
+    "sodio": 27.0
+   },
+   "desperdicio": {
+    "porcentaje": 40,
+    "que": "raíces y tallos"
+   }
+  },
+  {
+   "clave": "cebolla-de-verdeo",
+   "nombre": "Cebolla de verdeo",
+   "grupo": "Verduras",
+   "crudo": {
+    "fdc": 170005,
+    "kcal": 32.0,
+    "proteinas": 1.8,
+    "hidratos": 4.7,
+    "azucares": 2.3,
+    "grasas": 0.2,
+    "saturadas": 0.0,
+    "fibra": 2.6,
+    "sodio": 16.0,
+    "unidades": [
+     {
+      "nombre": "1 planta",
+      "gramos": 15
+     }
+    ]
+   },
+   "desperdicio": {
+    "porcentaje": 4,
+    "que": "raíces"
+   }
+  }
+ ]
+}

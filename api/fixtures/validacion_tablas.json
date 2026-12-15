@@ -1,0 +1,18 @@
+[
+  {"caso": "leche que pasa", "tabla": {"kcal": 58, "proteinas": 3.1, "hidratos": 4.7, "grasas": 3}, "valida": true},
+  {"caso": "suprema cruda", "tabla": {"kcal": 120, "proteinas": 22.5, "hidratos": 0, "grasas": 2.6, "sodio": 45}, "valida": true},
+  {"caso": "50 kcal contra 210", "tabla": {"kcal": 50, "proteinas": 20, "hidratos": 0, "grasas": 10}, "valida": false},
+  {"caso": "120 g de proteina", "tabla": {"kcal": 480, "proteinas": 120, "hidratos": 0, "grasas": 0}, "valida": false},
+  {"caso": "macros que suman de mas", "tabla": {"kcal": 600, "proteinas": 40, "hidratos": 40, "grasas": 30}, "valida": false},
+  {"caso": "sodio de mas de 100 g", "tabla": {"kcal": 0, "proteinas": 0, "hidratos": 0, "grasas": 0, "sodio": 100500}, "valida": false},
+  {"caso": "fibra negativa", "tabla": {"kcal": 40, "proteinas": 10, "hidratos": 0, "grasas": 0, "fibra": -1}, "valida": false},
+  {"caso": "kcal negativas", "tabla": {"kcal": -1, "proteinas": 0, "hidratos": 0, "grasas": 0}, "valida": false},
+  {"caso": "a 15 kcal justas", "tabla": {"kcal": 55, "proteinas": 10, "hidratos": 0, "grasas": 0}, "valida": true},
+  {"caso": "a 16 kcal y mas del 20%", "tabla": {"kcal": 56, "proteinas": 10, "hidratos": 0, "grasas": 0}, "valida": false},
+  {"caso": "lejos en kcal pero dentro del 20%", "tabla": {"kcal": 480, "proteinas": 0, "hidratos": 100, "grasas": 0}, "valida": true},
+  {"caso": "sin proteinas", "tabla": {"kcal": 100, "hidratos": 25, "grasas": 0}, "valida": false},
+  {"caso": "arvejas frescas: la fibra cierra las kcal", "tabla": {"kcal": 81, "proteinas": 5.4, "hidratos": 8.7, "grasas": 0.4, "fibra": 5.7}, "valida": true},
+  {"caso": "salvado con mucha fibra", "tabla": {"kcal": 256, "proteinas": 15, "hidratos": 20, "grasas": 4, "fibra": 40}, "valida": true},
+  {"caso": "las mismas arvejas sin la fibra no cierran", "tabla": {"kcal": 81, "proteinas": 5.4, "hidratos": 8.7, "grasas": 0.4}, "valida": false},
+  {"caso": "cero en todo", "tabla": {"kcal": 0, "proteinas": 0, "hidratos": 0, "grasas": 0}, "valida": true}
+]

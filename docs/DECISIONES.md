@@ -3124,3 +3124,33 @@ consultas a BigQuery.
   con tabla completa, 28% en la base con la tabla incompleta, 11% ausentes.
   Pollo, carne y huevos sin marca no figuran.
 
+## 2026-12-15 — Mis comidas (openspec registro-de-comidas)
+
+Anotar lo que se comió con los gramos, gratis y sin cuenta.
+
+- **Fuente de los cortes: USDA FoodData Central, SR Legacy.** Es de dominio
+  público (CC0 1.0) y se cita igual. `api/datos/cortes.json` trae 27 cortes (11
+  de pollo, 16 de vaca), crudos y casi todos cocidos, con el `fdc` de cada
+  valor; se rearma con `orquestacion/scripts/armar_cortes.py`. En la vaca se usó
+  "select, sin grasa de afuera (0")", lo más parecido al novillito.
+- **Control contra ARGENFOODS (UNLu), crudo cada 100 g.** La proteína coincide
+  dentro de 2 g en todos los cortes. Peceto, bola de lomo, colita y paleta
+  coinciden también en calorías, dentro del 10%. Lomo y nalga del USDA dan 15% a
+  20% más. El vacío y el bife angosto de la UNLu tienen bastante más grasa (11 a
+  12 g contra 6 a 7 g) porque se analizaron con su grasa: llevan la nota "sin la
+  grasa de afuera". El asado del USDA tiene más grasa que el de la UNLu y va
+  como aproximado.
+- **No se usa ARGENFOODS** porque su licencia solo permite usos sin fines
+  comerciales. Si la UNLu da permiso, se cambia el archivo.
+- **La validación es la de Open Food Facts** (`nutricion.tabla_valida`). La
+  página la repite en `utils/comidas.ts` con los umbrales que manda la API, y
+  los dos lados corren los mismos casos
+  (`api/fixtures/validacion_tablas.json`).
+- **El registro vive en el teléfono.** Cada anotación copia los valores cada
+  100 g que usó, así el día no cambia si después cambia la base.
+- **Tablas compartidas, apagadas** (`TABLAS_DE_USUARIOS_ACTIVAS`). Para
+  prenderlas hacen falta las cuentas y sumar el aviso en Privacidad. Dos tablas
+  coinciden con calorías a 10% o menos y macros a 1 g o 10% o menos; Open Food
+  Facts gana siempre. Las lecturas sin sesión tienen un tope propio de 5.000 por
+  día e instancia, para que no se coman las de la sincronización.
+

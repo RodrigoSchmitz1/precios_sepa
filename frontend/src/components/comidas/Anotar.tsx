@@ -1,0 +1,480 @@
+import { lazy, Suspense, useEffect, useState } from "react";
+import { buscarProductos, obtenerNutricionDelProducto, obtenerTablaDeUsuarios } from "../../api/client";
+import type { AlimentoFresco, Corte, CortesRespuesta, ProductoComparado, ProductoDetalle, TablaNutricional } from "../../types";
+import {
+  CANTIDADES,
+  describirPorcion,
+  formatearCantidad,
+  formatearKcal,
+  fuenteDe,
+  gramosDeUnidades,
+  leerGramos,
+  MOTIVO_GRAMOS,
+  valoresPorGramos,
+} from "../../utils/comidas";
+import {
+  estadoRecordado,
+  nuevoId,
+  recordarEstado,
+  type Anotacion,
+  type EstadoCorte,
+  type ProductoPropio,
+} from "../../utils/comidasGuardadas";
+import { codigosAProbar } from "../../utils/codigoDeBarras";
+import { nombreParaLista } from "../../utils/nombreParaLista";
+import { formatearValor } from "../../utils/nutricion";
+import { normalizar } from "../../utils/texto";
+import CompartirTabla from "./CompartirTabla";
+import FormularioProducto from "./FormularioProducto";
+
+// El lector de codigos se descarga recien al tocar "Escanear".
+const Escaner = lazy(() => import("../Escaner"));
+
+/*
+  El buscador para anotar (openspec registro-de-comidas): cortes, productos
+  propios, productos del super con tabla y el escaner; despues, los gramos.
+*/
+
+const RESULTADOS_DEL_SUPER = 8;
+// Se mira la tabla de mas de los que se muestran, para que los que la tienen no
+// queden afuera por estar mas abajo en la busqueda.
+const RESULTADOS_CONSULTADOS = 20;
+const CAMPO = "w-full rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
+const FILA = "w-full text-left px-3 py-2.5 min-h-11 hover:bg-marca-tenue transition-colors";
+
+type DelSuper = { id: string; nombre: string; tabla: TablaNutricional | null };
+
+type Elegido =
+  | { tipo: "corte"; corte: Corte }
+  | { tipo: "fresco"; corte: AlimentoFresco }
+  | { tipo: "propio"; producto: ProductoPropio }
+  | { tipo: "sepa" | "usuarios"; nombre: string; tabla: TablaNutricional; personas?: number };
+
+type Paso =
+  | { paso: "buscar" }
+  | { paso: "buscando" }
+  | { paso: "gramos"; elegido: Elegido }
+  | { paso: "sin-tabla"; nombre?: string; codigo?: string }
+  | { paso: "cargar"; nombre?: string; codigo?: string };
+
+type Props = {
+  cortes: CortesRespuesta;
+  /** Las frutas y verduras; vacio si la API no las pudo traer. */
+  frescos?: AlimentoFresco[];
+  /** Para abrir directo en este alimento (viene de Frutas y verduras). */
+  inicial?: AlimentoFresco;
+  propios: ProductoPropio[];
+  onAnotar: (anotacion: Anotacion) => void;
+  onProducto: (producto: ProductoPropio) => void;
+  onBorrarProducto: (id: string) => void;
+  onCerrar: () => void;
+};
+
+/** La tabla de Open Food Facts de un producto, o null si no tiene. */
+async function tablaOficial(id: string): Promise<TablaNutricional | null> {
+  return (await obtenerNutricionDelProducto(id)).tabla;
+}
+
+export default function Anotar({ cortes, frescos = [], inicial, propios, onAnotar, onProducto, onBorrarProducto, onCerrar }: Props) {
+  const [consulta, setConsulta] = useState("");
+  const [paso, setPaso] = useState<Paso>(inicial ? { paso: "gramos", elegido: { tipo: "fresco", corte: inicial } } : { paso: "buscar" });
+  const [delSuper, setDelSuper] = useState<{ consulta: string; filas: DelSuper[]; error?: boolean } | null>(null);
+  const [escaneando, setEscaneando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const texto = normalizar(consulta);
+  const coinciden = (nombre: string) => texto.split(" ").every((palabra) => normalizar(nombre).includes(palabra));
+  const susCortes = cortes.cortes.filter((c) => !texto || coinciden(`${c.nombre} ${c.grupo}`));
+  const susFrescos = frescos.filter((a) => !texto || coinciden(`${a.nombre} ${a.grupo}`));
+  const susPropios = propios.filter((p) => !texto || coinciden(p.nombre));
+
+  useEffect(() => {
+    const pedido = consulta.trim();
+    if (pedido.length < 3) return;
+    let cancelado = false;
+    const espera = setTimeout(async () => {
+      try {
+        const encontrados: ProductoComparado[] = (await buscarProductos(pedido)).slice(0, RESULTADOS_CONSULTADOS);
+        const filas = await Promise.all(
+          encontrados.map(async (p) => ({
+            id: p.id_producto,
+            nombre: nombreParaLista(p),
+            tabla: await tablaOficial(p.id_producto).catch(() => null),
+          })),
+        );
+        // Primero los que se pueden anotar ya.
+        filas.sort((a, b) => Number(!a.tabla) - Number(!b.tabla));
+        if (!cancelado) setDelSuper({ consulta, filas: filas.slice(0, RESULTADOS_DEL_SUPER) });
+      } catch {
+        if (!cancelado) setDelSuper({ consulta, filas: [], error: true });
+      }
+    }, 350);
+    return () => {
+      cancelado = true;
+      clearTimeout(espera);
+    };
+  }, [consulta]);
+
+  const resultados = consulta.trim().length >= 3 && delSuper?.consulta === consulta ? delSuper : null;
+
+  const elegir = (elegido: Elegido) => setPaso({ paso: "gramos", elegido });
+
+  /** Un producto sin tabla oficial: la que coincidieron los usuarios, si las hay. */
+  const sinOficial = async (nombre: string | undefined, codigo: string) => {
+    if (cortes.tablas_compartidas) {
+      setPaso({ paso: "buscando" });
+      const de = await obtenerTablaDeUsuarios(codigo).catch(() => null);
+      if (de?.tabla) {
+        return elegir({ tipo: "usuarios", nombre: nombre ?? `Código ${codigo}`, tabla: de.tabla, personas: de.personas });
+      }
+    }
+    setPaso({ paso: "sin-tabla", nombre, codigo });
+  };
+
+  const leido = async (codigo: string, producto: ProductoDetalle | null) => {
+    setEscaneando(false);
+    setError(null);
+    const formas = codigosAProbar(codigo);
+    const propio = propios.find((p) => p.codigo && formas.includes(p.codigo));
+    if (propio) return elegir({ tipo: "propio", producto: propio });
+    if (!producto) return sinOficial(undefined, codigo);
+    const nombre = nombreParaLista(producto);
+    setPaso({ paso: "buscando" });
+    try {
+      const tabla = await tablaOficial(producto.id_producto);
+      if (tabla) return elegir({ tipo: "sepa", nombre, tabla });
+    } catch {
+      setError("No pudimos buscar su tabla. Probá de nuevo.");
+      return setPaso({ paso: "buscar" });
+    }
+    await sinOficial(nombre, producto.id_producto);
+  };
+
+  return (
+    <section aria-label="Anotar" className="tarjeta p-4">
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <h2 className="text-lg font-bold text-tinta">Anotar</h2>
+        <button type="button" onClick={onCerrar} aria-label="Cerrar" className="w-11 h-11 grid place-items-center text-xl text-tinta-media">
+          ×
+        </button>
+      </div>
+
+      {paso.paso === "buscar" && (
+        <>
+          <div className="flex gap-2 mb-2">
+            <input
+              type="search"
+              value={consulta}
+              onChange={(e) => setConsulta(e.target.value)}
+              placeholder="Suprema, banana, yogur…"
+              aria-label="Buscar un alimento"
+              className={`${CAMPO} min-w-0 flex-1`}
+            />
+            <button
+              type="button"
+              onClick={() => setEscaneando(true)}
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-linea-fuerte px-3 min-h-11 text-sm font-bold text-tinta"
+            >
+              <span aria-hidden="true">📷</span> Escanear
+            </button>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-alerta mb-2">
+              {error}
+            </p>
+          )}
+          <div className="max-h-[50vh] overflow-y-auto space-y-3">
+            {susPropios.length > 0 && (
+              <Grupo titulo="Tus productos">
+                {susPropios.map((p) => (
+                  <button key={p.id} type="button" className={FILA} onClick={() => elegir({ tipo: "propio", producto: p })}>
+                    <span className="block text-sm text-tinta break-words">{p.nombre}</span>
+                  </button>
+                ))}
+              </Grupo>
+            )}
+            {["Pollo", "Carne vacuna"].map((grupo) => {
+              const del = susCortes.filter((c) => c.grupo === grupo);
+              return (
+                del.length > 0 && (
+                  <Grupo key={grupo} titulo={grupo}>
+                    {del.map((c) => (
+                      <button key={c.clave} type="button" className={FILA} onClick={() => elegir({ tipo: "corte", corte: c })}>
+                        <span className="block text-sm text-tinta">{c.nombre}</span>
+                      </button>
+                    ))}
+                  </Grupo>
+                )
+              );
+            })}
+            {["Frutas", "Verduras"].map((grupo) => {
+              const del = susFrescos.filter((a) => a.grupo === grupo);
+              return (
+                del.length > 0 && (
+                  <Grupo key={grupo} titulo={grupo}>
+                    {del.map((a) => (
+                      <button key={a.clave} type="button" className={FILA} onClick={() => elegir({ tipo: "fresco", corte: a })}>
+                        <span className="block text-sm text-tinta">{a.nombre}</span>
+                      </button>
+                    ))}
+                  </Grupo>
+                )
+              );
+            })}
+            {consulta.trim().length >= 3 && !resultados && <p className="text-sm text-tinta-suave">Buscando en el súper…</p>}
+            {resultados?.error && <p className="text-sm text-tinta-suave">No pudimos buscar en el súper.</p>}
+            {resultados && resultados.filas.length > 0 && (
+              <Grupo titulo="Del súper">
+                {resultados.filas.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={FILA}
+                    onClick={() => (f.tabla ? elegir({ tipo: "sepa", nombre: f.nombre, tabla: f.tabla }) : void sinOficial(f.nombre, f.id))}
+                  >
+                    <span className="block text-sm text-tinta break-words">{f.nombre}</span>
+                    {!f.tabla && <span className="block text-xs text-tinta-suave">Sin tabla: cargala del envase</span>}
+                  </button>
+                ))}
+              </Grupo>
+            )}
+          </div>
+          <button type="button" onClick={() => setPaso({ paso: "cargar" })} className="mt-3 text-sm font-bold text-marca underline underline-offset-2 py-1">
+            Cargar un producto del envase
+          </button>
+        </>
+      )}
+
+      {paso.paso === "buscando" && (
+        <p role="status" className="text-sm text-tinta-media">
+          Buscando su tabla…
+        </p>
+      )}
+
+      {paso.paso === "sin-tabla" && (
+        <div className="space-y-3">
+          <p className="text-sm text-tinta">
+            {paso.nombre && <span className="block font-semibold break-words">{paso.nombre}</span>}
+            No tenemos su tabla.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setPaso({ ...paso, paso: "cargar" })}
+              className="rounded-xl fondo-marca text-white text-sm font-bold px-4 py-2.5 min-h-11"
+            >
+              Cargarla desde el envase
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaso({ paso: "buscar" })}
+              className="rounded-xl border border-linea-fuerte text-sm font-bold text-tinta px-4 py-2.5 min-h-11"
+            >
+              Volver
+            </button>
+          </div>
+        </div>
+      )}
+
+      {paso.paso === "cargar" && (
+        <FormularioProducto
+          umbrales={cortes.umbrales}
+          inicial={{ nombre: paso.nombre, codigo: paso.codigo }}
+          onCancelar={() => setPaso({ paso: "buscar" })}
+          onGuardar={(producto) => {
+            onProducto(producto);
+            elegir({ tipo: "propio", producto });
+          }}
+        />
+      )}
+
+      {paso.paso === "gramos" && (
+        <Gramos
+          elegido={paso.elegido}
+          onVolver={() => setPaso({ paso: "buscar" })}
+          onAnotar={onAnotar}
+          extra={
+            paso.elegido.tipo === "propio" ? (
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                {cortes.tablas_compartidas ? <CompartirTabla producto={paso.elegido.producto} /> : <span />}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onBorrarProducto((paso.elegido as { producto: ProductoPropio }).producto.id);
+                    setPaso({ paso: "buscar" });
+                  }}
+                  className="text-xs text-tinta-suave underline underline-offset-2 py-1.5"
+                >
+                  Borrar este producto
+                </button>
+              </div>
+            ) : null
+          }
+        />
+      )}
+
+      {escaneando && (
+        <Suspense fallback={<p role="status" className="text-sm text-tinta-media">Abriendo la cámara…</p>}>
+          <Escaner onCerrar={() => setEscaneando(false)} onLeido={(codigo, producto) => void leido(codigo, producto)} />
+        </Suspense>
+      )}
+    </section>
+  );
+}
+
+function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h3 className="text-xs font-bold text-tinta-suave mb-1">{titulo}</h3>
+      <div className="rounded-2xl border border-linea divide-y divide-linea overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
+type GramosProps = {
+  elegido: Elegido;
+  onAnotar: (anotacion: Anotacion) => void;
+  onVolver: () => void;
+  extra: React.ReactNode;
+};
+
+/** El alimento elegido: crudo o cocido si es un corte, los gramos y lo que suman. */
+function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
+  // Los cortes y los frescos tienen la misma forma: crudo y, a veces, cocido.
+  const esCorte = elegido.tipo === "corte" || elegido.tipo === "fresco";
+  const corte = esCorte ? elegido.corte : null;
+  // Sin valores cocidos no hay nada que elegir; si no, se recuerda lo de la vez anterior.
+  const [estado, setEstado] = useState<EstadoCorte | null>(() => (!corte ? null : !corte.cocido ? "crudo" : estadoRecordado(corte.clave)));
+  const [texto, setTexto] = useState("");
+  const [porUnidad, setPorUnidad] = useState(true);
+  const [unidadElegida, setUnidadElegida] = useState(0);
+  const [cantidad, setCantidad] = useState(1);
+
+  const nombre = esCorte ? elegido.corte.nombre : elegido.tipo === "propio" ? elegido.producto.nombre : elegido.nombre;
+  const tabla =
+    esCorte
+      ? estado === "cocido"
+        ? elegido.corte.cocido
+        : estado === "crudo"
+          ? elegido.corte.crudo
+          : undefined
+      : elegido.tipo === "propio"
+        ? elegido.producto.tabla
+        : elegido.tabla;
+  const unidades = (tabla as { unidades?: { nombre: string; gramos: number }[] } | undefined)?.unidades ?? [];
+  const unidad = porUnidad ? unidades[Math.min(unidadElegida, unidades.length - 1)] : undefined;
+  const gramos = unidad ? gramosDeUnidades(unidad, cantidad) : leerGramos(texto);
+  const valores = tabla && gramos ? valoresPorGramos(tabla, gramos) : null;
+  const personas = elegido.tipo === "usuarios" ? elegido.personas : undefined;
+
+  const anotar = () => {
+    if (!tabla || !gramos) return;
+    if (corte && estado) recordarEstado(corte.clave, estado);
+    // "como" es la forma de coccion del corte, no un nutriente.
+    const { como, ...por100 } = tabla as TablaNutricional & { como?: string; fdc?: number; unidades?: unknown };
+    delete (por100 as { fdc?: number }).fdc;
+    delete (por100 as { unidades?: unknown }).unidades;
+    const porcion = unidad ? describirPorcion(nombre, unidad.nombre, cantidad) : undefined;
+    onAnotar({ id: nuevoId(), nombre, origen: elegido.tipo, estado: estado ?? undefined, como, nota: corte?.nota, porcion, personas, gramos, por100 });
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        anotar();
+      }}
+      noValidate
+      className="space-y-3"
+    >
+      <p className="text-base font-bold text-tinta break-words">{nombre}</p>
+      {corte?.cocido && (
+        <fieldset>
+          <legend className="text-xs text-tinta-suave mb-1">{elegido.tipo === "fresco" ? "¿Los valores son del alimento crudo o ya cocido?" : "¿Los gramos son de la carne cruda o ya cocida?"}</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            {(["crudo", "cocido"] as const).map((e) => (
+              <label key={e} className="inline-flex items-center gap-2 min-h-8 text-sm text-tinta">
+                <input type="radio" name="estado" value={e} checked={estado === e} onChange={() => setEstado(e)} />
+                {e === "crudo" ? "Crudo" : `Cocido ${corte.cocido!.como}`}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {corte && !corte.cocido && elegido.tipo === "corte" && <p className="text-xs text-tinta-suave">De este corte solo se puede pesar crudo.</p>}
+      {unidades.length > 0 && (
+        <div className="flex gap-4" role="group" aria-label="Cómo anotar">
+          {[true, false].map((u) => (
+            <label key={String(u)} className="inline-flex items-center gap-2 min-h-8 text-sm text-tinta">
+              <input type="radio" name="modo" checked={porUnidad === u} onChange={() => setPorUnidad(u)} />
+              {u ? "Por unidad" : "En gramos"}
+            </label>
+          ))}
+        </div>
+      )}
+      {unidad ? (
+        <div className="flex flex-wrap gap-3">
+          <label className="block">
+            <span className="block text-xs text-tinta-suave mb-1">Cantidad</span>
+            <select value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} name="cantidad" className={CAMPO}>
+              {CANTIDADES.map((c) => (
+                <option key={c} value={c}>
+                  {formatearCantidad(c)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {unidades.length > 1 && (
+            <label className="block min-w-0">
+              <span className="block text-xs text-tinta-suave mb-1">Unidad</span>
+              <select value={unidadElegida} onChange={(e) => setUnidadElegida(Number(e.target.value))} name="unidad" className={CAMPO}>
+                {unidades.map((u, i) => (
+                  <option key={u.nombre} value={i}>
+                    {u.nombre.replace(/^1\s+/, "")} ({u.gramos} g)
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <p className="basis-full text-xs text-tinta-suave numero">
+            {describirPorcion(nombre, unidad.nombre, cantidad)} = {gramos} g de la parte que se come
+          </p>
+        </div>
+      ) : (
+        <label className="block">
+          <span className="block text-xs text-tinta-suave mb-1">Gramos</span>
+          <input value={texto} onChange={(e) => setTexto(e.target.value)} inputMode="numeric" name="gramos" className={`${CAMPO} sm:w-40`} />
+        </label>
+      )}
+      {!unidad && texto !== "" && !gramos && (
+        <p role="alert" className="text-sm text-alerta">
+          {MOTIVO_GRAMOS}
+        </p>
+      )}
+      {valores && (
+        <p role="status" className="text-sm text-tinta">
+          <span className="numero font-bold text-base">{formatearKcal(valores.kcal)} kcal</span> y{" "}
+          <span className="numero font-bold text-base">{formatearValor(valores.proteinas)} g de proteína</span>
+          <span className="block text-xs text-tinta-suave numero">
+            {formatearValor(valores.hidratos)} g de hidratos · {formatearValor(valores.grasas)} g de grasas
+          </span>
+        </p>
+      )}
+      {corte?.nota && <p className="text-xs text-tinta-suave">{corte.nota}</p>}
+      <p className="text-xs text-tinta-suave">{fuenteDe(elegido.tipo, personas)}</p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={!tabla || !gramos}
+          className="rounded-xl fondo-marca text-white text-sm font-bold px-5 py-2.5 min-h-11 disabled:opacity-50"
+        >
+          Anotar
+        </button>
+        <button type="button" onClick={onVolver} className="rounded-xl border border-linea-fuerte text-sm font-bold text-tinta px-4 py-2.5 min-h-11">
+          Volver
+        </button>
+      </div>
+      {extra}
+    </form>
+  );
+}

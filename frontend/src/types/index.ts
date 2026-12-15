@@ -770,3 +770,56 @@ export type NutricionProducto = {
 };
 
 /* Mis comidas (openspec registro-de-comidas). */
+export type UmbralesTabla = {
+  maximo_gramos: number;
+  maximo_suma_macros: number;
+  tolerancia_kcal_pct: number;
+  tolerancia_kcal: number;
+};
+
+export type Corte = {
+  clave: string;
+  nombre: string;
+  grupo: string;
+  nota?: string;
+  crudo: TablaNutricional;
+  cocido?: TablaNutricional & { como: string };
+};
+
+export type CortesRespuesta = {
+  fecha: string | null;
+  fuente: string | null;
+  licencia: string | null;
+  cortes: Corte[];
+  umbrales: UmbralesTabla;
+  /** El interruptor de las tablas cargadas por usuarios. */
+  tablas_compartidas: boolean;
+};
+
+/* Frutas y verduras (openspec frutas-y-verduras). */
+export type UnidadDeAlimento = { nombre: string; gramos: number };
+
+export type AlimentoFresco = {
+  clave: string;
+  nombre: string;
+  grupo: "Frutas" | "Verduras";
+  nota?: string;
+  /** Lo que no se come de lo que se compra (cascara, carozo, chala). */
+  desperdicio?: { porcentaje: number; que: string };
+  crudo: TablaNutricional & { unidades?: UnidadDeAlimento[] };
+  cocido?: TablaNutricional & { como: string; unidades?: UnidadDeAlimento[] };
+};
+
+export type FrescosRespuesta = {
+  fecha: string | null;
+  fuente: string | null;
+  licencia: string | null;
+  alimentos: AlimentoFresco[];
+  umbrales: UmbralesTabla;
+};
+
+export type TablaDeUsuarios = {
+  tabla: TablaNutricional | null;
+  fuente: "openfoodfacts" | "usuarios" | null;
+  personas: number;
+};

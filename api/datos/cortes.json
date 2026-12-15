@@ -1,0 +1,809 @@
+{
+ "fecha": "2026-12-15",
+ "fuente": "USDA FoodData Central, SR Legacy",
+ "licencia": "Dominio público (CC0 1.0)",
+ "unidad": "cada 100 g de porción comestible; sodio y hierro en mg",
+ "cortes": [
+  {
+   "clave": "pollo-pechuga-sin-piel",
+   "nombre": "Pechuga sin piel (suprema)",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 171077,
+    "kcal": 120.0,
+    "proteinas": 22.5,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 2.6,
+    "saturadas": 0.6,
+    "fibra": 0.0,
+    "sodio": 45.0,
+    "hierro": 0.4
+   },
+   "cocido": {
+    "fdc": 171477,
+    "como": "al horno",
+    "kcal": 165.0,
+    "proteinas": 31.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.6,
+    "saturadas": 1.0,
+    "fibra": 0.0,
+    "sodio": 74.0,
+    "hierro": 1.0
+   }
+  },
+  {
+   "clave": "pollo-pechuga-con-piel",
+   "nombre": "Pechuga con piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 171474,
+    "kcal": 172.0,
+    "proteinas": 20.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 9.2,
+    "saturadas": 2.7,
+    "fibra": 0.0,
+    "sodio": 63.0,
+    "hierro": 0.7
+   },
+   "cocido": {
+    "fdc": 171075,
+    "como": "al horno",
+    "kcal": 197.0,
+    "proteinas": 29.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 7.8,
+    "saturadas": 2.2,
+    "fibra": 0.0,
+    "sodio": 71.0,
+    "hierro": 1.1
+   }
+  },
+  {
+   "clave": "pollo-muslo-sin-piel",
+   "nombre": "Muslo sin piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 173627,
+    "kcal": 121.0,
+    "proteinas": 19.7,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 4.1,
+    "saturadas": 1.1,
+    "fibra": 0.0,
+    "sodio": 95.0,
+    "hierro": 0.8
+   },
+   "cocido": {
+    "fdc": 172388,
+    "como": "al horno",
+    "kcal": 179.0,
+    "proteinas": 24.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 8.2,
+    "saturadas": 2.3,
+    "fibra": 0.0,
+    "sodio": 106.0,
+    "hierro": 1.1
+   }
+  },
+  {
+   "clave": "pollo-muslo-con-piel",
+   "nombre": "Muslo con piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 172385,
+    "kcal": 221.0,
+    "proteinas": 16.5,
+    "hidratos": 0.2,
+    "azucares": 0.0,
+    "grasas": 16.6,
+    "saturadas": 4.5,
+    "fibra": 0.0,
+    "sodio": 81.0,
+    "hierro": 0.7
+   },
+   "cocido": {
+    "fdc": 173625,
+    "como": "al horno",
+    "kcal": 232.0,
+    "proteinas": 23.3,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 14.7,
+    "saturadas": 4.1,
+    "fibra": 0.0,
+    "sodio": 102.0,
+    "hierro": 1.1
+   }
+  },
+  {
+   "clave": "pollo-pata-sin-piel",
+   "nombre": "Pata sin piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 173614,
+    "kcal": 116.0,
+    "proteinas": 19.4,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.7,
+    "saturadas": 0.9,
+    "fibra": 0.0,
+    "sodio": 114.0,
+    "hierro": 0.8
+   },
+   "cocido": {
+    "fdc": 172376,
+    "como": "al horno",
+    "kcal": 155.0,
+    "proteinas": 24.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 5.7,
+    "saturadas": 1.5,
+    "fibra": 0.0,
+    "sodio": 128.0,
+    "hierro": 1.1
+   }
+  },
+  {
+   "clave": "pollo-pata-con-piel",
+   "nombre": "Pata con piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 172373,
+    "kcal": 161.0,
+    "proteinas": 18.1,
+    "hidratos": 0.1,
+    "azucares": 0.0,
+    "grasas": 9.2,
+    "saturadas": 2.5,
+    "fibra": 0.0,
+    "sodio": 106.0,
+    "hierro": 0.7
+   },
+   "cocido": {
+    "fdc": 173612,
+    "como": "al horno",
+    "kcal": 191.0,
+    "proteinas": 23.4,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 10.2,
+    "saturadas": 2.7,
+    "fibra": 0.0,
+    "sodio": 123.0,
+    "hierro": 1.1
+   }
+  },
+  {
+   "clave": "pollo-pata-muslo-sin-piel",
+   "nombre": "Pata muslo sin piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 173619,
+    "kcal": 120.0,
+    "proteinas": 19.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 4.2,
+    "saturadas": 1.1,
+    "fibra": 0.0,
+    "sodio": 96.0,
+    "hierro": 0.8
+   },
+   "cocido": {
+    "fdc": 172380,
+    "como": "al horno",
+    "kcal": 174.0,
+    "proteinas": 24.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 7.8,
+    "saturadas": 2.1,
+    "fibra": 0.0,
+    "sodio": 99.0,
+    "hierro": 1.1
+   }
+  },
+  {
+   "clave": "pollo-pata-muslo-con-piel",
+   "nombre": "Pata muslo con piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 172378,
+    "kcal": 214.0,
+    "proteinas": 16.4,
+    "hidratos": 0.2,
+    "azucares": 0.0,
+    "grasas": 16.0,
+    "saturadas": 4.4,
+    "fibra": 0.0,
+    "sodio": 84.0,
+    "hierro": 0.7
+   },
+   "cocido": {
+    "fdc": 173617,
+    "como": "al horno",
+    "kcal": 184.0,
+    "proteinas": 24.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 9.0,
+    "saturadas": 2.5,
+    "fibra": 0.0,
+    "sodio": 98.0,
+    "hierro": 1.1
+   }
+  },
+  {
+   "clave": "pollo-alitas",
+   "nombre": "Alitas con piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 172390,
+    "kcal": 191.0,
+    "proteinas": 17.5,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 12.8,
+    "saturadas": 3.5,
+    "fibra": 0.0,
+    "sodio": 84.0,
+    "hierro": 0.5
+   },
+   "cocido": {
+    "fdc": 173630,
+    "como": "al horno",
+    "kcal": 254.0,
+    "proteinas": 23.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 16.9,
+    "saturadas": 5.0,
+    "fibra": 0.0,
+    "sodio": 98.0,
+    "hierro": 0.8
+   }
+  },
+  {
+   "clave": "pollo-entero-con-piel",
+   "nombre": "Pollo entero con piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 171447,
+    "kcal": 215.0,
+    "proteinas": 18.6,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 15.1,
+    "saturadas": 4.3,
+    "fibra": 0.0,
+    "sodio": 70.0,
+    "hierro": 0.9
+   },
+   "cocido": {
+    "fdc": 171450,
+    "como": "al horno",
+    "kcal": 239.0,
+    "proteinas": 27.3,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 13.6,
+    "saturadas": 3.8,
+    "fibra": 0.0,
+    "sodio": 82.0,
+    "hierro": 1.3
+   }
+  },
+  {
+   "clave": "pollo-entero-sin-piel",
+   "nombre": "Pollo entero sin piel",
+   "grupo": "Pollo",
+   "crudo": {
+    "fdc": 171052,
+    "kcal": 119.0,
+    "proteinas": 21.4,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.1,
+    "saturadas": 0.8,
+    "fibra": 0.0,
+    "sodio": 77.0,
+    "hierro": 0.9
+   },
+   "cocido": {
+    "fdc": 171054,
+    "como": "al horno",
+    "kcal": 190.0,
+    "proteinas": 28.9,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 7.4,
+    "saturadas": 2.0,
+    "fibra": 0.0,
+    "sodio": 86.0,
+    "hierro": 1.2
+   }
+  },
+  {
+   "clave": "vaca-lomo",
+   "nombre": "Lomo",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 173990,
+    "kcal": 142.0,
+    "proteinas": 22.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 6.0,
+    "saturadas": 2.1,
+    "fibra": 0.0,
+    "sodio": 42.0,
+    "hierro": 2.5
+   },
+   "cocido": {
+    "fdc": 170640,
+    "como": "a la parrilla",
+    "kcal": 202.0,
+    "proteinas": 30.9,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 7.7,
+    "saturadas": 3.0,
+    "fibra": 0.0,
+    "sodio": 54.0,
+    "hierro": 3.0
+   }
+  },
+  {
+   "clave": "vaca-peceto",
+   "nombre": "Peceto",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 173986,
+    "kcal": 120.0,
+    "proteinas": 23.3,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.0,
+    "saturadas": 1.2,
+    "fibra": 0.0,
+    "sodio": 50.0,
+    "hierro": 1.4
+   },
+   "cocido": {
+    "fdc": 173995,
+    "como": "a la parrilla",
+    "kcal": 154.0,
+    "proteinas": 29.5,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 4.0,
+    "saturadas": 1.6,
+    "fibra": 0.0,
+    "sodio": 65.0,
+    "hierro": 1.8
+   }
+  },
+  {
+   "clave": "vaca-nalga",
+   "nombre": "Nalga",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 173981,
+    "kcal": 120.0,
+    "proteinas": 23.5,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 2.9,
+    "saturadas": 1.1,
+    "fibra": 0.0,
+    "sodio": 54.0,
+    "hierro": 2.3
+   },
+   "cocido": {
+    "fdc": 168741,
+    "como": "a la parrilla",
+    "kcal": 162.0,
+    "proteinas": 29.7,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.9,
+    "saturadas": 1.5,
+    "fibra": 0.0,
+    "sodio": 76.0,
+    "hierro": 3.2
+   }
+  },
+  {
+   "clave": "vaca-cuadrada",
+   "nombre": "Cuadrada",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 172130,
+    "kcal": 129.0,
+    "proteinas": 22.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.8,
+    "saturadas": 1.4,
+    "fibra": 0.0,
+    "sodio": 62.0,
+    "hierro": 2.9
+   },
+   "cocido": {
+    "fdc": 173364,
+    "como": "a la parrilla",
+    "kcal": 166.0,
+    "proteinas": 28.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 5.2,
+    "saturadas": 1.7,
+    "fibra": 0.0,
+    "sodio": 60.0,
+    "hierro": 3.1
+   }
+  },
+  {
+   "clave": "vaca-bola-de-lomo",
+   "nombre": "Bola de lomo",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 172120,
+    "kcal": 123.0,
+    "proteinas": 22.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.2,
+    "saturadas": 1.2,
+    "fibra": 0.0,
+    "sodio": 57.0,
+    "hierro": 2.4
+   },
+   "cocido": {
+    "fdc": 172121,
+    "como": "a la parrilla",
+    "kcal": 160.0,
+    "proteinas": 29.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.9,
+    "saturadas": 1.3,
+    "fibra": 0.0,
+    "sodio": 52.0,
+    "hierro": 3.0
+   }
+  },
+  {
+   "clave": "vaca-bife-de-chorizo",
+   "nombre": "Bife de chorizo (bife angosto)",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 171752,
+    "kcal": 151.0,
+    "proteinas": 22.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 6.7,
+    "saturadas": 2.9,
+    "fibra": 0.0,
+    "sodio": 46.0,
+    "hierro": 1.7
+   },
+   "cocido": {
+    "fdc": 168631,
+    "como": "a la parrilla",
+    "kcal": 207.0,
+    "proteinas": 29.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 9.1,
+    "saturadas": 3.7,
+    "fibra": 0.0,
+    "sodio": 57.0,
+    "hierro": 3.2
+   },
+   "nota": "Sin la grasa de afuera: con la grasa tiene bastante más."
+  },
+  {
+   "clave": "vaca-ojo-de-bife",
+   "nombre": "Ojo de bife",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 173404,
+    "kcal": 208.0,
+    "proteinas": 20.1,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 14.1,
+    "saturadas": 6.3,
+    "fibra": 0.0,
+    "sodio": 52.0,
+    "hierro": 1.7
+   },
+   "cocido": {
+    "fdc": 173401,
+    "como": "a la parrilla",
+    "kcal": 248.0,
+    "proteinas": 26.3,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 15.9,
+    "saturadas": 7.2,
+    "fibra": 0.0,
+    "sodio": 58.0,
+    "hierro": 2.3
+   }
+  },
+  {
+   "clave": "vaca-vacio",
+   "nombre": "Vacío",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 169564,
+    "kcal": 145.0,
+    "proteinas": 21.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 6.1,
+    "saturadas": 2.5,
+    "fibra": 0.0,
+    "sodio": 54.0,
+    "hierro": 1.5
+   },
+   "cocido": {
+    "fdc": 169554,
+    "como": "a la parrilla",
+    "kcal": 183.0,
+    "proteinas": 27.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 7.2,
+    "saturadas": 3.0,
+    "fibra": 0.0,
+    "sodio": 58.0,
+    "hierro": 1.7
+   },
+   "nota": "Sin la grasa de afuera: con la grasa tiene bastante más."
+  },
+  {
+   "clave": "vaca-entrana",
+   "nombre": "Entraña",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 172160,
+    "kcal": 174.0,
+    "proteinas": 20.9,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 10.1,
+    "saturadas": 4.0,
+    "fibra": 0.0,
+    "sodio": 65.0,
+    "hierro": 1.7
+   },
+   "cocido": {
+    "fdc": 172157,
+    "como": "a la parrilla",
+    "kcal": 233.0,
+    "proteinas": 30.1,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 12.5,
+    "saturadas": 4.3,
+    "fibra": 0.0,
+    "sodio": 61.0,
+    "hierro": 2.3
+   }
+  },
+  {
+   "clave": "vaca-colita-de-cuadril",
+   "nombre": "Colita de cuadril",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 169559,
+    "kcal": 157.0,
+    "proteinas": 20.6,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 7.7,
+    "saturadas": 2.8,
+    "fibra": 0.0,
+    "sodio": 53.0,
+    "hierro": 1.5
+   }
+  },
+  {
+   "clave": "vaca-paleta",
+   "nombre": "Paleta",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 170819,
+    "kcal": 127.0,
+    "proteinas": 21.7,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 4.4,
+    "saturadas": 1.9,
+    "fibra": 0.0,
+    "sodio": 70.0,
+    "hierro": 2.6
+   },
+   "cocido": {
+    "fdc": 171786,
+    "como": "a la parrilla",
+    "kcal": 177.0,
+    "proteinas": 28.4,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 6.1,
+    "saturadas": 2.6,
+    "fibra": 0.0,
+    "sodio": 67.0,
+    "hierro": 2.9
+   }
+  },
+  {
+   "clave": "vaca-asado-de-tira",
+   "nombre": "Asado de tira (aproximado)",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 170828,
+    "kcal": 227.0,
+    "proteinas": 17.9,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 17.3,
+    "saturadas": 7.7,
+    "fibra": 0.0,
+    "sodio": 85.0,
+    "hierro": 2.1
+   },
+   "cocido": {
+    "fdc": 170825,
+    "como": "a la olla",
+    "kcal": 287.0,
+    "proteinas": 25.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 20.4,
+    "saturadas": 9.1,
+    "fibra": 0.0,
+    "sodio": 71.0,
+    "hierro": 2.8
+   },
+   "nota": "Aproximado con costilla sin hueso: el asado varía mucho en grasa."
+  },
+  {
+   "clave": "vaca-osobuco",
+   "nombre": "Osobuco",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 169441,
+    "kcal": 128.0,
+    "proteinas": 21.8,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 3.9,
+    "saturadas": 1.3,
+    "fibra": 0.0,
+    "sodio": 63.0,
+    "hierro": 2.3
+   },
+   "cocido": {
+    "fdc": 169442,
+    "como": "hervido",
+    "kcal": 201.0,
+    "proteinas": 33.7,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 6.4,
+    "saturadas": 2.3,
+    "fibra": 0.0,
+    "sodio": 64.0,
+    "hierro": 3.9
+   },
+   "nota": "Solo la carne, sin hueso."
+  },
+  {
+   "clave": "vaca-picada-comun",
+   "nombre": "Carne picada común (20% de grasa)",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 174036,
+    "kcal": 254.0,
+    "proteinas": 17.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 20.0,
+    "saturadas": 7.6,
+    "fibra": 0.0,
+    "sodio": 66.0,
+    "hierro": 1.9
+   },
+   "cocido": {
+    "fdc": 171799,
+    "como": "a la sartén",
+    "kcal": 272.0,
+    "proteinas": 27.0,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 17.4,
+    "saturadas": 6.5,
+    "fibra": 0.0,
+    "sodio": 91.0,
+    "hierro": 2.8
+   }
+  },
+  {
+   "clave": "vaca-picada-especial",
+   "nombre": "Carne picada especial (15% de grasa)",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 171796,
+    "kcal": 215.0,
+    "proteinas": 18.6,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 15.0,
+    "saturadas": 5.7,
+    "fibra": 0.0,
+    "sodio": 66.0,
+    "hierro": 2.1
+   },
+   "cocido": {
+    "fdc": 174034,
+    "como": "a la sartén",
+    "kcal": 256.0,
+    "proteinas": 27.7,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 15.3,
+    "saturadas": 5.8,
+    "fibra": 0.0,
+    "sodio": 89.0,
+    "hierro": 2.9
+   }
+  },
+  {
+   "clave": "vaca-picada-magra",
+   "nombre": "Carne picada magra (5% de grasa)",
+   "grupo": "Carne vacuna",
+   "crudo": {
+    "fdc": 171790,
+    "kcal": 137.0,
+    "proteinas": 21.4,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 5.0,
+    "saturadas": 2.2,
+    "fibra": 0.0,
+    "sodio": 66.0,
+    "hierro": 2.4
+   },
+   "cocido": {
+    "fdc": 174028,
+    "como": "a la sartén",
+    "kcal": 193.0,
+    "proteinas": 29.2,
+    "hidratos": 0.0,
+    "azucares": 0.0,
+    "grasas": 7.6,
+    "saturadas": 3.3,
+    "fibra": 0.0,
+    "sodio": 85.0,
+    "hierro": 3.2
+   }
+  }
+ ]
+}

@@ -44,7 +44,14 @@ type Estado =
   | { paso: "encontrado"; producto: ProductoDetalle }
   | { paso: "no-esta"; codigo: string };
 
-export default function Escaner({ onCerrar }: { onCerrar: () => void }) {
+type Props = {
+  onCerrar: () => void;
+  /** Para quien solo quiere saber que se leyo (Mis comidas): recibe el codigo y
+   *  el producto, o null si no esta en SEPA, en lugar de la ficha de aca. */
+  onLeido?: (codigo: string, producto: ProductoDetalle | null) => void;
+};
+
+export default function Escaner({ onCerrar, onLeido }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<Estado>({ paso: "camara" });
   const [escrito, setEscrito] = useState("");
@@ -53,6 +60,7 @@ export default function Escaner({ onCerrar }: { onCerrar: () => void }) {
   const buscar = async (codigo: string) => {
     setEstado({ paso: "buscando", codigo });
     const producto = await resolverCodigo(codigo, obtenerProducto);
+    if (onLeido) return onLeido(codigo, producto);
     setEstado(producto ? { paso: "encontrado", producto } : { paso: "no-esta", codigo });
   };
 

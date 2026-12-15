@@ -468,6 +468,7 @@ def borrar_cuenta(al, uid: str) -> bool:
     """Borra todo lo de la cuenta. True si termino; si algo falla queda
     `borrando` y la limpieza diaria (o el proximo inicio de sesion) lo termina."""
     import espacio  # evita el import circular
+    import tablas_usuarios
 
     cuenta = al.get("cuentas", uid)
     try:
@@ -486,6 +487,8 @@ def borrar_cuenta(al, uid: str) -> bool:
             al.borrar_muchos("invitaciones", [i for i, _ in al.query("invitaciones", (campo, "==", uid))])
         # 4. Los consentimientos y el usuario de Firebase.
         al.borrar_muchos(f"cuentas/{uid}/consentimientos", [i for i, _ in al.query(f"cuentas/{uid}/consentimientos")])
+        # Las tablas nutricionales que compartio (openspec registro-de-comidas).
+        tablas_usuarios.borrar_de_cuenta(al, uid, (cuenta or {}).get("tablas", []))
         borrar_usuario_firebase(uid)
         # 5. La cuenta, al final: mientras exista con `borrando`, un reintento
         #    sabe que tiene que terminar (si se borrara antes y Firebase fallara,
