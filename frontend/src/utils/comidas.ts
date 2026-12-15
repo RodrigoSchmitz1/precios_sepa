@@ -40,7 +40,7 @@ export function aCada100(porcion: TablaNutricional, gramosPorcion: number): Tabl
   ) as TablaNutricional;
 }
 
-/** Igual que nutricion.KCAL_POR_GRAMO_DE_FIBRA en la API. */
+/** El maximo del rango de la fibra, igual que nutricion.KCAL_POR_GRAMO_DE_FIBRA en la API. */
 const KCAL_POR_GRAMO_DE_FIBRA = 2;
 const EN_GRAMOS = ["proteinas", "hidratos", "azucares", "grasas", "saturadas", "fibra"] as const;
 
@@ -55,7 +55,10 @@ export function validarTabla(tabla: Partial<TablaNutricional>, umbrales: Umbrale
     return "Las proteínas, los hidratos y las grasas suman más que el alimento.";
   }
   if (hidratos !== undefined && grasas !== undefined) {
-    const esperadas = 4 * proteinas + 4 * hidratos + 9 * grasas + KCAL_POR_GRAMO_DE_FIBRA * (tabla.fibra ?? 0);
+    const sinFibra = 4 * proteinas + 4 * hidratos + 9 * grasas;
+    const conFibra = sinFibra + KCAL_POR_GRAMO_DE_FIBRA * Math.max(tabla.fibra ?? 0, 0);
+    // Entre las dos cuentas esta bien; afuera se mide contra la mas cercana.
+    const esperadas = Math.min(Math.max(kcal, sinFibra), conFibra);
     const diferencia = Math.abs(kcal - esperadas);
     if (diferencia > umbrales.tolerancia_kcal && diferencia > umbrales.tolerancia_kcal_pct * esperadas) {
       return "Las calorías no cierran con las proteínas, los hidratos y las grasas.";

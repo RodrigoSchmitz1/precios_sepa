@@ -20,10 +20,10 @@ RUTA_DATOS = Path(__file__).parent / "datos" / "nutricion.json"
 MAXIMO_GRAMOS = 100
 MAXIMO_SUMA_MACROS = 105
 # Las calorias tienen que estar a menos de este porcentaje, o de estas kcal, de
-# 4 x proteinas + 4 x hidratos + 9 x grasas + 2 x fibra (los hidratos van sin la
-# fibra, como en los rotulos argentinos; con la fibra suelta, arvejas y salvado
-# parecian tablas mal cargadas).
-KCAL_POR_GRAMO_DE_FIBRA = 2
+# 4 x proteinas + 4 x hidratos + 9 x grasas, mas la fibra a entre 0 y 2 kcal por
+# gramo: segun el pais y la tabla se cuenta a 0 (EE.UU.), a 2 (Codex) o va adentro
+# de los hidratos. Cierra si cae entre las dos cuentas, o cerca de la mas cercana.
+KCAL_POR_GRAMO_DE_FIBRA = 2  # el maximo del rango
 TOLERANCIA_KCAL_PCT = 0.20
 TOLERANCIA_KCAL = 15
 NUTRIENTES_EN_GRAMOS = ("proteinas", "hidratos", "azucares", "grasas", "saturadas", "fibra")
@@ -73,8 +73,10 @@ def tabla_valida(tabla: dict) -> bool:
     if sum(tabla.get(n, 0) for n in ("proteinas", "hidratos", "grasas")) > MAXIMO_SUMA_MACROS:
         return False
     if "hidratos" in tabla and "grasas" in tabla:
-        esperadas = (4 * tabla["proteinas"] + 4 * tabla["hidratos"] + 9 * tabla["grasas"]
-                     + KCAL_POR_GRAMO_DE_FIBRA * tabla.get("fibra", 0))
+        sin_fibra = 4 * tabla["proteinas"] + 4 * tabla["hidratos"] + 9 * tabla["grasas"]
+        con_fibra = sin_fibra + KCAL_POR_GRAMO_DE_FIBRA * max(tabla.get("fibra", 0), 0)
+        # Entre las dos cuentas esta bien; afuera se mide contra la mas cercana.
+        esperadas = min(max(tabla["kcal"], sin_fibra), con_fibra)
         diferencia = abs(tabla["kcal"] - esperadas)
         if diferencia > TOLERANCIA_KCAL and diferencia > TOLERANCIA_KCAL_PCT * esperadas:
             return False

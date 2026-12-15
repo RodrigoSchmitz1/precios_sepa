@@ -66,6 +66,10 @@ class TestFrutasYVerduras(unittest.TestCase):
             with self.subTest(a["clave"]):
                 self.assertIn("porcentaje", a["desperdicio"])
 
+    def test_no_hay_precios_de_frescos(self):
+        # Las cadenas no autorizaron leer sus catalogos (openspec frutas-y-verduras).
+        self.assertEqual(self.cliente.get("/frutas-y-verduras/precios").status_code, 404)
+
     def test_no_consulta_bigquery(self):
         with mock.patch.object(main.cliente_bq, "query", side_effect=AssertionError("consulto BigQuery")):
             self.assertEqual(self.cliente.get("/nutricion/frutas-y-verduras").status_code, 200)

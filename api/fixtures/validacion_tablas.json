@@ -12,7 +12,8 @@
   {"caso": "lejos en kcal pero dentro del 20%", "tabla": {"kcal": 480, "proteinas": 0, "hidratos": 100, "grasas": 0}, "valida": true},
   {"caso": "sin proteinas", "tabla": {"kcal": 100, "hidratos": 25, "grasas": 0}, "valida": false},
   {"caso": "arvejas frescas: la fibra cierra las kcal", "tabla": {"kcal": 81, "proteinas": 5.4, "hidratos": 8.7, "grasas": 0.4, "fibra": 5.7}, "valida": true},
-  {"caso": "salvado con mucha fibra", "tabla": {"kcal": 256, "proteinas": 15, "hidratos": 20, "grasas": 4, "fibra": 40}, "valida": true},
+  {"caso": "salvado del USDA: entre las dos cuentas", "tabla": {"kcal": 216, "proteinas": 15.6, "hidratos": 21.7, "grasas": 4.3, "fibra": 42.8}, "valida": true},
+  {"caso": "fibra dentro de los hidratos", "tabla": {"kcal": 160, "proteinas": 0, "hidratos": 40, "grasas": 0, "fibra": 40}, "valida": true},
   {"caso": "las mismas arvejas sin la fibra no cierran", "tabla": {"kcal": 81, "proteinas": 5.4, "hidratos": 8.7, "grasas": 0.4}, "valida": false},
   {"caso": "cero en todo", "tabla": {"kcal": 0, "proteinas": 0, "hidratos": 0, "grasas": 0}, "valida": true}
 ]

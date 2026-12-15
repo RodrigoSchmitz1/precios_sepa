@@ -71,7 +71,7 @@ const SECCIONES: Seccion[] = [
     ruta: "/nutricion",
     nombre: "Nutrición por peso",
     parrafos: [
-      "La tabla nutricional de cada producto sale de Open Food Facts, una base abierta que carga la gente (licencia ODbL), cruzada por código de barras. Puede tener errores, y no todos los productos la tienen. Se descarta la que no cierra: un nutriente de más de 100 g cada 100 g, proteínas, hidratos y grasas que suman más de 105 g, o calorías que se alejan más de un 20% y más de 15 kcal de lo que dan esos tres.",
+      "La tabla nutricional de cada producto sale de Open Food Facts, una base abierta que carga la gente (licencia ODbL), cruzada por código de barras. Puede tener errores, y no todos los productos la tienen. Se descarta la que no cierra: un nutriente de más de 100 g cada 100 g, proteínas, hidratos y grasas que suman más de 105 g, o calorías que se alejan más de un 20% y más de 15 kcal de lo que dan esos tres, sumando la fibra a entre 0 y 2 kcal por gramo (según el país, la fibra se cuenta de una forma u otra).",
       "El precio de cada nutriente usa el precio más bajo entre las cadenas de súper (las de tu zona si elegiste una), sin mayoristas ni farmacias, y el peso o volumen del envase. Es el precio de la cadena en todo el país, no el de una sucursal. Para entrar en proteína un producto necesita 5 g cada 100 g; para fibra, 3 g. Lo que se vende por unidad, sin peso, no entra.",
       "La alternativa que se muestra en un producto es de la misma categoría, no cuesta más por kilo o litro y tiene al menos un 25% y 2 g más de proteína, o un 25% y 3 g menos de azúcar. Compara números: no dice que un producto sea más sano.",
     ],
@@ -82,6 +82,15 @@ const SECCIONES: Seccion[] = [
     parrafos: [
       "Los cortes de pollo y vaca salen de USDA FoodData Central (dominio público), cada 100 g crudos o cocidos. Son valores de referencia: la grasa real depende de cuánta grasa tenga la pieza. La carne cocida pesa menos que cruda, así que hay que decir cómo se pesó.",
       "Los productos del súper usan la tabla de Open Food Facts (ODbL), y los que cargás vos, la del envase, con las mismas reglas. Lo que anotás queda en tu teléfono: no se manda a ningún lado.",
+    ],
+  },
+  {
+    ruta: "/frutas-y-verduras",
+    nombre: "Frutas y verduras",
+    parrafos: [
+      "Los valores salen de USDA FoodData Central, SR Legacy (dominio público): cada 100 g de la parte que se come, con los hidratos disponibles (sin la fibra), como en los rótulos argentinos. Se controlaron contra las tablas argentinas ARGENFOODS (UNLu): coinciden dentro del 15% salvo en frutas que la UNLu pesa sin cáscara. Las unidades (una banana mediana, 118 g) son porciones comestibles del USDA.",
+      "El desperdicio (cáscara, carozo, chala) sale de USDA SR28 y vale para lo que se compra crudo y entero. El peso con cáscara es los gramos que se comen divididos por la parte que se come: una banana mediana son 118 g que se comen y unos 184 g con cáscara. Sin ese dato no se calcula.",
+      "No mostramos precios de frutas y verduras: SEPA no trae lo que se vende suelto, y las tiendas online de las cadenas no autorizan usar sus precios.",
     ],
   },
   {

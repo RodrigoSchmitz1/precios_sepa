@@ -20,5 +20,7 @@ export const EspecialPage = lazy(() => import("./EspecialPage"));
 export const TuMesPage = lazy(() => import("./TuMesPage"));
 // Precio y nutricion (nutricion-por-peso): se abre desde Mas.
 export const NutricionPage = lazy(() => import("./NutricionPage"));
+// Frutas y verduras (frutas-y-verduras): se abre desde Mas.
+export const FrutasYVerdurasPage = lazy(() => import("./FrutasYVerdurasPage"));
 // Mis comidas (registro-de-comidas): se abre desde Mas.
 export const ComidasPage = lazy(() => import("./ComidasPage"));

@@ -64,6 +64,32 @@ class TestValidacion(unittest.TestCase):
         self.assertFalse(nutricion.tabla_valida({"proteinas": 10}))
 
 
+class TestLaFibraNoPierdeTablas(unittest.TestCase):
+    """La fibra cuenta entre 0 y 2 kcal por gramo: ninguna tabla de nutricion.json
+    que cerraba sin fibra puede dejar de cerrar (openspec frutas-y-verduras)."""
+
+    @unittest.skipUnless(nutricion.RUTA_DATOS.exists(), "no esta nutricion.json")
+    def test_ninguna_tabla_que_pasaba_sin_fibra_deja_de_pasar(self):
+        import json
+
+        productos = json.loads(nutricion.RUTA_DATOS.read_text(encoding="utf-8")).get("productos", {})
+        perdidas = []
+        for codigo, t in productos.items():
+            sin_fibra = {k: v for k, v in t.items() if k != "fibra"}
+            if nutricion.tabla_valida(sin_fibra) and not nutricion.tabla_valida(t):
+                perdidas.append(codigo)
+        self.assertEqual(perdidas, [])
+
+    def test_el_salvado_del_usda_y_la_fibra_dentro_de_los_hidratos(self):
+        salvado = {"kcal": 216, "proteinas": 15.6, "hidratos": 21.7, "grasas": 4.3, "fibra": 42.8}
+        self.assertTrue(nutricion.tabla_valida(salvado))
+        self.assertTrue(nutricion.tabla_valida({"kcal": 160, "proteinas": 0, "hidratos": 40, "grasas": 0, "fibra": 40}))
+
+    def test_una_tabla_lejos_de_las_dos_cuentas_no_cierra(self):
+        # 40 kcal sin fibra, 60 con fibra: 200 kcal esta lejos de las dos.
+        self.assertFalse(nutricion.tabla_valida({"kcal": 200, "proteinas": 10, "hidratos": 0, "grasas": 0, "fibra": 10}))
+
+
 class TestCasosVistosEnDatosReales(unittest.TestCase):
     def test_fibra_imposible_se_saca_y_el_resto_queda(self):
         poroto = {"kcal": 306, "proteinas": 20, "hidratos": 62, "grasas": 1.2, "fibra": 82}

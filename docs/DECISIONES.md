@@ -3153,4 +3153,55 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
   coinciden con calorías a 10% o menos y macros a 1 g o 10% o menos; Open Food
   Facts gana siempre. Las lecturas sin sesión tienen un tope propio de 5.000 por
   día e instancia, para que no se coman las de la sincronización.
+- **Medido el 15-12 con el archivo real**: 6.974 productos (0,85 MB), 6.705 con
+  tabla que cierra. Cruzan 2.530 de los 51.619 productos de Mismo producto, y
+  562 de los 2.847 que están en 12 cadenas o más (incluye bazar y limpieza, que
+  no tienen tabla).
+- **Ajustes tras mirar los primeros 20 en Palermo y Tandil**: la fibra de más
+  de 50 g, o que no entra en los 105 g, se saca sola (un poroto decía 82 g);
+  un arroz (37 g de proteína) y un azúcar (43 g) se descartan por código,
+  porque la regla por categoría se llevaba atunes, maní y quesos rallados; y un
+  precio por kilo menor al 10% de la mediana de la categoría no cotiza (fideos
+  de 6 kg a $1.070, mayonesa a $220: 10 productos).
+- **Queda como está**: harinas, arroz y aceite encabezan proteína y calorías.
+  No es un error, es lo más barato por gramo.
 
+## Frutas y verduras (15-12, openspec frutas-y-verduras)
+
+- **Fuente**: USDA FoodData Central, SR Legacy (dominio público), 48 alimentos
+  (`api/datos/frutas_y_verduras.json`, lo arma
+  `orquestacion/scripts/armar_frutas_y_verduras.py`). Las unidades son los
+  "portions" del USDA y miden la porción comestible: una banana mediana son
+  118 g sin cáscara. El desperdicio sale del campo `Refuse` de SR28.
+- **Hidratos disponibles** (totales menos fibra), como en los rótulos
+  argentinos y en Open Food Facts Argentina.
+- **Control contra ARGENFOODS (UNLu)** en kcal cada 100 g: papa hervida 87/88,
+  tomate 18/20, batata 86/84, zapallito 17/13, banana 89/99 coinciden dentro del
+  15%. Manzana (52/64) y pera (57/70) dan 19% a 23% más en la UNLu, que mide la
+  pulpa sin cáscara. El zapallo de acá coincide con "pumpkin" (26/27) y no con
+  el anco (45), así que van los dos. La palta de la UNLu tiene 26 g de grasa
+  contra 15 g: depende de la variedad. No se usa ARGENFOODS por su licencia.
+- **La fibra cuenta en la validación, como rango**: `nutricion.tabla_valida`
+  acepta que la fibra aporte entre 0 y 2 kcal por gramo
+  (`KCAL_POR_GRAMO_DE_FIBRA` es el máximo). Una tabla cierra si sus kcal caen
+  entre la cuenta sin fibra y la cuenta con fibra, o cerca de la más cercana.
+  Sin contar la fibra, las arvejas (5,7 g) daban 60 kcal esperadas contra 81. Con
+  2 kcal exactas se perdían 42 de las 6.974 tablas de Open Food Facts (las que
+  ponen la fibra dentro de los hidratos o la cuentan a 0, como en EE.UU.) y
+  fallaba el salvado del USDA (216 kcal). Con el rango no se pierde ninguna y
+  entran 11 más; un test recorre `nutricion.json` y lo verifica. Vale igual para
+  cortes, productos propios y la página (`utils/comidas.ts`); los casos
+  compartidos están en `api/fixtures/validacion_tablas.json`.
+- **Sin precios (15-12)**: una primera versión leía el precio por kilo de las
+  tiendas online de Carrefour, Día, Jumbo, Vea, Disco y ChangoMás (SKUs elegidos a
+  mano, caché de 6 horas, interruptor apagado) y funcionaba. Se sacó después de
+  leer sus términos de uso: Jumbo, Vea y Disco permiten el contenido "con fines
+  privados y no comerciales", Carrefour y Día piden autorización escrita para
+  reproducirlo, y el de ChangoMás es una imagen que no se pudo leer. Ninguno
+  nombra el scraping y ningún robots.txt bloquea el catálogo, pero una app
+  pública que redistribuye sus datos no es uso personal. Si una cadena autoriza
+  por escrito, se retoma como otro change. El código de esa versión no quedó en
+  el repo.
+- **Desperdicio**: cada alimento trae el porcentaje que se tira (USDA SR28,
+  `Refuse`) y la página dice cuánto pesa una unidad con eso: la banana mediana
+  son 118 g que se comen y unos 184 g con cáscara.
