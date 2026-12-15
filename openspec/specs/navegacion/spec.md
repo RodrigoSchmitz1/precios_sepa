@@ -79,38 +79,9 @@ El menú Más SHALL tener la entrada "Tu mes", primera de la lista, que abre `/m
 - **WHEN** un visitante abre la portada
 - **THEN** no se descarga el código de Tu mes
 
-### Requirement: Nutrición en el menú Más
-El menú Más SHALL tener la entrada "Nutrición", inmediatamente después de "Buscar", que abre `/nutricion`. Como las demás secciones fuera de la barra, SHALL cargarse recién al abrirla y SHALL seguir accesible desde el menú de la computadora y por su dirección. Con ella abierta, "Más" SHALL verse marcado.
+### Requirement: Fitness en el menú Más
+El menú Más SHALL tener la entrada "Fitness", en el lugar donde estaba "Nutrición", que abre `/fitness`. SHALL cargarse recién al abrirla y SHALL seguir accesible desde el menú de la computadora y por su dirección. Con ella abierta, "Más" SHALL verse marcado. Las direcciones viejas SHALL redirigir: `/comidas` a `/fitness`, `/nutricion` a `/fitness/alimentos` con Proteína barata, y `/frutas-y-verduras` a `/fitness/alimentos` con el filtro Frutas.
 
-#### Scenario: Abrir Nutrición desde el menú
-- **GIVEN** el usuario está en el celular
-- **WHEN** toca "Más" y elige "Nutrición"
-- **THEN** ve Nutrición por peso, y "Más" queda marcado
-
-#### Scenario: Nutrición no pesa al abrir la app
-- **WHEN** el usuario abre la portada
-- **THEN** el código de Nutrición no se descarga hasta que abre la sección
-
-### Requirement: Mis comidas en el menú Más
-El menú Más SHALL tener la entrada "Mis comidas", inmediatamente después de "Nutrición", que abre `/comidas`. Como las demás secciones fuera de la barra, SHALL cargarse recién al abrirla y SHALL seguir accesible desde el menú de la computadora y por su dirección. Con ella abierta, "Más" SHALL verse marcado.
-
-#### Scenario: Abrir Mis comidas desde el menú
-- **GIVEN** el usuario está en el celular
-- **WHEN** toca "Más" y elige "Mis comidas"
-- **THEN** ve lo que anotó hoy, y "Más" queda marcado
-
-#### Scenario: Mis comidas no pesa al abrir la app
-- **WHEN** el usuario abre la portada
-- **THEN** el código de Mis comidas no se descarga hasta que abre la sección
-
-### Requirement: Frutas y verduras en el menú Más
-El menú Más SHALL tener la entrada "Frutas y verduras", inmediatamente después de "Mis comidas", que abre `/frutas-y-verduras`. Como las demás secciones fuera de la barra, SHALL cargarse recién al abrirla y SHALL seguir accesible desde el menú de la computadora y por su dirección. Con ella abierta, "Más" SHALL verse marcado.
-
-#### Scenario: Abrir Frutas y verduras desde el menú
-- **GIVEN** el usuario está en el celular
-- **WHEN** toca "Más" y elige "Frutas y verduras"
-- **THEN** ve la lista de frutas y verduras, y "Más" queda marcado
-
-#### Scenario: Frutas y verduras no pesa al abrir la app
-- **WHEN** el usuario abre la portada
-- **THEN** el código de Frutas y verduras no se descarga hasta que abre la sección
+#### Scenario: Un link viejo
+- **WHEN** alguien abre `/nutricion`
+- **THEN** llega a Fitness, pestaña Alimentos, con Proteína barata

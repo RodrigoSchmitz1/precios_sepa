@@ -26,4 +26,4 @@
 
 - [x] 5.1 Tests, eslint, tsc y build; que cada pestaña quede en su propio chunk
 - [x] 5.2 Probar a 375 y 414 px y en WebKit 414x896, midiendo elementos
-- [ ] 5.3 `openspec validate seccion-fitness`; commit, deploy y archivado solo con el OK de Rodrigo
+- [x] 5.3 `openspec validate seccion-fitness`; commit, deploy y archivado solo con el OK de Rodrigo
