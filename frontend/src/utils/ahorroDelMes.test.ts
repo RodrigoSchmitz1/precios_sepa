@@ -63,6 +63,12 @@ describe("ahorroDelMes", () => {
     ]);
     expect(r).toEqual({ gondola: 2994, banco: 4310, total: 7304, conPago: 1 });
   });
+
+  it("un reintegro marcado como que no llegó no es ahorro", () => {
+    const pago = { entidad: "MODO", tipo: "reintegro" as const, porcentaje: 20, ahorro: 4310 };
+    const r = ahorroDelMes([gasto({ pago: { ...pago, recibido: "no" } }), gasto({ pago: { ...pago, recibido: "si" } }), gasto({ pago })]);
+    expect(r).toEqual({ gondola: 0, banco: 8620, total: 8620, conPago: 3 });
+  });
 });
 
 describe("podiasAhorrar", () => {
@@ -73,6 +79,12 @@ describe("podiasAhorrar", () => {
     // En Market eran $ 18.000 y con 15 % en caja, $ 15.300: podías ahorrar $ 4.700.
     expect(podiasAhorrar([{ gasto: g, comparacion }], [promo({})], tarjetas)).toBe(4700);
     expect(podiasAhorrar([{ gasto: g, comparacion }], [promo({})], null)).toBe(2000);
+  });
+
+  it("con el reintegro sin llegar, pagaste el total entero", () => {
+    const g = gasto({ origen: "foto", pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 4000, recibido: "no" } });
+    const comparacion = { estado: "ok" as const, pagado: 20000, cadena: "Market (Carrefour)", total: 18000, diferencia: 2000, esLaMisma: false };
+    expect(podiasAhorrar([{ gasto: g, comparacion }], [], null)).toBe(2000);
   });
 
   it("sin tickets comparables no hay número", () => {

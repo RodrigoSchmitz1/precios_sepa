@@ -63,6 +63,14 @@ export function pagoDelGasto(
   return mejor;
 }
 
+/** Lo que de verdad te ahorro el banco en un gasto: un reintegro marcado como
+ *  que no llego no se ahorro. */
+export function ahorroDelBanco(gasto: Gasto): number {
+  const pago = gasto.pago;
+  if (!pago || (pago.tipo === "reintegro" && pago.recibido === "no")) return 0;
+  return pago.ahorro;
+}
+
 /** Lo que ahorraste en el mes: descuentos impresos en los tickets y promos de tu banco. */
 export function ahorroDelMes(gastos: Gasto[]): { gondola: number; banco: number; total: number; conPago: number } {
   let gondola = 0;
@@ -71,7 +79,7 @@ export function ahorroDelMes(gastos: Gasto[]): { gondola: number; banco: number;
   for (const g of gastos) {
     if (g.origen === "foto") gondola += g.descuentos.reduce((s, d) => s + d.importe, 0);
     if (g.pago) {
-      banco += g.pago.ahorro;
+      banco += ahorroDelBanco(g);
       conPago += 1;
     }
   }
@@ -101,7 +109,7 @@ export function podiasAhorrar(
     const mias = tarjetas && tarjetas.entidades.length > 0 ? promosPantalla.filter((p) => p.dias.includes(dia) && tarjetas.entidades.includes(p.entidad)) : [];
     const { mejor } = opcionesDeCadena(comparacion.total, comparacion.cadena, mias, tarjetas);
     const conPromo = mejor && mejor.pago.estado === "ok" ? mejor.pago.pagaEnCaja - mejor.pago.teDevuelven : comparacion.total;
-    const pagado = comparacion.pagado - (gasto.pago?.ahorro ?? 0);
+    const pagado = comparacion.pagado - ahorroDelBanco(gasto);
     suma += Math.max(0, pagado - conPromo);
   }
   return comparables > 0 ? Math.round(suma) : null;

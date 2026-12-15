@@ -311,8 +311,7 @@ export function ahorroAcumulado(gastos: Gasto[], hoy: string): AhorroAcumulado {
   const { filas } = reintegrosDelMes(gastos, hoy);
   const suma = (estados: string[]) => Math.round(filas.filter((f) => estados.includes(f.estado)).reduce((s, f) => s + f.gasto.pago!.ahorro, 0));
   return {
-    // Lo marcado como "no llego" no se ahorro.
-    total: ahorroDelMes(gastos).total - suma(["no-llego"]),
+    total: ahorroDelMes(gastos).total,
     desde: gastos.length > 0 ? mesDe(gastos.reduce((a, b) => (b.fecha < a.fecha ? b : a)).fecha) : null,
     devuelto: suma(["recibido"]),
     pendiente: suma(["pendiente", "vencido"]),
