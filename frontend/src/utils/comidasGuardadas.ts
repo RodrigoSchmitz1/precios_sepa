@@ -11,14 +11,21 @@ const CLAVE = "changuito.comidas.v1";
 const CLAVE_METAS = "changuito.comidas.metas.v1";
 const CLAVE_PROPIOS = "changuito.comidas.propios.v1";
 const CLAVE_ESTADOS = "changuito.comidas.estado-por-corte.v1";
+const CLAVE_GUARDADAS = "changuito.comidas.guardadas.v1";
 const CLAVE_AVISO_COMPARTIR = "changuito.comidas.aviso-compartir.v1";
 
 export type EstadoCorte = "crudo" | "cocido";
 
 export type Origen = "corte" | "fresco" | "sepa" | "propio" | "usuarios";
 
+export type Momento = "desayuno" | "almuerzo" | "merienda" | "cena" | "colacion";
+
 export type Anotacion = {
   id: string;
+  /** Las anotaciones de antes de los momentos no lo tienen: van a "Sin momento". */
+  momento?: Momento;
+  /** Codigo de barras del producto, si lo tiene: identifica al alimento en recientes. */
+  codigo?: string;
   nombre: string;
   origen: Origen;
   estado?: EstadoCorte;
@@ -33,6 +40,12 @@ export type Anotacion = {
   /** Copia de los valores cada 100 g usados: el dia no cambia si cambia la base. */
   por100: TablaNutricional;
 };
+
+export type ComidaGuardada = { id: string; nombre: string; partes: Anotacion[] };
+
+/** Topes de las comidas guardadas. */
+export const MAX_COMIDAS_GUARDADAS = 50;
+export const MAX_PARTES_POR_COMIDA = 20;
 
 export type ProductoPropio = { id: string; nombre: string; codigo?: string; tabla: TablaNutricional };
 
@@ -116,10 +129,32 @@ export function recordarEstado(corte: string, estado: EstadoCorte): boolean {
 export const avisoDeCompartirVisto = () => leer<boolean>(CLAVE_AVISO_COMPARTIR, (x) => x === true, false);
 export const aceptarAvisoDeCompartir = () => escribir(CLAVE_AVISO_COMPARTIR, true);
 
+export function leerComidasGuardadas(): ComidaGuardada[] {
+  return leer<ComidaGuardada[]>(CLAVE_GUARDADAS, Array.isArray, []).filter(
+    (c) => typeof c?.id === "string" && typeof c.nombre === "string" && Array.isArray(c.partes),
+  ).map((c) => ({ ...c, partes: c.partes.filter(esAnotacion) }));
+}
+export const guardarComidasGuardadas = (comidas: ComidaGuardada[]) => escribir(CLAVE_GUARDADAS, comidas);
+
+/** Suma una comida guardada, o dice por que no se puede. Copia los valores de cada parte. */
+export function sumarComidaGuardada(
+  comidas: ComidaGuardada[],
+  nombre: string,
+  partes: Anotacion[],
+): { comidas: ComidaGuardada[] } | { motivo: string } {
+  const limpio = nombre.trim();
+  if (!limpio) return { motivo: "Ponele un nombre a la comida." };
+  if (partes.length === 0) return { motivo: "No hay nada para guardar." };
+  if (partes.length > MAX_PARTES_POR_COMIDA) return { motivo: `Una comida guardada puede tener hasta ${MAX_PARTES_POR_COMIDA} partes.` };
+  if (comidas.length >= MAX_COMIDAS_GUARDADAS) return { motivo: `Podés guardar hasta ${MAX_COMIDAS_GUARDADAS} comidas. Borrá alguna.` };
+  const copia = partes.map((p) => ({ ...p, momento: undefined }));
+  return { comidas: [...comidas, { id: nuevoId(), nombre: limpio, partes: copia }] };
+}
+
 /** "Borrar todo lo de Mis comidas". */
 export function borrarTodo(): void {
   memoria.clear();
-  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_AVISO_COMPARTIR]) {
+  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_AVISO_COMPARTIR]) {
     try {
       window.localStorage.removeItem(clave);
     } catch {

@@ -7,7 +7,12 @@ import {
   fechaLocal,
   guardarDias,
   guardarMetas,
+  guardarComidasGuardadas,
+  leerComidasGuardadas,
   leerDias,
+  MAX_COMIDAS_GUARDADAS,
+  MAX_PARTES_POR_COMIDA,
+  sumarComidaGuardada,
   leerMetas,
   leerPropios,
   recordarEstado,
@@ -68,5 +73,37 @@ describe("guardar", () => {
     guardarMetas({ kcal: 2000 });
     borrarTodo();
     expect([leerDias(), leerMetas()]).toEqual([{}, {}]);
+  });
+});
+
+describe("momento y comidas guardadas", () => {
+  it("una anotación v1 sin momento se lee igual", () => {
+    window.localStorage.setItem("changuito.comidas.v1", JSON.stringify({ "2026-12-01": [cena] }));
+    expect(leerDias()["2026-12-01"][0]).toEqual(cena);
+    expect(leerDias()["2026-12-01"][0].momento).toBeUndefined();
+  });
+  it("una con momento también", () => {
+    guardarDias({ "2026-12-01": [{ ...cena, momento: "cena" }] });
+    expect(leerDias()["2026-12-01"][0].momento).toBe("cena");
+  });
+  it("guarda una comida con una copia de los valores y la lee", () => {
+    const r = sumarComidaGuardada([], " Mi cena ", [{ ...cena, momento: "cena" }]);
+    if (!("comidas" in r)) throw new Error(r.motivo);
+    expect(r.comidas[0].nombre).toBe("Mi cena");
+    expect(r.comidas[0].partes[0].por100).toEqual(cena.por100);
+    guardarComidasGuardadas(r.comidas);
+    expect(leerComidasGuardadas()).toEqual(r.comidas);
+  });
+  it("respeta los topes de 50 comidas y 20 partes", () => {
+    const partes = Array.from({ length: MAX_PARTES_POR_COMIDA + 1 }, () => cena);
+    expect(sumarComidaGuardada([], "x", partes)).toHaveProperty("motivo");
+    const llenas = Array.from({ length: MAX_COMIDAS_GUARDADAS }, (_, i) => ({ id: String(i), nombre: "c", partes: [cena] }));
+    expect(sumarComidaGuardada(llenas, "otra", [cena])).toHaveProperty("motivo");
+    expect(sumarComidaGuardada([], "  ", [cena])).toHaveProperty("motivo");
+  });
+  it("borrar todo las borra", () => {
+    guardarComidasGuardadas([{ id: "1", nombre: "x", partes: [cena] }]);
+    borrarTodo();
+    expect(leerComidasGuardadas()).toEqual([]);
   });
 });

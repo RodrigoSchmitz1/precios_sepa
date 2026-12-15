@@ -9,15 +9,21 @@ import {
   fuenteDe,
   gramosDeUnidades,
   leerGramos,
+  MOMENTOS,
+  momentoPorHora,
   MOTIVO_GRAMOS,
+  NOMBRE_DE_MOMENTO,
   valoresPorGramos,
+  type Reciente,
 } from "../../utils/comidas";
 import {
   estadoRecordado,
   nuevoId,
   recordarEstado,
   type Anotacion,
+  type ComidaGuardada,
   type EstadoCorte,
+  type Momento,
   type ProductoPropio,
 } from "../../utils/comidasGuardadas";
 import { codigosAProbar } from "../../utils/codigoDeBarras";
@@ -25,7 +31,9 @@ import { nombreParaLista } from "../../utils/nombreParaLista";
 import { formatearValor } from "../../utils/nutricion";
 import { normalizar } from "../../utils/texto";
 import CompartirTabla from "./CompartirTabla";
+import ComidasGuardadas from "./ComidasGuardadas";
 import FormularioProducto from "./FormularioProducto";
+import Recientes from "./Recientes";
 
 // El lector de codigos se descarga recien al tocar "Escanear".
 const Escaner = lazy(() => import("../Escaner"));
@@ -48,6 +56,7 @@ type Elegido =
   | { tipo: "corte"; corte: Corte }
   | { tipo: "fresco"; corte: AlimentoFresco }
   | { tipo: "propio"; producto: ProductoPropio }
+  | { tipo: "reciente"; anotacion: Anotacion }
   | { tipo: "sepa" | "usuarios"; nombre: string; tabla: TablaNutricional; personas?: number };
 
 type Paso =
@@ -65,6 +74,14 @@ type Props = {
   inicial?: AlimentoFresco;
   propios: ProductoPropio[];
   onAnotar: (anotacion: Anotacion) => void;
+  /** Los ultimos 30 dias, calculados por la pagina. */
+  recientes?: Reciente[];
+  frecuentes?: Reciente[];
+  comidasGuardadas?: ComidaGuardada[];
+  /** Una comida guardada: sus partes ya con los gramos elegidos. */
+  onAnotarVarias?: (partes: Anotacion[], momento: Momento) => void;
+  onRenombrarComida?: (id: string, nombre: string) => void;
+  onBorrarComida?: (id: string) => void;
   onProducto: (producto: ProductoPropio) => void;
   onBorrarProducto: (id: string) => void;
   onCerrar: () => void;
@@ -75,7 +92,24 @@ async function tablaOficial(id: string): Promise<TablaNutricional | null> {
   return (await obtenerNutricionDelProducto(id)).tabla;
 }
 
-export default function Anotar({ cortes, frescos = [], inicial, propios, onAnotar, onProducto, onBorrarProducto, onCerrar }: Props) {
+export default function Anotar({
+  cortes,
+  frescos = [],
+  inicial,
+  propios,
+  onAnotar,
+  recientes = [],
+  frecuentes = [],
+  comidasGuardadas = [],
+  onAnotarVarias,
+  onRenombrarComida,
+  onBorrarComida,
+  onProducto,
+  onBorrarProducto,
+  onCerrar,
+}: Props) {
+  // Se propone por la hora del telefono y se cambia con un toque.
+  const [momento, setMomento] = useState<Momento>(() => momentoPorHora(new Date()));
   const [consulta, setConsulta] = useState("");
   const [paso, setPaso] = useState<Paso>(inicial ? { paso: "gramos", elegido: { tipo: "fresco", corte: inicial } } : { paso: "buscar" });
   const [delSuper, setDelSuper] = useState<{ consulta: string; filas: DelSuper[]; error?: boolean } | null>(null);
@@ -159,6 +193,19 @@ export default function Anotar({ cortes, frescos = [], inicial, propios, onAnota
         </button>
       </div>
 
+      {(paso.paso === "buscar" || paso.paso === "gramos") && (
+        <label className="block mb-3">
+          <span className="block text-xs text-tinta-suave mb-1">Momento</span>
+          <select value={momento} onChange={(e) => setMomento(e.target.value as Momento)} name="momento" className={CAMPO}>
+            {MOMENTOS.map((m) => (
+              <option key={m} value={m}>
+                {NOMBRE_DE_MOMENTO[m]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {paso.paso === "buscar" && (
         <>
           <div className="flex gap-2 mb-2">
@@ -184,6 +231,17 @@ export default function Anotar({ cortes, frescos = [], inicial, propios, onAnota
             </p>
           )}
           <div className="max-h-[50vh] overflow-y-auto space-y-3">
+            {!texto && (
+              <>
+                <ComidasGuardadas
+                  comidas={comidasGuardadas}
+                  onAnotar={(partes) => onAnotarVarias?.(partes, momento)}
+                  onRenombrar={(id, nombre) => onRenombrarComida?.(id, nombre)}
+                  onBorrar={(id) => onBorrarComida?.(id)}
+                />
+                <Recientes recientes={recientes} frecuentes={frecuentes} onElegir={(anotacion) => elegir({ tipo: "reciente", anotacion })} />
+              </>
+            )}
             {susPropios.length > 0 && (
               <Grupo titulo="Tus productos">
                 {susPropios.map((p) => (
@@ -292,7 +350,7 @@ export default function Anotar({ cortes, frescos = [], inicial, propios, onAnota
         <Gramos
           elegido={paso.elegido}
           onVolver={() => setPaso({ paso: "buscar" })}
-          onAnotar={onAnotar}
+          onAnotar={(anotacion) => onAnotar({ ...anotacion, momento })}
           extra={
             paso.elegido.tipo === "propio" ? (
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -341,18 +399,28 @@ type GramosProps = {
 /** El alimento elegido: crudo o cocido si es un corte, los gramos y lo que suman. */
 function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
   // Los cortes y los frescos tienen la misma forma: crudo y, a veces, cocido.
+  const reciente = elegido.tipo === "reciente" ? elegido.anotacion : null;
   const esCorte = elegido.tipo === "corte" || elegido.tipo === "fresco";
   const corte = esCorte ? elegido.corte : null;
   // Sin valores cocidos no hay nada que elegir; si no, se recuerda lo de la vez anterior.
   const [estado, setEstado] = useState<EstadoCorte | null>(() => (!corte ? null : !corte.cocido ? "crudo" : estadoRecordado(corte.clave)));
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState(reciente ? String(reciente.gramos) : "");
   const [porUnidad, setPorUnidad] = useState(true);
   const [unidadElegida, setUnidadElegida] = useState(0);
   const [cantidad, setCantidad] = useState(1);
 
-  const nombre = esCorte ? elegido.corte.nombre : elegido.tipo === "propio" ? elegido.producto.nombre : elegido.nombre;
+  const nombre =
+    elegido.tipo === "reciente"
+      ? elegido.anotacion.nombre
+      : esCorte
+        ? elegido.corte.nombre
+        : elegido.tipo === "propio"
+          ? elegido.producto.nombre
+          : elegido.nombre;
   const tabla =
-    esCorte
+    elegido.tipo === "reciente"
+      ? elegido.anotacion.por100
+      : esCorte
       ? estado === "cocido"
         ? elegido.corte.cocido
         : estado === "crudo"
@@ -365,7 +433,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
   const unidad = porUnidad ? unidades[Math.min(unidadElegida, unidades.length - 1)] : undefined;
   const gramos = unidad ? gramosDeUnidades(unidad, cantidad) : leerGramos(texto);
   const valores = tabla && gramos ? valoresPorGramos(tabla, gramos) : null;
-  const personas = elegido.tipo === "usuarios" ? elegido.personas : undefined;
+  const personas = elegido.tipo === "usuarios" ? elegido.personas : reciente?.personas;
 
   const anotar = () => {
     if (!tabla || !gramos) return;
@@ -375,7 +443,12 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
     delete (por100 as { fdc?: number }).fdc;
     delete (por100 as { unidades?: unknown }).unidades;
     const porcion = unidad ? describirPorcion(nombre, unidad.nombre, cantidad) : undefined;
-    onAnotar({ id: nuevoId(), nombre, origen: elegido.tipo, estado: estado ?? undefined, como, nota: corte?.nota, porcion, personas, gramos, por100 });
+    if (elegido.tipo === "reciente") {
+      // Lo mismo que la vez anterior: se guarda la porcion solo si los gramos no cambiaron.
+      const antes = elegido.anotacion;
+      return onAnotar({ ...antes, id: nuevoId(), gramos, porcion: gramos === antes.gramos ? antes.porcion : undefined });
+    }
+    onAnotar({ id: nuevoId(), codigo: elegido.tipo === "propio" ? elegido.producto.codigo : undefined, nombre, origen: elegido.tipo, estado: estado ?? undefined, como, nota: corte?.nota, porcion, personas, gramos, por100 });
   };
 
   return (
@@ -461,7 +534,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
         </p>
       )}
       {corte?.nota && <p className="text-xs text-tinta-suave">{corte.nota}</p>}
-      <p className="text-xs text-tinta-suave">{fuenteDe(elegido.tipo, personas)}</p>
+      <p className="text-xs text-tinta-suave">{fuenteDe(elegido.tipo === "reciente" ? elegido.anotacion.origen : elegido.tipo, personas)}</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { aCada100, CANTIDADES, describirPorcion, formatearCantidad, gramosDeUnidades, frasesDeMeta, fuenteDe, leerGramos, totalDelDia, valoresPorGramos, validarTabla } from "./comidas";
+import type { Anotacion } from "./comidasGuardadas";
+import { aCada100, CANTIDADES, describirPorcion, formatearCantidad, gramosDeUnidades, frasesDeMeta, momentoPorHora, recientesYFrecuentes, semana, fraseDeSemana, copiarAnotaciones, fuenteDe, leerGramos, totalDelDia, valoresPorGramos, validarTabla } from "./comidas";
 
 /* Las cuentas de Mis comidas (openspec registro-de-comidas). */
 
@@ -85,5 +86,127 @@ describe("anotar por unidad", () => {
     expect(describirPorcion("Lechuga", "1 hoja grande", 4)).toBe("4 hojas grandes");
     expect(describirPorcion("Durazno", "1 mediano", 1)).toBe("1 durazno mediano");
     expect(describirPorcion("Morrón rojo", "1 grande", 2)).toBe("2 morrones rojos grandes");
+  });
+});
+
+describe("metas de hidratos y grasas", () => {
+  it("dice cuánto falta o se pasó en los cuatro", () => {
+    const total = { kcal: 0, proteinas: 0, hidratos: 270, grasas: 40 };
+    expect(frasesDeMeta(total, { hidratos: 250, grasas: 60 })).toEqual(["Te pasaste 20 g de hidratos", "Te faltan 20 g de grasas"]);
+  });
+});
+
+describe("momentoPorHora", () => {
+  const a = (h: number, m = 0) => momentoPorHora(new Date(2026, 11, 15, h, m));
+  it("respeta los bordes", () => {
+    expect(a(4, 59)).toBe("cena");
+    expect(a(5, 0)).toBe("desayuno");
+    expect(a(10, 59)).toBe("desayuno");
+    expect(a(11, 0)).toBe("almuerzo");
+    expect(a(15, 59)).toBe("almuerzo");
+    expect(a(16, 0)).toBe("merienda");
+    expect(a(19, 59)).toBe("merienda");
+    expect(a(20, 0)).toBe("cena");
+    expect(a(23, 30)).toBe("cena");
+  });
+});
+
+const alimento = (id: string, nombre: string, gramos = 100, extra: Partial<Anotacion> = {}): Anotacion => ({
+  id,
+  nombre,
+  origen: "corte",
+  gramos,
+  por100: { kcal: 100, proteinas: 10 },
+  ...extra,
+});
+
+describe("recientesYFrecuentes", () => {
+  const hoy = "2026-12-15";
+  it("los recientes salen del más nuevo y traen los gramos de la última vez", () => {
+    const dias = {
+      "2026-12-13": [alimento("a", "Suprema", 150)],
+      "2026-12-14": [alimento("b", "Banana", 120), alimento("c", "Suprema", 200)],
+    };
+    const { recientes } = recientesYFrecuentes(dias, hoy);
+    expect(recientes.map((r) => [r.anotacion.nombre, r.anotacion.gramos])).toEqual([["Suprema", 200], ["Banana", 120]]);
+  });
+  it("hasta 8 y 8, sin repetir entre las dos listas", () => {
+    const dias: Record<string, Anotacion[]> = {};
+    for (let d = 1; d <= 14; d++) {
+      const fecha = `2026-12-${String(d).padStart(2, "0")}`;
+      dias[fecha] = [alimento(`${d}a`, `Comida ${d % 12}`), alimento(`${d}b`, `Otra ${d % 12}`)];
+    }
+    const { recientes, frecuentes } = recientesYFrecuentes(dias, hoy);
+    expect(recientes).toHaveLength(8);
+    expect(frecuentes.length).toBeLessThanOrEqual(8);
+    const claves = new Set(recientes.map((r) => r.clave));
+    expect(frecuentes.every((f) => !claves.has(f.clave))).toBe(true);
+  });
+  it("frecuentes: más días primero y, en empate, el más reciente", () => {
+    const dias: Record<string, Anotacion[]> = {};
+    const poner = (fecha: string, ...a: Anotacion[]) => (dias[fecha] = [...(dias[fecha] ?? []), ...a]);
+    poner("2026-12-01", alimento("1", "Arroz"), alimento("2", "Pan"), alimento("3", "Huevo"));
+    poner("2026-12-02", alimento("4", "Arroz"), alimento("5", "Pan"), alimento("6", "Huevo"));
+    poner("2026-12-03", alimento("7", "Arroz"));
+    for (let i = 4; i <= 11; i++) poner(`2026-12-${String(i).padStart(2, "0")}`, alimento(`n${i}`, `Nuevo ${i}`));
+    const { frecuentes } = recientesYFrecuentes(dias, hoy);
+    // Pan y Huevo empatan en 2 días; el más reciente de los dos (el último anotado) va primero.
+    expect(frecuentes.map((f) => f.anotacion.nombre)).toEqual(["Arroz", "Huevo", "Pan"]);
+    expect(frecuentes[0].dias).toBe(3);
+  });
+  it("lo de hace más de 30 días no cuenta", () => {
+    const { recientes } = recientesYFrecuentes({ "2026-11-10": [alimento("a", "Viejo")], "2026-11-16": [alimento("b", "Justo")] }, hoy);
+    expect(recientes.map((r) => r.anotacion.nombre)).toEqual(["Justo"]);
+  });
+  it("con y sin código: mismo código es el mismo alimento aunque cambie el nombre", () => {
+    const dias = {
+      "2026-12-13": [alimento("a", "Galletitas 300g", 30, { origen: "propio", codigo: "779" })],
+      "2026-12-14": [alimento("b", "Galletitas surtidas", 40, { origen: "propio", codigo: "779" }), alimento("c", "Galletitas surtidas", 40, { origen: "propio" })],
+    };
+    const { recientes } = recientesYFrecuentes(dias, hoy);
+    expect(recientes).toHaveLength(2);
+    expect(recientes.find((r) => r.dias === 2)?.anotacion.gramos).toBe(40);
+  });
+});
+
+describe("semana", () => {
+  it("7 filas, null en los días vacíos y promedio de los anotados", () => {
+    const dias = {
+      "2026-12-15": [alimento("a", "A", 1000)],
+      "2026-12-14": [alimento("b", "B", 1400)],
+      "2026-12-10": [alimento("c", "C", 600)],
+    };
+    const s = semana(dias, "2026-12-15", "proteinas");
+    expect(s.filas).toHaveLength(7);
+    expect(s.filas[0].fecha).toBe("2026-12-09");
+    expect(s.filas.filter((f) => f.valor === null)).toHaveLength(4);
+    expect(s.anotados).toBe(3);
+    expect(s.promedio).toBeCloseTo((100 + 140 + 60) / 3);
+  });
+  it("sin nada anotado no hay promedio", () => {
+    expect(semana({}, "2026-12-15", "kcal").promedio).toBeNull();
+  });
+  it("la frase compara con la meta", () => {
+    expect(fraseDeSemana({ filas: [], promedio: 132, anotados: 5 }, "proteinas", 140)).toBe(
+      "Esta semana promediaste 132 g de proteína, 8 menos que tu meta (5 días anotados)",
+    );
+    expect(fraseDeSemana({ filas: [], promedio: 132, anotados: 1 }, "proteinas")).toBe("Esta semana promediaste 132 g de proteína (1 día anotado)");
+  });
+});
+
+describe("copiarAnotaciones", () => {
+  const ayer = [alimento("a", "Café", 200, { momento: "desayuno" }), alimento("b", "Pollo", 150, { momento: "almuerzo" })];
+  it("copia con ids nuevos y suma sin reemplazar", () => {
+    const hoy = [alimento("z", "Yogur", 100)];
+    const { anotaciones, ids } = copiarAnotaciones(ayer, hoy);
+    expect(anotaciones).toHaveLength(3);
+    expect(anotaciones[0]).toBe(hoy[0]);
+    expect(ids).toHaveLength(2);
+    expect(ids.every((id) => !["a", "b", "z"].includes(id))).toBe(true);
+    expect(anotaciones[1]).toMatchObject({ nombre: "Café", gramos: 200, momento: "desayuno", por100: ayer[0].por100 });
+  });
+  it("solo un momento", () => {
+    const { anotaciones } = copiarAnotaciones(ayer, [], "desayuno");
+    expect(anotaciones.map((a) => a.nombre)).toEqual(["Café"]);
   });
 });

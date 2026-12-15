@@ -5,6 +5,7 @@
   test de Python.
 */
 import type { TablaNutricional, UmbralesTabla } from "../types";
+import { correrDia, nuevoId, type Anotacion, type Dias, type Momento } from "./comidasGuardadas";
 import { formatearNumero } from "./formato";
 import { formatearValor } from "./nutricion";
 
@@ -81,7 +82,7 @@ export function formatearKcal(kcal: number): string {
   return formatearNumero(Math.round(kcal));
 }
 
-export type Metas = { kcal?: number; proteinas?: number };
+export type Metas = { kcal?: number; proteinas?: number; hidratos?: number; grasas?: number };
 
 /** Una frase por cada meta puesta. Sin metas, ninguna: la pagina no recomienda. */
 export function frasesDeMeta(total: Valores, metas: Metas): string[] {
@@ -94,6 +95,8 @@ export function frasesDeMeta(total: Valores, metas: Metas): string[] {
   return [
     ...(metas.proteinas ? [frase(metas.proteinas, total.proteinas, "g de proteína", "proteína")] : []),
     ...(metas.kcal ? [frase(metas.kcal, Math.round(total.kcal), "kcal", "calorías")] : []),
+    ...(metas.hidratos ? [frase(metas.hidratos, total.hidratos, "g de hidratos", "hidratos")] : []),
+    ...(metas.grasas ? [frase(metas.grasas, total.grasas, "g de grasas", "grasas")] : []),
   ];
 }
 
@@ -142,4 +145,111 @@ export function describirPorcion(alimento: string, unidad: string, cantidad: num
   const dicho = adjetivo ? `${sustantivo} ${resto}` : resto;
   const plural = cantidad > 1;
   return `${formatearCantidad(cantidad)} ${plural ? dicho.split(" ").map(pluralDe).join(" ") : dicho}`;
+}
+
+/* Momentos del dia, repetir, recientes y semana (openspec comidas-de-todos-los-dias). */
+
+export const MOMENTOS: Momento[] = ["desayuno", "almuerzo", "merienda", "cena", "colacion"];
+export const NOMBRE_DE_MOMENTO: Record<Momento, string> = {
+  desayuno: "Desayuno",
+  almuerzo: "Almuerzo",
+  merienda: "Merienda",
+  cena: "Cena",
+  colacion: "Colación",
+};
+
+/** Primera hora de cada momento propuesto; antes de la primera y desde la ultima es cena. */
+export const CORTES_DE_HORA = { desayuno: 5, almuerzo: 11, merienda: 16, cena: 20 } as const;
+
+/** El momento que se propone segun la hora local. La colacion no se propone: se elige. */
+export function momentoPorHora(fecha: Date): Momento {
+  const hora = fecha.getHours();
+  if (hora >= CORTES_DE_HORA.cena || hora < CORTES_DE_HORA.desayuno) return "cena";
+  if (hora >= CORTES_DE_HORA.merienda) return "merienda";
+  if (hora >= CORTES_DE_HORA.almuerzo) return "almuerzo";
+  return "desayuno";
+}
+
+/** Copia las anotaciones de un dia (o de un momento) sobre otro, con ids nuevos. Suma, no reemplaza. */
+export function copiarAnotaciones(
+  origen: Anotacion[],
+  destino: Anotacion[],
+  momento?: Momento,
+): { anotaciones: Anotacion[]; ids: string[] } {
+  const copias = origen.filter((a) => !momento || a.momento === momento).map((a) => ({ ...a, id: nuevoId() }));
+  return { anotaciones: [...destino, ...copias], ids: copias.map((c) => c.id) };
+}
+
+export const DIAS_DE_RECIENTES = 30;
+export const MAX_RECIENTES = 8;
+export const MAX_FRECUENTES = 8;
+
+export type Reciente = { clave: string; anotacion: Anotacion; dias: number };
+
+/** Un alimento se identifica por origen y codigo, o por origen y nombre. */
+export function claveDeAlimento(a: Anotacion): string {
+  return `${a.origen}|${a.codigo ?? a.nombre.toLowerCase()}`;
+}
+
+const tiempoDelId = (id: string) => parseInt(id.split("-")[0], 36) || 0;
+
+/** Los ultimos y los mas usados de los ultimos 30 dias, con los gramos de la ultima vez. */
+export function recientesYFrecuentes(dias: Dias, hoy: string): { recientes: Reciente[]; frecuentes: Reciente[] } {
+  const desde = correrDia(hoy, -(DIAS_DE_RECIENTES - 1));
+  const vistas = Object.entries(dias)
+    .filter(([fecha]) => fecha >= desde && fecha <= hoy)
+    .flatMap(([fecha, lista]) => lista.map((anotacion, i) => ({ fecha, anotacion, i })))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || tiempoDelId(b.anotacion.id) - tiempoDelId(a.anotacion.id) || b.i - a.i);
+  const porClave = new Map<string, Reciente & { fechas: Set<string> }>();
+  for (const { fecha, anotacion } of vistas) {
+    const clave = claveDeAlimento(anotacion);
+    const ya = porClave.get(clave);
+    if (ya) ya.fechas.add(fecha);
+    else porClave.set(clave, { clave, anotacion, dias: 1, fechas: new Set([fecha]) });
+  }
+  // El Map conserva el orden de la primera vez vista: de la mas reciente a la mas vieja.
+  const todos = [...porClave.values()].map((r) => ({ clave: r.clave, anotacion: r.anotacion, dias: r.fechas.size }));
+  const recientes = todos.slice(0, MAX_RECIENTES);
+  const usadas = new Set(recientes.map((r) => r.clave));
+  const frecuentes = todos
+    .map((r, orden) => ({ r, orden }))
+    .filter(({ r }) => !usadas.has(r.clave) && r.dias >= 2)
+    .sort((a, b) => b.r.dias - a.r.dias || a.orden - b.orden)
+    .slice(0, MAX_FRECUENTES)
+    .map(({ r }) => r);
+  return { recientes, frecuentes };
+}
+
+export type Nutriente = "kcal" | "proteinas";
+export const DIAS_DE_SEMANA = 7;
+
+export type Semana = { filas: { fecha: string; valor: number | null }[]; promedio: number | null; anotados: number };
+
+/** Los 7 dias que terminan en `hasta`; un dia sin anotaciones es null, no cero. */
+export function semana(dias: Dias, hasta: string, nutriente: Nutriente): Semana {
+  const filas = Array.from({ length: DIAS_DE_SEMANA }, (_, i) => {
+    const fecha = correrDia(hasta, i - (DIAS_DE_SEMANA - 1));
+    const lista = dias[fecha] ?? [];
+    return { fecha, valor: lista.length > 0 ? totalDelDia(lista)[nutriente] : null };
+  });
+  const anotados = filas.filter((f) => f.valor !== null);
+  const promedio = anotados.length ? anotados.reduce((s, f) => s + (f.valor as number), 0) / anotados.length : null;
+  return { filas, promedio, anotados: anotados.length };
+}
+
+/** "Esta semana promediaste 132 g de proteína, 8 menos que tu meta (5 días anotados)". */
+export function fraseDeSemana(s: Semana, nutriente: Nutriente, meta?: number): string {
+  if (s.promedio === null) return "Todavía no anotaste nada esta semana";
+  const unidad = nutriente === "kcal" ? "kcal" : "g de proteína";
+  const redondo = nutriente === "kcal" ? Math.round(s.promedio) : Math.round(s.promedio * 10) / 10;
+  const numero = (n: number) => (nutriente === "kcal" ? formatearNumero(n) : formatearValor(n));
+  const dias = `${s.anotados} ${s.anotados === 1 ? "día anotado" : "días anotados"}`;
+  let frase = `Esta semana promediaste ${numero(redondo)} ${unidad}`;
+  if (meta) {
+    const diferencia = Math.round((meta - redondo) * 10) / 10;
+    if (diferencia > 0) frase += `, ${numero(diferencia)} menos que tu meta`;
+    else if (diferencia < 0) frase += `, ${numero(-diferencia)} más que tu meta`;
+    else frase += ", justo tu meta";
+  }
+  return `${frase} (${dias})`;
 }

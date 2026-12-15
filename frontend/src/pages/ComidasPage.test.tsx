@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buscarProductos, obtenerCortes, obtenerFrutasYVerduras, obtenerNutricionDelProducto, obtenerTablaDeUsuarios } from "../api/client";
 import type { CortesRespuesta, FrescosRespuesta, NutricionProducto, ProductoDetalle } from "../types";
-import { borrarTodo } from "../utils/comidasGuardadas";
+import { borrarTodo, correrDia, fechaLocal, guardarComidasGuardadas, guardarDias, type Anotacion } from "../utils/comidasGuardadas";
 import { pedir } from "../api/cuentas";
 import { ContextoCuenta, CUENTA_APAGADA } from "../contexto/cuenta";
 import ComidasPage from "./ComidasPage";
@@ -346,5 +346,125 @@ describe("Mis comidas", () => {
     await act(async () => {});
     await tocar(boton("leer código"));
     expect(texto()).toContain("Cargada por usuarios, coinciden 2 personas");
+  });
+});
+
+/* Comidas de todos los dias (openspec comidas-de-todos-los-dias). */
+
+const SUPREMA = { kcal: 165, proteinas: 31, hidratos: 0, grasas: 3.6 };
+const CAFE = { kcal: 40, proteinas: 2, hidratos: 4, grasas: 2 };
+const parte = (id: string, nombre: string, gramos: number, momento?: Anotacion["momento"], por100 = SUPREMA): Anotacion => ({
+  id,
+  nombre,
+  origen: "corte",
+  gramos,
+  por100,
+  ...(momento ? { momento } : {}),
+});
+const AYER = () => correrDia(fechaLocal(), -1);
+const HOY = () => fechaLocal();
+
+describe("Mis comidas, de todos los días", () => {
+  it("repetir lo de ayer copia todo y se deshace", async () => {
+    guardarDias({
+      [AYER()]: [
+        parte("a1", "Café con leche", 200, "desayuno", CAFE),
+        parte("a2", "Suprema", 150, "almuerzo"),
+        parte("a3", "Viejo", 50),
+      ],
+    });
+    await mostrar();
+    await tocar(boton("Repetir lo de ayer"));
+    expect(texto()).toContain("Desayuno");
+    expect(texto()).toContain("Almuerzo");
+    expect(texto()).toContain("Sin momento");
+    expect(contenedor.querySelectorAll('input[aria-label^="Gramos de"]')).toHaveLength(3);
+    expect(texto()).toContain("Repetiste lo de ayer");
+    await tocar(boton("Deshacer"));
+    expect(contenedor.querySelectorAll('input[aria-label^="Gramos de"]')).toHaveLength(0);
+    expect(texto()).not.toContain("Deshacer");
+  });
+
+  it("repetir solo el desayuno suma sin tocar el almuerzo de hoy", async () => {
+    guardarDias({
+      [AYER()]: [parte("a1", "Café con leche", 200, "desayuno", CAFE), parte("a2", "Tostadas", 60, "desayuno", CAFE)],
+      [HOY()]: [parte("h1", "Suprema", 150, "almuerzo")],
+    });
+    await mostrar();
+    expect(boton("Repetir lo de ayer")).toBeUndefined();
+    await tocar(boton("Repetir el desayuno de ayer"));
+    expect(contenedor.querySelectorAll('input[aria-label^="Gramos de"]')).toHaveLength(3);
+    expect(texto()).toContain("Café con leche");
+    expect(texto()).toContain("Tostadas");
+    expect(texto()).toContain("Suprema");
+    expect(boton("Repetir el desayuno de ayer")).toBeUndefined();
+  });
+
+  it("copiar una anotación de otro día a hoy", async () => {
+    guardarDias({ [AYER()]: [parte("a1", "Suprema", 150, "almuerzo")] });
+    await mostrar();
+    await tocar(boton("Día anterior"));
+    await tocar(boton("Copiar Suprema a hoy"));
+    await tocar(boton("Día siguiente"));
+    expect(contenedor.querySelectorAll('input[aria-label^="Gramos de"]')).toHaveLength(1);
+  });
+
+  it("un frecuente se anota con un toque más, con los gramos de la última vez", async () => {
+    const dias: Record<string, Anotacion[]> = {};
+    for (let i = 2; i <= 6; i++) dias[correrDia(HOY(), -i)] = [parte(`p${i}`, "Suprema", 200)];
+    dias[correrDia(HOY(), -1)] = [parte("u", "Banana", 120)];
+    guardarDias(dias);
+    await mostrar();
+    await tocar(boton("Anotar una comida"));
+    expect(texto()).toContain("Recientes");
+    await tocar(boton("Suprema, 200 g"));
+    expect(campo('input[name="gramos"]').value).toBe("200");
+    await tocar(contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!);
+    expect(texto()).toContain("Hoy sumás 330 kcal");
+  });
+
+  it("una comida guardada se anota con las partes editables", async () => {
+    guardarComidasGuardadas([
+      { id: "g1", nombre: "Mi desayuno", partes: [parte("x1", "Café con leche", 200, undefined, CAFE), parte("x2", "Tostadas", 60, undefined, CAFE)] },
+    ]);
+    await mostrar();
+    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Mi desayuno2 partes"));
+    await escribir(campo('input[aria-label="Gramos de Tostadas"]'), "100");
+    await tocar(boton("Anotar todo"));
+    expect(contenedor.querySelectorAll('input[aria-label^="Gramos de"]')).toHaveLength(2);
+    expect(campo('input[aria-label="Gramos de Tostadas"]').value).toBe("100");
+  });
+
+  it("guardar un momento como comida", async () => {
+    guardarDias({ [HOY()]: [parte("h1", "Café con leche", 200, "desayuno", CAFE)] });
+    await mostrar();
+    await tocar(boton("Guardar como comida"));
+    await escribir(campo('input[aria-label="Nombre de la comida"]'), "Mi desayuno");
+    await tocar(boton("Guardar"));
+    await tocar(boton("Anotar una comida"));
+    expect(texto()).toContain("Mi desayuno");
+  });
+
+  it("la semana con dos días vacíos no los cuenta", async () => {
+    const dias: Record<string, Anotacion[]> = {};
+    for (let i = 0; i < 5; i++) dias[correrDia(HOY(), -i)] = [parte(`s${i}`, "Suprema", 400)];
+    guardarDias(dias);
+    await mostrar();
+    await tocar(boton("Poner una meta diaria"));
+    await escribir(campo('input[name="meta-proteinas"]'), "140");
+    await tocar(boton("Guardar metas"));
+    expect(texto()).toContain("Esta semana promediaste 124 g de proteína, 16 menos que tu meta (5 días anotados)");
+    expect(contenedor.querySelectorAll('[data-testid="dia-vacio"]')).toHaveLength(2);
+    expect(contenedor.querySelector('[data-testid="linea-de-meta"]')).not.toBeNull();
+  });
+
+  it("metas de hidratos y grasas", async () => {
+    guardarDias({ [HOY()]: [parte("h1", "Pan", 270, undefined, { kcal: 250, proteinas: 8, hidratos: 100, grasas: 2 })] });
+    await mostrar();
+    await tocar(boton("Poner una meta diaria"));
+    await escribir(campo('input[name="meta-hidratos"]'), "250");
+    await tocar(boton("Guardar metas"));
+    expect(texto()).toContain("Te pasaste 20 g de hidratos");
   });
 });

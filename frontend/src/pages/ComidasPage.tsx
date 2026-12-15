@@ -1,31 +1,44 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { obtenerCortes, obtenerFrutasYVerduras } from "../api/client";
 import Anotar from "../components/comidas/Anotar";
+import { GuardarComida } from "../components/comidas/ComidasGuardadas";
+import SemanaDeComidas from "../components/comidas/Semana";
 import Titular, { Resaltado } from "../components/Titular";
 import type { AlimentoFresco, CortesRespuesta } from "../types";
 import {
+  copiarAnotaciones,
   formatearKcal,
   frasesDeMeta,
   fuenteDe,
   leerDecimal,
   leerGramos,
+  MOMENTOS,
   MOTIVO_GRAMOS,
+  NOMBRE_DE_MOMENTO,
+  recientesYFrecuentes,
+  semana as calcularSemana,
   totalDelDia,
   valoresPorGramos,
   type Metas,
+  type Nutriente,
 } from "../utils/comidas";
 import {
   borrarTodo,
   correrDia,
   fechaLocal,
+  guardarComidasGuardadas,
   guardarDias,
   guardarMetas,
   guardarPropios,
+  leerComidasGuardadas,
   leerDias,
   leerMetas,
   leerPropios,
+  nuevoId,
+  sumarComidaGuardada,
   type Anotacion,
+  type Momento,
 } from "../utils/comidasGuardadas";
 import { fechaEnPalabras } from "../utils/formato";
 import { formatearValor } from "../utils/nutricion";
@@ -45,10 +58,27 @@ function nombreDelDia(fecha: string, hoy: string): string {
   return fechaEnPalabras(fecha);
 }
 
+/** "el desayuno", "la merienda": como se dice para repetirlo. */
+const CON_ARTICULO: Record<Momento, string> = {
+  desayuno: "el desayuno",
+  almuerzo: "el almuerzo",
+  merienda: "la merienda",
+  cena: "la cena",
+  colacion: "la colación",
+};
+
+const BOTON_DE_REPETIR = "rounded-xl border border-linea-fuerte text-sm font-bold text-tinta px-4 py-2.5 min-h-11 text-left";
+
+/** `desde` es el dia que se miraba al hacerlo: el aviso se ve solo ahi. */
+type Aviso = { texto: string; fecha: string; ids: string[]; desde: string };
+
 function ComidasPage() {
   const [dias, setDias] = useState(leerDias);
   const [metas, setMetas] = useState(leerMetas);
   const [propios, setPropios] = useState(leerPropios);
+  const [guardadas, setGuardadas] = useState(leerComidasGuardadas);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [nutriente, setNutriente] = useState<Nutriente>("proteinas");
   const [cortes, setCortes] = useState<CortesRespuesta | null>(null);
   const [frescos, setFrescos] = useState<AlimentoFresco[]>([]);
   // "Anotar en Mis comidas" de Frutas y verduras llega con ?alimento=clave.
@@ -94,6 +124,45 @@ function ComidasPage() {
   };
 
   const anotaciones = dias[fecha] ?? [];
+  const anteriorFecha = correrDia(fecha, -1);
+  const anterior = dias[anteriorFecha] ?? [];
+  const deAyer = fecha === hoy ? "de ayer" : "del día anterior";
+  const { recientes, frecuentes } = useMemo(() => recientesYFrecuentes(dias, hoy), [dias, hoy]);
+  const lasemana = calcularSemana(dias, fecha, nutriente);
+
+  /** Copia a un dia, suma sin reemplazar y deja deshacer. */
+  const repetir = (origen: Anotacion[], destino: string, momento: Momento | undefined, texto: string) => {
+    const { anotaciones: nuevas, ids } = copiarAnotaciones(origen, dias[destino] ?? [], momento);
+    if (ids.length === 0) return;
+    const nuevos = { ...dias, [destino]: nuevas };
+    setDias(nuevos);
+    avisarSiNoGuardo(guardarDias(nuevos));
+    setAviso({ texto, fecha: destino, ids, desde: fecha });
+  };
+
+  const deshacer = () => {
+    if (!aviso) return;
+    const nuevos = { ...dias, [aviso.fecha]: (dias[aviso.fecha] ?? []).filter((a) => !aviso.ids.includes(a.id)) };
+    setDias(nuevos);
+    avisarSiNoGuardo(guardarDias(nuevos));
+    setAviso(null);
+  };
+
+  const cambiarGuardadas = (nuevas: typeof guardadas) => {
+    setGuardadas(nuevas);
+    avisarSiNoGuardo(guardarComidasGuardadas(nuevas));
+  };
+
+  const guardarMomento = (momento: Momento, nombre: string): string | null => {
+    const resultado = sumarComidaGuardada(guardadas, nombre, anotaciones.filter((a) => a.momento === momento));
+    if ("motivo" in resultado) return resultado.motivo;
+    cambiarGuardadas(resultado.comidas);
+    return null;
+  };
+
+  const grupos = [...MOMENTOS, "sin" as const]
+    .map((m) => ({ momento: m, lista: anotaciones.filter((a) => (m === "sin" ? !a.momento || !MOMENTOS.includes(a.momento) : a.momento === m)) }))
+    .filter((g) => g.lista.length > 0);
   const total = totalDelDia(anotaciones);
   const frases = frasesDeMeta(total, metas);
   const dia = nombreDelDia(fecha, hoy);
@@ -160,6 +229,8 @@ function ComidasPage() {
         )}
       </section>
 
+      <SemanaDeComidas semana={lasemana} nutriente={nutriente} meta={metas[nutriente]} onNutriente={setNutriente} />
+
       {sinGuardar && (
         <p role="alert" className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">
           El navegador no deja guardar: lo que anotes se pierde al cerrar la página.
@@ -167,18 +238,65 @@ function ComidasPage() {
       )}
       {error && <p className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">{error}</p>}
 
-      {anotaciones.length > 0 && (
-        <ul className="tarjeta divide-y divide-linea mb-3">
-          {anotaciones.map((a) => (
-            <Renglon
-              key={a.id}
-              anotacion={a}
-              onGramos={(gramos) => cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, gramos, porcion: undefined } : otra)))}
-              onBorrar={() => cambiarDia(anotaciones.filter((otra) => otra.id !== a.id))}
-            />
+      {anterior.length > 0 && (
+        <div className="flex flex-col gap-2 mb-3" aria-label="Repetir">
+          {anotaciones.length === 0 && (
+            <button
+              type="button"
+              onClick={() => repetir(anterior, fecha, undefined, `Repetiste lo ${deAyer}`)}
+              className="rounded-xl fondo-marca text-white text-sm font-bold px-4 py-3 min-h-11"
+            >
+              Repetir lo {deAyer}
+            </button>
+          )}
+          {MOMENTOS.filter((m) => anterior.some((a) => a.momento === m) && !anotaciones.some((a) => a.momento === m)).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => repetir(anterior, fecha, m, `Repetiste ${CON_ARTICULO[m]} ${deAyer}`)}
+              className={BOTON_DE_REPETIR}
+            >
+              Repetir {CON_ARTICULO[m]} {deAyer}
+            </button>
           ))}
-        </ul>
+        </div>
       )}
+
+      {aviso && aviso.desde === fecha && (
+        <p role="status" className="flex items-center justify-between gap-3 text-sm text-tinta bg-marca-tenue border border-linea rounded-lg px-3 py-2 mb-3">
+          <span>{aviso.texto}</span>
+          <button type="button" onClick={deshacer} className="shrink-0 font-bold text-marca underline underline-offset-2 py-1.5">
+            Deshacer
+          </button>
+        </p>
+      )}
+
+      {grupos.map(({ momento, lista }) => {
+        const subtotal = totalDelDia(lista);
+        const titulo = momento === "sin" ? "Sin momento" : NOMBRE_DE_MOMENTO[momento];
+        return (
+          <section key={momento} aria-label={titulo} className="mb-3">
+            <div className="flex items-baseline justify-between gap-3 mb-1 px-1">
+              <h3 className="text-sm font-bold text-tinta">{titulo}</h3>
+              <p className="text-xs text-tinta-suave numero">
+                {formatearKcal(subtotal.kcal)} kcal · {formatearValor(subtotal.proteinas)} g de proteína
+              </p>
+            </div>
+            <ul className="tarjeta divide-y divide-linea">
+              {lista.map((a) => (
+                <Renglon
+                  key={a.id}
+                  anotacion={a}
+                  onGramos={(gramos) => cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, gramos, porcion: undefined } : otra)))}
+                  onBorrar={() => cambiarDia(anotaciones.filter((otra) => otra.id !== a.id))}
+                  onCopiar={fecha < hoy ? () => repetir([a], hoy, undefined, `Copiaste ${a.nombre} a hoy`) : undefined}
+                />
+              ))}
+            </ul>
+            {momento !== "sin" && <GuardarComida sugerido={`Mi ${NOMBRE_DE_MOMENTO[momento].toLowerCase()}`} onGuardar={(nombre) => guardarMomento(momento, nombre)} />}
+          </section>
+        );
+      })}
 
       {anotando && cortes ? (
         <Anotar
@@ -186,6 +304,15 @@ function ComidasPage() {
           frescos={frescos}
           inicial={desdeFrutas ? frescos.find((a) => a.clave === desdeFrutas) : undefined}
           propios={propios}
+          recientes={recientes}
+          frecuentes={frecuentes}
+          comidasGuardadas={guardadas}
+          onAnotarVarias={(partes, momento) => {
+            cambiarDia([...anotaciones, ...partes.map((p) => ({ ...p, id: nuevoId(), momento }))]);
+            setAnotando(false);
+          }}
+          onRenombrarComida={(id, nombre) => cambiarGuardadas(guardadas.map((c) => (c.id === id ? { ...c, nombre } : c)))}
+          onBorrarComida={(id) => cambiarGuardadas(guardadas.filter((c) => c.id !== id))}
           onCerrar={() => {
             setAnotando(false);
             setDesdeFrutas(null);
@@ -219,7 +346,7 @@ function ComidasPage() {
 
       <FormularioMetas
         // Al borrar todo, los campos vuelven a quedar vacios.
-        key={`${metas.proteinas ?? ""}|${metas.kcal ?? ""}`}
+        key={`${metas.proteinas ?? ""}|${metas.kcal ?? ""}|${metas.hidratos ?? ""}|${metas.grasas ?? ""}`}
         metas={metas}
         onGuardar={(nuevas) => {
           setMetas(nuevas);
@@ -239,7 +366,7 @@ function ComidasPage() {
         </p>
         {borrando ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-tinta">Se borran tus comidas, metas y productos de este teléfono.</p>
+            <p className="text-sm text-tinta">Se borran tus comidas, comidas guardadas, metas y productos de este teléfono.</p>
             <button
               type="button"
               onClick={() => {
@@ -247,6 +374,8 @@ function ComidasPage() {
                 setDias({});
                 setMetas({});
                 setPropios([]);
+                setGuardadas([]);
+                setAviso(null);
                 setElegida(null);
                 setAnotando(false);
                 setBorrando(false);
@@ -269,9 +398,9 @@ function ComidasPage() {
   );
 }
 
-type RenglonProps = { anotacion: Anotacion; onGramos: (gramos: number) => void; onBorrar: () => void };
+type RenglonProps = { anotacion: Anotacion; onGramos: (gramos: number) => void; onBorrar: () => void; onCopiar?: () => void };
 
-function Renglon({ anotacion: a, onGramos, onBorrar }: RenglonProps) {
+function Renglon({ anotacion: a, onGramos, onBorrar, onCopiar }: RenglonProps) {
   // Lo que se esta escribiendo; fuera de rango no toca la anotacion.
   const [escrito, setEscrito] = useState<string | null>(null);
   const valores = valoresPorGramos(a.por100, a.gramos);
@@ -314,6 +443,11 @@ function Renglon({ anotacion: a, onGramos, onBorrar }: RenglonProps) {
           {fuenteDe(a.origen, a.personas)}
           {a.nota && `. ${a.nota}`}
         </p>
+        {onCopiar && (
+          <button type="button" onClick={onCopiar} aria-label={`Copiar ${a.nombre} a hoy`} className="shrink-0 text-xs text-marca underline underline-offset-2 py-1.5">
+            Copiar a hoy
+          </button>
+        )}
         <button type="button" onClick={onBorrar} aria-label={`Borrar ${a.nombre}`} className="shrink-0 text-xs text-tinta-suave underline underline-offset-2 py-1.5">
           Borrar
         </button>
@@ -327,6 +461,8 @@ function FormularioMetas({ metas, onGuardar }: { metas: Metas; onGuardar: (metas
   const [abierto, setAbierto] = useState(false);
   const [proteinas, setProteinas] = useState(String(metas.proteinas ?? ""));
   const [kcal, setKcal] = useState(String(metas.kcal ?? ""));
+  const [hidratos, setHidratos] = useState(String(metas.hidratos ?? ""));
+  const [grasas, setGrasas] = useState(String(metas.grasas ?? ""));
 
   const guardar = (e: FormEvent) => {
     e.preventDefault();
@@ -335,6 +471,10 @@ function FormularioMetas({ metas, onGuardar }: { metas: Metas; onGuardar: (metas
     const k = leerDecimal(kcal);
     if (p) nuevas.proteinas = p;
     if (k) nuevas.kcal = k;
+    const h = leerDecimal(hidratos);
+    const g = leerDecimal(grasas);
+    if (h) nuevas.hidratos = h;
+    if (g) nuevas.grasas = g;
     onGuardar(nuevas);
     setAbierto(false);
   };
@@ -347,7 +487,7 @@ function FormularioMetas({ metas, onGuardar }: { metas: Metas; onGuardar: (metas
         onClick={() => setAbierto(!abierto)}
         className="text-sm font-bold text-marca underline underline-offset-2 py-1"
       >
-        {metas.proteinas || metas.kcal ? "Cambiar mis metas" : "Poner una meta diaria"}
+        {metas.proteinas || metas.kcal || metas.hidratos || metas.grasas ? "Cambiar mis metas" : "Poner una meta diaria"}
       </button>
       {abierto && (
         <form onSubmit={guardar} noValidate aria-label="Metas diarias" className="tarjeta p-4 mt-2 space-y-3">
@@ -359,6 +499,14 @@ function FormularioMetas({ metas, onGuardar }: { metas: Metas; onGuardar: (metas
             <label className="block min-w-0">
               <span className="block text-xs text-tinta-suave mb-1">Calorías por día</span>
               <input value={kcal} onChange={(e) => setKcal(e.target.value)} inputMode="numeric" name="meta-kcal" className={`${CAMPO} w-full`} />
+            </label>
+            <label className="block min-w-0">
+              <span className="block text-xs text-tinta-suave mb-1">Hidratos por día (g)</span>
+              <input value={hidratos} onChange={(e) => setHidratos(e.target.value)} inputMode="numeric" name="meta-hidratos" className={`${CAMPO} w-full`} />
+            </label>
+            <label className="block min-w-0">
+              <span className="block text-xs text-tinta-suave mb-1">Grasas por día (g)</span>
+              <input value={grasas} onChange={(e) => setGrasas(e.target.value)} inputMode="numeric" name="meta-grasas" className={`${CAMPO} w-full`} />
             </label>
           </div>
           <p className="text-xs text-tinta-suave">Dejá un campo vacío para no usar esa meta.</p>
