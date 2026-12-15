@@ -56,7 +56,7 @@ import { esDeTiendaOnline, TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
  *  descripcion no lo dice ya. */
 function nombreConTamano(p: ProductoComparado): string {
   const tamano = tamanoQueFalta(p.descripcion, p.cantidad_normalizada, p.unidad_normalizada);
-  const legible = nombreLegible(p.descripcion, p.marca);
+  const legible = nombreLegible(p.nombre ?? p.descripcion, p.marca);
   return tamano ? `${legible} (${tamano})` : legible;
 }
 
@@ -455,6 +455,9 @@ function VistaProducto({
           el boton, que quedaba invisible e intocable en el celular. */}
       {volver}
       <AvisoCadenasDeOtroDia className="mb-6" />
+      {p.nombre && p.nombre !== p.descripcion && (
+        <p className="-mt-2 mb-4 text-xs text-tinta-suave break-words">En SEPA figura como: {p.descripcion}</p>
+      )}
 
       {(deZona ? c.precioCaro > c.precio : hayDiferencia) && (
         <div className="mb-6">
@@ -470,7 +473,7 @@ function VistaProducto({
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <BotonLista enLista={enLista(p.id_producto)} onAgregar={() => onAgregar(p)} />
           {/* Avisame cuando este de oferta (openspec promos-navegables-y-mes-en-gastos). */}
-          <BotonAvisame producto={{ id_producto: p.id_producto, descripcion: p.descripcion }} />
+          <BotonAvisame producto={{ id_producto: p.id_producto, descripcion: p.nombre ?? p.descripcion }} />
           {/* Solo en el producto elegido: la URL ya lleva el producto y la zona. */}
           {onVolver && (
             <BotonCompartir

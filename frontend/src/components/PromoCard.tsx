@@ -25,6 +25,7 @@ import { TEXTO_TIENDA_ONLINE } from "../utils/origenPrecio";
 */
 type PromoMostrable = {
   descripcion: string;
+  nombre?: string;
   marca: string;
   categoria: string | null;
   cadena: string;
@@ -67,6 +68,10 @@ function PromoCard({
 }) {
   const [abierta, setAbierta] = useState(false);
   const total = promo.total_sucursales ?? 1;
+  const conSucursales = total > 1 && !!promo.sucursales && !!tabla;
+  // El nombre desplegado puede no ser el de la etiqueta: el original queda en el
+  // detalle (openspec abreviaturas-de-sepa).
+  const comoFigura = promo.nombre && promo.nombre !== promo.descripcion ? promo.descripcion : null;
   const direccion = direccionDe(promo);
   const ahorro = promo.precio_lista - promo.precio_promo;
   /*
@@ -101,7 +106,7 @@ function PromoCard({
           que la nota al pie de la pagina; ahora la jerarquia adentro de la fila
           se corresponde con la importancia de cada dato.
         */}
-        <h3 className="text-base font-bold text-tinta leading-snug">{nombreLegible(promo.descripcion, promo.marca)}</h3>
+        <h3 className="text-base font-bold text-tinta leading-snug">{nombreLegible(promo.nombre ?? promo.descripcion, promo.marca)}</h3>
         <p className="text-sm text-tinta-suave truncate">
           {etiquetaMayorista(promo) && <span className="font-semibold text-tinta-media">{etiquetaMayorista(promo)} · </span>}
           {donde}
@@ -142,21 +147,26 @@ function PromoCard({
         abierta por defecto convertia el listado en lo que era antes: la misma
         promo repetida una vez por local.
       */}
-      {total > 1 && promo.sucursales && tabla && (
+      {(conSucursales || comoFigura) && (
         <div className="mt-2">
           <button
             onClick={() => setAbierta(!abierta)}
             aria-expanded={abierta}
             className="text-xs text-tinta-media hover:text-marca transition-colors"
           >
-            {abierta ? "Ocultar sucursales" : "Ver dónde está"}
+            {conSucursales
+              ? abierta ? "Ocultar sucursales" : "Ver dónde está"
+              : abierta ? "Ocultar" : "Ver cómo figura en SEPA"}
           </button>
-          {abierta && (
+          {abierta && comoFigura && (
+            <p className="mt-2 text-xs text-tinta-suave break-words">En SEPA figura como: {comoFigura}</p>
+          )}
+          {abierta && conSucursales && (
             /* Con la lista completa, una promo en 400 sucursales no entra de un
                golpe en la fila: se limita el alto y la lista scrollea. */
             <ul className="mt-2 pl-3 border-l border-linea-fuerte space-y-1 max-h-56 overflow-y-auto">
-              {promo.sucursales.map((id) => {
-                const s = tabla[String(id)];
+              {promo.sucursales!.map((id) => {
+                const s = tabla![String(id)];
                 if (!s) return null;
                 return (
                   <li key={id} className="text-xs text-tinta-suave">

@@ -10,10 +10,12 @@ poder testearlo sin credenciales.
 """
 
 import bisect
+import json
 import math
 import re
 import sys
 import unicodedata
+from pathlib import Path
 
 # Para DESTACAR una diferencia, el precio mas bajo y el mas alto tienen que
 # salir de al menos 3 sucursales. El precio de una cadena es la mediana entre
@@ -70,10 +72,100 @@ _ABREVIATURA = {"litro": "l", "litros": "l", "kilo": "kg", "kilos": "kg", "kilog
 def normalizar(texto: str | None) -> str:
     """Minusculas, sin tildes y con el tamano pegado: "Café 1 KG", "cafe 1kg" y
     "cafe 1 kilo" tienen que encontrarse igual."""
-    descompuesto = unicodedata.normalize("NFD", texto or "")
-    plano = "".join(c for c in descompuesto if unicodedata.category(c) != "Mn").lower()
+    plano = texto or ""
+    # Sacar tildes es letra por letra y era buena parte de armar el indice; un
+    # texto ASCII no tiene ninguna (openspec mismo-producto-rapido-en-frio).
+    if not plano.isascii():
+        plano = "".join(c for c in unicodedata.normalize("NFD", plano) if unicodedata.category(c) != "Mn")
+    plano = plano.lower()
     plano = UNIDAD_ESCRITA.sub(lambda m: m.group(1) + _ABREVIATURA[m.group(2)], plano)
     return TAMANO_SEPARADO.sub(r"\1\2", plano)
+
+
+# ---------------------------------------------------------------------------
+# Abreviaturas de SEPA (openspec abreviaturas-de-sepa)
+#
+# Las cadenas cortan las palabras ("HAMB CLASICA X12"). Un diccionario revisado a
+# mano (datos/abreviaturas.json, propuesto por scripts/candidatos_abreviaturas.py)
+# dice que palabra entera es cada abreviatura. Lo usan la busqueda, que la suma a
+# las palabras del producto, y el nombre que se muestra, que la despliega solo si
+# tiene una sola lectura. No es "cualquier prefijo": "panales" no es "pan".
+
+RUTA_DICCIONARIO = Path(__file__).parent / "datos" / "abreviaturas.json"
+
+
+def leer_diccionario(datos: dict) -> dict:
+    """datos: el contenido de abreviaturas.json."""
+    return {
+        "abreviaturas": {
+            corta: (tuple(e["completas"]), bool(e["mostrar"])) for corta, e in datos.get("abreviaturas", {}).items()
+        },
+        "tildes": dict(datos.get("tildes", {})),
+        # Las que en otro rubro significan otra cosa: "gall" es gallina en un caldo.
+        "solo_en": {
+            corta: frozenset(e["solo_en"]) for corta, e in datos.get("abreviaturas", {}).items() if e.get("solo_en")
+        },
+    }
+
+
+def _cargar_diccionario() -> dict:
+    """Sin el archivo el sitio anda igual, sin entender abreviaturas."""
+    if not RUTA_DICCIONARIO.exists():
+        return leer_diccionario({})
+    return leer_diccionario(json.loads(RUTA_DICCIONARIO.read_text(encoding="utf-8")))
+
+
+DICCIONARIO = _cargar_diccionario()
+
+# Una palabra de la descripcion tal como se escribe, sin las pegadas a un numero,
+# con el punto de la abreviatura si lo tiene ("CHOC.").
+_PALABRA_ESCRITA = re.compile(r"(?<!\w)([^\W\d_]+)(?!\w)(\.?)")
+
+
+def _con_las_mayusculas_de(original: str, palabra: str) -> str:
+    if original.isupper():
+        return palabra.upper()
+    return palabra.capitalize() if original[0].isupper() else palabra
+
+
+def _se_lee_completa(corta: str, categoria: str | None) -> bool:
+    """Si una abreviatura que se muestra vale para un producto de esa categoria."""
+    solo_en = DICCIONARIO["solo_en"].get(corta)
+    return solo_en is None or categoria in solo_en
+
+
+def _pegada_por_guion(texto: str, inicio: int, fin: int) -> bool:
+    """Un pedazo de "KRACH-ITOS" no es una abreviatura."""
+    antes, despues = texto[max(inicio - 2, 0):inicio], texto[fin:fin + 2]
+    return (antes[1:] == "-" and antes[:1].isalpha()) or (despues[:1] == "-" and despues[1:].isalpha())
+
+
+def nombre_para_mostrar(
+    descripcion: str | None, categoria: str | None = None, marca: str | None = None
+) -> str | None:
+    """La descripcion de esa cadena con las abreviaturas seguras desplegadas y las
+    tildes conocidas puestas. Lo que no esta en el diccionario queda como esta:
+    "HAMB CLASICA X12" -> "HAMBURGUESA CLÁSICA X12"."""
+    if not descripcion:
+        return descripcion
+    abreviaturas, tildes = DICCIONARIO["abreviaturas"], DICCIONARIO["tildes"]
+    # Lo que es parte de la marca se llama asi: "Nat" no es "natural".
+    de_la_marca = set(PALABRA.findall(normalizar(marca)))
+
+    def completa(m: re.Match) -> str:
+        escrita, punto = m.group(1), m.group(2)
+        corta = normalizar(escrita)
+        completas, mostrar = abreviaturas.get(corta, ((), False))
+        if (mostrar and _se_lee_completa(corta, categoria) and corta not in de_la_marca
+                and not _pegada_por_guion(m.string, m.start(1), m.end(1))):
+            # El punto era de la abreviatura: sale, y si la palabra siguiente
+            # venia pegada ("CHOC.KINDER") se separan.
+            pegada = punto and m.string[m.end():m.end() + 1].isalnum()
+            return _con_las_mayusculas_de(escrita, tildes.get(completas[0], completas[0])) + (" " if pegada else "")
+        con_tilde = tildes.get(escrita.lower()) if escrita.isascii() else None
+        return (_con_las_mayusculas_de(escrita, con_tilde) if con_tilde else escrita) + punto
+
+    return _PALABRA_ESCRITA.sub(completa, descripcion)
 
 
 # ---------------------------------------------------------------------------
@@ -99,7 +191,24 @@ def fonetizar(texto: str) -> str:
 
 
 def palabras(texto: str | None) -> set[str]:
+    """Las palabras de un texto tal como esta escrito: las de una busqueda."""
     return set(PALABRA.findall(fonetizar(normalizar(texto))))
+
+
+def palabras_de_producto(
+    texto: str | None, solo_mostradas: bool = False, categoria: str | None = None
+) -> set[str]:
+    """Las palabras de un producto: las escritas y las enteras de sus
+    abreviaturas. Con solo_mostradas, solo las que se ven en su nombre."""
+    plano = normalizar(texto)
+    encontradas = set(PALABRA.findall(fonetizar(plano)))
+    abreviaturas = DICCIONARIO["abreviaturas"]
+    # Antes de fonetizar: "hamb" sin la h muda ya no esta en el diccionario.
+    for escrita in abreviaturas.keys() & set(PALABRA.findall(plano)):
+        completas, mostrar = abreviaturas[escrita]
+        if not solo_mostradas or (mostrar and _se_lee_completa(escrita, categoria)):
+            encontradas.update(fonetizar(c) for c in completas)
+    return encontradas
 
 
 # Memoria (2026-11-17): con un set de palabras por producto el indice paso de
@@ -251,7 +360,7 @@ def armar_indice(filas, cambios: dict | None = None) -> dict:
                 # puede llegar como "YERBA" de marca "PLAYA" en una y como
                 # "PLAYADITO YERBA MATE SUAVE 500G" en otra (textos_busqueda los
                 # junta a todos; .get porque llega en la corrida siguiente).
-                "_palabras": " ".join(sorted(palabras(
+                "_palabras": " ".join(sorted(palabras_de_producto(
                     f"{fila['descripcion']} {fila['marca'] or ''} "
                     f"{_tamanos_buscables(fila.get('cantidad_normalizada'), fila.get('unidad_normalizada'))} "
                     f"{fila.get('textos_busqueda') or ''}"
@@ -259,10 +368,11 @@ def armar_indice(filas, cambios: dict | None = None) -> dict:
                 # Lo que muestra la pagina: un producto que tiene la palabra
                 # en su propio nombre va antes que uno que la tiene solo en el
                 # nombre que le da otra cadena.
-                "_palabras_visibles": _tupla(
+                "_palabras_visibles": tuple(sorted(sys.intern(w) for w in palabras_de_producto(
                     f"{fila['descripcion']} {fila['marca'] or ''} "
-                    f"{_tamanos_buscables(fila.get('cantidad_normalizada'), fila.get('unidad_normalizada'))}"
-                ),
+                    f"{_tamanos_buscables(fila.get('cantidad_normalizada'), fila.get('unidad_normalizada'))}",
+                    solo_mostradas=True, categoria=fila.get("categoria"),
+                ))),
                 "_palabras_categoria": _tupla_categoria(fila.get("categoria")),
             }
         # MAYORISTAS (openspec sumar-mayoristas): van a su propia lista y no a
@@ -346,7 +456,11 @@ def cadenas_con_precio(indice: dict) -> set:
 
 
 def _resumen(producto: dict) -> dict:
-    return {campo: producto[campo] for campo in CAMPOS_RESUMEN}
+    # El nombre para mostrar se arma al pedirlo y no se guarda en el indice.
+    return {
+        **{campo: producto[campo] for campo in CAMPOS_RESUMEN},
+        "nombre": nombre_para_mostrar(producto["descripcion"], producto["categoria"], producto["marca"]),
+    }
 
 
 def _vocabulario(indice: dict) -> tuple[list[str], dict[str, list[str]]]:
@@ -380,21 +494,29 @@ def _con_prefijo(vocabulario, variantes: set[str]) -> set[str]:
     return claves
 
 
-def _claves_buscadas(indice: dict, consulta: str) -> tuple[list[set[str]], set[str]]:
-    """Las variantes de cada palabra buscada y los productos que las tienen
-    todas, sin ordenar. Sirve a buscar y a saber si una busqueda encuentra algo
-    sin pagar el orden (el corte del dictado lo pregunta muchas veces)."""
-    buscadas = [_variantes(w) for w in PALABRA.findall(fonetizar(normalizar(consulta)))]
-    if not buscadas:
-        return buscadas, set()
-    vocabulario = _vocabulario(indice)
-    claves: set[str] | None = None
+def variantes_buscadas(consulta: str | None) -> list[set[str]]:
+    """Por cada palabra buscada, las formas en que se la busca."""
+    return [_variantes(w) for w in PALABRA.findall(fonetizar(normalizar(consulta)))]
+
+
+def con_todas(vocabulario, buscadas: list[set[str]]) -> set:
+    """Lo que tiene todas las palabras buscadas en un vocabulario (palabras
+    ordenadas, que tiene cada una). Lo usan Mismo producto y Promos."""
+    claves: set | None = None
     for variantes in buscadas:
         con_esta = _con_prefijo(vocabulario, variantes)
         claves = con_esta if claves is None else claves & con_esta
         if not claves:
-            return buscadas, set()
-    return buscadas, claves or set()
+            break
+    return claves or set()
+
+
+def _claves_buscadas(indice: dict, consulta: str) -> tuple[list[set[str]], set[str]]:
+    """Las variantes de cada palabra buscada y los productos que las tienen
+    todas, sin ordenar. Sirve a buscar y a saber si una busqueda encuentra algo
+    sin pagar el orden (el corte del dictado lo pregunta muchas veces)."""
+    buscadas = variantes_buscadas(consulta)
+    return buscadas, con_todas(_vocabulario(indice), buscadas) if buscadas else set()
 
 
 def hay_resultados(indice: dict, consulta: str, enteras: bool = False) -> bool:
@@ -413,7 +535,7 @@ def nombra_categoria(indice: dict, consulta: str) -> bool:
     if _ULTIMAS_CATEGORIAS is None or _ULTIMAS_CATEGORIAS[0] is not indice:
         nombres = {tuple(w for w in p["_palabras_categoria"] if len(w) > 2) for p in indice.values()}
         _ULTIMAS_CATEGORIAS = (indice, [n for n in nombres if n])
-    buscadas = [_variantes(w) for w in PALABRA.findall(fonetizar(normalizar(consulta)))]
+    buscadas = variantes_buscadas(consulta)
     return any(
         all(any(_variantes(w) & v for v in buscadas) for w in nombre) for nombre in _ULTIMAS_CATEGORIAS[1]
     )
@@ -530,7 +652,9 @@ BASICOS = (
     ("Limpieza", "Jabón en polvo", "jabon en polvo"),
     ("Higiene", "Shampoo", "shampoo"),
     ("Higiene", "Pasta dental", "pasta dental"),
-    ("Higiene", "Desodorante", "desodorante"),
+    # "desodorante" trae primero los de ambiente, que las cadenas escriben
+    # "DESOD." y el diccionario de abreviaturas despliega.
+    ("Higiene", "Desodorante", "antitranspirante"),
     ("Higiene", "Jabón de tocador", "jabon de tocador"),
 )
 
@@ -1269,6 +1393,11 @@ def donde_comprar_lista(indice: dict, sucursales: list, es_farmacia, items: list
                     {
                         "id_producto": item["clave"],
                         "descripcion": indice[item["clave"]]["descripcion"],
+                        "nombre": nombre_para_mostrar(
+                            indice[item["clave"]]["descripcion"],
+                            indice[item["clave"]]["categoria"],
+                            indice[item["clave"]]["marca"],
+                        ),
                         "cantidad": item["cantidad"],
                         "precio_unitario": item["precio_unitario"],
                         "costo": round(item["costo"], 2),
@@ -1287,7 +1416,9 @@ def donde_comprar_lista(indice: dict, sucursales: list, es_farmacia, items: list
         "radio_km": radio_km,
         "productos": len(pedidos),
         "sin_precio_cerca": [
-            {"id_producto": c, "descripcion": indice[c]["descripcion"]} for c in crudo["items_sin_precio"]
+            {"id_producto": c, "descripcion": indice[c]["descripcion"],
+             "nombre": nombre_para_mostrar(indice[c]["descripcion"], indice[c]["categoria"], indice[c]["marca"])}
+            for c in crudo["items_sin_precio"]
         ],
         "opciones": opciones,
     }

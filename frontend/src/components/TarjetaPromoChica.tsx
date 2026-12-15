@@ -32,7 +32,7 @@ function TarjetaPromoChica({ promo, clase: ancho = "" }: { promo: PromoVidriera;
           <span className="block numero text-xs text-tinta-suave line-through mt-0.5">{formatearPesos(promo.precio_lista)}</span>
         </span>
       </div>
-      <p className="mt-2 text-sm font-bold text-tinta leading-snug line-clamp-2">{nombreLegible(promo.descripcion, promo.marca)}</p>
+      <p className="mt-2 text-sm font-bold text-tinta leading-snug line-clamp-2">{nombreLegible(promo.nombre ?? promo.descripcion, promo.marca)}</p>
       <p className="text-xs text-tinta-suave truncate">
         <strong className="font-semibold text-tinta-media">{promo.cadena}</strong>
         {etiquetaMayorista(promo) && <span> · {etiquetaMayorista(promo)}</span>}

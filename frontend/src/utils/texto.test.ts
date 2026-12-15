@@ -40,6 +40,11 @@ describe("nombreLegible", () => {
     expect(nombreLegible("LECHE SERENISIMA 1L", "LA SERENISIMA")).toBe("Leche Serenisima 1l");
   });
 
+  it("reconoce la marca aunque el nombre tenga la tilde y la marca no", () => {
+    expect(nombreLegible("LECHE SERENÍSIMA 1L", "SERENISIMA")).toBe("Leche Serenísima 1l");
+    expect(nombreLegible("LECHE SERENÍSIMA 1L", "LA SERENISIMA")).toBe("Leche Serenísima 1l");
+  });
+
   it("no agrega lo que las cadenas cargan cuando no hay marca", () => {
     for (const marca of ["SIN MARCA", "s/m", "Generico", "VARIOS", null, ""]) {
       expect(nombreLegible("TOMATE PERITA", marca)).toBe("Tomate perita");

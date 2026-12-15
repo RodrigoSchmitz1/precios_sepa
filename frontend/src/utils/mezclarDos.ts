@@ -26,7 +26,7 @@ export function mezclaQueConviene(una: OpcionDondeComprar, dos: OpcionDondeCompr
   return {
     total: dos.total,
     ahorroContraUna: Math.round((una.total - dos.total) * 100) / 100,
-    partes: dos.sucursales.map((s) => ({ cadena: s.cadena, productos: s.productos.map((p) => p.descripcion), subtotal: s.subtotal })),
+    partes: dos.sucursales.map((s) => ({ cadena: s.cadena, productos: s.productos.map((p) => p.nombre ?? p.descripcion), subtotal: s.subtotal })),
   };
 }
 

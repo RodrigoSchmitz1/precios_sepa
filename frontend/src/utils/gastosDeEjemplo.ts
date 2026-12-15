@@ -68,7 +68,7 @@ export function gastosDeEjemplo(basicos: Basico[], cadenasDeZona: string[], hoy:
         importe: redondear(precio * cantidad),
         codigo: p.id_producto,
         id_producto: p.id_producto,
-        nombre: p.descripcion,
+        nombre: p.nombre ?? p.descripcion,
         categoria: p.categoria ?? b.grupo,
         vinculo: "codigo",
       });

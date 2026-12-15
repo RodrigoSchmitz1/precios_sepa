@@ -44,7 +44,7 @@ INDICE = armar_indice(
     + fila("playadito", "PLAYADITO YERBA MATE SUAVE 1KG", "Yerba mate")
     + fila("chocolinas", "GALL CHOCOLINAS 250GRS", "Galletitas dulces")
     + fila("melba", "GALLETITAS MELBA X3", "Galletitas dulces")
-    + fila("matarazzo", "FID MATARAZZO TALLARIN N5", "Fideos", textos="FIDEOS TALLARIN MATARAZZO")
+    + fila("matarazzo", "MATARAZZO TALLARIN N5", "Fideos", textos="FIDEOS TALLARIN MATARAZZO")
     + fila("favorita", "FAVORITA FIDEOS SPAGHETTI 500G", "Fideos")
     + fila("cocinero", "COCINERO ACEITE DE GIRASOL 1.5L", "Aceite")
 )

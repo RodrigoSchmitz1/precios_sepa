@@ -6,10 +6,11 @@ import { nombreLegible } from "./texto";
  *  link y el pegado (openspec compartir-y-pegar-la-lista). */
 export function nombreParaLista(p: {
   descripcion: string;
+  nombre?: string;
   marca: string | null;
   cantidad_normalizada?: number | null;
   unidad_normalizada?: "g" | "cc" | "unidad" | null;
 }): string {
   const tamano = tamanoQueFalta(p.descripcion, p.cantidad_normalizada, p.unidad_normalizada);
-  return nombreLegible(p.descripcion, p.marca) + (tamano ? ` (${tamano})` : "");
+  return nombreLegible(p.nombre ?? p.descripcion, p.marca) + (tamano ? ` (${tamano})` : "");
 }

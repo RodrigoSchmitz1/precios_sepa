@@ -3047,3 +3047,51 @@ proteico). Dos motivos: las palabras de una descripción no alcanzan para decir
 que algo es apto, y saber que alguien compra para una condición de salud es un
 dato sensible (ley 25.326). Sumarlos pide un change propio, con una fuente
 oficial y consentimiento explícito.
+
+## 2026-12-14 — Abreviaturas de SEPA (openspec abreviaturas-de-sepa)
+
+Buscar "hamburguesa" en Promos no traía las que figuran como "HAMB". Ahora hay
+un diccionario revisado (`api/datos/abreviaturas.json`), que propone
+`scripts/candidatos_abreviaturas.py` y acepta una persona. Promos busca con las
+mismas reglas que Mismo producto (palabras, no pedazos), suma lo que dicen las
+otras cadenas (`textos_busqueda` en `mart_mapa_promos`) y la API manda `nombre`
+con las abreviaturas seguras desplegadas. Se retiró `/api/promos`, que
+consultaba BigQuery en cada pedido.
+
+El script dio 403 candidatos con los datos del día (el 14-12 a la mañana se
+habían estimado 363). No propone los plurales, que el buscador ya resuelve.
+
+Medido en la PC con los marts del día y el diccionario propuesto (**si cambia al
+revisarlo, estos números cambian**):
+
+| Se busca | Promos antes | Promos ahora | Descripciones antes | Descripciones ahora |
+|---|---|---|---|---|
+| hamburguesa | 71 | 509 | 23 | 65 |
+| galletitas | 481 | 3.544 | 150 | 543 |
+| mermelada | 66 | 498 | 37 | 105 |
+| acondicionador | 106 | 1.172 | 55 | 357 |
+| fideos | 144 | 1.794 | 70 | 233 |
+
+- Búsqueda de promos (límite 500, todo el país): 12 a 32 ms.
+- Índice del mapa: armado 2,4 → 3,7 s, retenido 29 → 37 MiB, pico 47 → 59 MiB.
+- Índice de Mismo producto: memoria sin cambios (176 → 174 MiB); armado en CPU,
+  alrededor de 1 s más sobre 4 (lo absorbe el índice guardado).
+- `mart_mapa_promos`, dry-run: 355,6 → 395,1 MiB por corrida. La columna nueva
+  no puede cambiar la cantidad de filas (cruce contra una fila por producto);
+  queda por mirar después de la primera corrida.
+
+Cosas que se aceptan: "hamburguesa" trae también pan para hamburguesa, y el
+nombre desplegado respeta lo que escribió la cadena ("HAMB CLASICO" se lee
+"Hamburguesa clásico"). Los tickets de Mis gastos quedan como estaban.
+
+### Auditoría de coherencia del mismo día (INFORME_2026-12-14)
+
+- **Ocho abreviaturas se despliegan según la categoría** (`solo_en`): "GALL" es
+  galletitas en una góndola y gallina en un caldo. No mostrarlas nunca era más
+  simple, pero perdía la lectura en cientos de productos bien leídos.
+- **La marca se compara sin tildes**: al poner "serenísima" se repetía la marca.
+- **El mapa y la página de categoría descartan vencidas siempre**, con zona o sin
+  ella. Sin zona mostraban hasta 19.095 de 79.379 promos de la semana anterior.
+- **La página de una categoría no cuenta mayoristas**, igual que su fila.
+- **Ni la marca ni un pedazo de palabra se despliegan**: "Nat" de marca Nat, o
+  "ITOS" de "KRACH-ITOS".

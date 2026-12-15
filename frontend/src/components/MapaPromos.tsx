@@ -78,7 +78,7 @@ function ContenidoPopup({ grupo }: { grupo: GrupoSucursal }) {
         {grupo.promos.map((promo, j) => (
           <li key={j} className="py-2 flex items-baseline gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-tinta leading-snug">{nombreLegible(promo.descripcion, promo.marca)}</p>
+              <p className="text-sm text-tinta leading-snug">{nombreLegible(promo.nombre ?? promo.descripcion, promo.marca)}</p>
               {promo.nivel_evidencia && (
                 <p className={`text-[11px] mt-0.5 ${EVIDENCIA[promo.nivel_evidencia].color}`}>
                   {EVIDENCIA[promo.nivel_evidencia].texto}

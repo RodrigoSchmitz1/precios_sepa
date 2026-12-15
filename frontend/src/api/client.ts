@@ -2,7 +2,6 @@ import type { Zona } from "../utils/zona";
 import type {
   RenglonInterpretado,
   PromoBancaria,
-  Promo,
   PromoMapa,
   LugarMapa,
   SucursalMapa,
@@ -76,7 +75,7 @@ type FiltrosMapa = FiltrosPromos & {
   bbox?: BoundingBox;
   /** Slug del rubro: la pagina de una categoria trae solo ese rubro. */
   rubro?: string;
-  /** Centro de la zona: sucursales a menos de RADIO_CERCA_KM y solo promos vigentes, como la vidriera. */
+  /** Centro de la zona: sucursales a menos de RADIO_CERCA_KM, como la vidriera. */
   cerca?: { latitud: number; longitud: number };
 };
 
@@ -93,13 +92,6 @@ function armarQuery(filtros: FiltrosPromos): string {
   if (filtros.busqueda?.trim()) params.set("busqueda", filtros.busqueda.trim());
   if (filtros.provincia) params.set("provincia", filtros.provincia);
   return params.toString();
-}
-
-export async function obtenerPromos(filtros: FiltrosPromos): Promise<Promo[]> {
-  const query = armarQuery(filtros);
-  const respuesta = await fetch(`${API_BASE}/promos?${query}`);
-  if (!respuesta.ok) await fallar(respuesta, "Error al traer promos");
-  return leerJson(respuesta);
 }
 
 export async function obtenerPromosMapa(filtros: FiltrosMapa): Promise<RespuestaMapa> {

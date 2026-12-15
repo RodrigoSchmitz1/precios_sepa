@@ -16,6 +16,8 @@ import html
 import re
 from urllib.parse import quote
 
+from mismo_producto import nombre_para_mostrar, normalizar
+
 TITULO_GENERAL = "Changuito — Precios de supermercado en Argentina"
 DESCRIPCION_GENERAL = (
     "Dónde te conviene comprar: el mismo producto en cada súper de tu zona, "
@@ -87,11 +89,12 @@ def nombre_legible(descripcion: str, marca: str | None) -> str:
     frontend/src/utils/texto.ts): minusculas, la marca con mayuscula, y la marca
     al final si la descripcion no la dice. Los tests comparan contra los mismos
     ejemplos que los del frontend."""
-    de_la_marca = {p for p in (marca or "").lower().split() if len(p) > 1}
+    # Se compara sin tildes: el nombre puede traer "serenísima" y la marca no.
+    de_la_marca = {p for p in normalizar(marca or "").split() if len(p) > 1}
     palabras = (descripcion or "").lower().split(" ")
-    texto = " ".join(_capitalizar(p) if p in de_la_marca else p for p in palabras)
+    texto = " ".join(_capitalizar(p) if normalizar(p) in de_la_marca else p for p in palabras)
     significativas = [p for p in de_la_marca if len(p) > 2]
-    ya_la_dice = any(p in palabras for p in significativas)
+    ya_la_dice = not de_la_marca.isdisjoint(normalizar(p) for p in palabras if len(p) > 2)
     es_marca = bool(significativas) and (marca or "").strip().lower() not in _NO_SON_MARCAS
     if not ya_la_dice and es_marca:
         texto = f"{texto} · {' '.join(_capitalizar(p) for p in marca.strip().lower().split())}"
@@ -115,7 +118,7 @@ def tarjeta_producto(producto: dict) -> tuple[str, str]:
 
     Usa los agregados del mart tal cual (precio_mas_bajo, precio_mas_alto,
     cadenas): son los mismos que muestra la pagina."""
-    nombre = nombre_legible(producto["descripcion"], producto.get("marca"))
+    nombre = nombre_legible(nombre_para_mostrar(producto["descripcion"], producto.get("categoria"), producto.get("marca")), producto.get("marca"))
     bajo, alto, cadenas = producto["precio_mas_bajo"], producto["precio_mas_alto"], producto["cadenas"]
     rango = pesos(bajo) if round(bajo) == round(alto) else f"de {pesos(bajo)} a {pesos(alto)}"
     titulo = f"{nombre} · {rango} en {cadenas} cadenas"

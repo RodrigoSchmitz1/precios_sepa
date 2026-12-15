@@ -202,7 +202,7 @@ function ListadoPromos({
             sucursales={sucursales}
             pie={
               conAvisame && promo.id_producto ? (
-                <BotonAvisame producto={{ id_producto: promo.id_producto, descripcion: promo.descripcion }} compacto />
+                <BotonAvisame producto={{ id_producto: promo.id_producto, descripcion: promo.nombre ?? promo.descripcion }} compacto />
               ) : undefined
             }
           />

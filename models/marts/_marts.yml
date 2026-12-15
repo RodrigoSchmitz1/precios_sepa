@@ -296,6 +296,11 @@ models:
     columns:
       - name: sucursales
         tests: [not_null]
+      - name: textos_busqueda
+        description: >
+          Como describen el producto todas las cadenas (mart_mismo_producto),
+          para que Promos lo encuentre por cualquiera de sus nombres. NULL si
+          el producto no esta en ese mart.
       - name: nivel_evidencia
         tests:
           - not_null

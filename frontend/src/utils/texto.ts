@@ -29,12 +29,13 @@ export function nombreLegible(descripcion: string, marca: string | null): string
   const capitalizar = (palabra: string) => palabra.charAt(0).toUpperCase() + palabra.slice(1);
   const deLaMarca = new Set(
     (marca ?? "")
-      .toLowerCase()
       .split(/\s+/)
+      .map(normalizar)
       .filter((p) => p.length > 1)
   );
+  // Se compara sin tildes: el nombre puede traer "serenísima" y la marca no.
   const palabras = descripcion.toLowerCase().split(" ");
-  const texto = palabras.map((palabra) => (deLaMarca.has(palabra) ? capitalizar(palabra) : palabra)).join(" ");
+  const texto = palabras.map((palabra) => (deLaMarca.has(normalizar(palabra)) ? capitalizar(palabra) : palabra)).join(" ");
 
   /*
     Si la marca NO esta en la descripcion, se agrega al final (2026-09-23).
@@ -50,7 +51,7 @@ export function nombreLegible(descripcion: string, marca: string | null): string
     descripcion, para no duplicar "La Serenisima" cuando dice "SERENISIMA".
   */
   const significativas = [...deLaMarca].filter((p) => p.length > 2);
-  const yaLaDice = significativas.some((p) => palabras.includes(p));
+  const yaLaDice = significativas.some((p) => palabras.map(normalizar).includes(p));
   const esMarcaDeVerdad = significativas.length > 0 && !NO_SON_MARCAS.has((marca ?? "").trim().toLowerCase());
   const conMarca = !yaLaDice && esMarcaDeVerdad ? `${texto} · ${marca!.trim().toLowerCase().split(/\s+/).map(capitalizar).join(" ")}` : texto;
   return capitalizar(conMarca);

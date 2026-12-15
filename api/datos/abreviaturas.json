@@ -1,0 +1,2482 @@
+{
+ "abreviaturas": {
+  "ac": {
+   "completas": [
+    "acondicionador"
+   ],
+   "mostrar": false
+  },
+  "acei": {
+   "completas": [
+    "aceite",
+    "aceitunas"
+   ],
+   "mostrar": false
+  },
+  "aceit": {
+   "completas": [
+    "aceitunas",
+    "aceite"
+   ],
+   "mostrar": false
+  },
+  "aceitu": {
+   "completas": [
+    "aceitunas"
+   ],
+   "mostrar": true
+  },
+  "aco": {
+   "completas": [
+    "acondicionador"
+   ],
+   "mostrar": true
+  },
+  "acon": {
+   "completas": [
+    "acondicionador"
+   ],
+   "mostrar": true
+  },
+  "acond": {
+   "completas": [
+    "acondicionador"
+   ],
+   "mostrar": true
+  },
+  "acondic": {
+   "completas": [
+    "acondicionador"
+   ],
+   "mostrar": true
+  },
+  "acondicion": {
+   "completas": [
+    "acondicionador"
+   ],
+   "mostrar": true
+  },
+  "adu": {
+   "completas": [
+    "adulto"
+   ],
+   "mostrar": true
+  },
+  "adul": {
+   "completas": [
+    "adulto",
+    "adultos"
+   ],
+   "mostrar": false
+  },
+  "aero": {
+   "completas": [
+    "aerosol"
+   ],
+   "mostrar": true
+  },
+  "afeit": {
+   "completas": [
+    "afeitar"
+   ],
+   "mostrar": true
+  },
+  "alc": {
+   "completas": [
+    "alcohol"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Vinos y licores",
+    "Cerveza",
+    "Gaseosas",
+    "Vinagre"
+   ]
+  },
+  "alf": {
+   "completas": [
+    "alfajor"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Golosinas y chocolates",
+    "Galletitas dulces",
+    "Dulces y mermeladas"
+   ]
+  },
+  "alfa": {
+   "completas": [
+    "alfajor"
+   ],
+   "mostrar": false
+  },
+  "alica": {
+   "completas": [
+    "alicante"
+   ],
+   "mostrar": true
+  },
+  "alican": {
+   "completas": [
+    "alicante"
+   ],
+   "mostrar": true
+  },
+  "alim": {
+   "completas": [
+    "alimento"
+   ],
+   "mostrar": true
+  },
+  "almen": {
+   "completas": [
+    "almendras"
+   ],
+   "mostrar": true
+  },
+  "almend": {
+   "completas": [
+    "almendras"
+   ],
+   "mostrar": true
+  },
+  "am": {
+   "completas": [
+    "amoniaco"
+   ],
+   "mostrar": false
+  },
+  "amon": {
+   "completas": [
+    "amoniaco"
+   ],
+   "mostrar": false
+  },
+  "amoni": {
+   "completas": [
+    "amoniaco"
+   ],
+   "mostrar": false
+  },
+  "anc": {
+   "completas": [
+    "anclas"
+   ],
+   "mostrar": false
+  },
+  "anim": {
+   "completas": [
+    "animales"
+   ],
+   "mostrar": false
+  },
+  "antib": {
+   "completas": [
+    "antibacterial"
+   ],
+   "mostrar": true
+  },
+  "antibac": {
+   "completas": [
+    "antibacterial"
+   ],
+   "mostrar": true
+  },
+  "antibact": {
+   "completas": [
+    "antibacterial"
+   ],
+   "mostrar": true
+  },
+  "antit": {
+   "completas": [
+    "antitranspirante"
+   ],
+   "mostrar": true
+  },
+  "antitr": {
+   "completas": [
+    "antitranspirante"
+   ],
+   "mostrar": true
+  },
+  "antitra": {
+   "completas": [
+    "antitranspirante"
+   ],
+   "mostrar": true
+  },
+  "antitran": {
+   "completas": [
+    "antitranspirante"
+   ],
+   "mostrar": true
+  },
+  "antitrans": {
+   "completas": [
+    "antitranspirante"
+   ],
+   "mostrar": true
+  },
+  "antitransp": {
+   "completas": [
+    "antitranspirante"
+   ],
+   "mostrar": true
+  },
+  "aquar": {
+   "completas": [
+    "aquarius"
+   ],
+   "mostrar": true
+  },
+  "aran": {
+   "completas": [
+    "arandano"
+   ],
+   "mostrar": true
+  },
+  "arand": {
+   "completas": [
+    "arandanos"
+   ],
+   "mostrar": true
+  },
+  "aromat": {
+   "completas": [
+    "aromatizante"
+   ],
+   "mostrar": true
+  },
+  "aus": {
+   "completas": [
+    "austral"
+   ],
+   "mostrar": false
+  },
+  "av": {
+   "completas": [
+    "avena"
+   ],
+   "mostrar": false
+  },
+  "avell": {
+   "completas": [
+    "avellanas"
+   ],
+   "mostrar": true
+  },
+  "azuc": {
+   "completas": [
+    "azucar"
+   ],
+   "mostrar": true
+  },
+  "babys": {
+   "completas": [
+    "babysec"
+   ],
+   "mostrar": true
+  },
+  "bar": {
+   "completas": [
+    "barra"
+   ],
+   "mostrar": false
+  },
+  "beb": {
+   "completas": [
+    "bebible"
+   ],
+   "mostrar": false
+  },
+  "bicarbon": {
+   "completas": [
+    "bicarbonato"
+   ],
+   "mostrar": true
+  },
+  "bioact": {
+   "completas": [
+    "bioactive"
+   ],
+   "mostrar": false
+  },
+  "bizc": {
+   "completas": [
+    "bizcochuelo"
+   ],
+   "mostrar": false
+  },
+  "bizcoch": {
+   "completas": [
+    "bizcochuelo"
+   ],
+   "mostrar": false
+  },
+  "bonaf": {
+   "completas": [
+    "bonafide"
+   ],
+   "mostrar": true
+  },
+  "bosq": {
+   "completas": [
+    "bosque"
+   ],
+   "mostrar": true
+  },
+  "bri": {
+   "completas": [
+    "brillo"
+   ],
+   "mostrar": false
+  },
+  "bud": {
+   "completas": [
+    "budin"
+   ],
+   "mostrar": false
+  },
+  "cab": {
+   "completas": [
+    "cabernet"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Vinos y licores"
+   ]
+  },
+  "caber": {
+   "completas": [
+    "cabernet"
+   ],
+   "mostrar": true
+  },
+  "cabern": {
+   "completas": [
+    "cabernet"
+   ],
+   "mostrar": true
+  },
+  "cach": {
+   "completas": [
+    "cachorro"
+   ],
+   "mostrar": false
+  },
+  "cacha": {
+   "completas": [
+    "cachamai",
+    "cachorro"
+   ],
+   "mostrar": false
+  },
+  "cagn": {
+   "completas": [
+    "cagnoli"
+   ],
+   "mostrar": false
+  },
+  "campa": {
+   "completas": [
+    "campagnola"
+   ],
+   "mostrar": false
+  },
+  "cande": {
+   "completas": [
+    "candela"
+   ],
+   "mostrar": true
+  },
+  "canue": {
+   "completas": [
+    "canuelas"
+   ],
+   "mostrar": true
+  },
+  "capil": {
+   "completas": [
+    "capilatis"
+   ],
+   "mostrar": false
+  },
+  "caps": {
+   "completas": [
+    "capsulas"
+   ],
+   "mostrar": false
+  },
+  "caram": {
+   "completas": [
+    "caramelos"
+   ],
+   "mostrar": true
+  },
+  "cast": {
+   "completas": [
+    "castano"
+   ],
+   "mostrar": false
+  },
+  "caste": {
+   "completas": [
+    "castell"
+   ],
+   "mostrar": false
+  },
+  "ceb": {
+   "completas": [
+    "cebolla"
+   ],
+   "mostrar": true
+  },
+  "celu": {
+   "completas": [
+    "celular"
+   ],
+   "mostrar": false
+  },
+  "celus": {
+   "completas": [
+    "celusal"
+   ],
+   "mostrar": false
+  },
+  "cep": {
+   "completas": [
+    "cepillo"
+   ],
+   "mostrar": false
+  },
+  "cerv": {
+   "completas": [
+    "cerveza"
+   ],
+   "mostrar": true
+  },
+  "char": {
+   "completas": [
+    "chardonnay"
+   ],
+   "mostrar": false
+  },
+  "chard": {
+   "completas": [
+    "chardonnay"
+   ],
+   "mostrar": true
+  },
+  "cho": {
+   "completas": [
+    "chocolate"
+   ],
+   "mostrar": false
+  },
+  "choc": {
+   "completas": [
+    "chocolate"
+   ],
+   "mostrar": true
+  },
+  "choco": {
+   "completas": [
+    "chocolate"
+   ],
+   "mostrar": true
+  },
+  "chocol": {
+   "completas": [
+    "chocolate"
+   ],
+   "mostrar": true
+  },
+  "chocola": {
+   "completas": [
+    "chocolate"
+   ],
+   "mostrar": true
+  },
+  "cit": {
+   "completas": [
+    "citric"
+   ],
+   "mostrar": false
+  },
+  "ciu": {
+   "completas": [
+    "ciudadela"
+   ],
+   "mostrar": false
+  },
+  "ciud": {
+   "completas": [
+    "ciudadela"
+   ],
+   "mostrar": true
+  },
+  "clas": {
+   "completas": [
+    "clasico"
+   ],
+   "mostrar": false
+  },
+  "clasi": {
+   "completas": [
+    "clasico"
+   ],
+   "mostrar": false
+  },
+  "cli": {
+   "completas": [
+    "clinical"
+   ],
+   "mostrar": false
+  },
+  "clin": {
+   "completas": [
+    "clinical"
+   ],
+   "mostrar": false
+  },
+  "coci": {
+   "completas": [
+    "cocina"
+   ],
+   "mostrar": false
+  },
+  "cocin": {
+   "completas": [
+    "cocinero",
+    "cocina"
+   ],
+   "mostrar": false
+  },
+  "colag": {
+   "completas": [
+    "colageno"
+   ],
+   "mostrar": true
+  },
+  "colga": {
+   "completas": [
+    "colgate"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Higiene personal"
+   ]
+  },
+  "colora": {
+   "completas": [
+    "coloracion"
+   ],
+   "mostrar": true
+  },
+  "colorac": {
+   "completas": [
+    "coloracion"
+   ],
+   "mostrar": true
+  },
+  "comf": {
+   "completas": [
+    "comfort"
+   ],
+   "mostrar": true
+  },
+  "comfo": {
+   "completas": [
+    "comfort"
+   ],
+   "mostrar": true
+  },
+  "concen": {
+   "completas": [
+    "concentrado"
+   ],
+   "mostrar": true
+  },
+  "concent": {
+   "completas": [
+    "concentrado"
+   ],
+   "mostrar": true
+  },
+  "cond": {
+   "completas": [
+    "condimento"
+   ],
+   "mostrar": false
+  },
+  "cook": {
+   "completas": [
+    "cookies"
+   ],
+   "mostrar": false
+  },
+  "cord": {
+   "completas": [
+    "cordero"
+   ],
+   "mostrar": false
+  },
+  "cr": {
+   "completas": [
+    "crema",
+    "crocante"
+   ],
+   "mostrar": false
+  },
+  "croc": {
+   "completas": [
+    "crocante"
+   ],
+   "mostrar": false
+  },
+  "cuid": {
+   "completas": [
+    "cuidado"
+   ],
+   "mostrar": true
+  },
+  "cunni": {
+   "completas": [
+    "cunnington"
+   ],
+   "mostrar": true
+  },
+  "danet": {
+   "completas": [
+    "danette"
+   ],
+   "mostrar": false
+  },
+  "den": {
+   "completas": [
+    "dental"
+   ],
+   "mostrar": false
+  },
+  "dent": {
+   "completas": [
+    "dental"
+   ],
+   "mostrar": true
+  },
+  "derma": {
+   "completas": [
+    "dermaglos"
+   ],
+   "mostrar": false
+  },
+  "desc": {
+   "completas": [
+    "descremado",
+    "descartable"
+   ],
+   "mostrar": false
+  },
+  "desinf": {
+   "completas": [
+    "desinfectante"
+   ],
+   "mostrar": true
+  },
+  "desod": {
+   "completas": [
+    "desodorante"
+   ],
+   "mostrar": true
+  },
+  "desodor": {
+   "completas": [
+    "desodorante"
+   ],
+   "mostrar": true
+  },
+  "det": {
+   "completas": [
+    "detergente"
+   ],
+   "mostrar": false
+  },
+  "deter": {
+   "completas": [
+    "detergente"
+   ],
+   "mostrar": true
+  },
+  "deterg": {
+   "completas": [
+    "detergente"
+   ],
+   "mostrar": true
+  },
+  "diar": {
+   "completas": [
+    "diario"
+   ],
+   "mostrar": false
+  },
+  "difu": {
+   "completas": [
+    "difusor"
+   ],
+   "mostrar": true
+  },
+  "dil": {
+   "completas": [
+    "diluir",
+    "diluible"
+   ],
+   "mostrar": false
+  },
+  "duf": {
+   "completas": [
+    "dufour"
+   ],
+   "mostrar": true
+  },
+  "dur": {
+   "completas": [
+    "durazno"
+   ],
+   "mostrar": false
+  },
+  "durac": {
+   "completas": [
+    "duracell"
+   ],
+   "mostrar": true
+  },
+  "duraz": {
+   "completas": [
+    "durazno"
+   ],
+   "mostrar": true
+  },
+  "ecovi": {
+   "completas": [
+    "ecovita"
+   ],
+   "mostrar": false
+  },
+  "edul": {
+   "completas": [
+    "edulcorante"
+   ],
+   "mostrar": true
+  },
+  "emp": {
+   "completas": [
+    "empanada"
+   ],
+   "mostrar": false
+  },
+  "energ": {
+   "completas": [
+    "energizante"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Gaseosas"
+   ]
+  },
+  "enj": {
+   "completas": [
+    "enjuague"
+   ],
+   "mostrar": true
+  },
+  "enjuag": {
+   "completas": [
+    "enjuague"
+   ],
+   "mostrar": true
+  },
+  "ent": {
+   "completas": [
+    "entero"
+   ],
+   "mostrar": false
+  },
+  "escob": {
+   "completas": [
+    "escobillon"
+   ],
+   "mostrar": false
+  },
+  "escorih": {
+   "completas": [
+    "escorihuela"
+   ],
+   "mostrar": false
+  },
+  "esen": {
+   "completas": [
+    "esencia"
+   ],
+   "mostrar": false
+  },
+  "ess": {
+   "completas": [
+    "essences"
+   ],
+   "mostrar": false
+  },
+  "estre": {
+   "completas": [
+    "estrella"
+   ],
+   "mostrar": false
+  },
+  "excellen": {
+   "completas": [
+    "excellence"
+   ],
+   "mostrar": false
+  },
+  "exqui": {
+   "completas": [
+    "exquisita"
+   ],
+   "mostrar": true
+  },
+  "extraord": {
+   "completas": [
+    "extraordinario"
+   ],
+   "mostrar": false
+  },
+  "eye": {
+   "completas": [
+    "eyelit"
+   ],
+   "mostrar": false
+  },
+  "fac": {
+   "completas": [
+    "facial"
+   ],
+   "mostrar": false
+  },
+  "fanto": {
+   "completas": [
+    "fantoche"
+   ],
+   "mostrar": false
+  },
+  "feder": {
+   "completas": [
+    "federico"
+   ],
+   "mostrar": false
+  },
+  "fet": {
+   "completas": [
+    "feteado"
+   ],
+   "mostrar": false
+  },
+  "fid": {
+   "completas": [
+    "fideos"
+   ],
+   "mostrar": true
+  },
+  "fir": {
+   "completas": [
+    "firme"
+   ],
+   "mostrar": false
+  },
+  "flo": {
+   "completas": [
+    "floral"
+   ],
+   "mostrar": false
+  },
+  "fram": {
+   "completas": [
+    "frambuesa"
+   ],
+   "mostrar": true
+  },
+  "framb": {
+   "completas": [
+    "frambuesa"
+   ],
+   "mostrar": true
+  },
+  "fred": {
+   "completas": [
+    "freddo"
+   ],
+   "mostrar": false
+  },
+  "fresc": {
+   "completas": [
+    "frescura"
+   ],
+   "mostrar": false
+  },
+  "fru": {
+   "completas": [
+    "frutilla",
+    "fruta"
+   ],
+   "mostrar": false
+  },
+  "fruct": {
+   "completas": [
+    "fructis"
+   ],
+   "mostrar": true
+  },
+  "frut": {
+   "completas": [
+    "frutilla",
+    "fruta"
+   ],
+   "mostrar": false
+  },
+  "fruti": {
+   "completas": [
+    "frutilla"
+   ],
+   "mostrar": false
+  },
+  "frutil": {
+   "completas": [
+    "frutilla"
+   ],
+   "mostrar": true
+  },
+  "gall": {
+   "completas": [
+    "galletitas"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Galletitas dulces",
+    "Galletitas saladas",
+    "Golosinas y chocolates"
+   ]
+  },
+  "galle": {
+   "completas": [
+    "galletitas"
+   ],
+   "mostrar": true
+  },
+  "gallet": {
+   "completas": [
+    "galletitas"
+   ],
+   "mostrar": true
+  },
+  "gand": {
+   "completas": [
+    "gandara"
+   ],
+   "mostrar": false
+  },
+  "gaseo": {
+   "completas": [
+    "gaseosa"
+   ],
+   "mostrar": true
+  },
+  "gat": {
+   "completas": [
+    "gatillo"
+   ],
+   "mostrar": false
+  },
+  "gator": {
+   "completas": [
+    "gatorade"
+   ],
+   "mostrar": true
+  },
+  "gela": {
+   "completas": [
+    "gelatina"
+   ],
+   "mostrar": true
+  },
+  "gelat": {
+   "completas": [
+    "gelatina"
+   ],
+   "mostrar": true
+  },
+  "geor": {
+   "completas": [
+    "georgalos"
+   ],
+   "mostrar": true
+  },
+  "gille": {
+   "completas": [
+    "gillette"
+   ],
+   "mostrar": false
+  },
+  "gli": {
+   "completas": [
+    "glicerina"
+   ],
+   "mostrar": false
+  },
+  "glic": {
+   "completas": [
+    "glicerina"
+   ],
+   "mostrar": true
+  },
+  "glicer": {
+   "completas": [
+    "glicerina"
+   ],
+   "mostrar": true
+  },
+  "glyco": {
+   "completas": [
+    "glycolic"
+   ],
+   "mostrar": false
+  },
+  "gom": {
+   "completas": [
+    "gomitas"
+   ],
+   "mostrar": false
+  },
+  "grang": {
+   "completas": [
+    "grangys"
+   ],
+   "mostrar": false
+  },
+  "grie": {
+   "completas": [
+    "griego"
+   ],
+   "mostrar": false
+  },
+  "hamb": {
+   "completas": [
+    "hamburguesa"
+   ],
+   "mostrar": true
+  },
+  "har": {
+   "completas": [
+    "harina"
+   ],
+   "mostrar": false
+  },
+  "hav": {
+   "completas": [
+    "havaianas"
+   ],
+   "mostrar": true
+  },
+  "haw": {
+   "completas": [
+    "hawaiian"
+   ],
+   "mostrar": false
+  },
+  "hel": {
+   "completas": [
+    "helado"
+   ],
+   "mostrar": false
+  },
+  "hela": {
+   "completas": [
+    "helado",
+    "heladera"
+   ],
+   "mostrar": false
+  },
+  "helad": {
+   "completas": [
+    "helado",
+    "heladera"
+   ],
+   "mostrar": false
+  },
+  "hellm": {
+   "completas": [
+    "hellmanns"
+   ],
+   "mostrar": true
+  },
+  "herm": {
+   "completas": [
+    "hermetico"
+   ],
+   "mostrar": false
+  },
+  "hialur": {
+   "completas": [
+    "hialuronico"
+   ],
+   "mostrar": true
+  },
+  "hidr": {
+   "completas": [
+    "hidratante",
+    "hidratacion"
+   ],
+   "mostrar": false
+  },
+  "hier": {
+   "completas": [
+    "hierbas"
+   ],
+   "mostrar": false
+  },
+  "hierb": {
+   "completas": [
+    "hierbas"
+   ],
+   "mostrar": false
+  },
+  "hiler": {
+   "completas": [
+    "hileret"
+   ],
+   "mostrar": false
+  },
+  "hug": {
+   "completas": [
+    "huggies"
+   ],
+   "mostrar": true
+  },
+  "huggi": {
+   "completas": [
+    "huggies"
+   ],
+   "mostrar": true
+  },
+  "hum": {
+   "completas": [
+    "humedo"
+   ],
+   "mostrar": false
+  },
+  "humed": {
+   "completas": [
+    "humedo"
+   ],
+   "mostrar": false
+  },
+  "ilo": {
+   "completas": [
+    "ilolay"
+   ],
+   "mostrar": false
+  },
+  "ilum": {
+   "completas": [
+    "iluminarte"
+   ],
+   "mostrar": false
+  },
+  "inod": {
+   "completas": [
+    "inodoro"
+   ],
+   "mostrar": true
+  },
+  "inst": {
+   "completas": [
+    "instantaneo"
+   ],
+   "mostrar": false
+  },
+  "instant": {
+   "completas": [
+    "instantaneo"
+   ],
+   "mostrar": false
+  },
+  "invis": {
+   "completas": [
+    "invisible"
+   ],
+   "mostrar": true
+  },
+  "ita": {
+   "completas": [
+    "itambe"
+   ],
+   "mostrar": false
+  },
+  "jab": {
+   "completas": [
+    "jabon"
+   ],
+   "mostrar": true
+  },
+  "jam": {
+   "completas": [
+    "jamon"
+   ],
+   "mostrar": false
+  },
+  "jaz": {
+   "completas": [
+    "jazmin"
+   ],
+   "mostrar": false
+  },
+  "jeng": {
+   "completas": [
+    "jengibre"
+   ],
+   "mostrar": false
+  },
+  "johns": {
+   "completas": [
+    "johnson"
+   ],
+   "mostrar": false
+  },
+  "ker": {
+   "completas": [
+    "keratina"
+   ],
+   "mostrar": false
+  },
+  "kera": {
+   "completas": [
+    "keratina"
+   ],
+   "mostrar": true
+  },
+  "kerat": {
+   "completas": [
+    "keratina"
+   ],
+   "mostrar": true
+  },
+  "krach": {
+   "completas": [
+    "krachitos"
+   ],
+   "mostrar": true
+  },
+  "kukin": {
+   "completas": [
+    "kukinas"
+   ],
+   "mostrar": false
+  },
+  "lacto": {
+   "completas": [
+    "lactosa"
+   ],
+   "mostrar": true
+  },
+  "laddu": {
+   "completas": [
+    "laddubar"
+   ],
+   "mostrar": false
+  },
+  "lava": {
+   "completas": [
+    "lavarropas",
+    "lavanda",
+    "lavavajilla"
+   ],
+   "mostrar": false
+  },
+  "lavan": {
+   "completas": [
+    "lavanda"
+   ],
+   "mostrar": true
+  },
+  "lavar": {
+   "completas": [
+    "lavarropas"
+   ],
+   "mostrar": false
+  },
+  "lavarr": {
+   "completas": [
+    "lavarropas"
+   ],
+   "mostrar": true
+  },
+  "lavavaj": {
+   "completas": [
+    "lavavajilla"
+   ],
+   "mostrar": false
+  },
+  "lec": {
+   "completas": [
+    "leche"
+   ],
+   "mostrar": false
+  },
+  "lic": {
+   "completas": [
+    "licuadora"
+   ],
+   "mostrar": false
+  },
+  "lim": {
+   "completas": [
+    "limon"
+   ],
+   "mostrar": false
+  },
+  "limp": {
+   "completas": [
+    "limpiador"
+   ],
+   "mostrar": false
+  },
+  "limpiad": {
+   "completas": [
+    "limpiador"
+   ],
+   "mostrar": true
+  },
+  "liq": {
+   "completas": [
+    "liquido"
+   ],
+   "mostrar": true
+  },
+  "liqui": {
+   "completas": [
+    "liquido"
+   ],
+   "mostrar": true
+  },
+  "list": {
+   "completas": [
+    "listerine"
+   ],
+   "mostrar": true
+  },
+  "lucc": {
+   "completas": [
+    "lucchetti",
+    "lucciano"
+   ],
+   "mostrar": false
+  },
+  "lucch": {
+   "completas": [
+    "lucchetti"
+   ],
+   "mostrar": false
+  },
+  "lust": {
+   "completas": [
+    "lustramueble"
+   ],
+   "mostrar": true
+  },
+  "lustra": {
+   "completas": [
+    "lustramueble"
+   ],
+   "mostrar": true
+  },
+  "lysof": {
+   "completas": [
+    "lysoform"
+   ],
+   "mostrar": true
+  },
+  "magis": {
+   "completas": [
+    "magistral"
+   ],
+   "mostrar": true
+  },
+  "mal": {
+   "completas": [
+    "malbec"
+   ],
+   "mostrar": false
+  },
+  "malb": {
+   "completas": [
+    "malbec"
+   ],
+   "mostrar": false
+  },
+  "manz": {
+   "completas": [
+    "manzana"
+   ],
+   "mostrar": true
+  },
+  "maq": {
+   "completas": [
+    "maquina"
+   ],
+   "mostrar": true
+  },
+  "matar": {
+   "completas": [
+    "matarazzo"
+   ],
+   "mostrar": false
+  },
+  "mayo": {
+   "completas": [
+    "mayonesa"
+   ],
+   "mostrar": true
+  },
+  "mayon": {
+   "completas": [
+    "mayonesa"
+   ],
+   "mostrar": true
+  },
+  "mcc": {
+   "completas": [
+    "mccain"
+   ],
+   "mostrar": false
+  },
+  "mentho": {
+   "completas": [
+    "menthoplus"
+   ],
+   "mostrar": false
+  },
+  "merm": {
+   "completas": [
+    "mermelada"
+   ],
+   "mostrar": true
+  },
+  "mila": {
+   "completas": [
+    "milanesa"
+   ],
+   "mostrar": true
+  },
+  "mog": {
+   "completas": [
+    "mogul"
+   ],
+   "mostrar": false
+  },
+  "mol": {
+   "completas": [
+    "molido"
+   ],
+   "mostrar": false
+  },
+  "moli": {
+   "completas": [
+    "molido"
+   ],
+   "mostrar": false
+  },
+  "molin": {
+   "completas": [
+    "molinos"
+   ],
+   "mostrar": false
+  },
+  "moren": {
+   "completas": [
+    "morenita"
+   ],
+   "mostrar": false
+  },
+  "mori": {
+   "completas": [
+    "morixe"
+   ],
+   "mostrar": false
+  },
+  "morr": {
+   "completas": [
+    "morron"
+   ],
+   "mostrar": false
+  },
+  "mosc": {
+   "completas": [
+    "moscada"
+   ],
+   "mostrar": false
+  },
+  "moto": {
+   "completas": [
+    "motorola"
+   ],
+   "mostrar": false
+  },
+  "mozza": {
+   "completas": [
+    "mozzarella"
+   ],
+   "mostrar": true
+  },
+  "nar": {
+   "completas": [
+    "naranja"
+   ],
+   "mostrar": false
+  },
+  "naran": {
+   "completas": [
+    "naranja"
+   ],
+   "mostrar": true
+  },
+  "nat": {
+   "completas": [
+    "natural"
+   ],
+   "mostrar": true
+  },
+  "natu": {
+   "completas": [
+    "natural"
+   ],
+   "mostrar": true
+  },
+  "natur": {
+   "completas": [
+    "natural"
+   ],
+   "mostrar": true
+  },
+  "nesc": {
+   "completas": [
+    "nescafe"
+   ],
+   "mostrar": true
+  },
+  "nesca": {
+   "completas": [
+    "nescafe"
+   ],
+   "mostrar": true
+  },
+  "noc": {
+   "completas": [
+    "noche",
+    "nocturna"
+   ],
+   "mostrar": false
+  },
+  "noct": {
+   "completas": [
+    "nocturna"
+   ],
+   "mostrar": false
+  },
+  "noga": {
+   "completas": [
+    "noganet"
+   ],
+   "mostrar": false
+  },
+  "norm": {
+   "completas": [
+    "normal"
+   ],
+   "mostrar": true
+  },
+  "oli": {
+   "completas": [
+    "oliva"
+   ],
+   "mostrar": false
+  },
+  "oliov": {
+   "completas": [
+    "oliovita"
+   ],
+   "mostrar": false
+  },
+  "ori": {
+   "completas": [
+    "original"
+   ],
+   "mostrar": false
+  },
+  "orig": {
+   "completas": [
+    "original"
+   ],
+   "mostrar": true
+  },
+  "origin": {
+   "completas": [
+    "original"
+   ],
+   "mostrar": true
+  },
+  "osc": {
+   "completas": [
+    "oscuro"
+   ],
+   "mostrar": false
+  },
+  "palmo": {
+   "completas": [
+    "palmolive"
+   ],
+   "mostrar": true
+  },
+  "pame": {
+   "completas": [
+    "pamela"
+   ],
+   "mostrar": false
+  },
+  "pampe": {
+   "completas": [
+    "pampers"
+   ],
+   "mostrar": false
+  },
+  "pante": {
+   "completas": [
+    "pantene"
+   ],
+   "mostrar": true
+  },
+  "pasc": {
+   "completas": [
+    "pascualina"
+   ],
+   "mostrar": true
+  },
+  "patag": {
+   "completas": [
+    "patagonia"
+   ],
+   "mostrar": false
+  },
+  "pau": {
+   "completas": [
+    "paulina"
+   ],
+   "mostrar": false
+  },
+  "ped": {
+   "completas": [
+    "pedigree"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Alimento para mascotas",
+    "Accesorios mascotas"
+   ]
+  },
+  "pedig": {
+   "completas": [
+    "pedigree"
+   ],
+   "mostrar": true
+  },
+  "perfec": {
+   "completas": [
+    "perfecto"
+   ],
+   "mostrar": false
+  },
+  "pesc": {
+   "completas": [
+    "pescado"
+   ],
+   "mostrar": true
+  },
+  "pic": {
+   "completas": [
+    "picante"
+   ],
+   "mostrar": false
+  },
+  "plen": {
+   "completas": [
+    "plenario"
+   ],
+   "mostrar": false
+  },
+  "plusb": {
+   "completas": [
+    "plusbelle"
+   ],
+   "mostrar": false
+  },
+  "pome": {
+   "completas": [
+    "pomelo"
+   ],
+   "mostrar": true
+  },
+  "pos": {
+   "completas": [
+    "postre"
+   ],
+   "mostrar": false
+  },
+  "pow": {
+   "completas": [
+    "power"
+   ],
+   "mostrar": false
+  },
+  "premez": {
+   "completas": [
+    "premezcla"
+   ],
+   "mostrar": true
+  },
+  "primav": {
+   "completas": [
+    "primavera"
+   ],
+   "mostrar": true
+  },
+  "proce": {
+   "completas": [
+    "procenex"
+   ],
+   "mostrar": true
+  },
+  "protect": {
+   "completas": [
+    "protector"
+   ],
+   "mostrar": false
+  },
+  "quim": {
+   "completas": [
+    "quimbat"
+   ],
+   "mostrar": false
+  },
+  "quit": {
+   "completas": [
+    "quitamanchas",
+    "quitaesmalte"
+   ],
+   "mostrar": false
+  },
+  "quita": {
+   "completas": [
+    "quitaesmalte",
+    "quitamanchas"
+   ],
+   "mostrar": false
+  },
+  "quitaesm": {
+   "completas": [
+    "quitaesmalte"
+   ],
+   "mostrar": true
+  },
+  "quitam": {
+   "completas": [
+    "quitamanchas"
+   ],
+   "mostrar": true
+  },
+  "rav": {
+   "completas": [
+    "ravioles"
+   ],
+   "mostrar": true
+  },
+  "raviol": {
+   "completas": [
+    "ravioles"
+   ],
+   "mostrar": true
+  },
+  "reser": {
+   "completas": [
+    "reserva"
+   ],
+   "mostrar": true
+  },
+  "resid": {
+   "completas": [
+    "residuos"
+   ],
+   "mostrar": false
+  },
+  "rest": {
+   "completas": [
+    "restauracion"
+   ],
+   "mostrar": false
+  },
+  "restaur": {
+   "completas": [
+    "restauracion"
+   ],
+   "mostrar": true
+  },
+  "restaurac": {
+   "completas": [
+    "restauracion"
+   ],
+   "mostrar": true
+  },
+  "risky": {
+   "completas": [
+    "riskydit"
+   ],
+   "mostrar": false
+  },
+  "rol": {
+   "completas": [
+    "rollon"
+   ],
+   "mostrar": false
+  },
+  "roll": {
+   "completas": [
+    "rollon"
+   ],
+   "mostrar": false
+  },
+  "rub": {
+   "completas": [
+    "rubio"
+   ],
+   "mostrar": false
+  },
+  "sach": {
+   "completas": [
+    "sachet"
+   ],
+   "mostrar": true
+  },
+  "sahu": {
+   "completas": [
+    "sahumerio"
+   ],
+   "mostrar": true
+  },
+  "sahum": {
+   "completas": [
+    "sahumerio"
+   ],
+   "mostrar": true
+  },
+  "salch": {
+   "completas": [
+    "salchichas"
+   ],
+   "mostrar": false
+  },
+  "salv": {
+   "completas": [
+    "salvado"
+   ],
+   "mostrar": false
+  },
+  "sams": {
+   "completas": [
+    "samsung"
+   ],
+   "mostrar": false
+  },
+  "saq": {
+   "completas": [
+    "saquitos"
+   ],
+   "mostrar": true
+  },
+  "sau": {
+   "completas": [
+    "sauvignon"
+   ],
+   "mostrar": false
+  },
+  "sauv": {
+   "completas": [
+    "sauvignon"
+   ],
+   "mostrar": false
+  },
+  "sauvi": {
+   "completas": [
+    "sauvignon"
+   ],
+   "mostrar": false
+  },
+  "sauvig": {
+   "completas": [
+    "sauvignon"
+   ],
+   "mostrar": false
+  },
+  "sega": {
+   "completas": [
+    "segafredo"
+   ],
+   "mostrar": false
+  },
+  "sei": {
+   "completas": [
+    "seitu"
+   ],
+   "mostrar": false
+  },
+  "selec": {
+   "completas": [
+    "seleccion"
+   ],
+   "mostrar": false
+  },
+  "selecc": {
+   "completas": [
+    "seleccion"
+   ],
+   "mostrar": false
+  },
+  "sens": {
+   "completas": [
+    "sensitive"
+   ],
+   "mostrar": false
+  },
+  "sensit": {
+   "completas": [
+    "sensitive"
+   ],
+   "mostrar": true
+  },
+  "seren": {
+   "completas": [
+    "serenisima"
+   ],
+   "mostrar": true
+  },
+  "sh": {
+   "completas": [
+    "shampoo"
+   ],
+   "mostrar": true,
+   "solo_en": [
+    "Higiene personal",
+    "Perfumeria",
+    "Higiene bebe",
+    "Accesorios mascotas"
+   ]
+  },
+  "sha": {
+   "completas": [
+    "shampoo"
+   ],
+   "mostrar": true
+  },
+  "sham": {
+   "completas": [
+    "shampoo"
+   ],
+   "mostrar": true
+  },
+  "shamp": {
+   "completas": [
+    "shampoo"
+   ],
+   "mostrar": true
+  },
+  "sie": {
+   "completas": [
+    "sierra",
+    "sierras"
+   ],
+   "mostrar": false
+  },
+  "siemp": {
+   "completas": [
+    "siempre"
+   ],
+   "mostrar": true
+  },
+  "smirn": {
+   "completas": [
+    "smirnoff"
+   ],
+   "mostrar": false
+  },
+  "spr": {
+   "completas": [
+    "spray"
+   ],
+   "mostrar": false
+  },
+  "sri": {
+   "completas": [
+    "srisri"
+   ],
+   "mostrar": false
+  },
+  "sua": {
+   "completas": [
+    "suave",
+    "suavizante"
+   ],
+   "mostrar": false
+  },
+  "suav": {
+   "completas": [
+    "suave",
+    "suavizante"
+   ],
+   "mostrar": false
+  },
+  "suavi": {
+   "completas": [
+    "suavizante"
+   ],
+   "mostrar": true
+  },
+  "suaviz": {
+   "completas": [
+    "suavizante"
+   ],
+   "mostrar": true
+  },
+  "tab": {
+   "completas": [
+    "tableta"
+   ],
+   "mostrar": false
+  },
+  "tabl": {
+   "completas": [
+    "tableta"
+   ],
+   "mostrar": true
+  },
+  "terra": {
+   "completas": [
+    "terrabusi"
+   ],
+   "mostrar": false
+  },
+  "tint": {
+   "completas": [
+    "tintura"
+   ],
+   "mostrar": false
+  },
+  "tirab": {
+   "completas": [
+    "tirabuzon"
+   ],
+   "mostrar": false
+  },
+  "toa": {
+   "completas": [
+    "toalla",
+    "toallitas"
+   ],
+   "mostrar": false
+  },
+  "toall": {
+   "completas": [
+    "toallas"
+   ],
+   "mostrar": false
+  },
+  "toc": {
+   "completas": [
+    "tocador"
+   ],
+   "mostrar": false
+  },
+  "tonad": {
+   "completas": [
+    "tonadita"
+   ],
+   "mostrar": false
+  },
+  "tot": {
+   "completas": [
+    "total"
+   ],
+   "mostrar": false
+  },
+  "trad": {
+   "completas": [
+    "tradicional"
+   ],
+   "mostrar": true
+  },
+  "tradi": {
+   "completas": [
+    "tradicional"
+   ],
+   "mostrar": true
+  },
+  "tradic": {
+   "completas": [
+    "tradicional"
+   ],
+   "mostrar": true
+  },
+  "trat": {
+   "completas": [
+    "tratamiento"
+   ],
+   "mostrar": true
+  },
+  "tre": {
+   "completas": [
+    "tregar"
+   ],
+   "mostrar": false
+  },
+  "treg": {
+   "completas": [
+    "tregar"
+   ],
+   "mostrar": false
+  },
+  "trese": {
+   "completas": [
+    "tresemme"
+   ],
+   "mostrar": true
+  },
+  "trip": {
+   "completas": [
+    "triple"
+   ],
+   "mostrar": true
+  },
+  "trop": {
+   "completas": [
+    "tropical"
+   ],
+   "mostrar": true
+  },
+  "turr": {
+   "completas": [
+    "turron"
+   ],
+   "mostrar": true
+  },
+  "ult": {
+   "completas": [
+    "ultra"
+   ],
+   "mostrar": false
+  },
+  "unt": {
+   "completas": [
+    "untable"
+   ],
+   "mostrar": true
+  },
+  "untab": {
+   "completas": [
+    "untable"
+   ],
+   "mostrar": true
+  },
+  "vai": {
+   "completas": [
+    "vainilla"
+   ],
+   "mostrar": true
+  },
+  "vain": {
+   "completas": [
+    "vainilla"
+   ],
+   "mostrar": true
+  },
+  "vaini": {
+   "completas": [
+    "vainilla"
+   ],
+   "mostrar": true
+  },
+  "vainil": {
+   "completas": [
+    "vainilla"
+   ],
+   "mostrar": true
+  },
+  "valen": {
+   "completas": [
+    "valente"
+   ],
+   "mostrar": false
+  },
+  "virg": {
+   "completas": [
+    "virginia",
+    "virgen"
+   ],
+   "mostrar": false
+  },
+  "whisk": {
+   "completas": [
+    "whiskas"
+   ],
+   "mostrar": false
+  },
+  "yer": {
+   "completas": [
+    "yerba"
+   ],
+   "mostrar": false
+  },
+  "yog": {
+   "completas": [
+    "yogur"
+   ],
+   "mostrar": true
+  }
+ },
+ "rechazados": [
+  [
+   "cel",
+   "celular"
+  ],
+  [
+   "aco",
+   "acond"
+  ],
+  [
+   "sp",
+   "sport"
+  ],
+  [
+   "ac",
+   "acond"
+  ],
+  [
+   "are",
+   "aretha"
+  ],
+  [
+   "toa",
+   "toallas"
+  ],
+  [
+   "antit",
+   "antitransp"
+  ],
+  [
+   "fid",
+   "fideo"
+  ],
+  [
+   "limpia",
+   "limpiador"
+  ],
+  [
+   "ele",
+   "elemento"
+  ],
+  [
+   "coc",
+   "cocina"
+  ],
+  [
+   "antit",
+   "antitrans"
+  ],
+  [
+   "res",
+   "reserva"
+  ],
+  [
+   "ave",
+   "avena"
+  ],
+  [
+   "hidr",
+   "hidrat"
+  ],
+  [
+   "pal",
+   "paladini"
+  ],
+  [
+   "ax",
+   "axel"
+  ],
+  [
+   "antitra",
+   "antitransp"
+  ],
+  [
+   "hamb",
+   "hamburguesas"
+  ],
+  [
+   "lucc",
+   "luccianos"
+  ],
+  [
+   "ox",
+   "oxford"
+  ],
+  [
+   "ag",
+   "aguila"
+  ],
+  [
+   "cach",
+   "cachorros"
+  ],
+  [
+   "mila",
+   "milanesas"
+  ],
+  [
+   "antib",
+   "antibac"
+  ],
+  [
+   "antitr",
+   "antitransp"
+  ],
+  [
+   "hellm",
+   "hellmann"
+  ],
+  [
+   "po",
+   "pollo"
+  ],
+  [
+   "pu",
+   "pupa"
+  ],
+  [
+   "entre",
+   "entrenuts"
+  ],
+  [
+   "humed",
+   "humedas"
+  ],
+  [
+   "lust",
+   "lustramuebles"
+  ],
+  [
+   "diar",
+   "diarios"
+  ],
+  [
+   "johns",
+   "johnsons"
+  ],
+  [
+   "pint",
+   "pintar"
+  ],
+  [
+   "noct",
+   "nocturnas"
+  ],
+  [
+   "tabl",
+   "tabletas"
+  ]
+ ],
+ "tildes": {
+  "acido": "ácido",
+  "almibar": "almíbar",
+  "algodon": "algodón",
+  "anana": "ananá",
+  "arandano": "arándano",
+  "arandanos": "arándanos",
+  "aromatica": "aromática",
+  "aromatico": "aromático",
+  "atun": "atún",
+  "azafran": "azafrán",
+  "azucar": "azúcar",
+  "balsamico": "balsámico",
+  "bidon": "bidón",
+  "bombon": "bombón",
+  "budin": "budín",
+  "cafe": "café",
+  "camaron": "camarón",
+  "capsulas": "cápsulas",
+  "champinon": "champiñón",
+  "champinones": "champiñones",
+  "citrico": "cítrico",
+  "citrica": "cítrica",
+  "clasica": "clásica",
+  "clasico": "clásico",
+  "clasicas": "clásicas",
+  "clasicos": "clásicos",
+  "colageno": "colágeno",
+  "coloracion": "coloración",
+  "cordon": "cordón",
+  "edicion": "edición",
+  "energetica": "energética",
+  "esparragos": "espárragos",
+  "fosforos": "fósforos",
+  "hermetico": "hermético",
+  "hialuronico": "hialurónico",
+  "hidratacion": "hidratación",
+  "higienico": "higiénico",
+  "higienica": "higiénica",
+  "instantaneo": "instantáneo",
+  "instantanea": "instantánea",
+  "jabon": "jabón",
+  "jamon": "jamón",
+  "jazmin": "jazmín",
+  "lacteo": "lácteo",
+  "lacteos": "lácteos",
+  "limon": "limón",
+  "liquido": "líquido",
+  "liquida": "líquida",
+  "medallon": "medallón",
+  "maiz": "maíz",
+  "mani": "maní",
+  "maquina": "máquina",
+  "melon": "melón",
+  "morron": "morrón",
+  "nino": "niño",
+  "ninos": "niños",
+  "organico": "orgánico",
+  "organica": "orgánica",
+  "oregano": "orégano",
+  "panales": "pañales",
+  "pimenton": "pimentón",
+  "platano": "plátano",
+  "proteccion": "protección",
+  "pure": "puré",
+  "restauracion": "restauración",
+  "salchichon": "salchichón",
+  "salmon": "salmón",
+  "seleccion": "selección",
+  "serenisima": "serenísima",
+  "sifon": "sifón",
+  "turron": "turrón"
+ }
+}

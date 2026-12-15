@@ -1,22 +1,3 @@
-export type Promo = {
-  descripcion: string;
-  marca: string;
-  categoria: string | null;
-  rubro: string | null;
-  cadena: string;
-  provincia: string;
-  precio_lista: number;
-  precio_promo: number;
-  descuento_pct: number;
-  leyenda: string;
-  sucursales_con_esta_promo: number;
-  /** Con que evidencia se sostiene el descuento. Ver mart_promos_evidencia. */
-  nivel_evidencia: "leyenda" | "mercado" | "sin_verificar";
-  /** En cuantas provincias rige esta promo AL MISMO PRECIO. La API agrupa por
-   *  precio, asi que si en otra provincia cuesta distinto es otra fila. */
-  provincias: number;
-};
-
 /** Una sucursal del mapa. La respuesta las trae una sola vez, por numero. */
 export type SucursalMapa = {
   cadena: string;
@@ -78,6 +59,9 @@ export type PromoMapa = {
   /** Para "Avisame cuando este de oferta" (openspec promos-navegables-y-mes-en-gastos). */
   id_producto: string | null;
   descripcion: string;
+  /** La descripcion con las abreviaturas de SEPA desplegadas (openspec
+   *  abreviaturas-de-sepa). Opcional: una API anterior no lo manda. */
+  nombre?: string;
   marca: string;
   categoria: string | null;
   rubro: string | null;
@@ -270,6 +254,9 @@ export type ProductoComparado = {
   /** Codigo de barras, como texto: los ceros a la izquierda importan. */
   id_producto: string;
   descripcion: string;
+  /** La descripcion con las abreviaturas de SEPA desplegadas (openspec
+   *  abreviaturas-de-sepa). Opcional: una API anterior no lo manda. */
+  nombre?: string;
   marca: string | null;
   categoria: string | null;
   cadenas: number;
@@ -511,6 +498,9 @@ export type PromoCerca = SucursalMapa & {
   unidades_bulto?: number;
   id_producto: string;
   descripcion: string;
+  /** La descripcion con las abreviaturas de SEPA desplegadas (openspec
+   *  abreviaturas-de-sepa). Opcional: una API anterior no lo manda. */
+  nombre?: string;
   distancia_km: number;
   otras_sucursales_cerca: number;
   precio_lista: number;
@@ -651,7 +641,7 @@ export type SucursalDondeComprar = {
   longitud: number;
   distancia_km: number;
   subtotal: number;
-  productos: { id_producto: string; descripcion: string; cantidad: number; precio_unitario: number; costo: number }[];
+  productos: { id_producto: string; descripcion: string; nombre?: string; cantidad: number; precio_unitario: number; costo: number }[];
 };
 
 export type OpcionDondeComprar = {
@@ -665,7 +655,7 @@ export type OpcionDondeComprar = {
 export type ResultadoDondeComprar = {
   radio_km: number;
   productos: number;
-  sin_precio_cerca: { id_producto: string; descripcion: string }[];
+  sin_precio_cerca: { id_producto: string; descripcion: string; nombre?: string }[];
   opciones: OpcionDondeComprar[];
 };
 

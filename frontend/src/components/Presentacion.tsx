@@ -101,7 +101,7 @@ export function TarjetaEjemplo({
   const nacionalConZona = zona && !ejemplo.deZona ? " · en todo el país" : "";
   const maximo = filas[filas.length - 1].precio_mediano;
   const tamano = tamanoQueFalta(producto.descripcion, producto.cantidad_normalizada, producto.unidad_normalizada);
-  const nombre = nombreLegible(producto.descripcion, producto.marca) + (tamano ? ` (${tamano})` : "");
+  const nombre = nombreLegible(producto.nombre ?? producto.descripcion, producto.marca) + (tamano ? ` (${tamano})` : "");
   const destino = `/mismo-producto?p=${encodeURIComponent(producto.id_producto)}`;
   const detalle = `según dónde la compres${alcance} · ${ejemplo.deZona ? ejemplo.cadenas : producto.cadenas} cadenas${nacionalConZona}`;
   if (compacta) {

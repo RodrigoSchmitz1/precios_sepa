@@ -181,7 +181,7 @@ function Contenido({
                 <p className="text-xs text-tinta-suave">
                   {[s.direccion, s.localidad].filter(Boolean).join(", ")} · a {formatearNumero(s.distancia_km)} km
                 </p>
-                <p className="mt-1 text-sm text-tinta-media">{s.productos.map((p) => p.descripcion).join(", ")}</p>
+                <p className="mt-1 text-sm text-tinta-media">{s.productos.map((p) => p.nombre ?? p.descripcion).join(", ")}</p>
               </li>
             ))}
           </ul>

@@ -5,12 +5,13 @@ from bisect import bisect_left, bisect_right
 import math
 import re
 import statistics
+import sys
 import unicodedata
 from array import array
 from collections import Counter
 from itertools import groupby, islice, repeat
 
-from mismo_producto import normalizar
+from mismo_producto import con_todas, nombre_para_mostrar, normalizar, palabras_de_producto, variantes_buscadas
 
 CAMPOS_SUCURSAL = (
     "cadena",
@@ -43,7 +44,7 @@ class IndiceMapa:
         "unidades_bulto",
         *CAMPOS_TEXTO,
         *CAMPOS_NUMERO,
-        "texto",
+        "vocabulario",
         "inicio",
         "miembros",
         "por_sucursal",
@@ -90,6 +91,9 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
     # La misma leyenda o descripcion llega como un string nuevo en cada fila.
     unicos: dict = {}
     textos = {campo: [] for campo in CAMPOS_TEXTO}
+    # Como describen el producto las otras cadenas: solo para buscar, no queda en
+    # el indice. .get: el mart lo trae desde la corrida siguiente al deploy.
+    de_otras_cadenas: list = []
     numeros = {campo: array("d") for campo in CAMPOS_NUMERO}
     inicio, miembros = array("I", [0]), array("I")
     multiple = bytearray()
@@ -103,6 +107,8 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
             valores.append(unicos.setdefault(valor, valor) if valor is not None else None)
         for campo, valores in numeros.items():
             valores.append(fila[campo])
+        otras = fila.get("textos_busqueda")
+        de_otras_cadenas.append(unicos.setdefault(otras, otras) if otras is not None else None)
         multiple.append(1 if fila.get("requiere_compra_multiple") else 0)
         # Mayoristas: la promo es por unidad comprando el bulto (0 = no aplica).
         bultos.append(int(fila.get("unidades_bulto") or 0))
@@ -130,8 +136,7 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
         if id_producto is not None:
             indice.por_producto.setdefault(str(id_producto), array("I")).append(pos)
 
-    minusculas = {d: d.lower() for d in set(indice.descripcion) if d is not None}
-    indice.texto = [minusculas.get(d) for d in indice.descripcion]
+    indice.vocabulario = _armar_vocabulario(indice, [de_otras_cadenas[i] for i in orden])
 
     # Por sucursal, las posiciones quedan ascendentes (de mayor a menor descuento),
     # asi que el recuadro se resuelve fusionando listas ya ordenadas.
@@ -149,6 +154,27 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
         promos_por_cadena[s["cadena"]] += len(indice.por_sucursal[suc])
     indice.promos_por_sucursal = {c: promos_por_cadena[c] / n for c, n in sucursales_por_cadena.items() if n}
     return indice
+
+
+def _armar_vocabulario(indice: IndiceMapa, de_otras_cadenas: list) -> tuple[list[str], dict[str, array]]:
+    """Las palabras de todas las promos, ordenadas, y en que posiciones esta cada
+    una (openspec abreviaturas-de-sepa). Las palabras se sacan una vez por texto
+    distinto: la misma descripcion se repite en muchas promos."""
+    por_texto: dict[tuple, array] = {}
+    for pos, clave in enumerate(zip(indice.descripcion, indice.marca, de_otras_cadenas)):
+        por_texto.setdefault(clave, array("I")).append(pos)
+    por_palabra: dict[str, array] = {}
+    for textos, posiciones in por_texto.items():
+        for palabra in palabras_de_producto(" ".join(t for t in textos if t)):
+            por_palabra.setdefault(sys.intern(palabra), array("I")).extend(posiciones)
+    return sorted(por_palabra), por_palabra
+
+
+def _posiciones_de(indice: IndiceMapa, busqueda: str) -> list[int]:
+    """Las promos que tienen todas las palabras buscadas, de mayor a menor
+    descuento. Mismas reglas que Mismo producto: palabras y no pedazos."""
+    buscadas = variantes_buscadas(busqueda)
+    return sorted(con_todas(indice.vocabulario, buscadas)) if buscadas else []
 
 
 def _fila(indice: IndiceMapa, pos: int, sucs: list[int]) -> dict:
@@ -175,6 +201,7 @@ def _fila(indice: IndiceMapa, pos: int, sucs: list[int]) -> dict:
         # Para "Avisame cuando este de oferta" (openspec promos-navegables-y-mes-en-gastos).
         "id_producto": indice.id_producto[pos],
         "descripcion": indice.descripcion[pos],
+        "nombre": nombre_para_mostrar(indice.descripcion[pos], indice.categoria[pos], indice.marca[pos]),
         "marca": indice.marca[pos],
         "categoria": indice.categoria[pos],
         "rubro": indice.rubro[pos],
@@ -216,8 +243,8 @@ def buscar(
 ) -> tuple[list[dict], bool]:
     """Una fila por PROMO, de mayor a menor descuento, y si quedaron mas afuera.
 
-    Mismos filtros que la consulta que reemplaza: el recuadro se aplica solo con
-    los dos limites de cada eje, y la busqueda es por texto en la descripcion.
+    El recuadro se aplica solo con los dos limites de cada eje. La busqueda es por
+    palabras, con abreviaturas y con lo que dicen las otras cadenas.
     """
     en_zona = [
         i
@@ -231,14 +258,12 @@ def buscar(
     ]
 
     if busqueda:
-        palabra = busqueda.lower()
         marcadas = bytearray(len(indice.sucursales))
         for suc in en_zona:
             marcadas[suc] = 1
         pares = (
             (pos, suc)
-            for pos, texto in enumerate(indice.texto)
-            if texto is not None and palabra in texto
+            for pos in _posiciones_de(indice, busqueda)
             for suc in indice.miembros[indice.inicio[pos] : indice.inicio[pos + 1]]
             if marcadas[suc]
         )
@@ -255,7 +280,9 @@ def buscar(
     if rubro:
         buscado = slug_rubro(rubro)
         slugs = {r: slug_rubro(r or SIN_RUBRO) for r in set(indice.rubro)}
-        pares = (par for par in pares if slugs[indice.rubro[par[0]]] == buscado)
+        # Como la fila del rubro en la vidriera: los mayoristas no entran.
+        pares = (par for par in pares
+                 if slugs[indice.rubro[par[0]]] == buscado and not indice.es_mayorista[par[1]])
 
     grupos = groupby(pares, key=lambda par: par[0])
     seleccion = [(pos, [suc for _, suc in grupo]) for pos, grupo in islice(grupos, limite + 1)]
@@ -350,6 +377,7 @@ def promos_de_productos(
             fila = {
                 "id_producto": id_producto,
                 "descripcion": indice.descripcion[pos],
+                "nombre": nombre_para_mostrar(indice.descripcion[pos], indice.categoria[pos], indice.marca[pos]),
                 **sucursal,
                 "distancia_km": round(distancia[cercanas[0]], 1),
                 "otras_sucursales_cerca": len(cercanas) - 1,
@@ -676,8 +704,8 @@ def promos_de_cadena(
         )
 
     if busqueda:
-        palabra = busqueda.lower()
-        grupo = ((pos, sucs) for pos, sucs in grupo if indice.texto[pos] is not None and palabra in indice.texto[pos])
+        hallados = set(_posiciones_de(indice, busqueda))
+        grupo = ((pos, sucs) for pos, sucs in grupo if pos in hallados)
 
     seleccion = list(islice(grupo, limite + 1))
     filas = []

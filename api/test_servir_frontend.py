@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 from fastapi.testclient import TestClient
+from unittest import mock
 
 import main
 import paginas
@@ -54,6 +55,22 @@ class TestServirFrontend(unittest.TestCase):
     def test_no_se_sale_de_la_carpeta_de_estaticos(self):
         r = self.cliente.get("/../main.py")
         self.assertNotIn("import", r.text)
+
+    def test_el_mapa_no_muestra_promos_vencidas_sin_zona(self):
+        from mapa_promos import armar_indice
+        from test_mapa_promos import SUCURSALES, promo
+
+        indice = armar_indice(SUCURSALES, [
+            {**promo("VENCIDA", 50.0, ["10-1"]), "leyenda": "Hasta el 01/01/2020"},
+            {**promo("VIGENTE", 20.0, ["10-1"]), "leyenda": "Hasta el 31/12/2099"},
+        ])
+        with mock.patch.object(main, "_indice_mapa", lambda: indice):
+            promos = self.cliente.get("/api/promos/mapa").json()["promos"]
+        self.assertEqual([p["descripcion"] for p in promos], ["VIGENTE"])
+
+    def test_el_buscador_viejo_de_promos_ya_no_existe(self):
+        # Consultaba BigQuery en cada pedido (openspec abreviaturas-de-sepa).
+        self.assertEqual(self.cliente.get("/api/promos?busqueda=leche").status_code, 404)
 
 
 if __name__ == "__main__":

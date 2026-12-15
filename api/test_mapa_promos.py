@@ -6,7 +6,7 @@ Tests del mapa de promos en memoria, sin BigQuery.
 
 import unittest
 
-from mapa_promos import armar_indice, buscar, lugares, tabla_de_sucursales
+from mapa_promos import armar_indice, buscar, lugares, tabla_de_sucursales, vidriera
 
 
 def sucursal(clave, latitud, longitud, provincia="AR-B", cadena="Coto"):
@@ -108,7 +108,7 @@ class TestMapaPromos(unittest.TestCase):
         self.assertEqual(
             list(filas[0]),
             [
-                "id_producto", "descripcion", "marca", "categoria", "rubro", "cadena", "nombre_sucursal", "calle", "numero",
+                "id_producto", "descripcion", "nombre", "marca", "categoria", "rubro", "cadena", "nombre_sucursal", "calle", "numero",
                 "barrio", "localidad", "provincia", "latitud", "longitud", "precio_lista", "precio_promo",
                 "descuento_pct", "leyenda", "nivel_evidencia", "sucursales", "total_sucursales",
             ],
@@ -144,10 +144,10 @@ class TestMapaPromos(unittest.TestCase):
         self.assertEqual(resumen(filas, self.indice), [("LECHE ENTERA 1 L", ["Sucursal 10-1", "Sucursal 10-2"])])
 
     def test_con_y_sin_busqueda_dan_el_mismo_orden(self):
-        # Son dos caminos distintos en buscar(); una letra que esta en todas las
-        # descripciones tiene que devolver exactamente lo mismo que no buscar.
+        # Son dos caminos distintos en buscar(); una palabra que tienen todas las
+        # promos (su marca) tiene que devolver exactamente lo mismo que no buscar.
         for limite in (1, 3, 6, 100):
-            self.assertEqual(buscar(self.indice, busqueda="e", limite=limite), buscar(self.indice, limite=limite))
+            self.assertEqual(buscar(self.indice, busqueda="marca", limite=limite), buscar(self.indice, limite=limite))
 
     def test_provincia(self):
         filas, _ = buscar(self.indice, provincia="AR-X")
@@ -164,6 +164,19 @@ def sucursal_en(sucursal, localidad, provincia, lat, lng, barrio=None, cadena="C
         "sucursal": sucursal, "cadena": cadena, "nombre_sucursal": sucursal, "calle": "", "numero": "",
         "barrio": barrio, "localidad": localidad, "provincia": provincia, "latitud": lat, "longitud": lng,
     }
+
+
+class TestPaginaDeUnaCategoria(unittest.TestCase):
+    def test_cuenta_lo_mismo_que_su_fila_sin_mayoristas(self):
+        mayorista = {**sucursal("90-1", -34.601, -58.401, cadena="Maxi"), "formato": "mayorista"}
+        indice = armar_indice(SUCURSALES + [mayorista], [
+            promo("LECHE ENTERA 1 L", 20.0, ["10-1"]),
+            promo("LECHE CAJA 12 L", 30.0, ["90-1"]),
+        ])
+        fila_del_rubro = vidriera(indice, latitud=-34.60, longitud=-58.40)["categorias"][0]
+        pagina, _ = buscar(indice, rubro="almacen", cerca_de=(-34.60, -58.40))
+        self.assertEqual([f["descripcion"] for f in pagina], ["LECHE ENTERA 1 L"])
+        self.assertEqual(fila_del_rubro["cantidad"], len(pagina))
 
 
 class TestLugares(unittest.TestCase):

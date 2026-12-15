@@ -273,72 +273,6 @@ def health():
     return respuesta
 
 
-@api.get("/promos")
-@cachear
-def obtener_promos(
-    busqueda: Optional[str] = Query(None, description="Buscar en la descripcion del producto"),
-    categoria: Optional[str] = Query(None, description="Filtrar por categoria exacta"),
-    provincia: Optional[str] = Query(None, description="Filtrar por provincia (ej: AR-B)"),
-    limite: int = Query(50, le=200, description="Cantidad maxima de resultados"),
-):
-    condiciones = []
-    parametros = []
-
-    if busqueda:
-        condiciones.append("LOWER(descripcion) LIKE @busqueda")
-        parametros.append(bigquery.ScalarQueryParameter("busqueda", "STRING", f"%{busqueda.lower()}%"))
-    if categoria:
-        condiciones.append("categoria = @categoria")
-        parametros.append(bigquery.ScalarQueryParameter("categoria", "STRING", categoria))
-    if provincia:
-        condiciones.append("provincia = @provincia")
-        parametros.append(bigquery.ScalarQueryParameter("provincia", "STRING", provincia))
-
-    where = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
-
-    # Se agrupa por producto + cadena + PRECIO, no se listan las filas tal cual.
-    #
-    # El mart tiene una fila por producto x cadena x provincia, a proposito: el
-    # precio de una promo suele variar por region. Pero cuando NO varia, listar
-    # las filas crudas repite la misma promo una vez por provincia, y como la
-    # lista se ordena por descuento, las primeras pantallas quedan tomadas por
-    # dos o tres productos repetidos. Medido el 2026-09-23: de 31 grupos con
-    # mas de una provincia, 11 tenian el mismo precio en todas (el repelente de
-    # Dia ocupaba 8 filas identicas a $890).
-    #
-    # Agrupar por precio conserva la variacion real y borra solo la repeticion:
-    # ese repelente pasa a 1 fila, y el alfajor de Express, que si cambia de
-    # precio entre provincias, pasa de 12 filas a 5 (una por precio distinto).
-    #
-    # El GROUP BY va en SQL y no en Python para que el LIMIT cuente filas ya
-    # agrupadas; si no, pedir 200 devolveria menos de 200 promos visibles y la
-    # paginacion de la pagina quedaria corrida.
-    query = f"""
-        SELECT
-            descripcion, marca, categoria, rubro, cadena,
-            precio_lista, precio_promo, descuento_pct,
-            ANY_VALUE(leyenda) AS leyenda,
-            -- Es el mismo para todo el grupo: el nivel se decide por producto y
-            -- precio, que son justamente las claves del GROUP BY.
-            ANY_VALUE(nivel_evidencia) AS nivel_evidencia,
-            -- Representa al grupo la provincia donde mas sucursales la tienen.
-            ARRAY_AGG(provincia ORDER BY sucursales_con_esta_promo DESC LIMIT 1)[OFFSET(0)] AS provincia,
-            COUNT(DISTINCT provincia) AS provincias,
-            SUM(sucursales_con_esta_promo) AS sucursales_con_esta_promo
-        FROM `{PROYECTO}.dbt_precios.mart_promos_vigentes`
-        {where}
-        GROUP BY descripcion, marca, categoria, rubro, cadena,
-                 precio_lista, precio_promo, descuento_pct
-        ORDER BY descuento_pct DESC
-        LIMIT @limite
-    """
-    parametros.append(bigquery.ScalarQueryParameter("limite", "INT64", limite))
-
-    job_config = bigquery.QueryJobConfig(query_parameters=parametros)
-    resultados = cliente_bq.query(query, job_config=job_config).result()
-    return [dict(fila) for fila in resultados]
-
-
 # ---------------------------------------------------------------------------
 # Mapa de promos
 #
@@ -539,7 +473,7 @@ def obtener_promos_mapa(
     lng_max: Optional[float] = Query(None, description="Limite este del area visible"),
     limite: int = Query(500, ge=1, le=6000, description="Cantidad maxima de resultados"),
     rubro: Optional[str] = Query(None, max_length=80, description="Rubro, como nombre o slug (pagina de una categoria)"),
-    latitud: Optional[float] = Query(None, ge=-90, le=90, description="Centro de la zona: solo sucursales cerca y promos vigentes"),
+    latitud: Optional[float] = Query(None, ge=-90, le=90, description="Centro de la zona: solo sucursales cerca"),
     longitud: Optional[float] = Query(None, ge=-180, le=180, description="Centro de la zona"),
 ):
     # Sin @cachear: cada recuadro distinto quedaba guardado para siempre en _cache.
@@ -555,9 +489,11 @@ def obtener_promos_mapa(
         limite=limite,
         rubro=rubro,
         # Con zona (la pagina de una categoria) se cuenta como la vidriera: el
-        # mismo circulo y sin promos vencidas.
+        # mismo circulo.
         cerca_de=(latitud, longitud) if latitud is not None and longitud is not None else None,
-        hoy=datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).strftime("%Y-%m-%d") if latitud is not None else None,
+        # Sin las vencidas, con zona o sin ella (auditoria del 14-12): el mapa
+        # no manda latitud y mostraba las de la semana anterior.
+        hoy=_hoy_en_argentina(),
     )
     # Cada promo trae los numeros de sus sucursales; los datos de cada sucursal
     # viajan una sola vez en "sucursales". Ver mapa_promos._fila.

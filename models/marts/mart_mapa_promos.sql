@@ -44,17 +44,28 @@ SELECT
     d.requiere_compra_multiple,
     -- Mayoristas: el bulto de la promo (NULL en las demas cadenas). El formato
     -- de cada sucursal lo trae mart_mapa_sucursales.
-    d.unidades_bulto
+    d.unidades_bulto,
+    -- Como describen el producto las otras cadenas, solo para buscar (openspec
+    -- abreviaturas-de-sepa). NULL si el producto no esta en Mismo producto.
+    mp.textos_busqueda
 FROM {{ ref("promos_validas") }} AS d
 -- JOIN y no LEFT JOIN: una promo en una sucursal sin coordenadas no va al mapa.
 JOIN {{ ref("mart_mapa_sucursales") }} AS s
     ON s.sucursal = CONCAT(d.id_comercio, "-", d.id_sucursal)
 LEFT JOIN {{ ref("stg_categorias") }} AS cat
     ON d.id_producto = cat.id_producto
+-- mart_mismo_producto tiene una fila por producto y cadena, con el mismo texto
+-- en todas.
+LEFT JOIN (
+    SELECT id_producto, ANY_VALUE(textos_busqueda) AS textos_busqueda
+    FROM {{ ref("mart_mismo_producto") }}
+    GROUP BY id_producto
+) AS mp
+    ON d.id_producto = mp.id_producto
 -- Se agrupa por id_comercio y no por id_bandera: el nombre de la cadena lo pone
 -- el mapa por sucursal (viene en mart_mapa_sucursales), asi que separar por
 -- bandera partiria la misma promo en varias filas sin agregar informacion.
 GROUP BY
     d.id_comercio, d.id_producto, d.descripcion, d.marca, cat.categoria, cat.rubro,
     d.precio_lista, d.precio_promo, d.descuento_pct, d.leyenda, d.tipo_promo,
-    d.fecha_datos, d.nivel_evidencia, d.requiere_compra_multiple, d.unidades_bulto
+    d.fecha_datos, d.nivel_evidencia, d.requiere_compra_multiple, d.unidades_bulto, mp.textos_busqueda
