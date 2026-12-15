@@ -82,6 +82,10 @@ WHERE a.productos > 1000
     -- el pipeline quedaria en rojo cada vez, por algo que no es un error. Esos
     -- dias El mismo producto usa su precio mas reciente dentro de
     -- dias_maximos_arrastre, y arrastre_dentro_del_tope sigue vigilando el tope.
+    -- Los mayoristas tampoco (2026-12-15): Makro, Basualdo y La Agricola faltaron
+    -- del 13 al 14-12 y el control puso el pipeline en rojo. Publican cuando
+    -- quieren y su ausencia no cambia lo que ve la gente: sus filas van aparte.
     AND a.cadena NOT IN (
-        SELECT nombre_comercial FROM {{ ref("stg_comercio") }} WHERE NOT informe_diario
+        SELECT nombre_comercial FROM {{ ref("stg_comercio") }}
+        WHERE NOT informe_diario OR formato = 'mayorista'
     )
