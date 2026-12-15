@@ -18,6 +18,7 @@ export type Seccion = { ruta: string; nombre: string; corto: string; icono: stri
 export const SECCIONES: Seccion[] = [
   { ruta: "/", nombre: "Promos", corto: "Promos", icono: "🔥" },
   { ruta: "/mismo-producto", nombre: "Mismo producto", corto: "Buscar", icono: "🔎" },
+  { ruta: "/nutricion", nombre: "Nutrición", corto: "Nutrición", icono: "🥗" },
   { ruta: "/lista", nombre: "Mi compra", corto: "Mi compra", icono: "🛒" },
   { ruta: "/gastos", nombre: "Mis gastos", corto: "Mis gastos", icono: "💸" },
   { ruta: "/tarjeta", nombre: "Tarjeta", corto: "Tarjeta", icono: "💳" },
@@ -40,6 +41,7 @@ export const RUTA_CARGAR_TICKET = "/gastos?cargar=1";
 export const MENU_MAS: Seccion[] = [
   { ruta: "/mes", nombre: "Tu mes", corto: "Tu mes", icono: "🗓️" },
   { ruta: "/mismo-producto", nombre: "Buscar", corto: "Buscar", icono: "🔎" },
+  { ruta: "/nutricion", nombre: "Nutrición", corto: "Nutrición", icono: "🥗" },
   { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: "🏷️" },
   { ruta: "/inflacion", nombre: "Inflación", corto: "Inflación", icono: "📊" },
   { ruta: "/como-se-calcula", nombre: "Cómo se calcula", corto: "Cómo se calcula", icono: "ℹ️" },

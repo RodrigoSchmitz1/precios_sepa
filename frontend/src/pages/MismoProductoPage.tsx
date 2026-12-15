@@ -18,6 +18,7 @@ import AvisoCadenasDeOtroDia from "../components/AvisoCadenasDeOtroDia";
 import type { PrecioEnCadena, ProductoComparado, ProductoDetalle } from "../types";
 import PromosCercaDelProducto from "../components/PromosCercaDelProducto";
 import BloqueMayoristas from "../components/BloqueMayoristas";
+import NutricionDelProducto from "../components/NutricionDelProducto";
 import { usePromosCerca } from "../contexto/usePromosCerca";
 import { avisoPromoEnTitular } from "../utils/promosCerca";
 import BotonCompartir from "../components/BotonCompartir";
@@ -397,9 +398,11 @@ function VistaProducto({
   onVolver,
   enLista,
   onAgregar,
+  onElegir,
 }: {
   estado: Detalle | null;
   onVolver?: () => void;
+  onElegir?: (id: string) => void;
   enLista?: (id: string) => boolean;
   onAgregar?: (p: ProductoComparado) => void;
 }) {
@@ -545,6 +548,8 @@ function VistaProducto({
         deZona={deZona}
         cercanos={zona?.mayoristas ?? null}
       />
+      {/* La tabla nutricional se pide aparte: si falla, el detalle queda igual. */}
+      {onElegir && <NutricionDelProducto idProducto={p.id_producto} cadenas={zona?.cadenas} onElegir={onElegir} />}
     </section>
   );
 }
@@ -714,6 +719,7 @@ function MismoProductoPage() {
           onVolver={() => setParams({})}
           enLista={enLista}
           onAgregar={agregar}
+          onElegir={elegir}
         />
       ) : (
         <>

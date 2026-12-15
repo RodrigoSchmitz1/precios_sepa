@@ -3095,3 +3095,32 @@ nombre desplegado respeta lo que escribió la cadena ("HAMB CLASICO" se lee
 - **La página de una categoría no cuenta mayoristas**, igual que su fila.
 - **Ni la marca ni un pedazo de palabra se despliegan**: "Nat" de marca Nat, o
   "ITOS" de "KRACH-ITOS".
+
+## 2026-12-15 — Precio y nutrición (openspec nutricion-por-peso)
+
+Cuánto cuesta cada nutriente y la tabla nutricional de cada producto, sin
+consultas a BigQuery.
+
+- **Fuente: Open Food Facts, licencia ODbL.** Se cita en la sección, en el
+  detalle y en Cómo se calcula, y `api/datos/nutricion.json` queda en el repo
+  público, abierto como pide la licencia.
+- **Se baja la exportación CSV completa** (1,57 GB) con
+  `orquestacion/scripts/bajar_nutricion.py`, a mano, una vez por mes, y se
+  filtra Argentina al vuelo. La búsqueda de la API, que era el plan, sin cuenta
+  corta en la página 10 con un 401 (probado el 15-12). La descarga queda en
+  `orquestacion/scripts/openfoodfacts/`, fuera de git.
+- **El sodio se guarda en miligramos**: en gramos y con un decimal, 40 mg
+  quedaba en cero.
+- **La validación está en la API** (`api/nutricion.py`), no en el script: si
+  cambia una regla no hay que volver a bajar. Se descarta la tabla sin calorías
+  o proteínas, con un nutriente negativo o de más de 100 g, con proteínas +
+  hidratos + grasas de más de 105 g, o con calorías a más de un 20% y de 15 kcal
+  de 4p + 4h + 9g.
+- **Cruce por código de barras sin ceros a la izquierda**, en los dos lados.
+- **Precio por nutriente**: el `precio_mediano` creíble más bajo entre las
+  cadenas de súper (las de la zona si hay), sin mayoristas ni farmacias, la
+  misma regla de Mismo producto. Es el precio de la cadena en todo el país.
+- **Cobertura medida el 14-12** sobre 236 alimentos populares del buscador: 61%
+  con tabla completa, 28% en la base con la tabla incompleta, 11% ausentes.
+  Pollo, carne y huevos sin marca no figuran.
+

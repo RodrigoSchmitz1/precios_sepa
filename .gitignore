@@ -32,3 +32,4 @@ Thumbs.db
 # Salida de los recorridos de Playwright
 frontend/test-results/
 frontend/playwright-report/
+orquestacion/scripts/openfoodfacts/

@@ -21,7 +21,7 @@ import type {
   ProductoSugerido,
   PromoCerca,
   ResultadoLista,
-  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera } from "../types";
+  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 
@@ -375,6 +375,33 @@ export async function obtenerSugeridos(categorias: string[], limite: number): Pr
     body: JSON.stringify({ categorias, limite }),
   });
   if (!respuesta.ok) await fallar(respuesta, "Error al traer los productos de tu canasta");
+  return leerJson(respuesta);
+}
+
+/* Precio y nutricion (openspec nutricion-por-peso). `cadenas` son los nombres
+   crudos de Zona.cadenas, como en obtenerQuienGanaZona. */
+function conCadenas(params: URLSearchParams, cadenas?: string[]): string {
+  for (const cadena of cadenas ?? []) params.append("cadenas", cadena);
+  const texto = params.toString();
+  return texto ? `?${texto}` : "";
+}
+
+export async function obtenerRankingNutricional(
+  nutriente: Nutriente,
+  categoria?: string,
+  cadenas?: string[],
+): Promise<RankingNutricional> {
+  const params = new URLSearchParams({ nutriente });
+  if (categoria) params.set("categoria", categoria);
+  const respuesta = await fetch(`${API_BASE}/nutricion/ranking${conCadenas(params, cadenas)}`);
+  if (!respuesta.ok) await fallar(respuesta, "Error al armar el ranking");
+  return leerJson(respuesta);
+}
+
+export async function obtenerNutricionDelProducto(idProducto: string, cadenas?: string[]): Promise<NutricionProducto> {
+  const consulta = conCadenas(new URLSearchParams(), cadenas);
+  const respuesta = await fetch(`${API_BASE}/nutricion/producto/${encodeURIComponent(idProducto)}${consulta}`);
+  if (!respuesta.ok) await fallar(respuesta, "Error al traer la tabla nutricional");
   return leerJson(respuesta);
 }
 

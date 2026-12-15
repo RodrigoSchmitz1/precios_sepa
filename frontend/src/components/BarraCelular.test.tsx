@@ -123,11 +123,11 @@ describe("BarraCelular", () => {
     expect(tarjeta.className).toContain("text-marca");
   });
 
-  it("la hoja tiene Tu mes primero, Buscar, Más barato, Inflación, Cómo se calcula y Privacidad", () => {
+  it("la hoja tiene Tu mes primero, Buscar, Nutrición, Más barato, Inflación, Cómo se calcula y Privacidad", () => {
     mostrar("/gastos");
     act(() => contenedor.querySelector<HTMLButtonElement>("button[aria-controls='hoja-mas']")!.click());
     const items = [...contenedor.querySelectorAll("#hoja-mas a")].map((a) => a.getAttribute("href"));
-    expect(items).toEqual(["/mes", "/mismo-producto", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
+    expect(items).toEqual(["/mes", "/mismo-producto", "/nutricion", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
   });
 
   it("en Mis gastos marca Mis gastos y no Más", () => {

@@ -706,3 +706,67 @@ export type PromoBancaria = {
    *  (openspec tope-restante-y-reintegro-esperado). Sin dato: plazo generico. */
   acreditacion_dias?: [number, number] | null;
 };
+
+export type Nutriente = "proteina" | "kcal" | "fibra";
+
+export type TablaNutricional = {
+  kcal: number;
+  proteinas: number;
+  hidratos?: number;
+  azucares?: number;
+  grasas?: number;
+  saturadas?: number;
+  fibra?: number;
+  /** En miligramos. */
+  sodio?: number;
+};
+
+export type ProductoNutricional = {
+  id_producto: string;
+  descripcion: string;
+  nombre?: string;
+  marca: string | null;
+  categoria: string | null;
+  cantidad_normalizada: number | null;
+  unidad_normalizada: "g" | "cc" | "unidad" | null;
+};
+
+export type FilaNutricional = ProductoNutricional & {
+  cadena: string;
+  precio: number;
+  precio_nutriente: number;
+  por_100: number;
+};
+
+export type RankingNutricional = {
+  nutriente: Nutriente;
+  porcion: number;
+  filas: FilaNutricional[];
+  comparados: number;
+  categorias: string[];
+  fecha: string | null;
+  umbrales: { minimo_por_100: number; maximo_filas: number };
+  motivo: string | null;
+};
+
+export type AlternativaNutricional = ProductoNutricional & {
+  tipo: "proteina" | "azucar";
+  cadena: string;
+  precio: number;
+  precio_por_kilo: number;
+  valor: number;
+  valor_actual: number;
+};
+
+export type NutricionProducto = {
+  id_producto: string;
+  unidad_normalizada: "g" | "cc" | "unidad" | null;
+  tabla: TablaNutricional | null;
+  por_nutriente: Record<Nutriente, number | null> | null;
+  cadena: string | null;
+  precio_por_kilo: number | null;
+  alternativas: AlternativaNutricional[];
+  fecha: string | null;
+};
+
+/* Mis comidas (openspec registro-de-comidas). */

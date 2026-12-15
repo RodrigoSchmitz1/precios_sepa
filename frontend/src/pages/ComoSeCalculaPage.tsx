@@ -68,6 +68,15 @@ const SECCIONES: Seccion[] = [
     ],
   },
   {
+    ruta: "/nutricion",
+    nombre: "Nutrición por peso",
+    parrafos: [
+      "La tabla nutricional de cada producto sale de Open Food Facts, una base abierta que carga la gente (licencia ODbL), cruzada por código de barras. Puede tener errores, y no todos los productos la tienen. Se descarta la que no cierra: un nutriente de más de 100 g cada 100 g, proteínas, hidratos y grasas que suman más de 105 g, o calorías que se alejan más de un 20% y más de 15 kcal de lo que dan esos tres.",
+      "El precio de cada nutriente usa el precio más bajo entre las cadenas de súper (las de tu zona si elegiste una), sin mayoristas ni farmacias, y el peso o volumen del envase. Es el precio de la cadena en todo el país, no el de una sucursal. Para entrar en proteína un producto necesita 5 g cada 100 g; para fibra, 3 g. Lo que se vende por unidad, sin peso, no entra.",
+      "La alternativa que se muestra en un producto es de la misma categoría, no cuesta más por kilo o litro y tiene al menos un 25% y 2 g más de proteína, o un 25% y 3 g menos de azúcar. Compara números: no dice que un producto sea más sano.",
+    ],
+  },
+  {
     ruta: "/inflacion",
     nombre: "Inflación",
     parrafos: [

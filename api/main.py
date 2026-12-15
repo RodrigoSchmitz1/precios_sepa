@@ -23,7 +23,7 @@ from google.api_core.exceptions import GoogleAPICallError
 from google.cloud import bigquery
 from google.oauth2 import service_account
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Literal, Optional
 from interpretar_canasta import CATEGORIAS, interpretar_descripcion
 from calcular_canasta import calcular_costo_canasta
 import compartir
@@ -34,6 +34,7 @@ import especial
 import espacio
 import fotos
 import mismo_producto
+import nutricion
 import paginas
 import promos_bancarias
 import precios_por_sucursal
@@ -1594,6 +1595,28 @@ def donde_comprar_lista(datos: DondeComprarLista):
         _indice_mismo_producto(), mapa.sucursales, mapa.es_farmacia, items,
         datos.latitud, datos.longitud, datos.radio_km,
     )
+
+
+# ---------------------------------------------------------------------------
+# Precio y nutricion (openspec nutricion-por-peso). Las tablas estan en memoria
+# (nutricion.py) y los precios son los del indice de Mismo producto: no consulta
+# BigQuery.
+# ---------------------------------------------------------------------------
+@api.get("/nutricion/ranking")
+def obtener_ranking_nutricional(
+    nutriente: Literal["proteina", "kcal", "fibra"] = "proteina",
+    categoria: Optional[str] = Query(None, max_length=80),
+    cadenas: Optional[list[str]] = Query(None, description="Las cadenas de la zona del usuario"),
+):
+    return nutricion.ranking(_indice_mismo_producto(), nutriente, categoria, cadenas)
+
+
+@api.get("/nutricion/producto/{id_producto}")
+def obtener_nutricion_del_producto(id_producto: str, cadenas: Optional[list[str]] = Query(None)):
+    respuesta = nutricion.del_producto(_indice_mismo_producto(), id_producto, cadenas)
+    if respuesta is None:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    return respuesta
 
 
 # ---------------------------------------------------------------------------
