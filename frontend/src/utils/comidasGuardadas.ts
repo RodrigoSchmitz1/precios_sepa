@@ -22,6 +22,7 @@ const CLAVE_METAS = "changuito.comidas.metas.v1";
 const CLAVE_PROPIOS = "changuito.comidas.propios.v1";
 const CLAVE_ESTADOS = "changuito.comidas.estado-por-corte.v1";
 const CLAVE_GUARDADAS = "changuito.comidas.guardadas.v1";
+const CLAVE_TU_PRECIO = "changuito.comidas.tu-precio.v1";
 const CLAVE_AVISO_COMPARTIR = "changuito.comidas.aviso-compartir.v1";
 
 export type EstadoCorte = "crudo" | "cocido";
@@ -29,6 +30,12 @@ export type EstadoCorte = "crudo" | "cocido";
 export type Origen = "corte" | "fresco" | "sepa" | "propio" | "usuarios" | "estimado";
 
 export type Momento = "desayuno" | "almuerzo" | "merienda" | "cena" | "colacion";
+
+/** Lo que costaba el kilo al anotar (openspec cuanto-te-cuesta-comer): no cambia si despues cambia el precio. */
+export type CostoGuardado = { precio_kg: number; fuente: "sepa" | "tuyo"; cadena?: string };
+
+/** Lo que hace falta para saber cuantos gramos se compraron: el desperdicio (%) o la proteina cruda cada 100 g. */
+export type Rinde = { desperdicio?: number; proteinaCruda?: number };
 
 export type Anotacion = {
   id: string;
@@ -48,6 +55,10 @@ export type Anotacion = {
   personas?: number;
   /** "foto": los gramos los estimo la foto del plato y la persona los confirmo. */
   desde?: "foto";
+  /** El id_producto de SEPA, si se anoto un producto del super. */
+  producto?: string;
+  costo?: CostoGuardado;
+  rinde?: Rinde;
   gramos: number;
   /** Copia de los valores cada 100 g usados: el dia no cambia si cambia la base. */
   por100: TablaNutricional;
@@ -160,6 +171,18 @@ export function recordarEstado(corte: string, estado: EstadoCorte): boolean {
   return escribir(CLAVE_ESTADOS, { ...leer<Record<string, EstadoCorte>>(CLAVE_ESTADOS, esObjeto, {}), [corte]: estado });
 }
 
+/** "Tu precio": el kilo que pagaste, por alimento (la clave es la de los recientes). */
+export type TuPrecio = Record<string, { precio_kg: number; fecha: string }>;
+
+export function leerTuPrecio(): TuPrecio {
+  const datos = leer<TuPrecio>(CLAVE_TU_PRECIO, esObjeto, {});
+  return Object.fromEntries(Object.entries(datos).filter(([, v]) => typeof v?.precio_kg === "number" && v.precio_kg > 0));
+}
+
+export function guardarTuPrecio(clave: string, precio_kg: number): boolean {
+  return escribir(CLAVE_TU_PRECIO, { ...leerTuPrecio(), [clave]: { precio_kg, fecha: fechaLocal() } });
+}
+
 export const avisoDeCompartirVisto = () => leer<boolean>(CLAVE_AVISO_COMPARTIR, (x) => x === true, false);
 export const aceptarAvisoDeCompartir = () => escribir(CLAVE_AVISO_COMPARTIR, true);
 
@@ -203,7 +226,7 @@ export function borrarTodo(): void {
     pedirBorrarTodoEnLaCuenta(true);
   }
   memoria.clear();
-  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_AVISO_COMPARTIR]) {
+  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR]) {
     try {
       window.localStorage.removeItem(clave);
     } catch {

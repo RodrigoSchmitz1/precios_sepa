@@ -7,7 +7,17 @@ import SemanaDeComidas from "../components/comidas/Semana";
 import Titular, { Resaltado } from "../components/Titular";
 import type { AlimentoFresco, CortesRespuesta } from "../types";
 import {
+  claveDeAlimento,
+  conversionDeCocido,
   copiarAnotaciones,
+  costoDeAnotacion,
+  costoDeLaSemana,
+  formatearCosto,
+  fraseDeCostoSemanal,
+  fraseDelCosto,
+  gramosComprados,
+  leerPrecioKg,
+  MOTIVO_PRECIO,
   formatearKcal,
   frasesDeMeta,
   fuenteDe,
@@ -31,6 +41,7 @@ import {
   guardarDias,
   guardarMetas,
   guardarPropios,
+  guardarTuPrecio,
   leerComidasGuardadas,
   leerDias,
   leerMetas,
@@ -42,7 +53,7 @@ import {
 } from "../utils/comidasGuardadas";
 import { useCuenta } from "../contexto/cuenta";
 import { EVENTO_COMIDAS_REMOTAS, leerPendientesComidas } from "../utils/comidasPendientes";
-import { fechaEnPalabras } from "../utils/formato";
+import { fechaEnPalabras, formatearNumero, formatearPesos } from "../utils/formato";
 import { formatearValor } from "../utils/nutricion";
 
 /*
@@ -59,6 +70,13 @@ function nombreDelDia(fecha: string, hoy: string): string {
   if (fecha === hoy) return "Hoy";
   if (fecha === correrDia(hoy, -1)) return "Ayer";
   return fechaEnPalabras(fecha);
+}
+
+/** "hoy", "ayer" o "ese día", para la frase del costo. */
+function cuandoDecimos(fecha: string, hoy: string): string {
+  if (fecha === hoy) return "hoy";
+  if (fecha === correrDia(hoy, -1)) return "ayer";
+  return "ese día";
 }
 
 /** "el desayuno", "la merienda": como se dice para repetirlo. */
@@ -211,6 +229,8 @@ function ComidasPage() {
     .map((m) => ({ momento: m, lista: anotaciones.filter((a) => (m === "sin" ? !a.momento || !MOMENTOS.includes(a.momento) : a.momento === m)) }))
     .filter((g) => g.lista.length > 0);
   const total = totalDelDia(anotaciones);
+  const fraseDeCosto = fraseDelCosto(anotaciones, cuandoDecimos(fecha, hoy));
+  const costoSemanal = fraseDeCostoSemanal(costoDeLaSemana(dias, fecha));
   const frases = frasesDeMeta(total, metas);
   const dia = nombreDelDia(fecha, hoy);
   const cuando = dia === "Hoy" || dia === "Ayer" ? dia : `El ${dia}`;
@@ -267,6 +287,7 @@ function ComidasPage() {
             </div>
           ))}
         </dl>
+        {fraseDeCosto && <p className="mt-3 pt-3 border-t border-linea text-sm font-semibold text-tinta">{fraseDeCosto}</p>}
         {frases.length > 0 && (
           <ul className="mt-3 pt-3 border-t border-linea text-sm font-semibold text-tinta">
             {frases.map((f) => (
@@ -278,7 +299,7 @@ function ComidasPage() {
 
       <EstadoDelRespaldo />
 
-      <SemanaDeComidas semana={lasemana} nutriente={nutriente} meta={metas[nutriente]} onNutriente={setNutriente} />
+      <SemanaDeComidas costo={costoSemanal} semana={lasemana} nutriente={nutriente} meta={metas[nutriente]} onNutriente={setNutriente} />
 
       {sinGuardar && (
         <p role="alert" className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">
@@ -337,6 +358,10 @@ function ComidasPage() {
                   key={a.id}
                   anotacion={a}
                   onGramos={(gramos) => cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, gramos, porcion: undefined } : otra)))}
+                  onPrecio={(precio) => {
+                    avisarSiNoGuardo(guardarTuPrecio(claveDeAlimento(a), precio));
+                    cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, costo: { precio_kg: precio, fuente: "tuyo" } } : otra)));
+                  }}
                   onBorrar={() => cambiarDia(anotaciones.filter((otra) => otra.id !== a.id))}
                   onCopiar={fecha < hoy ? () => repetir([a], hoy, undefined, `Copiaste ${a.nombre} a hoy`) : undefined}
                 />
@@ -447,12 +472,24 @@ function ComidasPage() {
   );
 }
 
-type RenglonProps = { anotacion: Anotacion; onGramos: (gramos: number) => void; onBorrar: () => void; onCopiar?: () => void };
+type RenglonProps = { anotacion: Anotacion; onGramos: (gramos: number) => void; onPrecio: (precio: number) => void; onBorrar: () => void; onCopiar?: () => void };
 
-function Renglon({ anotacion: a, onGramos, onBorrar, onCopiar }: RenglonProps) {
+function Renglon({ anotacion: a, onGramos, onPrecio, onBorrar, onCopiar }: RenglonProps) {
   // Lo que se esta escribiendo; fuera de rango no toca la anotacion.
   const [escrito, setEscrito] = useState<string | null>(null);
+  const [editandoPrecio, setEditandoPrecio] = useState(false);
+  const [precioEscrito, setPrecioEscrito] = useState("");
   const valores = valoresPorGramos(a.por100, a.gramos);
+  const costo = costoDeAnotacion(a);
+  const pagados = Math.round(gramosComprados(a));
+  // "Tu precio" se carga para lo que no esta en SEPA: cortes, frutas, verduras y productos propios.
+  const aceptaTuPrecio = a.origen === "corte" || a.origen === "fresco" || a.origen === "propio";
+  const guardarPrecio = () => {
+    const precio = leerPrecioKg(precioEscrito);
+    if (precio === null) return;
+    onPrecio(precio);
+    setEditandoPrecio(false);
+  };
   return (
     <li className="px-4 py-3">
       <div className="flex items-start justify-between gap-3">
@@ -465,6 +502,17 @@ function Renglon({ anotacion: a, onGramos, onBorrar, onCopiar }: RenglonProps) {
           <p className="text-sm text-tinta-media numero">
             {formatearKcal(valores.kcal)} kcal · {formatearValor(valores.proteinas)} g de proteína
           </p>
+          {costo !== null && a.costo && (
+            <p className="text-sm text-tinta-media numero">
+              {formatearCosto(costo)}
+              <span className="block text-xs text-tinta-suave">
+                {pagados !== a.gramos && `${formatearNumero(pagados)} g pagados${conversionDeCocido(a) ? " (crudo, según la proteína)" : " (con cáscara)"} · `}
+                {a.costo.fuente === "sepa"
+                  ? `${formatearPesos(a.costo.precio_kg)} el kilo${a.costo.cadena ? `, precio de ${a.costo.cadena} en tu zona` : ""}`
+                  : `${formatearPesos(a.costo.precio_kg)} el kilo, tu precio`}
+              </span>
+            </p>
+          )}
         </div>
         <label className="shrink-0 flex items-center gap-1 text-sm text-tinta-media">
           <input
@@ -486,6 +534,47 @@ function Renglon({ anotacion: a, onGramos, onBorrar, onCopiar }: RenglonProps) {
         <p role="alert" className="text-xs text-alerta mt-1">
           {MOTIVO_GRAMOS}
         </p>
+      )}
+      {aceptaTuPrecio && !editandoPrecio && (
+        <button
+          type="button"
+          onClick={() => {
+            setPrecioEscrito(a.costo ? String(a.costo.precio_kg) : "");
+            setEditandoPrecio(true);
+          }}
+          className="text-xs text-marca underline underline-offset-2 py-1.5"
+        >
+          {a.costo ? "Cambiar tu precio del kilo" : "¿Cuánto pagaste el kilo?"}
+        </button>
+      )}
+      {editandoPrecio && (
+        <div className="mt-1">
+          <label className="flex items-center gap-2 text-sm text-tinta-media">
+            Pagué $
+            <input
+              value={precioEscrito}
+              onChange={(e) => setPrecioEscrito(e.target.value)}
+              inputMode="numeric"
+              aria-label={`Cuánto pagaste el kilo de ${a.nombre}`}
+              className={`${CAMPO} w-28 text-right`}
+            />
+            el kilo
+          </label>
+          {precioEscrito !== "" && leerPrecioKg(precioEscrito) === null && (
+            <p role="alert" className="text-xs text-alerta mt-1">
+              {MOTIVO_PRECIO}
+            </p>
+          )}
+          <div className="flex gap-3 mt-1">
+            <button type="button" onClick={guardarPrecio} disabled={leerPrecioKg(precioEscrito) === null} className="rounded-xl fondo-marca text-white text-sm font-bold px-4 py-2 min-h-11 disabled:opacity-50">
+              Guardar mi precio
+            </button>
+            <button type="button" onClick={() => setEditandoPrecio(false)} className="text-sm font-bold text-tinta underline underline-offset-2 py-1">
+              Cancelar
+            </button>
+          </div>
+          <p className="text-xs text-tinta-suave mt-1">Es el precio que pusiste vos; se recuerda para las próximas anotaciones.</p>
+        </div>
       )}
       <div className="flex items-start justify-between gap-3 mt-1">
         <p className="text-xs text-tinta-suave">

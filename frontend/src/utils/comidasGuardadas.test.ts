@@ -7,6 +7,8 @@ import {
   fechaLocal,
   guardarDias,
   guardarMetas,
+  guardarTuPrecio,
+  leerTuPrecio,
   guardarComidasGuardadas,
   leerComidasGuardadas,
   leerDias,
@@ -105,5 +107,25 @@ describe("momento y comidas guardadas", () => {
     guardarComidasGuardadas([{ id: "1", nombre: "x", partes: [cena] }]);
     borrarTodo();
     expect(leerComidasGuardadas()).toEqual([]);
+  });
+});
+
+describe("Tu precio (openspec cuanto-te-cuesta-comer)", () => {
+  it("se recuerda por alimento y se puede editar", () => {
+    expect(leerTuPrecio()).toEqual({});
+    guardarTuPrecio("corte|nalga", 14000);
+    guardarTuPrecio("corte|nalga", 15000);
+    expect(leerTuPrecio()["corte|nalga"].precio_kg).toBe(15000);
+  });
+
+  it("las anotaciones de antes, sin costo, se leen igual", () => {
+    guardarDias({ "2026-12-01": [cena] });
+    expect(leerDias()["2026-12-01"][0].costo).toBeUndefined();
+  });
+
+  it("borrar todo lo borra", () => {
+    guardarTuPrecio("corte|nalga", 14000);
+    borrarTodo();
+    expect(leerTuPrecio()).toEqual({});
   });
 });

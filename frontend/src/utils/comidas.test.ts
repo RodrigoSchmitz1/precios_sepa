@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Anotacion } from "./comidasGuardadas";
+import { costoDeAnotacion, costoDeLaSemana, fraseDelCosto, fraseDeCostoSemanal, gramosComprados, leerPrecioKg, UMBRAL_DE_PARCIAL } from "./comidas";
 import { aCada100, CANTIDADES, describirPorcion, formatearCantidad, gramosDeUnidades, frasesDeMeta, momentoPorHora, recientesYFrecuentes, semana, fraseDeSemana, copiarAnotaciones, fuenteDe, leerGramos, totalDelDia, valoresPorGramos, validarTabla } from "./comidas";
 
 /* Las cuentas de Mis comidas (openspec registro-de-comidas). */
@@ -208,5 +209,70 @@ describe("copiarAnotaciones", () => {
   it("solo un momento", () => {
     const { anotaciones } = copiarAnotaciones(ayer, [], "desayuno");
     expect(anotaciones.map((a) => a.nombre)).toEqual(["Café"]);
+  });
+});
+
+describe("el costo de lo que se come (openspec cuanto-te-cuesta-comer)", () => {
+  const plano = (t: string | null) => t?.replace(/\s/g, " ") ?? null;
+  const nota = (extra: Partial<Anotacion>): Anotacion => ({
+    id: "a", nombre: "Algo", origen: "sepa", gramos: 100, por100: { kcal: 100, proteinas: 10, hidratos: 0, grasas: 0 }, ...extra,
+  });
+
+  it("la banana se paga con cáscara: 118 g comidos son 184 g pagados", () => {
+    const banana = nota({ nombre: "Banana", origen: "fresco", gramos: 118, rinde: { desperdicio: 36 }, costo: { precio_kg: 2790, fuente: "tuyo" } });
+    expect(Math.round(gramosComprados(banana))).toBe(184);
+    expect(Math.round(costoDeAnotacion(banana) as number)).toBe(514);
+  });
+
+  it("la suprema al horno se paga cruda: 150 g cocidos son 207 g crudos", () => {
+    const suprema = nota({
+      origen: "corte", estado: "cocido", gramos: 150, por100: SUPREMA_COCIDA, rinde: { proteinaCruda: 22.5 }, costo: { precio_kg: 10000, fuente: "tuyo" },
+    });
+    expect(Math.round(gramosComprados(suprema))).toBe(207);
+    expect(Math.round(costoDeAnotacion(suprema) as number)).toBe(2067);
+  });
+
+  it("sin el dato de la merma, los gramos tal cual", () => {
+    expect(gramosComprados(nota({ estado: "cocido", gramos: 150, por100: SUPREMA_COCIDA }))).toBe(150);
+    expect(gramosComprados(nota({ estado: "cocido", gramos: 150, por100: SUPREMA_COCIDA, rinde: { proteinaCruda: 0 } }))).toBe(150);
+  });
+
+  it("el yogur del súper: 200 g a $ 4.000 el kilo cuestan $ 800", () => {
+    expect(costoDeAnotacion(nota({ gramos: 200, costo: { precio_kg: 4000, fuente: "sepa", cadena: "Dia" } }))).toBe(800);
+  });
+
+  it("sin precio no hay costo", () => {
+    expect(costoDeAnotacion(nota({}))).toBeNull();
+  });
+
+  it("la frase de un día con casi todo con precio", () => {
+    const con = (n: number, costo: number) => Array.from({ length: n }, () => nota({ gramos: 100, por100: { kcal: 0, proteinas: 12, hidratos: 0, grasas: 0 }, costo: { precio_kg: costo * 10, fuente: "tuyo" } }));
+    const lista = [...con(8, 400), nota({ nombre: "Nalga", gramos: 100, por100: { kcal: 0, proteinas: 12, hidratos: 0, grasas: 0 }, costo: { precio_kg: 28000, fuente: "tuyo" } }), nota({})];
+    // 8 x $ 400 + $ 2.800 = $ 6.000; 108 g de proteína de las 9 con precio
+    expect(plano(fraseDelCosto(lista))).toBe("Comer hoy te costó $ 6.000 (9 de 10 con precio). 10 g de proteína: $ 556. Lo que más costó: Nalga, $ 2.800");
+  });
+
+  it("con menos de la mitad con precio, el total es parcial", () => {
+    expect(UMBRAL_DE_PARCIAL).toBe(0.5);
+    const lista = [nota({ gramos: 1000, costo: { precio_kg: 1000, fuente: "tuyo" } }), nota({ gramos: 1000, costo: { precio_kg: 1000, fuente: "tuyo" } }), ...Array.from({ length: 4 }, () => nota({}))];
+    expect(plano(fraseDelCosto(lista))).toContain("Total parcial: solo 2 de 6 anotaciones tienen precio");
+  });
+
+  it("sin ninguna con precio no hay frase", () => {
+    expect(fraseDelCosto([nota({})])).toBeNull();
+    expect(fraseDelCosto([])).toBeNull();
+  });
+
+  it("la semana promedia solo los días con precio", () => {
+    const dia = (costo: number) => [nota({ gramos: 1000, costo: { precio_kg: costo, fuente: "tuyo" } })];
+    const dias = { "2026-12-15": dia(6000), "2026-12-14": dia(4000), "2026-12-13": [nota({})] };
+    const s = costoDeLaSemana(dias, "2026-12-15");
+    expect(s).toEqual({ promedio: 5000, dias: 2 });
+    expect(plano(fraseDeCostoSemanal(s))).toBe("Comer te costó $ 5.000 por día en promedio (2 días con precio)");
+    expect(fraseDeCostoSemanal(costoDeLaSemana({}, "2026-12-15"))).toBeNull();
+  });
+
+  it.each([["13.500", 13500], ["14000", 14000], ["99", null], ["200001", null], ["abc", null], ["", null]])("Tu precio %j", (texto, precio) => {
+    expect(leerPrecioKg(texto as string)).toBe(precio);
   });
 });

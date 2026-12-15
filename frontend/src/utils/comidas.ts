@@ -6,7 +6,7 @@
 */
 import type { TablaNutricional, UmbralesTabla } from "../types";
 import { correrDia, nuevoId, type Anotacion, type Dias, type Momento } from "./comidasGuardadas";
-import { formatearNumero } from "./formato";
+import { formatearNumero, formatearPesos } from "./formato";
 import { formatearValor } from "./nutricion";
 
 /** Lo que se puede anotar de una vez. */
@@ -262,4 +262,89 @@ export function fraseDeSemana(s: Semana, nutriente: Nutriente, meta?: number): s
     else frase += ", justo tu meta";
   }
   return `${frase} (${dias})`;
+}
+
+/* El costo de lo que se come (openspec cuanto-te-cuesta-comer). */
+
+/** El kilo que se acepta en "Tu precio". */
+export const PRECIO_KG_MINIMO = 100;
+export const PRECIO_KG_MAXIMO = 200000;
+export const MOTIVO_PRECIO = `El kilo va de ${formatearPesos(PRECIO_KG_MINIMO)} a ${formatearPesos(PRECIO_KG_MAXIMO)}.`;
+/** Con menos de esta parte de las anotaciones con precio, el total del dia es parcial. */
+export const UMBRAL_DE_PARCIAL = 0.5;
+
+/** Un entero de $ 100 a $ 200.000, o null. */
+export function leerPrecioKg(texto: string): number | null {
+  const limpio = texto.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(limpio)) return null;
+  const precio = Number(limpio);
+  return precio >= PRECIO_KG_MINIMO && precio <= PRECIO_KG_MAXIMO ? precio : null;
+}
+
+/**
+ * Los gramos que se pagaron: en una fruta o verdura, con la cascara; en un corte
+ * anotado cocido, el peso crudo segun la proteina (que no se pierde al cocinar).
+ * Sin el dato, los gramos tal cual.
+ */
+export function gramosComprados(a: Pick<Anotacion, "gramos" | "estado" | "por100" | "rinde">): number {
+  const { desperdicio, proteinaCruda } = a.rinde ?? {};
+  if (desperdicio !== undefined && desperdicio >= 0 && desperdicio < 100 && a.estado !== "cocido") return a.gramos / (1 - desperdicio / 100);
+  const cocida = a.por100.proteinas;
+  if (a.estado === "cocido" && proteinaCruda && proteinaCruda > 0 && cocida > 0) return (a.gramos * cocida) / proteinaCruda;
+  return a.gramos;
+}
+
+/** Si el cocido se pudo llevar a crudo (para decirlo en el detalle). */
+export function conversionDeCocido(a: Pick<Anotacion, "estado" | "por100" | "rinde">): boolean {
+  return a.estado === "cocido" && (a.rinde?.proteinaCruda ?? 0) > 0 && a.por100.proteinas > 0;
+}
+
+/** Lo que cuesta la anotacion, o null si no tiene precio. */
+export function costoDeAnotacion(a: Anotacion): number | null {
+  return a.costo ? (a.costo.precio_kg * gramosComprados(a)) / 1000 : null;
+}
+
+export function costoDeLista(lista: Anotacion[]): { costo: number; proteinas: number; conPrecio: number; total: number; mayor: { anotacion: Anotacion; costo: number } | null } {
+  let costo = 0;
+  let proteinas = 0;
+  let conPrecio = 0;
+  let mayor: { anotacion: Anotacion; costo: number } | null = null;
+  for (const anotacion of lista) {
+    const c = costoDeAnotacion(anotacion);
+    if (c === null) continue;
+    conPrecio += 1;
+    costo += c;
+    proteinas += valoresPorGramos(anotacion.por100, anotacion.gramos).proteinas;
+    if (!mayor || c > mayor.costo) mayor = { anotacion, costo: c };
+  }
+  return { costo, proteinas, conPrecio, total: lista.length, mayor };
+}
+
+export const formatearCosto = (valor: number) => formatearPesos(Math.round(valor));
+
+/** "Comer hoy te costó $ 6.300 (9 de 10 con precio). 10 g de proteína: $ 525. Lo que más costó: nalga, $ 2.800". */
+export function fraseDelCosto(lista: Anotacion[], cuando = "hoy"): string | null {
+  const { costo, proteinas, conPrecio, total, mayor } = costoDeLista(lista);
+  if (conPrecio === 0) return null;
+  const partes = [
+    conPrecio < total * UMBRAL_DE_PARCIAL
+      ? `Total parcial: solo ${conPrecio} de ${total} anotaciones tienen precio y suman ${formatearCosto(costo)}`
+      : `Comer ${cuando} te costó ${formatearCosto(costo)} (${conPrecio} de ${total} con precio)`,
+  ];
+  if (proteinas > 0) partes.push(`10 g de proteína: ${formatearCosto((costo / proteinas) * 10)}`);
+  if (mayor) partes.push(`Lo que más costó: ${mayor.anotacion.nombre}, ${formatearCosto(mayor.costo)}`);
+  return `${partes.join(". ")}`;
+}
+
+/** El costo promedio de los dias de la semana que tienen anotaciones con precio. */
+export function costoDeLaSemana(dias: Dias, hasta: string): { promedio: number | null; dias: number } {
+  const costos = Array.from({ length: DIAS_DE_SEMANA }, (_, i) => costoDeLista(dias[correrDia(hasta, i - (DIAS_DE_SEMANA - 1))] ?? []))
+    .filter((c) => c.conPrecio > 0)
+    .map((c) => c.costo);
+  return { promedio: costos.length ? costos.reduce((s, c) => s + c, 0) / costos.length : null, dias: costos.length };
+}
+
+export function fraseDeCostoSemanal(s: { promedio: number | null; dias: number }): string | null {
+  if (s.promedio === null) return null;
+  return `Comer te costó ${formatearCosto(s.promedio)} por día en promedio (${s.dias} ${s.dias === 1 ? "día" : "días"} con precio)`;
 }

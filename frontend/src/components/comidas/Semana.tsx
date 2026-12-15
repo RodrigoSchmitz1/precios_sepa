@@ -15,10 +15,12 @@ type Props = {
   semana: DatosSemana;
   nutriente: Nutriente;
   meta?: number;
+  /** "Comer te costó $ 5.000 por día en promedio (...)", si hay precios. */
+  costo?: string | null;
   onNutriente: (n: Nutriente) => void;
 };
 
-export default function Semana({ semana, nutriente, meta, onNutriente }: Props) {
+export default function Semana({ semana, nutriente, meta, costo, onNutriente }: Props) {
   const maximo = Math.max(meta ?? 0, ...semana.filas.map((f) => f.valor ?? 0), 1);
   const alto = (v: number) => (v / maximo) * (BASE - 10);
   const paso = ANCHO / semana.filas.length;
@@ -42,6 +44,7 @@ export default function Semana({ semana, nutriente, meta, onNutriente }: Props) 
         </div>
       </div>
       <p className="text-sm font-semibold text-tinta mb-2">{fraseDeSemana(semana, nutriente, meta)}</p>
+      {costo && <p className="text-sm text-tinta-media mb-2">{costo}</p>}
       <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-label={`Barras de ${nombre} de los últimos 7 días`} className="w-full h-auto">
         {meta && (
           <>

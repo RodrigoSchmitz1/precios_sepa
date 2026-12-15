@@ -55,6 +55,12 @@ const CORTES: CortesRespuesta = {
       cocido: { como: "al horno", kcal: 165, proteinas: 31, hidratos: 0, grasas: 3.6 },
     },
     {
+      clave: "vaca-nalga",
+      nombre: "Nalga",
+      grupo: "Carne vacuna",
+      crudo: { kcal: 150, proteinas: 22, hidratos: 0, grasas: 6 },
+    },
+    {
       clave: "vaca-vacio",
       nombre: "Vacío",
       grupo: "Carne vacuna",
@@ -75,6 +81,7 @@ const FRESCOS: FrescosRespuesta = {
       clave: "banana",
       nombre: "Banana",
       grupo: "Frutas",
+      desperdicio: { porcentaje: 36, que: "cáscara" },
       crudo: {
         kcal: 89,
         proteinas: 1.1,
@@ -492,5 +499,103 @@ describe("Mis comidas, de todos los días", () => {
       expect(texto()).toContain("Respaldado en tu cuenta");
       expect(texto()).toContain("se copia a tu cuenta");
     });
+  });
+});
+
+describe("Mis comidas, cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)", () => {
+  const anotarElegido = async () => tocar(contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!);
+  const cargarPrecio = async (precio: string) => {
+    await tocar(boton("¿Cuánto pagaste el kilo?"));
+    await escribir(campo('input[aria-label^="Cuánto pagaste"]'), precio);
+    await tocar(boton("Guardar mi precio"));
+  };
+
+  it("un yogur del súper guarda el precio de la cadena: 200 g a $ 4.000 el kilo son $ 800", async () => {
+    vi.mocked(obtenerNutricionDelProducto).mockResolvedValue({
+      tabla: { kcal: 60, proteinas: 4 },
+      precio_por_kilo: 4000,
+      cadena: "Dia",
+    } as NutricionProducto);
+    await mostrar();
+    await tocar(boton("Anotar una comida"));
+    await tocar(boton("📷 Escanear"));
+    await act(async () => {});
+    await tocar(boton("leer código"));
+    await escribir(campo('input[name="gramos"]'), "200");
+    expect(texto()).toContain("$ 800 · precio de Dia en tu zona");
+    await anotarElegido();
+    expect(texto()).toContain("$ 800");
+    expect(texto()).toContain("$ 4.000 el kilo, precio de Dia en tu zona");
+    expect(texto()).toContain("Comer hoy te costó $ 800 (1 de 1 con precio)");
+    // Un producto del súper no pide "Tu precio".
+    expect(boton("¿Cuánto pagaste el kilo?")).toBeUndefined();
+  });
+
+  it("la nalga con \"Tu precio\" cuesta $ 2.800 los 200 g y al día siguiente se recuerda", async () => {
+    await mostrar();
+    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Nalga"));
+    await tocar(campo('input[name="estado"][value="crudo"]') ?? campo('input[name="gramos"]'));
+    await escribir(campo('input[name="gramos"]'), "200");
+    await anotarElegido();
+    expect(texto()).not.toContain("Comer hoy te costó");
+    await cargarPrecio("14.000");
+    expect(texto()).toContain("$ 2.800");
+    expect(texto()).toContain("$ 14.000 el kilo, tu precio");
+    expect(texto()).toContain("Comer hoy te costó $ 2.800 (1 de 1 con precio)");
+    // La próxima nalga ya trae el precio.
+    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Nalga"));
+    await escribir(campo('input[name="gramos"]'), "100");
+    expect(texto()).toContain("$ 1.400 · tu precio");
+  });
+
+  it("un precio fuera de rango no se guarda", async () => {
+    await mostrar();
+    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Nalga"));
+    await escribir(campo('input[name="gramos"]'), "200");
+    await anotarElegido();
+    await tocar(boton("¿Cuánto pagaste el kilo?"));
+    await escribir(campo('input[aria-label^="Cuánto pagaste"]'), "50");
+    expect(texto()).toContain("El kilo va de $ 100 a $ 200.000.");
+    expect(boton("Guardar mi precio").disabled).toBe(true);
+  });
+
+  it("la banana se paga con cáscara: 118 g comidos son 184 g pagados", async () => {
+    await mostrar();
+    await tocar(boton("Anotar una comida"));
+    await tocar(boton("Banana"));
+    await anotarElegido();
+    await cargarPrecio("2790");
+    expect(texto()).toContain("$ 514");
+    expect(texto()).toContain("184 g pagados (con cáscara)");
+  });
+
+  it("la suprema al horno se paga cruda: 150 g cocidos son 207 g crudos", async () => {
+    await mostrar();
+    await anotarSuprema("150");
+    await cargarPrecio("10000");
+    expect(texto()).toContain("$ 2.067");
+    expect(texto()).toContain("207 g pagados (crudo, según la proteína)");
+  });
+
+  it("con pocas anotaciones con precio el total es parcial", async () => {
+    await mostrar();
+    await anotarSuprema("150");
+    await cargarPrecio("10000");
+    for (let i = 0; i < 3; i++) {
+      await tocar(boton("Anotar una comida"));
+      await tocar(boton("Palta"));
+      await anotarElegido();
+    }
+    expect(texto()).toContain("Total parcial: solo 1 de 4 anotaciones tienen precio");
+  });
+
+  it("sin ninguna con precio no se dice nada del costo", async () => {
+    await mostrar();
+    await anotarSuprema("150");
+    expect(texto()).not.toContain("te costó");
+    expect(texto()).not.toContain("Total parcial");
   });
 });

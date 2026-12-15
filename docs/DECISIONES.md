@@ -3412,3 +3412,30 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
   - El cambio de alimento busca entre cortes, frutas, verduras, platos y
     productos propios, no entre los productos del súper (no se agregó una
     consulta de red por parte).
+
+## 2026-12-15 — Cuánto te cuesta comer (openspec cuanto-te-cuesta-comer)
+
+- **El costo se guarda al anotar.** La anotación lleva `costo: { precio_kg,
+  fuente: "sepa" | "tuyo", cadena? }` y `producto` (el id de SEPA), igual que
+  `por100`: el día pasado no cambia si cambia un precio. El costo en pesos no se
+  guarda: se calcula con los gramos de la anotación, así que editar los gramos
+  lo actualiza. Repetir y copiar copian el costo tal cual.
+- **De dónde sale el precio.** Producto del súper: `precio_por_kilo` y `cadena`
+  de `/nutricion/producto/{id}` (la regla `nutricion.precio_base`), sin pedidos
+  nuevos: sale del mismo pedido que ya hace "Anotar" para la tabla. Corte,
+  fruta, verdura y producto propio: "Tu precio" (de $ 100 a $ 200.000 el kilo),
+  en `changuito.comidas.tu-precio.v1`, por la misma clave que los recientes.
+  Un producto sin precio por kilo (huevos por docena) queda sin costo.
+- **Cocido a crudo por la proteína.** El precio es del kilo crudo, así que un
+  corte anotado cocido se paga como `gramos × prot_cocida / prot_cruda`. La
+  proteína no se pierde al cocinar; la merma (25% a 35% en la carne) sí. Es
+  aproximado, pero mejor que ignorarla: 150 g de suprema al horno son 207 g
+  crudos. Si falta alguna de las dos proteínas, los gramos tal cual. Las
+  frutas y verduras usan el desperdicio del USDA (118 g de banana → 184 g).
+  Ambos datos se guardan en la anotación (`rinde`) para no depender de la base.
+- **Frase del día.** Costo, anotaciones con precio, costo de 10 g de proteína
+  (solo sobre las que tienen precio) y la que más costó. Con menos de la mitad
+  con precio (`UMBRAL_DE_PARCIAL`) dice "total parcial". Sin ninguna, nada.
+- **Pendiente (no se hizo):** "Tu precio" no se respalda en la cuenta
+  (comidas-en-la-cuenta): hace falta un tipo más en la sincronización y en la
+  API. Queda solo en el teléfono.

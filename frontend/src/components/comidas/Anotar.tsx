@@ -1,12 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { buscarProductos, obtenerNutricionDelProducto, obtenerTablaDeUsuarios } from "../../api/client";
-import type { AlimentoFresco, Corte, CortesRespuesta, ProductoComparado, ProductoDetalle, TablaNutricional } from "../../types";
+import type { AlimentoFresco, Corte, CortesRespuesta, NutricionProducto, ProductoComparado, ProductoDetalle, TablaNutricional } from "../../types";
 import {
   CANTIDADES,
+  claveDeAlimento,
   describirPorcion,
+  formatearCosto,
   formatearCantidad,
   formatearKcal,
   fuenteDe,
+  gramosComprados,
   gramosDeUnidades,
   leerGramos,
   MOMENTOS,
@@ -19,10 +22,12 @@ import {
 } from "../../utils/comidas";
 import {
   estadoRecordado,
+  leerTuPrecio,
   nuevoId,
   recordarEstado,
   type Anotacion,
   type ComidaGuardada,
+  type CostoGuardado,
   type EstadoCorte,
   type Momento,
   type ProductoPropio,
@@ -52,14 +57,16 @@ const RESULTADOS_CONSULTADOS = 20;
 const CAMPO = "w-full rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
 const FILA = "w-full text-left px-3 py-2.5 min-h-11 hover:bg-marca-tenue transition-colors";
 
-type DelSuper = { id: string; nombre: string; tabla: TablaNutricional | null };
+type PrecioDelSuper = { precio_kg: number; cadena?: string };
+type DelSuper = { id: string; nombre: string; tabla: TablaNutricional | null; precio?: PrecioDelSuper };
 
 type Elegido =
   | { tipo: "corte"; corte: Corte }
   | { tipo: "fresco"; corte: AlimentoFresco }
   | { tipo: "propio"; producto: ProductoPropio }
   | { tipo: "reciente"; anotacion: Anotacion }
-  | { tipo: "sepa" | "usuarios"; nombre: string; tabla: TablaNutricional; personas?: number };
+  | { tipo: "sepa"; nombre: string; tabla: TablaNutricional; producto?: string; precio?: PrecioDelSuper }
+  | { tipo: "usuarios"; nombre: string; tabla: TablaNutricional; personas?: number };
 
 type Paso =
   | { paso: "buscar" }
@@ -90,9 +97,11 @@ type Props = {
   onCerrar: () => void;
 };
 
-/** La tabla de Open Food Facts de un producto, o null si no tiene. */
-async function tablaOficial(id: string): Promise<TablaNutricional | null> {
-  return (await obtenerNutricionDelProducto(id)).tabla;
+/** La tabla de Open Food Facts de un producto (o null) y su precio por kilo, el mismo de Nutricion por peso. */
+async function nutricionOficial(id: string): Promise<{ tabla: TablaNutricional | null; precio?: PrecioDelSuper }> {
+  const n: NutricionProducto = await obtenerNutricionDelProducto(id);
+  const precio = n.precio_por_kilo && n.precio_por_kilo > 0 ? { precio_kg: n.precio_por_kilo, cadena: n.cadena ?? undefined } : undefined;
+  return { tabla: n.tabla, precio };
 }
 
 export default function Anotar({
@@ -133,11 +142,10 @@ export default function Anotar({
       try {
         const encontrados: ProductoComparado[] = (await buscarProductos(pedido)).slice(0, RESULTADOS_CONSULTADOS);
         const filas = await Promise.all(
-          encontrados.map(async (p) => ({
-            id: p.id_producto,
-            nombre: nombreParaLista(p),
-            tabla: await tablaOficial(p.id_producto).catch(() => null),
-          })),
+          encontrados.map(async (p) => {
+            const oficial = await nutricionOficial(p.id_producto).catch(() => null);
+            return { id: p.id_producto, nombre: nombreParaLista(p), tabla: oficial?.tabla ?? null, precio: oficial?.precio };
+          }),
         );
         // Primero los que se pueden anotar ya.
         filas.sort((a, b) => Number(!a.tabla) - Number(!b.tabla));
@@ -178,8 +186,8 @@ export default function Anotar({
     const nombre = nombreParaLista(producto);
     setPaso({ paso: "buscando" });
     try {
-      const tabla = await tablaOficial(producto.id_producto);
-      if (tabla) return elegir({ tipo: "sepa", nombre, tabla });
+      const { tabla, precio } = await nutricionOficial(producto.id_producto);
+      if (tabla) return elegir({ tipo: "sepa", nombre, tabla, producto: producto.id_producto, precio });
     } catch {
       setError("No pudimos buscar su tabla. Probá de nuevo.");
       return setPaso({ paso: "buscar" });
@@ -291,7 +299,7 @@ export default function Anotar({
                     key={f.id}
                     type="button"
                     className={FILA}
-                    onClick={() => (f.tabla ? elegir({ tipo: "sepa", nombre: f.nombre, tabla: f.tabla }) : void sinOficial(f.nombre, f.id))}
+                    onClick={() => (f.tabla ? elegir({ tipo: "sepa", nombre: f.nombre, tabla: f.tabla, producto: f.id, precio: f.precio }) : void sinOficial(f.nombre, f.id))}
                   >
                     <span className="block text-sm text-tinta break-words">{f.nombre}</span>
                     {!f.tabla && <span className="block text-xs text-tinta-suave">Sin tabla: cargala del envase</span>}
@@ -456,6 +464,19 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
   const valores = tabla && gramos ? valoresPorGramos(tabla, gramos) : null;
   const personas = elegido.tipo === "usuarios" ? elegido.personas : reciente?.personas;
 
+  // El precio por kilo que se guarda con la anotacion (openspec cuanto-te-cuesta-comer).
+  const rinde = corte
+    ? {
+        desperdicio: elegido.tipo === "fresco" ? elegido.corte.desperdicio?.porcentaje : undefined,
+        proteinaCruda: elegido.tipo === "corte" ? elegido.corte.crudo.proteinas : undefined,
+      }
+    : undefined;
+  const costoPara = (clave: string): CostoGuardado | undefined => {
+    if (elegido.tipo === "sepa" && elegido.precio) return { precio_kg: elegido.precio.precio_kg, fuente: "sepa", cadena: elegido.precio.cadena };
+    const tuyo = leerTuPrecio()[clave];
+    return tuyo && elegido.tipo !== "sepa" && elegido.tipo !== "usuarios" ? { precio_kg: tuyo.precio_kg, fuente: "tuyo" } : undefined;
+  };
+
   const anotar = () => {
     if (!tabla || !gramos) return;
     if (corte && estado) recordarEstado(corte.clave, estado);
@@ -465,10 +486,26 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
     if (elegido.tipo === "reciente") {
       // Lo mismo que la vez anterior: se guarda la porcion solo si los gramos no cambiaron.
       const antes = elegido.anotacion;
-      return onAnotar({ ...antes, id: nuevoId(), gramos, porcion: gramos === antes.gramos ? antes.porcion : undefined });
+      // El precio guardado se conserva; si no tenia y ahora hay "Tu precio", se suma.
+      const costo = antes.costo ?? costoPara(claveDeAlimento(antes));
+      return onAnotar({ ...antes, id: nuevoId(), gramos, porcion: gramos === antes.gramos ? antes.porcion : undefined, ...(costo ? { costo } : {}) });
     }
-    onAnotar({ id: nuevoId(), codigo: elegido.tipo === "propio" ? elegido.producto.codigo : undefined, nombre, origen: elegido.tipo, estado: estado ?? undefined, como, nota: corte?.nota, porcion, personas, gramos, por100 });
+    const nueva: Anotacion = { id: nuevoId(), codigo: elegido.tipo === "propio" ? elegido.producto.codigo : undefined, nombre, origen: elegido.tipo, estado: estado ?? undefined, como, nota: corte?.nota, porcion, personas, gramos, por100 };
+    if (elegido.tipo === "sepa" && elegido.producto) nueva.producto = elegido.producto;
+    if (rinde && (rinde.desperdicio !== undefined || rinde.proteinaCruda !== undefined)) nueva.rinde = rinde;
+    const costo = costoPara(claveDeAlimento(nueva));
+    if (costo) nueva.costo = costo;
+    onAnotar(nueva);
   };
+
+  const claveActual = elegido.tipo === "reciente" ? claveDeAlimento(elegido.anotacion) : claveDeAlimento({ origen: elegido.tipo, nombre, codigo: elegido.tipo === "propio" ? elegido.producto.codigo : undefined } as Anotacion);
+  const costoActual = reciente?.costo ?? costoPara(claveActual);
+  const previaDeCosto =
+    costoActual && gramos && tabla
+      ? `${formatearCosto((costoActual.precio_kg * gramosComprados({ gramos, estado: estado ?? undefined, por100: tabla as TablaNutricional, rinde: reciente?.rinde ?? rinde })) / 1000)} · ${
+          costoActual.fuente === "sepa" ? (costoActual.cadena ? `precio de ${costoActual.cadena} en tu zona` : "precio del súper") : "tu precio"
+        }`
+      : null;
 
   return (
     <form
@@ -553,6 +590,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
           </span>
         </p>
       )}
+      {previaDeCosto && <p className="text-xs text-tinta-media numero">{previaDeCosto}</p>}
       {corte?.nota && <p className="text-xs text-tinta-suave">{corte.nota}</p>}
       <p className="text-xs text-tinta-suave">{fuenteDe(elegido.tipo === "reciente" ? elegido.anotacion.origen : elegido.tipo, personas)}</p>
       <div className="flex flex-wrap gap-2">
