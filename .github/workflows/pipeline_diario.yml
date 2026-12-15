@@ -98,7 +98,7 @@ jobs:
                 location: US
                 keyfile: ${{ github.workspace }}/orquestacion/scripts/credenciales.json
                 threads: 4
-                timeout_seconds: 300
+                timeout_seconds: 600
                 priority: interactive
           EOF
 

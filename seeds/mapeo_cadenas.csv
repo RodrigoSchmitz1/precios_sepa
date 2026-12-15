@@ -27,8 +27,8 @@ id_comercio,id_bandera,nombre_comercial,formato,informe_diario,origen
 24,1,Simplicity,farmacia,false,sepa
 24,2,Farmacity,farmacia,false,sepa
 47,1,Unicoop,supermercado,true,sepa
-61,1,Makro,mayorista,true,sepa
-62,1,Basualdo,mayorista,true,sepa
+61,1,Makro,mayorista,false,sepa
+62,1,Basualdo,mayorista,false,sepa
 63,1,Maxiconsumo,mayorista,true,sepa
 64,1,Yaguar,mayorista,true,sepa
 65,1,Diarco,mayorista,true,sepa
