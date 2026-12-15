@@ -26,6 +26,7 @@ import { leerGastos, guardarGastos } from "./gastos";
 import { guardarFundador, leerFundador, leerGastosPropios, registrarFundador } from "./tuMes";
 import { guardarRubros, leerRubros, type RubroNoSuper } from "./rubrosNoSuper";
 import { fijosValidos, guardarFijos, leerFijos } from "./gastosFijos";
+import { olvidarCopiaDeComidas } from "./comidasPendientes";
 import type { Miembro, PagoEntreMiembros } from "./saldoHogar";
 import * as api from "../api/cuentas";
 import { FallaCuenta, type RegistroApi, type RegistroSubida, type ResumenCuenta } from "../api/cuentas";
@@ -423,6 +424,8 @@ export function olvidarCuenta(conCopia: boolean): void {
     if (f) guardarFundador({ desde: f.desde });
   }
   guardarPendientes([]);
+  // Mis comidas queda en el telefono (openspec comidas-en-la-cuenta): solo se olvida lo que faltaba subir.
+  olvidarCopiaDeComidas();
   guardarListaEn(null);
   guardarCuenta(null);
 }

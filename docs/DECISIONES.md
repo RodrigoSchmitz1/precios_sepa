@@ -3295,3 +3295,49 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
   brecha 0 y el precio bajo marcado "sin verificar". Con tres o más empresas el
   descarte por una sola cadena creíble sigue igual. Lo que pide 3 empresas
   (destacados) o 2 (ahorro por categoría) no los ve.
+
+## 2026-12-15 — Mis comidas en la cuenta (openspec comidas-en-la-cuenta)
+
+- **Qué.** Con sesión iniciada, Mis comidas se copia al espacio personal de la
+  cuenta y baja a cualquier teléfono donde se inicie esa sesión. Sin sesión
+  sigue solo en el teléfono. Sin BigQuery: Firestore dentro de la cuota gratis.
+- **Un registro por día.** Cuatro tipos: `comidas_dia` (`cd-AAAA-MM-DD`, con
+  sus anotaciones), `comidas_metas` (`cm`), `producto_propio` (`pp-{id}`) y
+  `comida_guardada` (`cg-{id}`). Editar un día reescribe un registro, no uno
+  por anotación (15 veces menos escrituras y lecturas en un teléfono nuevo). Un
+  día vacío se sube como borrado y deja lápida.
+- **Solo en el espacio personal.** La API rechaza estos tipos en un hogar
+  (`dato_invalido`) y el teléfono sincroniza las comidas siempre contra
+  `p_{uid}`, aunque el espacio actual sea un hogar. Son dos protecciones
+  independientes: si una falla, la otra ataja. La cola de pendientes y la
+  versión guardada son propias (`changuito.comidas.pendientes.v1` y
+  `changuito.comidas.version.v1`), así que el ciclo de gastos no las toca.
+- **Validación.** Fecha real y no más de un día en el futuro, hasta 60
+  anotaciones por día, gramos entre 1 y 5.000, momento conocido y cada tabla por
+  100 g con `nutricion.tabla_valida` (la misma regla que la pantalla). Lo que no
+  pasa se rechaza con su id y el teléfono lo deja solo en el teléfono sin frenar
+  al resto de la tanda.
+- **Tope.** `registros_comidas_por_espacio` = 1.500 (un año de uso diario son
+  unos 370). Sobre el tope la API no tira toda la tanda: devuelve lo que no
+  entró en `rechazados` con el mensaje, y se puede seguir editando o borrando lo
+  que ya está. Un usuario activo hace unas 20 escrituras por día; con los topes
+  de siempre (15.000 por día) alcanza para cientos de usuarios.
+- **Conflictos: se baja antes de subir.** Gana el servidor, salvo en un día que
+  el teléfono tiene pendiente: ahí se juntan las anotaciones por `id` (nunca se
+  pierde una) y el día unido vuelve a subir. La primera versión subía antes de
+  bajar y el segundo teléfono le pisaba al primero sus anotaciones; el test de
+  dos teléfonos lo mostró. Costo: una anotación borrada en un teléfono puede
+  reaparecer si otro teléfono todavía tenía el día con ella. Para que el eco de
+  la propia subida no la resucite, se compara con lo último subido.
+- **Borrar todo.** Con sesión marca como borrado todo lo que el teléfono conoce
+  y deja un indicador: la próxima vuelta trae el espacio completo y borra
+  también lo que solo estaba en otro teléfono.
+- **Reloj.** La vuelta de comidas corre al abrir, al volver a la app y 2 s
+  después de un cambio. En el reloj de cada minuto solo si hay algo para subir
+  o se está mirando /comidas: leer cuesta lecturas de la cuota.
+- **Cerrar sesión** deja las comidas en el teléfono y olvida lo pendiente y la
+  versión. Al iniciar sesión en un teléfono por primera vez (o con otra cuenta)
+  lo que hay se junta con lo de la cuenta. Un teléfono compartido con otra
+  cuenta sumaría lo que ya tenía; es el mismo caso que los gastos sin pregunta
+  y queda anotado.
+- **Pendiente.** Probar entre dos teléfonos reales con cuentas en modo prueba.

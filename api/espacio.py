@@ -22,10 +22,12 @@ import math
 import re
 import secrets
 import uuid
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Body, Depends
 
 import cuenta as c
+import nutricion
 from cuenta import Persona, falla, falla_tope, persona_actual
 
 router = APIRouter()
@@ -36,7 +38,9 @@ DIAS_LAPIDA = 90
 # purgadas: se le manda todo de nuevo para que reemplace su copia.
 DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
-TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "fundador"}
+# Mis comidas (openspec comidas-en-la-cuenta): van solo al espacio personal.
+TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada"}
+TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "fundador"} | TIPOS_COMIDAS
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
 
@@ -178,6 +182,85 @@ def _item_lista_valido(d: dict, id_reg: str) -> bool:
     )
 
 
+# ---------------------------------------------------------------------------
+# Mis comidas (openspec comidas-en-la-cuenta)
+# ---------------------------------------------------------------------------
+MAXIMO_ANOTACIONES_POR_DIA = 60
+MAXIMO_PARTES_POR_COMIDA = 20  # el mismo tope que MAX_PARTES_POR_COMIDA en comidasGuardadas.ts
+MOMENTOS = {"desayuno", "almuerzo", "merienda", "cena", "colacion"}
+ORIGENES = {"corte", "fresco", "sepa", "propio", "usuarios"}
+CAMPOS_ANOTACION = {"id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "gramos", "por100"}
+METAS = {"kcal", "proteinas", "hidratos", "grasas"}
+
+
+def _tabla_comida_valida(t) -> bool:
+    """Una tabla cada 100 g: solo numeros finitos y que cierre (nutricion.tabla_valida)."""
+    return (
+        isinstance(t, dict) and 0 < len(t) <= 20
+        and all(isinstance(k, str) and len(k) <= 30 and _numero(v, -1e6, 1e6) for k, v in t.items())
+        and nutricion.tabla_valida(t)
+    )
+
+
+def _anotacion_valida(a) -> bool:
+    return (
+        isinstance(a, dict) and set(a) <= CAMPOS_ANOTACION
+        and isinstance(a.get("id"), str) and bool(_ID.match(a["id"]))
+        and _texto(a.get("nombre"), 120, vacio=False)
+        and a.get("origen") in ORIGENES
+        and _numero(a.get("gramos"), 1, 5000)
+        and (a.get("momento") is None or a["momento"] in MOMENTOS)
+        and (a.get("estado") is None or a["estado"] in ("crudo", "cocido"))
+        and all(a.get(k) is None or _texto(a[k], 200) for k in ("codigo", "como", "nota", "porcion"))
+        and (a.get("personas") is None or (isinstance(a["personas"], int) and not isinstance(a["personas"], bool) and 0 <= a["personas"] <= 1_000_000))
+        and _tabla_comida_valida(a.get("por100"))
+    )
+
+
+def _comidas_dia_valido(d: dict, id_reg: str) -> bool:
+    fecha, anotaciones = d.get("fecha"), d.get("anotaciones")
+    if set(d) != {"fecha", "anotaciones"} or not isinstance(fecha, str) or not _FECHA.match(fecha) or id_reg != f"cd-{fecha}":
+        return False
+    try:
+        dia = date.fromisoformat(fecha)
+    except ValueError:
+        return False
+    if dia > c.hoy_utc() + timedelta(days=1):
+        return False
+    if not isinstance(anotaciones, list) or not 1 <= len(anotaciones) <= MAXIMO_ANOTACIONES_POR_DIA:
+        return False
+    return all(_anotacion_valida(a) for a in anotaciones) and len({a["id"] for a in anotaciones}) == len(anotaciones)
+
+
+def _comidas_metas_validas(d: dict, id_reg: str) -> bool:
+    return id_reg == "cm" and set(d) <= METAS and all(_numero(v, 0, 100_000) for v in d.values())
+
+
+def _producto_propio_valido(d: dict, id_reg: str) -> bool:
+    return (
+        set(d) <= {"id", "nombre", "codigo", "tabla"}
+        and isinstance(d.get("id"), str) and bool(_ID.match(d["id"])) and id_reg == f"pp-{d['id']}"
+        and _texto(d.get("nombre"), 120, vacio=False)
+        and (d.get("codigo") is None or _texto(d["codigo"], 30))
+        and _tabla_comida_valida(d.get("tabla"))
+    )
+
+
+def _comida_guardada_valida(d: dict, id_reg: str) -> bool:
+    partes = d.get("partes")
+    return (
+        set(d) == {"id", "nombre", "partes"}
+        and isinstance(d["id"], str) and bool(_ID.match(d["id"])) and id_reg == f"cg-{d['id']}"
+        and _texto(d.get("nombre"), 120, vacio=False)
+        and isinstance(partes, list) and 1 <= len(partes) <= MAXIMO_PARTES_POR_COMIDA
+        and all(_anotacion_valida(p) for p in partes)
+    )
+
+
+def _es_comida(reg: dict | None) -> bool:
+    return bool(reg) and not reg.get("borrado") and reg.get("tipo") in TIPOS_COMIDAS
+
+
 def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | None, bool]:
     """(id, tipo, datos, borrado), o falla con el id que no sirve.
 
@@ -189,6 +272,9 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
     tipo = r.get("tipo")
     if tipo not in TIPOS_DEL_TELEFONO:
         raise falla(422, "dato_invalido", "Un gasto no tiene el formato esperado.", id=id_reg)
+    # Lo que come cada uno es de cada uno: nunca en el espacio de un hogar.
+    if tipo in TIPOS_COMIDAS and conocidos is not None:
+        raise falla(422, "dato_invalido", "Lo de Mis comidas se guarda solo en tu cuenta personal.", id=id_reg)
     if r.get("borrado") is True:
         return id_reg, tipo, None, True
     datos = r.get("datos")
@@ -202,6 +288,10 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
         else _fijos_validos(datos, id_reg, conocidos) if tipo == "fijos"
         else _item_lista_valido(datos, id_reg) if tipo == "item_lista"
         else _fundador_valido(datos, id_reg) if tipo == "fundador"
+        else _comidas_dia_valido(datos, id_reg) if tipo == "comidas_dia"
+        else _comidas_metas_validas(datos, id_reg) if tipo == "comidas_metas"
+        else _producto_propio_valido(datos, id_reg) if tipo == "producto_propio"
+        else _comida_guardada_valida(datos, id_reg) if tipo == "comida_guardada"
         else _rubros_validos(datos, id_reg)
     )
     if not ok:
@@ -249,6 +339,7 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
         ahora = c.ahora_ms()
         escrituras = []
         en_lista = esp.get("items_lista", 0)
+        en_comidas = esp.get("registros_comidas", 0)
         afuera = []
         for id_reg, tipo, datos, borrado in cambios:
             anterior = anteriores[id_reg]
@@ -263,7 +354,12 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
             if suma > 0 and en_lista >= c.TOPES["items_lista_por_espacio"]["valor"]:
                 afuera.append(id_reg)
                 continue
+            suma_comidas = int(_es_comida(nuevo)) - int(_es_comida(anterior))
+            if suma_comidas > 0 and en_comidas >= c.TOPES["registros_comidas_por_espacio"]["valor"]:
+                afuera.append(id_reg)
+                continue
             en_lista += suma
+            en_comidas += suma_comidas
             vivos += int(_vivo(nuevo)) - int(_vivo(anterior))
             anteriores[id_reg] = nuevo
             version += 1
@@ -274,7 +370,7 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
         for id_reg, nuevo in escrituras:
             t.set(_registros(id_espacio), id_reg, nuevo)
         if escrituras:
-            esp.update(version=version, registros=vivos, items_lista=en_lista)
+            esp.update(version=version, registros=vivos, items_lista=en_lista, registros_comidas=en_comidas)
             t.set("espacios", id_espacio, esp)
         if rechazados is not None:
             rechazados[:] = afuera  # la transaccion puede reintentarse
@@ -372,7 +468,9 @@ def subir(espacio: str = Body(...), registros: list = Body(...), p: Persona = De
     purga.quizas(al, espacio)
     respuesta = {"version": version, "aceptados": len(cambios) - len(rechazados)}
     if rechazados:
-        respuesta.update(rechazados=rechazados, mensaje=c.TOPES["items_lista_por_espacio"]["mensaje"])
+        de_comidas = {i for i, tipo, *_ in cambios if tipo in TIPOS_COMIDAS}
+        tope = "registros_comidas_por_espacio" if any(i in de_comidas for i in rechazados) else "items_lista_por_espacio"
+        respuesta.update(rechazados=rechazados, mensaje=c.TOPES[tope]["mensaje"])
     return respuesta
 
 

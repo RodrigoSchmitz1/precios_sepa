@@ -6,6 +6,16 @@
 */
 import type { TablaNutricional } from "../types";
 import type { Metas } from "./comidas";
+import {
+  ID_METAS,
+  idDeDia,
+  idDeGuardada,
+  idDePropio,
+  marcarPendientesComidas,
+  pedirBorrarTodoEnLaCuenta,
+  uidConSesion,
+  type PendienteComida,
+} from "./comidasPendientes";
 
 const CLAVE = "changuito.comidas.v1";
 const CLAVE_METAS = "changuito.comidas.metas.v1";
@@ -92,7 +102,7 @@ export function correrDia(fecha: string, dias: number): string {
   return fechaLocal(new Date(anio, mes - 1, dia + dias));
 }
 
-function esAnotacion(x: unknown): boolean {
+export function esAnotacion(x: unknown): boolean {
   const a = x as Anotacion;
   return typeof a?.id === "string" && typeof a.nombre === "string" && typeof a.gramos === "number" && typeof a.por100?.kcal === "number";
 }
@@ -104,19 +114,41 @@ export function leerDias(): Dias {
   return Object.fromEntries(Object.entries(dias).filter(([, a]) => Array.isArray(a)).map(([f, a]) => [f, a.filter(esAnotacion)]));
 }
 
-export function guardarDias(dias: Dias): boolean {
-  return escribir(CLAVE, Object.fromEntries(Object.entries(dias).filter(([, a]) => a.length > 0)));
+/**
+ * Lo que cambio entre dos versiones de una coleccion con id, como pendientes de
+ * la cuenta (openspec comidas-en-la-cuenta): cada dia, producto propio o comida
+ * guardada que cambia, o que ya no esta, queda marcado para subir.
+ */
+function marcarCambios<T>(antes: Map<string, T>, despues: Map<string, T>, tipo: PendienteComida["tipo"]): void {
+  if (!uidConSesion()) return;
+  const cambios: PendienteComida[] = [];
+  for (const [id, valor] of despues) if (JSON.stringify(antes.get(id)) !== JSON.stringify(valor)) cambios.push({ id, tipo, borrado: false });
+  for (const id of antes.keys()) if (!despues.has(id)) cambios.push({ id, tipo, borrado: true });
+  marcarPendientesComidas(cambios);
+}
+
+/** marcar=false: lo que llega de la cuenta se guarda sin volver a subirlo. */
+export function guardarDias(dias: Dias, marcar = true): boolean {
+  const vivos = Object.entries(dias).filter(([, a]) => a.length > 0);
+  if (marcar) marcarCambios(new Map(Object.entries(leerDias()).filter(([, a]) => a.length > 0).map(([f, a]) => [idDeDia(f), a])), new Map(vivos.map(([f, a]) => [idDeDia(f), a])), "comidas_dia");
+  return escribir(CLAVE, Object.fromEntries(vivos));
 }
 
 export const leerMetas = () => leer<Metas>(CLAVE_METAS, esObjeto, {});
-export const guardarMetas = (metas: Metas) => escribir(CLAVE_METAS, metas);
+export function guardarMetas(metas: Metas, marcar = true): boolean {
+  if (marcar && JSON.stringify(leerMetas()) !== JSON.stringify(metas)) marcarPendientesComidas([{ id: ID_METAS, tipo: "comidas_metas", borrado: false }]);
+  return escribir(CLAVE_METAS, metas);
+}
 
 export function leerPropios(): ProductoPropio[] {
   return leer<ProductoPropio[]>(CLAVE_PROPIOS, Array.isArray, []).filter(
     (p) => typeof p?.nombre === "string" && typeof p.tabla?.kcal === "number",
   );
 }
-export const guardarPropios = (propios: ProductoPropio[]) => escribir(CLAVE_PROPIOS, propios);
+export function guardarPropios(propios: ProductoPropio[], marcar = true): boolean {
+  if (marcar) marcarCambios(new Map(leerPropios().map((p) => [idDePropio(p.id), p])), new Map(propios.map((p) => [idDePropio(p.id), p])), "producto_propio");
+  return escribir(CLAVE_PROPIOS, propios);
+}
 
 export function estadoRecordado(corte: string): EstadoCorte | null {
   return leer<Record<string, EstadoCorte>>(CLAVE_ESTADOS, esObjeto, {})[corte] ?? null;
@@ -134,7 +166,10 @@ export function leerComidasGuardadas(): ComidaGuardada[] {
     (c) => typeof c?.id === "string" && typeof c.nombre === "string" && Array.isArray(c.partes),
   ).map((c) => ({ ...c, partes: c.partes.filter(esAnotacion) }));
 }
-export const guardarComidasGuardadas = (comidas: ComidaGuardada[]) => escribir(CLAVE_GUARDADAS, comidas);
+export function guardarComidasGuardadas(comidas: ComidaGuardada[], marcar = true): boolean {
+  if (marcar) marcarCambios(new Map(leerComidasGuardadas().map((c) => [idDeGuardada(c.id), c])), new Map(comidas.map((c) => [idDeGuardada(c.id), c])), "comida_guardada");
+  return escribir(CLAVE_GUARDADAS, comidas);
+}
 
 /** Suma una comida guardada, o dice por que no se puede. Copia los valores de cada parte. */
 export function sumarComidaGuardada(
@@ -151,8 +186,20 @@ export function sumarComidaGuardada(
   return { comidas: [...comidas, { id: nuevoId(), nombre: limpio, partes: copia }] };
 }
 
-/** "Borrar todo lo de Mis comidas". */
+/**
+ * "Borrar todo lo de Mis comidas". Con sesion, tambien se borra de la cuenta:
+ * lo que este telefono conoce queda marcado, y un indicador hace que la
+ * proxima vuelta borre ademas lo que solo estaba en otro telefono.
+ */
 export function borrarTodo(): void {
+  if (uidConSesion()) {
+    guardarDias({});
+    guardarMetas({}, false);
+    guardarPropios([]);
+    guardarComidasGuardadas([]);
+    marcarPendientesComidas([{ id: ID_METAS, tipo: "comidas_metas", borrado: true }]);
+    pedirBorrarTodoEnLaCuenta(true);
+  }
   memoria.clear();
   for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_AVISO_COMPARTIR]) {
     try {

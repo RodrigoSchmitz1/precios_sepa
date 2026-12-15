@@ -40,13 +40,16 @@ import {
   type Anotacion,
   type Momento,
 } from "../utils/comidasGuardadas";
+import { useCuenta } from "../contexto/cuenta";
+import { EVENTO_COMIDAS_REMOTAS, leerPendientesComidas } from "../utils/comidasPendientes";
 import { fechaEnPalabras } from "../utils/formato";
 import { formatearValor } from "../utils/nutricion";
 
 /*
   Mis comidas (openspec registro-de-comidas): lo que comiste, con sus gramos.
   Todo queda en el telefono (utils/comidasGuardadas.ts); la API solo sirve los
-  cortes y las tablas.
+  cortes y las tablas. Con una sesion iniciada se copia ademas a la cuenta
+  (openspec comidas-en-la-cuenta, utils/sincronizarComidas.ts).
 */
 
 const CAMPO = "rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
@@ -72,7 +75,35 @@ const BOTON_DE_REPETIR = "rounded-xl border border-linea-fuerte text-sm font-bol
 /** `desde` es el dia que se miraba al hacerlo: el aviso se ve solo ahi. */
 type Aviso = { texto: string; fecha: string; ids: string[]; desde: string };
 
+/** Donde esta lo que anotaste: solo con las cuentas prendidas. */
+function EstadoDelRespaldo() {
+  const { activo, cuenta, revision, consultar } = useCuenta();
+  useEffect(() => consultar(), [consultar]);
+  // revision sube cada vez que se sincroniza: ahi se vuelve a mirar si falta subir algo.
+  const faltaSubir = useMemo(() => (revision >= 0 ? leerPendientesComidas().length : 0), [revision]);
+  if (activo !== true) return null;
+  return (
+    <p className="text-xs text-tinta-suave mb-3" role="status">
+      {cuenta ? (
+        faltaSubir > 0 ? (
+          "Respaldando en tu cuenta…"
+        ) : (
+          "Respaldado en tu cuenta"
+        )
+      ) : (
+        <>
+          Solo en este teléfono.{" "}
+          <Link to="/gastos#cuenta" className="text-marca underline underline-offset-2">
+            Iniciá sesión para no perderlo
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
+
 function ComidasPage() {
+  const { cuenta } = useCuenta();
   const [dias, setDias] = useState(leerDias);
   const [metas, setMetas] = useState(leerMetas);
   const [propios, setPropios] = useState(leerPropios);
@@ -92,6 +123,18 @@ function ComidasPage() {
   const [borrando, setBorrando] = useState(false);
   const hoy = fechaLocal();
   const fecha = elegida ?? hoy;
+
+  // Lo que llego de la cuenta (otro telefono) se vuelve a leer.
+  useEffect(() => {
+    const releer = () => {
+      setDias(leerDias());
+      setMetas(leerMetas());
+      setPropios(leerPropios());
+      setGuardadas(leerComidasGuardadas());
+    };
+    window.addEventListener(EVENTO_COMIDAS_REMOTAS, releer);
+    return () => window.removeEventListener(EVENTO_COMIDAS_REMOTAS, releer);
+  }, []);
 
   useEffect(() => {
     let cancelado = false;
@@ -229,6 +272,8 @@ function ComidasPage() {
         )}
       </section>
 
+      <EstadoDelRespaldo />
+
       <SemanaDeComidas semana={lasemana} nutriente={nutriente} meta={metas[nutriente]} onNutriente={setNutriente} />
 
       {sinGuardar && (
@@ -357,7 +402,7 @@ function ComidasPage() {
       <div className="mt-4 space-y-2">
         <p className="text-xs text-tinta-suave leading-relaxed">
           Cortes, frutas y verduras: USDA FoodData Central (dominio público). Son valores de referencia: la grasa real depende de cuánta grasa tenga la
-          pieza. Productos del súper: Open Food Facts (ODbL). Tus productos: cargados por vos. Todo queda en este teléfono.
+          pieza. Productos del súper: Open Food Facts (ODbL). Tus productos: cargados por vos. {cuenta ? "Con tu sesión iniciada, se copia a tu cuenta; no lo ve nadie más." : "Todo queda en este teléfono."}
         </p>
         <p className="text-xs">
           <Link to="/como-se-calcula" className="text-marca underline underline-offset-2">
@@ -366,7 +411,7 @@ function ComidasPage() {
         </p>
         {borrando ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-tinta">Se borran tus comidas, comidas guardadas, metas y productos de este teléfono.</p>
+            <p className="text-sm text-tinta">{cuenta ? "Se borran tus comidas, comidas guardadas, metas y productos de este teléfono y de tu cuenta." : "Se borran tus comidas, comidas guardadas, metas y productos de este teléfono."}</p>
             <button
               type="button"
               onClick={() => {

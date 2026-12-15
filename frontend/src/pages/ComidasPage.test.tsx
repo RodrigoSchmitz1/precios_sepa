@@ -467,4 +467,28 @@ describe("Mis comidas, de todos los días", () => {
     await tocar(boton("Guardar metas"));
     expect(texto()).toContain("Te pasaste 20 g de hidratos");
   });
+
+  describe("el respaldo en la cuenta (openspec comidas-en-la-cuenta)", () => {
+    const sesion = (activo: boolean, conCuenta: boolean) =>
+      ({ ...CUENTA_APAGADA, activo, cuenta: conCuenta ? ({ uid: "ro", espacio_personal: "p_ro" } as never) : null }) as typeof CUENTA_APAGADA;
+
+    it("sin cuentas prendidas no dice nada del respaldo", async () => {
+      await mostrar(sesion(false, false));
+      expect(texto()).not.toContain("Respaldado");
+      expect(texto()).not.toContain("Solo en este teléfono");
+      expect(texto()).toContain("Todo queda en este teléfono");
+    });
+
+    it("sin sesión dice que está solo en el teléfono y lleva a iniciar sesión", async () => {
+      await mostrar(sesion(true, false));
+      expect(texto()).toContain("Solo en este teléfono");
+      expect(contenedor.querySelector('a[href="/gastos#cuenta"]')).not.toBeNull();
+    });
+
+    it("con sesión dice que está respaldado en la cuenta", async () => {
+      await mostrar(sesion(true, true));
+      expect(texto()).toContain("Respaldado en tu cuenta");
+      expect(texto()).toContain("se copia a tu cuenta");
+    });
+  });
 });

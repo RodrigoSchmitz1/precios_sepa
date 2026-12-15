@@ -15,10 +15,13 @@ const API_BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000/api";
 export class FallaCuenta extends Error {
   estado: number;
   motivo: string;
-  constructor(estado: number, motivo: string, mensaje: string) {
+  /** El registro que la API rechazo, cuando dice cual (422 dato_invalido, 413 bytes_por_gasto). */
+  id?: string;
+  constructor(estado: number, motivo: string, mensaje: string, id?: string) {
     super(mensaje);
     this.estado = estado;
     this.motivo = motivo;
+    this.id = id;
   }
 }
 
@@ -37,9 +40,12 @@ export type ResumenCuenta = {
   version_texto_estudios: string;
 };
 
+/** Los de Mis comidas (openspec comidas-en-la-cuenta): solo en el espacio personal. */
+export type TipoDeComidas = "comidas_dia" | "comidas_metas" | "producto_propio" | "comida_guardada";
+
 export type RegistroApi = {
   id: string;
-  tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "fundador" | "ex_miembro";
+  tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "fundador" | "ex_miembro" | TipoDeComidas;
   datos: Record<string, unknown> | null;
   borrado: boolean;
   version: number;
@@ -55,7 +61,7 @@ export type RespuestaCambios = {
   completo: boolean;
 };
 
-export type RegistroSubida = { id: string; tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "fundador"; datos?: unknown; borrado?: boolean };
+export type RegistroSubida = { id: string; tipo: "gasto" | "pago_entre_miembros" | "rubros" | "fijos" | "item_lista" | "fundador" | TipoDeComidas; datos?: unknown; borrado?: boolean };
 
 /** El pedido base. `quiere` permite reemplazar fetch en los tests. */
 export async function pedir<T>(ruta: string, cuerpo: unknown = {}, quiere: typeof fetch = fetch): Promise<T> {
@@ -77,15 +83,17 @@ export async function pedir<T>(ruta: string, cuerpo: unknown = {}, quiere: typeo
   if (!respuesta.ok) {
     let motivo = "error";
     let mensaje = "No se pudo completar. Probá de nuevo en un rato.";
+    let id: string | undefined;
     try {
       const detalle = (await respuesta.json())?.detail;
       if (typeof detalle?.motivo === "string") motivo = detalle.motivo;
       if (typeof detalle?.mensaje === "string") mensaje = detalle.mensaje;
+      if (typeof detalle?.id === "string") id = detalle.id;
       if (detalle?.activo === false) motivo = "apagado";
     } catch {
       /* sin cuerpo JSON: un error del balanceador */
     }
-    throw new FallaCuenta(respuesta.status, motivo, mensaje);
+    throw new FallaCuenta(respuesta.status, motivo, mensaje, id);
   }
   return (await respuesta.json()) as T;
 }

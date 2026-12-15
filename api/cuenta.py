@@ -50,6 +50,8 @@ TOPES: dict[str, dict] = {
     "gastos_por_espacio": {"valor": 3000, "mensaje": "Llegaste a 3.000 gastos en la nube. Borrá algunos viejos para seguir sumando; los nuevos quedan guardados en el teléfono."},
     # El mismo tope que MAXIMO_PRODUCTOS en frontend/src/utils/lista.ts.
     "items_lista_por_espacio": {"valor": 50, "mensaje": "La lista del hogar llegó a 50 productos."},
+    # Mis comidas (openspec comidas-en-la-cuenta): un registro por dia, mas metas, productos propios y comidas guardadas.
+    "registros_comidas_por_espacio": {"valor": 1500, "mensaje": "Llegaste al tope de lo que Mis comidas guarda en la nube. Lo nuevo queda en el teléfono; borrá días viejos para seguir respaldando."},
     "bytes_por_gasto": {"valor": 16 * 1024, "mensaje": "Ese gasto es demasiado grande para subirlo a la nube. Queda guardado en el teléfono."},
     "por_tanda": {"valor": 50, "mensaje": "Se suben hasta 50 gastos por vez."},
     "invitaciones_por_dia": {"valor": 10, "mensaje": "Ya hiciste 10 invitaciones hoy. Probá de nuevo mañana."},
@@ -80,6 +82,10 @@ def activas() -> bool:
 
 def ahora_ms() -> int:
     return int(time.time() * 1000)
+
+
+def hoy_utc():
+    return datetime.fromtimestamp(ahora_ms() / 1000, timezone.utc).date()
 
 
 def espacio_personal(uid: str) -> str:

@@ -14,7 +14,7 @@ import { consultarActivos } from "../utils/especial";
 
 const RESPONSABLE = "Rodrigo Schmitz";
 const CONTACTO = "rodri.schmitz@gmail.com";
-const ACTUALIZADA = "14 de diciembre de 2026";
+const ACTUALIZADA = "15 de diciembre de 2026";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
@@ -46,6 +46,16 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: 
       "Tu mes (lo que te queda, la agenda, el calendario, tu ahorro y el distintivo de socio fundador) se calcula en tu teléfono con lo que ya cargaste y no se comparte con nadie. No te pedimos tu ingreso. El historial no es dinero ni se canjea, y para compartirlo con marcas antes te vamos a pedir permiso aparte.",
       "Con cuenta, se guarda además en tu cuenta el mes desde el que sos socio fundador, para que no lo pierdas al cambiar de teléfono.",
       "Si compartís tu ahorro, es una imagen con la cifra, desde cuándo y el link a Changuito, sin gastos, productos ni súper.",
+    ],
+  },
+  {
+    id: "comidas",
+    titulo: "Mis comidas",
+    parrafos: [
+      "Lo que anotás en Mis comidas (tus comidas de cada día, tus metas, tus productos y tus comidas guardadas) queda en tu teléfono. Sin cuenta no sale de ahí.",
+      "Con cuenta, se copia además a tu espacio personal en el servidor de Changuito (Firestore de Google, en Estados Unidos), para que no lo pierdas si cambiás de teléfono. Lo ves solo vos: no se copia nunca al espacio de tu hogar, no lo ven sus miembros y no se mezcla con tus gastos.",
+      "Con \"Borrar todo lo de Mis comidas\" se borra de tu teléfono y de tu cuenta. Con \"Borrar mi cuenta\" se borra junto con el resto.",
+      ...(cuentasActivas ? [] : [NO_ACTIVA]),
     ],
   },
   {
