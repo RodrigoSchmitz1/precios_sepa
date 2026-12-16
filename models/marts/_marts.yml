@@ -68,10 +68,13 @@ models:
           expression: "formato = 'mayorista' OR NOT precio_creible OR (precio_mas_bajo <= precio_mediano AND precio_mediano <= precio_mas_alto)"
       - dbt_utils.expression_is_true:
           expression: "diferencia_pct >= 0"
-      # Un producto llega al mart por tener 2+ cadenas creibles, asi que nunca
-      # pueden estar todas descartadas.
+      # Nunca pueden estar todas descartadas: un producto llega al mart con 2+
+      # cadenas creibles, o con 1 solo si tiene exactamente dos empresas y la mas
+      # barata quedo sin verificar (PRECIO BAJO CON UNA SOLA EMPRESA PARA
+      # COMPARAR, 2026-12-15). Antes pedia "<= cadenas - 2" y esa excepcion lo
+      # puso en rojo en 598 filas el 16-12.
       - dbt_utils.expression_is_true:
-          expression: "cadenas_descartadas <= cadenas - 2"
+          expression: "cadenas_descartadas <= cadenas - 1"
     columns:
       - name: fecha_datos
         tests: [not_null]
