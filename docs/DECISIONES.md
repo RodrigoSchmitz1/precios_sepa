@@ -3459,3 +3459,18 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
 - **Línea de base con comida pesada: pendiente.** Falta armar los 30 platos en
   `datos_privados/platos/` (`foto.jpg` + `pesado.json`) y correr
   `orquestacion/scripts/medir_fotos_del_plato.py`.
+
+## Del ticket al plato (18-12-2026, openspec del-ticket-al-plato)
+
+- **Se sacó la foto del plato.** Fitness es gratis y la foto era el único costo
+  que crecía con cada comida. Queda contar con palabras
+  (`POST /nutricion/leer-plato` solo acepta `texto`; con imagen da 422). Las
+  anotaciones viejas con `desde: "foto"` siguen valiendo.
+- **"Lo que compraste"** sale de los gastos del teléfono (14 días) y de
+  `POST /nutricion/productos` (hasta 60 ids, índice en memoria, sin BigQuery).
+  Un producto sin tabla solo vuelve si es comida (por rubro), así la lavandina
+  no aparece.
+- El precio de la anotación es el del ticket (importe ÷ cantidad) y viaja con la
+  cuenta. El de las demás anotaciones sigue sin viajar, como antes.
+- **Pendiente de medir:** cuántos renglones de comida quedan en "Lo que
+  compraste" con 3 tickets reales (DIA, Coto y otro).

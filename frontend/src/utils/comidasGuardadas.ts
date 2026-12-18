@@ -40,7 +40,8 @@ export type Origen = "corte" | "fresco" | "sepa" | "propio" | "usuarios" | "esti
 export type Momento = "desayuno" | "almuerzo" | "merienda" | "cena" | "colacion";
 
 /** Lo que costaba el kilo al anotar (openspec cuanto-te-cuesta-comer): no cambia si despues cambia el precio. */
-export type CostoGuardado = { precio_kg: number; fuente: "sepa" | "tuyo"; cadena?: string };
+/** "ticket": lo pagado en ese ticket (openspec del-ticket-al-plato), con su fecha. */
+export type CostoGuardado = { precio_kg: number; fuente: "sepa" | "tuyo" | "ticket"; cadena?: string; fecha?: string };
 
 /** Lo que hace falta para saber cuantos gramos se compraron: el desperdicio (%) o la proteina cruda cada 100 g. */
 export type Rinde = { desperdicio?: number; proteinaCruda?: number };
@@ -61,8 +62,10 @@ export type Anotacion = {
   porcion?: string;
   /** Cuantas personas coincidieron en una tabla cargada por usuarios. */
   personas?: number;
-  /** "foto": los gramos los estimo la foto del plato y la persona los confirmo. */
-  desde?: "foto";
+  /** "ticket": salio de "Lo que compraste". "foto": anotaciones viejas de la foto del plato. */
+  desde?: "foto" | "ticket";
+  /** El renglon del ticket: asi se descuenta lo que queda del envase. */
+  del_ticket?: { gasto: string; renglon: number };
   /** El id_producto de SEPA, si se anoto un producto del super. */
   producto?: string;
   costo?: CostoGuardado;
@@ -300,7 +303,7 @@ export function borrarTodo(): void {
     pedirBorrarTodoEnLaCuenta(true);
   }
   memoria.clear();
-  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR, CLAVE_PESOS, CLAVE_PERFIL, CLAVE_AJUSTE_DESCARTADO]) {
+  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR, CLAVE_PESOS, CLAVE_PERFIL, CLAVE_AJUSTE_DESCARTADO, "changuito.ya-no-tengo.v1"]) {
     try {
       window.localStorage.removeItem(clave);
     } catch {

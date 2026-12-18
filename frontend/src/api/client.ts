@@ -21,7 +21,7 @@ import type {
   ProductoSugerido,
   PromoCerca,
   ResultadoLista,
-  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, ParteParaCorregir, TablaDeUsuarios } from "../types";
+  ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, ParteParaCorregir, TablaDeUsuarios, InfoDeProducto } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 
@@ -502,19 +502,19 @@ export async function leerTablaDelEnvase(foto: string): Promise<LecturaDeTabla> 
   return respuesta.json();
 }
 
-/** Las partes de un plato leidas de una foto (openspec foto-del-plato). foto: JPEG en base64,
- *  sin el prefijo data:. Trae que alimento es cada parte y los gramos; los valores salen de las bases. */
-export async function leerPlato(foto: string | null, texto?: string): Promise<LecturaDePlato> {
+/** Las partes de un plato contado con palabras. Trae que alimento es cada parte y
+ *  los gramos; los valores salen de las bases. */
+export async function leerPlato(texto: string): Promise<LecturaDePlato> {
   const respuesta = await fetch(`${API_BASE}/nutricion/leer-plato`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...(foto ? { foto } : {}), ...(texto ? { texto } : {}) }),
+    body: JSON.stringify({ texto }),
   });
   if (!respuesta.ok) await fallar(respuesta, "No se pudo leer el plato");
   return respuesta.json();
 }
 
-/** Corrige un plato ya leido con una frase, sin mandar la foto (openspec foto-del-plato-precisa). */
+/** Corrige un plato ya leido con una frase (openspec foto-del-plato-precisa). */
 export async function corregirPlato(partes: ParteParaCorregir[], frase: string): Promise<LecturaDePlato> {
   const respuesta = await fetch(`${API_BASE}/nutricion/corregir-plato`, {
     method: "POST",
@@ -522,6 +522,17 @@ export async function corregirPlato(partes: ParteParaCorregir[], frase: string):
     body: JSON.stringify({ partes, frase }),
   });
   if (!respuesta.ok) await fallar(respuesta, "No se pudo corregir el plato");
+  return respuesta.json();
+}
+
+/** Tabla y tamaño de hasta 60 productos de un ticket (openspec del-ticket-al-plato). */
+export async function nutricionDeProductos(ids: string[]): Promise<{ fecha: string | null; productos: Record<string, InfoDeProducto> }> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/productos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "No se pudieron traer las tablas");
   return respuesta.json();
 }
 

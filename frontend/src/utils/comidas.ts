@@ -5,9 +5,9 @@
   test de Python.
 */
 import type { EfectoDePregunta, TablaNutricional, UmbralesTabla } from "../types";
-import { correrDia, nuevoId, type Anotacion, type ComidaGuardada, type Dias, type Momento } from "./comidasGuardadas";
+import { correrDia, nuevoId, type Anotacion, type ComidaGuardada, type CostoGuardado, type Dias, type Momento } from "./comidasGuardadas";
 import { normalizar } from "./texto";
-import { formatearNumero, formatearPesos } from "./formato";
+import { fechaEnPalabras, formatearNumero, formatearPesos } from "./formato";
 import { formatearValor } from "./nutricion";
 
 /** Lo que se puede anotar de una vez. */
@@ -112,7 +112,7 @@ export function frasesDeMeta(total: Valores, metas: Metas): string[] {
 
 /** De donde sale un valor, para mostrarlo junto a cada alimento. */
 export function fuenteDe(origen: "corte" | "fresco" | "sepa" | "propio" | "usuarios" | "estimado", personas = 1): string {
-  if (origen === "estimado") return "Estimado por una IA a partir de la foto: no es un valor de referencia";
+  if (origen === "estimado") return "Estimado por una IA: no es un valor de referencia";
   if (origen === "corte" || origen === "fresco") return "Valor de referencia del USDA";
   if (origen === "sepa") return "Tabla de Open Food Facts";
   if (origen === "propio") return "Cargado por vos";
@@ -339,6 +339,24 @@ export function costoDeLista(lista: Anotacion[]): { costo: number; proteinas: nu
 }
 
 export const formatearCosto = (valor: number) => formatearPesos(Math.round(valor));
+
+const DIAS_DE_LA_SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/** "hoy", "ayer", "el martes" o "el 3 de diciembre". */
+export function cuandoFue(fecha: string, hoy: string): string {
+  if (fecha === hoy) return "hoy";
+  if (fecha === correrDia(hoy, -1)) return "ayer";
+  if (fecha < correrDia(hoy, -6) || fecha > hoy) return `el ${fechaEnPalabras(fecha)}`;
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  return `el ${DIAS_DE_LA_SEMANA[new Date(anio, mes - 1, dia).getDay()]}`;
+}
+
+/** De donde salio el precio de una anotacion. */
+export function textoDelCosto(costo: CostoGuardado, hoy: string): string {
+  if (costo.fuente === "ticket") return ["precio de tu ticket", costo.cadena, costo.fecha && cuandoFue(costo.fecha, hoy)].filter(Boolean).join(", ");
+  if (costo.fuente === "sepa") return costo.cadena ? `precio de ${costo.cadena} en tu zona` : "precio del súper";
+  return "tu precio";
+}
 
 /** "Comer hoy te costó $ 6.300 (9 de 10 con precio). 10 g de proteína: $ 525. Lo que más costó: nalga, $ 2.800". */
 export function fraseDelCosto(lista: Anotacion[], cuando = "hoy"): string | null {

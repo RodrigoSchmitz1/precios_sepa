@@ -82,7 +82,9 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: 
     titulo: "Fotos de tickets",
     parrafos: [
       "Si sacás una foto de un ticket, se manda a leer a Google Gemini, en servidores de Estados Unidos. Changuito no la guarda; Google puede conservarla un tiempo limitado solo para detectar abusos. De lo leído se descartan el DNI, la tarjeta, el nombre y el número de cliente; lo demás vuelve a tu teléfono y queda ahí. Antes de la primera foto te lo pedimos con \"Acepto y saco la foto\".",
-      "Lo mismo vale para la foto de un plato (Mis comidas) y la de la tabla de un envase: se mandan a Google Gemini para leerlas y Changuito no las guarda. De la foto del plato volvemos solo qué alimento parece cada parte, los gramos estimados y, si no está en nuestras bases, valores nutricionales estimados por la IA. Evitá sacar personas en la foto.",
+      "Lo mismo vale para la foto de la tabla de un envase: se manda a Google Gemini para leerla y Changuito no la guarda.",
+      "En Fitness no hay foto del plato. Si contás con palabras qué comiste, ese texto se manda a Google Gemini para reconocer las partes y Changuito no lo guarda.",
+      "\"Lo que compraste\" (Fitness) sale de los tickets guardados en tu teléfono. Para mostrar las tablas, la página le pide a Changuito los códigos de esos productos, sin precios, fechas ni datos tuyos, y no los guarda. Lo que marcás como \"Ya no tengo\" queda en el teléfono.",
       "La lectura de fotos todavía no está activa: por ahora podés anotar el monto a mano.",
     ],
   },

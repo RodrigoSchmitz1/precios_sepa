@@ -65,7 +65,7 @@ import { leerCuenta } from "./sincronizar";
 
 export const TANDA_COMIDAS = 50;
 const TIPOS: ReadonlySet<string> = new Set<TipoComida>(["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "perfil_fitness"]);
-const CAMPOS_ANOTACION = ["id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "gramos", "por100"] as const;
+const CAMPOS_ANOTACION = ["id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "desde", "del_ticket", "gramos", "por100"] as const;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const CAMPOS_PERFIL = ["sexo", "nacimiento", "altura", "actividad", "objetivo", "peso_meta", "embarazo_lactancia"] as const;
@@ -90,6 +90,8 @@ export const olvidarSubidos = () => subidos.clear();
 function paraSubir(a: Anotacion): Partial<Anotacion> {
   const copia: Record<string, unknown> = {};
   for (const campo of CAMPOS_ANOTACION) if (a[campo] !== undefined && a[campo] !== null) copia[campo] = a[campo];
+  // El precio del ticket viaja con la anotacion (openspec del-ticket-al-plato).
+  if (a.desde === "ticket" && a.costo) copia.costo = a.costo;
   return copia as Partial<Anotacion>;
 }
 

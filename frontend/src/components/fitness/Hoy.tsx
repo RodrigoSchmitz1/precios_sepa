@@ -26,6 +26,7 @@ import {
   MOTIVO_GRAMOS,
   NOMBRE_DE_MOMENTO,
   recientesYFrecuentes,
+  textoDelCosto,
   totalDelDia,
   valoresPorGramos,
   type Metas,
@@ -49,6 +50,9 @@ import {
   type Momento,
 } from "../../utils/comidasGuardadas";
 import { useCuenta } from "../../contexto/cuenta";
+import { leerGastos } from "../../utils/gastos";
+import { idsComprados, leerYaNoTengo, loQueCompraste, sacarDeLoQueTengo } from "../../utils/loQueCompraste";
+import { useNutricionDeProductos } from "../../utils/nutricionDeProductos";
 import { EVENTO_COMIDAS_REMOTAS, leerPendientesComidas } from "../../utils/comidasPendientes";
 import { fechaEnPalabras, formatearNumero, formatearPesos } from "../../utils/formato";
 import { formatearValor } from "../../utils/nutricion";
@@ -141,7 +145,7 @@ function Hoy() {
   const [error, setError] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState(false);
   // Anotar abierto: con el momento del "+" que se toco o la accion rapida que lo abrio.
-  const [anotando, setAnotando] = useState<{ momento?: Momento; abrirEn?: "foto" | "escanear" } | null>(null);
+  const [anotando, setAnotando] = useState<{ momento?: Momento; abrirEn?: "super" | "escanear" } | null>(null);
   const [metasAbiertas, setMetasAbiertas] = useState(false);
   // Objetivo y perfil (openspec objetivo-y-progreso) y el peso: se vuelve a montar al cambiar lo que dicen.
   const [objetivoAbierto, setObjetivoAbierto] = useState(false);
@@ -151,6 +155,11 @@ function Hoy() {
   const [borrando, setBorrando] = useState(false);
   const hoy = fechaLocal();
   const fecha = elegida ?? hoy;
+  // Lo que salio de tus tickets (openspec del-ticket-al-plato).
+  const [gastos] = useState(leerGastos);
+  const [yaNoTengo, setYaNoTengo] = useState(leerYaNoTengo);
+  const productos = useNutricionDeProductos(idsComprados(gastos, hoy));
+  const comprados = loQueCompraste({ gastos, productos, dias, yaNoTengo, propios, hoy });
 
   // Lo que llego de la cuenta (otro telefono) se vuelve a leer.
   useEffect(() => {
@@ -195,6 +204,14 @@ function Hoy() {
     // alimentoPedido y propioPedido salen de pedido, cortes, frescos y propios.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedido, pedidoPropio, cortes, frescos, propios, setParams]);
+
+  // "N productos quedaron listos" de Mis gastos llega con ?anotar=super.
+  const pedidoDeCompras = params.get("anotar") === "super";
+  useEffect(() => {
+    if (!cortes || !pedidoDeCompras) return;
+    setAnotando({ abrirEn: "super" });
+    setParams({}, { replace: true });
+  }, [cortes, pedidoDeCompras, setParams]);
 
   const avisarSiNoGuardo = (guardado: boolean) => !guardado && setSinGuardar(true);
 
@@ -283,6 +300,7 @@ function Hoy() {
       {error && <p className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">{error}</p>}
 
       <AccionesRapidas
+        conSuper={comprados.some((p) => p.tabla)}
         conAyer={anterior.length > 0}
         deshabilitado={!cortes}
         onElegir={(accion: AccionRapida) => {
@@ -316,6 +334,8 @@ function Hoy() {
           frescos={frescos}
           momentoInicial={anotando.momento}
           abrirEn={anotando.abrirEn}
+          comprados={comprados}
+          onYaNoTengo={(p) => setYaNoTengo(sacarDeLoQueTengo(p, yaNoTengo, hoy))}
           inicial={desdeFicha ? frescos.find((a) => a.clave === desdeFicha) : undefined}
           inicialCorte={desdeFicha ? cortes.cortes.find((c) => c.clave === desdeFicha) : undefined}
           inicialPropio={desdeFicha?.startsWith("propio:") ? propios.find((p) => `propio:${p.id}` === desdeFicha) : undefined}
@@ -514,9 +534,11 @@ function Renglon({ anotacion: a, onGramos, onPrecio, onBorrar, onCopiar }: Rengl
               {formatearCosto(costo)}
               <span className="block text-xs text-tinta-suave">
                 {pagados !== a.gramos && `${formatearNumero(pagados)} g pagados${conversionDeCocido(a) ? " (crudo, según la proteína)" : " (con cáscara)"} · `}
-                {a.costo.fuente === "sepa"
-                  ? `${formatearPesos(a.costo.precio_kg)} el kilo${a.costo.cadena ? `, precio de ${a.costo.cadena} en tu zona` : ""}`
-                  : `${formatearPesos(a.costo.precio_kg)} el kilo, tu precio`}
+                {a.costo.fuente === "ticket"
+                  ? textoDelCosto(a.costo, fechaLocal())
+                  : a.costo.fuente === "sepa"
+                    ? `${formatearPesos(a.costo.precio_kg)} el kilo${a.costo.cadena ? `, precio de ${a.costo.cadena} en tu zona` : ""}`
+                    : `${formatearPesos(a.costo.precio_kg)} el kilo, tu precio`}
               </span>
             </p>
           )}

@@ -840,7 +840,16 @@ export type AlimentoFresco = {
   cocido?: TablaNutricional & { como: string; unidades?: UnidadDeAlimento[] };
 };
 
-/* Foto del plato (openspec foto-del-plato). */
+/* Los productos de un ticket (openspec del-ticket-al-plato). */
+export type InfoDeProducto = {
+  tabla: TablaNutricional | null;
+  /** Gramos o cc de un envase; null si no se sabe. */
+  tamano: number | null;
+  unidad_normalizada: string | null;
+  nombre: string;
+};
+
+/* Contar el plato con palabras (openspec del-ticket-al-plato). */
 export type ParteLeida = {
   /** "corte:pollo-pechuga-sin-piel", "fresco:papa" o "plato:pure-de-papas"; null si no esta en las bases. */
   clave: string | null;

@@ -12,6 +12,7 @@ import json
 import statistics
 from pathlib import Path
 
+import compartir
 import mismo_producto
 
 RUTA_DATOS = Path(__file__).parent / "datos" / "nutricion.json"
@@ -212,6 +213,39 @@ def _motivo_sin_precios(indice: dict, cadenas: set | None) -> str | None:
     if cadenas and not cadenas & mismo_producto.cadenas_con_precio(indice):
         return "Ninguna de esas cadenas tiene precios hoy"
     return None
+
+
+# Los rubros que se comen (la taxonomia es de categorizar.py): un producto sin
+# tabla solo vuelve si es comida, asi la lavandina no aparece en "Lo que compraste".
+RUBROS_DE_COMIDA = frozenset({
+    "Lacteos", "Carnes", "Almacen", "Panaderia", "Verduleria y frutas",
+    "Aceites y grasas", "Infusiones y azucares", "Condimentos", "Bebidas",
+})
+CATEGORIAS_DE_COMIDA = frozenset({"Alimentos para bebe"})
+
+
+def de_productos(indice: dict, ids: list[str], datos: dict | None = None) -> dict:
+    """Tabla, tamaño y nombre de varios productos a la vez (openspec del-ticket-al-plato),
+    sin precios ni alternativas. Un id desconocido, o algo que no se come, no vuelve."""
+    datos = DATOS if datos is None else datos
+    productos = {}
+    for id_producto in ids:
+        producto = indice.get(id_producto)
+        if producto is None:
+            continue
+        tabla = datos["tablas"].get(producto["id_producto"].lstrip("0"))
+        if not tabla and producto.get("rubro") not in RUBROS_DE_COMIDA and producto.get("categoria") not in CATEGORIAS_DE_COMIDA:
+            continue
+        tamano = _tamano(producto)
+        productos[id_producto] = {
+            "tabla": tabla,
+            "tamano": tamano,
+            "unidad_normalizada": producto.get("unidad_normalizada") if tamano else None,
+            # El mismo nombre legible que muestra el resto del sitio.
+            "nombre": compartir.nombre_legible(
+                mismo_producto.nombre_para_mostrar(producto["descripcion"], producto["categoria"], producto["marca"]), producto["marca"]),
+        }
+    return {"fecha": datos["fecha"], "productos": productos}
 
 
 def ranking(indice: dict, nutriente: str, categoria: str | None = None,

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
 import type { Gasto } from "../../types";
 import { formatearPesos } from "../../utils/formato";
+import { fechaLocal, leerDias } from "../../utils/comidasGuardadas";
+import { idsComprados, loQueCompraste } from "../../utils/loQueCompraste";
+import { useNutricionDeProductos } from "../../utils/nutricionDeProductos";
 import FotoProducto from "../FotoProducto";
 
 /*
@@ -20,6 +24,11 @@ export default function TicketRecienLeido({ gasto, onCerrar }: { gasto: Gasto; o
   const resumen = terminado || reducido;
   const lineas = gasto.lineas;
   const reconocidos = lineas.filter((l) => l.vinculo !== "ninguno").length;
+
+  // Cuantos de este ticket quedaron listos para anotar en Fitness (openspec del-ticket-al-plato).
+  const hoy = fechaLocal();
+  const productos = useNutricionDeProductos(idsComprados([gasto], hoy));
+  const listos = loQueCompraste({ gastos: [gasto], productos, dias: leerDias(), yaNoTengo: {}, hoy }).filter((p) => p.tabla).length;
 
   useEffect(() => {
     caja.current?.scrollIntoView?.({ block: "nearest" });
@@ -41,6 +50,16 @@ export default function TicketRecienLeido({ gasto, onCerrar }: { gasto: Gasto; o
           <p className="mt-1 text-sm font-semibold text-sobre-oscuro-barato">
             {reconocidos} de {lineas.length} productos reconocidos
           </p>
+          {listos > 0 && (
+            <div className="mt-3">
+              <p role="status" className="text-sm">
+                {listos === 1 ? "1 producto quedó listo" : `${listos} productos quedaron listos`} para anotar en Fitness.
+              </p>
+              <Link to="/fitness?anotar=super" className="inline-flex items-center min-h-11 text-sm font-bold underline underline-offset-2">
+                Ver lo que compraste
+              </Link>
+            </div>
+          )}
           <button type="button" onClick={onCerrar} className="mt-3 rounded-2xl bg-white/15 border border-white/20 font-bold min-h-11 px-5">
             Listo
           </button>

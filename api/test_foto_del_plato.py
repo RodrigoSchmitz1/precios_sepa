@@ -1,9 +1,8 @@
-"""La foto del plato (openspec foto-del-plato), sin red ni BigQuery.
+"""Contar un plato con palabras (openspec del-ticket-al-plato), sin red ni BigQuery.
 
     cd api && SIN_BIGQUERY=1 venv/Scripts/python.exe -m unittest test_foto_del_plato -v
 """
 
-import base64
 import json
 import os
 import unittest
@@ -16,7 +15,7 @@ from fastapi.testclient import TestClient
 import foto_del_plato as p
 import main
 
-FOTO = base64.b64encode(b"\xff\xd8\xff no importa").decode()
+TEXTO = "milanesa con pure"
 ITEMS = p.catalogo()
 
 
@@ -29,7 +28,7 @@ class Catalogo(unittest.TestCase):
         self.assertGreater(len(ITEMS), 90)
 
     def test_el_prompt_lista_las_claves_y_pide_estimar_solo_lo_que_falta(self):
-        prompt = p.armar_prompt(ITEMS)
+        prompt = p.armar_prompt(ITEMS, TEXTO)
         self.assertIn("plato:pure-de-papas: Puré de papas", prompt)
         self.assertIn("SOLO si clave es null", prompt)
         self.assertIn("NO escribas por100", prompt)
@@ -120,12 +119,12 @@ class Endpoint(unittest.TestCase):
         self.addCleanup(parche.stop)
         self.cliente = TestClient(main.app)
 
-    def _leer(self, falsa="milanesa", activo="1", foto=FOTO):
+    def _leer(self, falsa="milanesa", activo="1", cuerpo=None):
         entorno = {"FOTOS_DE_TICKETS": activo, "PLATO_FALSO": falsa}
         with mock.patch.dict(os.environ, entorno):
             os.environ.pop("K_SERVICE", None)
             with mock.patch.object(main, "_cliente_gemini_tickets", side_effect=AssertionError("sin Gemini")):
-                return self.cliente.post("/api/nutricion/leer-plato", json={"foto": foto})
+                return self.cliente.post("/api/nutricion/leer-plato", json=cuerpo or {"texto": TEXTO})
 
     def test_milanesa_con_pure(self):
         r = self._leer("milanesa")
@@ -153,7 +152,7 @@ class Endpoint(unittest.TestCase):
         self.assertEqual(parte["nombre"], "Locro")
         self.assertNotIn("estimado", parte)
 
-    def test_foto_sin_comida(self):
+    def test_texto_sin_comida(self):
         self.assertEqual(self._leer("vacio").json(), {"hay_comida": False, "partes": []})
 
     def test_interruptor_apagado(self):
@@ -161,9 +160,10 @@ class Endpoint(unittest.TestCase):
         self.assertEqual(r.status_code, 503)
         self.assertIn("a mano", r.json()["detail"])
 
-    def test_foto_demasiado_grande_o_rota(self):
-        self.assertEqual(self._leer(foto="A" * (main.tickets.MAXIMO_BYTES_POR_FOTO * 2)).status_code, 413)
-        self.assertEqual(self._leer(foto="no es base64!").status_code, 422)
+    def test_con_imagen_da_422_y_no_llega_al_modelo(self):
+        for cuerpo in ({"imagen": "Zm90bw=="}, {"foto": "Zm90bw=="}, {"texto": TEXTO, "imagen": "Zm90bw=="}, {"texto": TEXTO, "foto": "Zm90bw=="}):
+            with self.subTest(cuerpo=list(cuerpo)):
+                self.assertEqual(self._leer(cuerpo=cuerpo).status_code, 422)
 
     def test_tope_por_ip(self):
         main._topes_tickets = main.tickets.Topes(por_hora_por_ip=1)
@@ -197,19 +197,18 @@ class Escala(unittest.TestCase):
         self.assertIsNone(p._porcion([{"gramos": 400}], p.MAXIMO_PORCION_FRESCO))
         self.assertEqual(p._porcion([{"gramos": 400}]), 400)
 
-    def test_el_prompt_muestra_la_porcion_y_la_escala(self):
-        prompt = p.armar_prompt(ITEMS)
+    def test_el_prompt_muestra_la_porcion_y_no_habla_de_fotos(self):
+        prompt = p.armar_prompt(ITEMS, TEXTO)
         self.assertIn("fresco:banana: Banana (porcion tipica 118 g)", prompt)
-        self.assertIn("26 cm", prompt)
-        self.assertIn("cubiertos", prompt)
+        self.assertNotIn("foto", prompt.lower())
 
     def test_lo_que_no_tiene_porcion_va_sin_parentesis(self):
         sin = next(i for i in ITEMS if not i.get("porcion"))
-        self.assertIn(f"{sin['clave']}: {sin['nombre']}\n", p.armar_prompt(ITEMS) + "\n")
+        self.assertIn(f"{sin['clave']}: {sin['nombre']}\n", p.armar_prompt(ITEMS, TEXTO))
 
 
 class TextoYPreguntas(unittest.TestCase):
-    """2.2: texto opcional, solo texto y preguntas con efectos cerrados."""
+    """El texto como dato y las preguntas con efectos cerrados."""
 
     def test_el_texto_va_como_dato_en_el_prompt(self):
         prompt = p.armar_prompt(ITEMS, "napolitana, comí la mitad")
@@ -222,7 +221,7 @@ class TextoYPreguntas(unittest.TestCase):
         self.assertIsNone(p.limpiar_texto("   "))
         self.assertIsNone(p.limpiar_texto(5))
 
-    def test_solo_texto_no_manda_imagen(self):
+    def test_al_modelo_va_solo_texto(self):
         pedidos = []
 
         class Modelos:
@@ -230,12 +229,9 @@ class TextoYPreguntas(unittest.TestCase):
                 pedidos.append(kwargs)
                 return mock.Mock(text='{"hay_comida": true, "partes": []}')
 
-        cliente = mock.Mock(models=Modelos())
-        p.leer_con_gemini(cliente, None, ITEMS, "dos empanadas")
+        p.leer_con_gemini(mock.Mock(models=Modelos()), ITEMS, "dos empanadas")
         self.assertEqual(len(pedidos[0]["contents"]), 1)
-        self.assertIn("no hay foto", pedidos[0]["contents"][0].lower())
-        p.leer_con_gemini(cliente, b"\xff\xd8\xff", ITEMS, "dos empanadas")
-        self.assertEqual(len(pedidos[1]["contents"]), 2)
+        self.assertIsInstance(pedidos[0]["contents"][0], str)
 
     def lectura(self, preguntas, partes=None):
         partes = partes or [{"clave": "plato:pure-de-papas", "nombre": "x", "gramos": 200, "confianza": "alta"}]
@@ -294,34 +290,17 @@ class EndpointNuevo(unittest.TestCase):
             with mock.patch.object(main, "_cliente_gemini_tickets", side_effect=AssertionError("sin Gemini")):
                 return self.cliente.post(f"/api/nutricion/{ruta}", json=cuerpo)
 
-    def test_solo_texto_sin_foto(self):
+    def test_solo_texto(self):
         r = self._post("leer-plato", {"texto": "milanesa con pure"})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(r.json()["partes"]), 2)
 
-    def test_sin_foto_ni_texto_es_un_error(self):
+    def test_sin_texto_es_un_error(self):
         self.assertEqual(self._post("leer-plato", {}).status_code, 422)
         self.assertEqual(self._post("leer-plato", {"texto": "   "}).status_code, 422)
 
-    def test_texto_con_foto_cambia_la_parte(self):
-        capturado = {}
-
-        def leer(cliente, foto, items, texto=None):
-            capturado["texto"] = texto
-            capturado["foto"] = foto
-            return {"hay_comida": True, "partes": [{"clave": "plato:milanesa-de-carne-frita", "nombre": "Milanesa napolitana", "gramos": 150, "confianza": "alta"}]}
-
-        with mock.patch.object(p, "leer_con_gemini", side_effect=leer), mock.patch.dict(os.environ, {"FOTOS_DE_TICKETS": "1"}), \
-                mock.patch.object(main, "_cliente_gemini_tickets", return_value=object()):
-            os.environ.pop("PLATO_FALSO", None)
-            os.environ.pop("K_SERVICE", None)
-            r = self.cliente.post("/api/nutricion/leer-plato", json={"foto": FOTO, "texto": "napolitana, comí la mitad de las papas"})
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(capturado["texto"], "napolitana, comí la mitad de las papas")
-        self.assertIsNotNone(capturado["foto"])
-
     def test_preguntas_en_la_respuesta(self):
-        j = self._post("leer-plato", {"foto": FOTO}, falsa="ensalada").json()
+        j = self._post("leer-plato", {"texto": "ensalada"}, falsa="ensalada").json()
         self.assertEqual(len(j["preguntas"]), 3)
         self.assertEqual(j["preguntas"][0]["opciones"][1]["efecto"]["nombre"], "Aceite")
 
@@ -370,7 +349,7 @@ class EndpointNuevo(unittest.TestCase):
         self.assertEqual(self._post("corregir-plato", {"partes": [], "frase": "x"}).status_code, 422)
         self.assertEqual(self._post("corregir-plato", {"partes": "basura", "frase": "x"}).status_code, 422)
 
-    def test_corregir_sin_foto_y_sin_bigquery(self):
+    def test_corregir_manda_la_frase_sin_bigquery(self):
         prompt = p.armar_prompt_corregir(ITEMS, self.partes(), "era integral")
         self.assertIn('"era integral"', prompt)
         self.assertIn("Arroz blanco, cocido", prompt)

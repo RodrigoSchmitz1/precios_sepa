@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { corregirPlato, leerPlato } from "../../api/client";
 import type { AlimentoFresco, Corte, EfectoDePregunta, LecturaDePlato, ParteLeida, ParteParaCorregir, PreguntaDePlato, TablaNutricional, UmbralesTabla } from "../../types";
 import {
@@ -15,13 +15,12 @@ import {
   valoresPorGramos,
 } from "../../utils/comidas";
 import { fechaLocal, guardarPorciones, leerComidasGuardadas, leerDias, leerPorciones, nuevoId, type Anotacion, type ComidaGuardada, type Dias, type EstadoCorte, type ProductoPropio } from "../../utils/comidasGuardadas";
-import { achicarFoto } from "../../utils/fotos";
 import { normalizar } from "../../utils/texto";
 import { formatearValor } from "../../utils/nutricion";
 
 /*
-  Anotar un plato con una foto (openspec foto-del-plato). La API dice que
-  alimento de nuestras bases es cada parte y cuantos gramos parece; los valores
+  Contar el plato con palabras (openspec del-ticket-al-plato). La API dice que
+  alimento de nuestras bases es cada parte y cuantos gramos son; los valores
   nutricionales salen de esas bases, nunca del modelo. La persona revisa parte
   por parte y recien "Anotar todo" escribe en el dia.
 */
@@ -52,7 +51,7 @@ type Parte = {
   claveApi?: string;
   /** Lo que estimo el modelo, antes de tus porciones: la base para aprender. */
   gramosModelo?: number;
-  /** Los gramos salieron de tus porciones, no solo de la foto. */
+  /** Los gramos salieron de tus porciones, no solo de la lectura. */
   ajustada?: boolean;
 };
 
@@ -128,7 +127,7 @@ function aAnotacion(parte: Parte, umbrales: UmbralesTabla): Anotacion | null {
   if (!tabla || !gramos) return null;
   const { por100, como } = separarTabla(tabla);
   // Lo que no estaba en las bases lo estimo la IA: se anota con su nombre y marcado.
-  if (!o) return { id: nuevoId(), nombre: parte.nombreLeido.trim() || "Comida de la foto", origen: "estimado", desde: "foto", gramos, por100 };
+  if (!o) return { id: nuevoId(), nombre: parte.nombreLeido.trim() || "Comida sin nombre", origen: "estimado", gramos, por100 };
   const esAlimento = o.tipo !== "propio";
   return {
     id: nuevoId(),
@@ -139,7 +138,6 @@ function aAnotacion(parte: Parte, umbrales: UmbralesTabla): Anotacion | null {
     estado: esAlimento && o.grupo !== "Platos" ? (tieneCocido(o) ? parte.estado : "crudo") : undefined,
     como: tieneCocido(o) && parte.estado === "cocido" ? como : undefined,
     nota: o.tipo !== "propio" ? o.corte.nota : undefined,
-    desde: "foto",
     gramos,
     por100,
   };
@@ -160,9 +158,9 @@ function frasePorGramos(gramos: number[]): string {
   return textos.length < 2 ? textos.join("") : `${textos.slice(0, -1).join(", ")} y ${textos[textos.length - 1]}`;
 }
 
-export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAnotarTodo, onVolver, guardadas, dias }: Props) {
+export default function ContarConPalabras({ cortes, umbrales, frescos, propios, onAnotarTodo, onVolver, guardadas, dias }: Props) {
   const [fase, setFase] = useState<"inicio" | "leyendo" | "preguntas" | "revisar" | "sin-comida">("inicio");
-  // Lo que la persona cuenta con palabras, antes de leer.
+  // Lo que la persona cuenta, antes de leer.
   const [texto, setTexto] = useState("");
   const [preguntas, setPreguntas] = useState<PreguntaPendiente[]>([]);
   // "¿Qué cambio?": la frase y si se esta corrigiendo.
@@ -174,7 +172,6 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
   const [error, setError] = useState<string | null>(null);
   // Que parte esta cambiando de alimento ("nueva" para sumar una).
   const [eligiendo, setEligiendo] = useState<string | "nueva" | null>(null);
-  const entrada = useRef<HTMLInputElement>(null);
   const opciones = useMemo(() => opcionesParaElegir(cortes, frescos, propios), [cortes, frescos, propios]);
 
   /** De lo que leyo la API a las partes de la pantalla, con tus porciones aplicadas. */
@@ -199,14 +196,13 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
     });
   };
 
-  const leer = async (foto: File | undefined) => {
-    if (entrada.current) entrada.current.value = "";
+  const leer = async () => {
     const palabras = texto.trim();
-    if (!foto && !palabras) return;
+    if (!palabras) return;
     setFase("leyendo");
     setError(null);
     try {
-      const lectura = await leerPlato(foto ? await achicarFoto(foto) : null, palabras || undefined);
+      const lectura = await leerPlato(palabras);
       if (!lectura.hay_comida || lectura.partes.length === 0) return setFase("sin-comida");
       const nuevas = armarPartes(lectura, true);
       setPartes(nuevas);
@@ -243,7 +239,7 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
     setFase("revisar");
   };
 
-  /** "¿Qué cambio?": las partes de ahora y una frase, sin la foto. Lo editado a mano viaja con sus gramos. */
+  /** "¿Qué cambio?": las partes de ahora y una frase. Lo editado a mano viaja con sus gramos. */
   const corregir = async () => {
     const dicho = frase.trim();
     if (!dicho) return;
@@ -348,13 +344,17 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
 
   return (
     <div className="space-y-3" aria-busy={fase === "leyendo"}>
-      <input ref={entrada} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Foto del plato" onChange={(e) => leer(e.target.files?.[0])} />
-
       {(fase === "inicio" || fase === "leyendo") && (
-        <>
-          <p className="text-sm text-tinta">Sacale una foto al plato y te proponemos qué hay y cuántos gramos. Vos revisás antes de anotar. La foto y lo que escribas se mandan a Google para leerlos y no se guardan.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void leer();
+          }}
+          className="space-y-3"
+        >
+          <p className="text-sm text-tinta">Contá qué comiste y te proponemos las partes y los gramos. Vos revisás antes de anotar. Lo que escribas se manda a Google para leerlo y no se guarda.</p>
           <label className="block">
-            <span className="block text-xs text-tinta-suave mb-1">Contalo con palabras (opcional)</span>
+            <span className="block text-xs text-tinta-suave mb-1">Contalo con palabras</span>
             <input
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
@@ -370,19 +370,14 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={fase === "leyendo"} onClick={() => entrada.current?.click()} className={`${BOTON} disabled:opacity-60`}>
-              {fase === "leyendo" ? "Leyendo el plato…" : "📷 Sacar foto del plato"}
+            <button type="submit" disabled={fase === "leyendo" || !texto.trim()} className={`${BOTON} disabled:opacity-60`}>
+              {fase === "leyendo" ? "Leyendo…" : "Ver las partes"}
             </button>
-            {texto.trim() && (
-              <button type="button" disabled={fase === "leyendo"} onClick={() => leer(undefined)} className={`${BOTON} disabled:opacity-60`}>
-                Anotar solo con el texto
-              </button>
-            )}
             <button type="button" onClick={onVolver} className={BOTON}>
               Buscar a mano
             </button>
           </div>
-        </>
+        </form>
       )}
 
       {fase === "preguntas" && preguntas[0] && (
@@ -407,11 +402,11 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
       {fase === "sin-comida" && (
         <>
           <p role="status" className="text-sm text-tinta">
-            No encontramos comida en la foto.
+            No encontramos comida en lo que escribiste.
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setFase("inicio")} className={BOTON}>
-              Probar con otra foto
+              Escribirlo de nuevo
             </button>
             <button type="button" onClick={onVolver} className={BOTON}>
               Buscar a mano
@@ -423,7 +418,7 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
       {fase === "revisar" && (
         <>
           <p role="note" className="text-sm text-tinta">
-            Los gramos son una estimación por la foto. Revisalos antes de anotar.
+            Los gramos son una estimación. Revisalos antes de anotar.
           </p>
 
           {siempre && !descartoSiempre && !yaSonDeSiempre && (
@@ -484,7 +479,7 @@ export default function FotoDelPlato({ cortes, umbrales, frescos, propios, onAno
                         <p className="min-w-0 text-sm font-semibold text-tinta break-words">
                           {nombre}
                           {p.confianza === "baja" && (
-                            <span title="La foto no lo deja claro" aria-label="No estamos seguros de esta parte" className="ml-1">
+                            <span title="No quedó claro" aria-label="No estamos seguros de esta parte" className="ml-1">
                               ⚠️
                             </span>
                           )}

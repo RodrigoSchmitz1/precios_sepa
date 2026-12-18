@@ -405,7 +405,8 @@ describe("Hoy (openspec seccion-fitness)", () => {
 
   it("las acciones rápidas están a la vista y Repetir ayer solo aparece si ayer tiene anotaciones", async () => {
     await mostrar();
-    expect(boton("Foto del plato")).toBeDefined();
+    expect(boton("Foto del plato")).toBeUndefined();
+    expect(boton("Del súper")).toBeUndefined();
     expect(boton("Escanear")).toBeDefined();
     expect(boton("Buscar")).toBeDefined();
     expect(boton("Repetir ayer")).toBeUndefined();
@@ -416,10 +417,12 @@ describe("Hoy (openspec seccion-fitness)", () => {
     expect(boton("Repetir ayer")).toBeDefined();
   });
 
-  it("la acción Foto del plato abre Anotar en la foto", async () => {
+  it("Anotar no ofrece foto del plato: se cuenta con palabras", async () => {
     await mostrar();
-    await tocar(boton("Foto del plato"));
-    expect(texto()).toContain("Sacar foto del plato");
+    await tocar(boton("Buscar"));
+    expect(texto()).not.toContain("Foto del plato");
+    await tocar(boton("Contar con palabras"));
+    expect(contenedor.querySelector('input[aria-label="Contalo con palabras"]')).not.toBeNull();
   });
 });
 

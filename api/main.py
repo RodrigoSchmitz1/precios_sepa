@@ -22,7 +22,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from google.api_core.exceptions import GoogleAPICallError
 from google.cloud import bigquery
 from google.oauth2 import service_account
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal, Optional
 from interpretar_canasta import CATEGORIAS, interpretar_descripcion
 from calcular_canasta import calcular_costo_canasta
@@ -1693,6 +1693,20 @@ def obtener_nutricion_del_producto(id_producto: str, cadenas: Optional[list[str]
     return respuesta
 
 
+MAXIMO_PRODUCTOS_POR_PEDIDO = 60
+
+
+class ProductosDeTuTicket(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=MAXIMO_PRODUCTOS_POR_PEDIDO)
+
+
+@api.post("/nutricion/productos")
+def obtener_nutricion_de_productos(datos: ProductosDeTuTicket):
+    """Tabla y tamaño de los productos de un ticket (openspec del-ticket-al-plato),
+    del indice en memoria: no consulta BigQuery."""
+    return nutricion.de_productos(_indice_mismo_producto(), datos.ids)
+
+
 # ---------------------------------------------------------------------------
 # Señales anonimas de uso (openspec senales-anonimas)
 #
@@ -1983,9 +1997,11 @@ def leer_tabla_del_envase(datos: FotoDeTabla, request: Request):
     return tabla_del_envase.limpiar_tabla(crudo) if crudo else {"legible": False}
 
 
-class FotoDePlato(BaseModel):
-    foto: str | None = None
-    texto: str | None = None
+class TextoDePlato(BaseModel):
+    # Lo que no es texto (una foto, una imagen) da 422: ya no hay foto del plato.
+    model_config = ConfigDict(extra="forbid")
+
+    texto: str
 
 
 class CorreccionDePlato(BaseModel):
@@ -2001,33 +2017,27 @@ def _leer_plato_falso() -> dict:
 
 
 @api.post("/nutricion/leer-plato")
-def leer_plato(datos: FotoDePlato, request: Request):
-    """Las partes de un plato leidas de una foto (openspec foto-del-plato): que
-    alimento de nuestras bases es cada una, crudo o cocido, y los gramos
-    estimados. Los valores nutricionales NO salen de aca: la pagina los toma de
-    sus bases. Misma foto en memoria, interruptor y topes que los tickets."""
+def leer_plato(datos: TextoDePlato, request: Request):
+    """Las partes de un plato contado con palabras (openspec del-ticket-al-plato):
+    que alimento de nuestras bases es cada una, crudo o cocido, y los gramos de la
+    porcion. Los valores nutricionales NO salen de aca: la pagina los toma de sus
+    bases. Interruptor y topes compartidos con los tickets."""
     texto = foto_del_plato.limpiar_texto(datos.texto)
-    if datos.foto is None and not texto:
-        return JSONResponse(status_code=422, content={"detail": "Mandá una foto o contá qué comiste."})
-    foto = None
-    if datos.foto is not None:
-        foto, error = _recibir_foto(datos.foto, request, "buscar el plato a mano")
-        if error:
-            return error
-    else:
-        error = _permitir_texto(request)
-        if error:
-            return error
+    if not texto:
+        return JSONResponse(status_code=422, content={"detail": "Contá qué comiste."})
+    error = _permitir_texto(request)
+    if error:
+        return error
     falsa = _leer_plato_falso() if os.getenv("PLATO_FALSO") and not os.getenv("K_SERVICE") else None
     items = foto_del_plato.catalogo()
-    crudo, error = _leer_foto_con_gemini(lambda cliente: foto_del_plato.leer_con_gemini(cliente, foto, items, texto), falsa)
+    crudo, error = _leer_foto_con_gemini(lambda cliente: foto_del_plato.leer_con_gemini(cliente, items, texto), falsa)
     if error:
         return error
     return foto_del_plato.limpiar_lectura(crudo, items)
 
 
 def _permitir_texto(request: Request):
-    """Un pedido sin foto (solo texto) comparte interruptor y topes con los de foto.
+    """Contar o corregir un plato comparte interruptor y topes con las fotos.
     Devuelve None si pasa, o la respuesta de error."""
     if not fotos_de_tickets_activas():
         return JSONResponse(status_code=503, content={
@@ -2045,7 +2055,7 @@ def _permitir_texto(request: Request):
 @api.post("/nutricion/corregir-plato")
 def corregir_plato(datos: CorreccionDePlato, request: Request):
     """Recalcula un plato con una frase (openspec foto-del-plato-precisa): las
-    partes ya leidas y lo que cambia la persona, sin volver a mandar la foto.
+    partes ya leidas y lo que cambia la persona.
     Mismo interruptor y topes que las fotos, con la misma limpieza."""
     frase = foto_del_plato.limpiar_texto(datos.frase)
     partes = foto_del_plato.limpiar_partes_enviadas(datos.partes)

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { buscarProductos, obtenerNutricionDelProducto, obtenerTablaDeUsuarios } from "../../api/client";
 import type { AlimentoFresco, Corte, CortesRespuesta, NutricionProducto, ProductoComparado, ProductoDetalle, TablaNutricional } from "../../types";
 import {
@@ -15,6 +15,7 @@ import {
   MOMENTOS,
   momentoPorHora,
   separarTabla,
+  textoDelCosto,
   MOTIVO_GRAMOS,
   NOMBRE_DE_MOMENTO,
   valoresPorGramos,
@@ -22,6 +23,7 @@ import {
 } from "../../utils/comidas";
 import {
   estadoRecordado,
+  fechaLocal,
   leerTuPrecio,
   nuevoId,
   recordarEstado,
@@ -33,13 +35,15 @@ import {
   type ProductoPropio,
 } from "../../utils/comidasGuardadas";
 import { codigosAProbar } from "../../utils/codigoDeBarras";
+import type { ProductoComprado } from "../../utils/loQueCompraste";
 import { nombreParaLista } from "../../utils/nombreParaLista";
 import { formatearValor } from "../../utils/nutricion";
 import { normalizar } from "../../utils/texto";
 import CompartirTabla from "./CompartirTabla";
 import ComidasGuardadas from "./ComidasGuardadas";
 import FormularioProducto from "./FormularioProducto";
-import FotoDelPlato from "./FotoDelPlato";
+import ContarConPalabras from "./ContarConPalabras";
+import { ListaDeCompras, PorcionDelEnvase } from "./LoQueCompraste";
 import Recientes from "./Recientes";
 
 // El lector de codigos se descarga recien al tocar "Escanear".
@@ -71,10 +75,11 @@ type Elegido =
 type Paso =
   | { paso: "buscar" }
   | { paso: "buscando" }
-  | { paso: "foto" }
+  | { paso: "palabras" }
+  | { paso: "compra"; clave: string }
   | { paso: "gramos"; elegido: Elegido }
   | { paso: "sin-tabla"; nombre?: string; codigo?: string }
-  | { paso: "cargar"; nombre?: string; codigo?: string };
+  | { paso: "cargar"; nombre?: string; codigo?: string; compra?: string };
 
 type Props = {
   cortes: CortesRespuesta;
@@ -87,8 +92,11 @@ type Props = {
   inicialPropio?: ProductoPropio;
   /** El momento elegido de entrada (el "+" de una tarjeta de Hoy); sin esto, el de la hora. */
   momentoInicial?: Momento;
-  /** Abre directo en la foto del plato o en el escaner (las acciones rapidas de Hoy). */
-  abrirEn?: "foto" | "escanear";
+  /** Abre en "Lo que compraste" o directo en el escaner (las acciones rapidas de Hoy). */
+  abrirEn?: "super" | "escanear";
+  /** Lo que salio de tus tickets (openspec del-ticket-al-plato). */
+  comprados?: ProductoComprado[];
+  onYaNoTengo?: (producto: ProductoComprado) => void;
   propios: ProductoPropio[];
   onAnotar: (anotacion: Anotacion) => void;
   /** Los ultimos 30 dias, calculados por la pagina. */
@@ -119,6 +127,8 @@ export default function Anotar({
   inicialPropio,
   momentoInicial,
   abrirEn,
+  comprados = [],
+  onYaNoTengo,
   propios,
   onAnotar,
   recientes = [],
@@ -141,7 +151,7 @@ export default function Anotar({
         ? { paso: "gramos", elegido: { tipo: "corte", corte: inicialCorte } }
         : inicialPropio
           ? { paso: "gramos", elegido: { tipo: "propio", producto: inicialPropio } }
-          : abrirEn === "foto" ? { paso: "foto" } : { paso: "buscar" },
+          : { paso: "buscar" },
   );
   const [delSuper, setDelSuper] = useState<{ consulta: string; filas: DelSuper[]; error?: boolean } | null>(null);
   const [escaneando, setEscaneando] = useState(abrirEn === "escanear");
@@ -182,6 +192,13 @@ export default function Anotar({
   const resultados = consulta.trim().length >= 3 && delSuper?.consulta === consulta ? delSuper : null;
 
   const elegir = (elegido: Elegido) => setPaso({ paso: "gramos", elegido });
+  const hoy = fechaLocal();
+  const comprado = paso.paso === "compra" ? comprados.find((p) => p.clave === paso.clave) : undefined;
+  const seccion = useRef<HTMLElement>(null);
+  // "Del súper" abre aca: que se vea, aunque Hoy sea largo.
+  useEffect(() => {
+    if (abrirEn === "super") seccion.current?.scrollIntoView?.({ block: "start" });
+  }, [abrirEn]);
 
   /** Un producto sin tabla oficial: la que coincidieron los usuarios, si las hay. */
   const sinOficial = async (nombre: string | undefined, codigo: string) => {
@@ -215,7 +232,7 @@ export default function Anotar({
   };
 
   return (
-    <section aria-label="Anotar" className="tarjeta p-4">
+    <section ref={seccion} aria-label="Anotar" className="tarjeta p-4">
       <div className="flex items-center justify-between gap-3 mb-3">
         <h2 className="text-lg font-bold text-tinta">Anotar</h2>
         <button type="button" onClick={onCerrar} aria-label="Cerrar" className="w-11 h-11 grid place-items-center text-xl text-tinta-media">
@@ -223,7 +240,7 @@ export default function Anotar({
         </button>
       </div>
 
-      {(paso.paso === "buscar" || paso.paso === "gramos" || paso.paso === "foto") && (
+      {(paso.paso === "buscar" || paso.paso === "gramos" || paso.paso === "palabras" || paso.paso === "compra") && (
         <label className="block mb-3">
           <span className="block text-xs text-tinta-suave mb-1">Momento</span>
           <select value={momento} onChange={(e) => setMomento(e.target.value as Momento)} name="momento" className={CAMPO}>
@@ -263,6 +280,13 @@ export default function Anotar({
           <div className="max-h-[50vh] overflow-y-auto space-y-3">
             {!texto && (
               <>
+                <ListaDeCompras
+                  productos={comprados}
+                  hoy={hoy}
+                  onElegir={(p) => setPaso({ paso: "compra", clave: p.clave })}
+                  onCargarTabla={(p) => setPaso({ paso: "cargar", nombre: p.nombre, codigo: p.id_producto, compra: p.clave })}
+                  onYaNoTengo={(p) => onYaNoTengo?.(p)}
+                />
                 <ComidasGuardadas
                   comidas={comidasGuardadas}
                   onAnotar={(partes) => onAnotarVarias?.(partes, momento)}
@@ -328,8 +352,8 @@ export default function Anotar({
             )}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-            <button type="button" onClick={() => setPaso({ paso: "foto" })} className="text-sm font-bold text-marca underline underline-offset-2 py-1">
-              📷 Foto del plato
+            <button type="button" onClick={() => setPaso({ paso: "palabras" })} className="text-sm font-bold text-marca underline underline-offset-2 py-1">
+              Contar con palabras
             </button>
             <button type="button" onClick={() => setPaso({ paso: "cargar" })} className="text-sm font-bold text-marca underline underline-offset-2 py-1">
               Cargar un producto del envase
@@ -338,8 +362,12 @@ export default function Anotar({
         </>
       )}
 
-      {paso.paso === "foto" && (
-        <FotoDelPlato
+      {comprado && (
+        <PorcionDelEnvase producto={comprado} hoy={hoy} onVolver={() => setPaso({ paso: "buscar" })} onAnotar={(anotacion) => onAnotar({ ...anotacion, momento })} />
+      )}
+
+      {paso.paso === "palabras" && (
+        <ContarConPalabras
           cortes={cortes.cortes}
           umbrales={cortes.umbrales}
           frescos={frescos}
@@ -387,7 +415,10 @@ export default function Anotar({
           onCancelar={() => setPaso({ paso: "buscar" })}
           onGuardar={(producto) => {
             onProducto(producto);
-            elegir({ tipo: "propio", producto });
+            // Si venia de un ticket, sigue ahi: con su precio y lo que queda.
+            // Con otro codigo la tabla no se ata a ese renglon: se anota como producto propio.
+            if (paso.compra && producto.codigo && paso.codigo && codigosAProbar(paso.codigo).includes(producto.codigo)) setPaso({ paso: "compra", clave: paso.compra });
+            else elegir({ tipo: "propio", producto });
           }}
         />
       )}
@@ -521,9 +552,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
   const costoActual = reciente?.costo ?? costoPara(claveActual);
   const previaDeCosto =
     costoActual && gramos && tabla
-      ? `${formatearCosto((costoActual.precio_kg * gramosComprados({ gramos, estado: estado ?? undefined, por100: tabla as TablaNutricional, rinde: reciente?.rinde ?? rinde })) / 1000)} · ${
-          costoActual.fuente === "sepa" ? (costoActual.cadena ? `precio de ${costoActual.cadena} en tu zona` : "precio del súper") : "tu precio"
-        }`
+      ? `${formatearCosto((costoActual.precio_kg * gramosComprados({ gramos, estado: estado ?? undefined, por100: tabla as TablaNutricional, rinde: reciente?.rinde ?? rinde })) / 1000)} · ${textoDelCosto(costoActual, fechaLocal())}`
       : null;
 
   return (

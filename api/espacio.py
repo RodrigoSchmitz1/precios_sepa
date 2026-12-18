@@ -189,7 +189,7 @@ MAXIMO_ANOTACIONES_POR_DIA = 60
 MAXIMO_PARTES_POR_COMIDA = 20  # el mismo tope que MAX_PARTES_POR_COMIDA en comidasGuardadas.ts
 MOMENTOS = {"desayuno", "almuerzo", "merienda", "cena", "colacion"}
 ORIGENES = {"corte", "fresco", "sepa", "propio", "usuarios", "estimado"}
-CAMPOS_ANOTACION = {"id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "desde", "gramos", "por100"}
+CAMPOS_ANOTACION = {"id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "desde", "del_ticket", "costo", "gramos", "por100"}
 METAS = {"kcal", "proteinas", "hidratos", "grasas"}
 
 
@@ -202,6 +202,26 @@ def _tabla_comida_valida(t) -> bool:
     )
 
 
+def _del_ticket_valido(t) -> bool:
+    """El renglon del ticket del que salio (openspec del-ticket-al-plato)."""
+    return (
+        isinstance(t, dict) and set(t) == {"gasto", "renglon"}
+        and isinstance(t["gasto"], str) and 0 < len(t["gasto"]) <= 64
+        and isinstance(t["renglon"], int) and not isinstance(t["renglon"], bool) and 0 <= t["renglon"] <= 200
+    )
+
+
+def _costo_valido(costo) -> bool:
+    """Lo que costaba el kilo al anotar; hoy viaja el de las anotaciones del ticket."""
+    return (
+        isinstance(costo, dict) and set(costo) <= {"precio_kg", "fuente", "cadena", "fecha"}
+        and _numero(costo.get("precio_kg"), 0, 1e9)
+        and costo.get("fuente") in ("sepa", "tuyo", "ticket")
+        and (costo.get("cadena") is None or _texto(costo["cadena"], 60))
+        and (costo.get("fecha") is None or (isinstance(costo["fecha"], str) and bool(_FECHA.match(costo["fecha"]))))
+    )
+
+
 def _anotacion_valida(a) -> bool:
     return (
         isinstance(a, dict) and set(a) <= CAMPOS_ANOTACION
@@ -211,7 +231,9 @@ def _anotacion_valida(a) -> bool:
         and _numero(a.get("gramos"), 1, 5000)
         and (a.get("momento") is None or a["momento"] in MOMENTOS)
         and (a.get("estado") is None or a["estado"] in ("crudo", "cocido"))
-        and a.get("desde") in (None, "foto")  # openspec foto-del-plato
+        and a.get("desde") in (None, "foto", "ticket")  # "foto": anotaciones viejas
+        and (a.get("del_ticket") is None or _del_ticket_valido(a["del_ticket"]))
+        and (a.get("costo") is None or _costo_valido(a["costo"]))
         and all(a.get(k) is None or _texto(a[k], 200) for k in ("codigo", "como", "nota", "porcion"))
         and (a.get("personas") is None or (isinstance(a["personas"], int) and not isinstance(a["personas"], bool) and 0 <= a["personas"] <= 1_000_000))
         and _tabla_comida_valida(a.get("por100"))
