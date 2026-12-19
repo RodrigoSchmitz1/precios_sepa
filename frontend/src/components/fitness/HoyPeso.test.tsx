@@ -58,7 +58,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const texto = () => (contenedor.textContent ?? "").replace(/[  ]/g, " ");
+const texto = () => (contenedor.textContent ?? "").replace(/[\u00a0\u202f]/g, " ");
 const boton = (nombre: string) => [...contenedor.querySelectorAll("button")].find((b) => b.textContent?.trim() === nombre)!;
 const tocar = (el: HTMLElement) => act(async () => el.click());
 const escribir = (nombre: string, valor: string) =>

@@ -38,7 +38,7 @@
 ## 6. Cierre
 
 - [x] 6.1 Tests, eslint, tsc y build; probar a 375 y 414 px y en WebKit
-- [ ] 6.2 `openspec validate ayudante-fitness`; commit, deploy y archivado solo con el OK de Rodrigo
+- [x] 6.2 `openspec validate ayudante-fitness`; commit, deploy y archivado solo con el OK de Rodrigo
 
 ## 7. Ayudante al costado y voz
 

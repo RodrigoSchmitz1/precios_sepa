@@ -207,6 +207,8 @@ function Hoy() {
   const propioPedido = pedidoPropio ? propios.find((p) => p.id === pedidoPropio) : undefined;
   useEffect(() => {
     if (!cortes || (!alimentoPedido && !propioPedido)) return;
+    // Consume el pedido de la URL una sola vez y lo borra; no se re-dispara.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDesdeFicha(pedido ?? `propio:${pedidoPropio}`);
     setAnotando({});
     setParams({}, { replace: true });
@@ -218,6 +220,7 @@ function Hoy() {
   const pedidoDeCompras = params.get("anotar") === "super";
   useEffect(() => {
     if (!cortes || !pedidoDeCompras) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnotando({ abrirEn: "super" });
     setParams({}, { replace: true });
   }, [cortes, pedidoDeCompras, setParams]);
@@ -234,6 +237,8 @@ function Hoy() {
   const anteriorFecha = correrDia(fecha, -1);
   const anterior = dias[anteriorFecha] ?? [];
   const deAyer = fecha === hoy ? "de ayer" : "del día anterior";
+  // El build no usa el React Compiler: el useMemo es el que evita recalcular.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const { recientes, frecuentes } = useMemo(() => recientesYFrecuentes(dias, hoy), [dias, hoy]);
 
   /** Copia a un dia, suma sin reemplazar y deja deshacer. */

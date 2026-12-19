@@ -83,7 +83,7 @@ type Props = {
 };
 
 /** De "plato:pure-de-papas" a la opcion de las bases, o null si no esta. */
-export function opcionDeClave(clave: string | null, cortes: Corte[], frescos: AlimentoFresco[]): Opcion | null {
+function opcionDeClave(clave: string | null, cortes: Corte[], frescos: AlimentoFresco[]): Opcion | null {
   if (!clave) return null;
   const [tipo, resto] = [clave.slice(0, clave.indexOf(":")), clave.slice(clave.indexOf(":") + 1)];
   if (tipo === "corte") {

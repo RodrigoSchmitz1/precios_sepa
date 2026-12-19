@@ -26,7 +26,7 @@ afterEach(() => {
   contenedor.remove();
 });
 
-const texto = () => (contenedor.textContent ?? "").replace(/[  ]/g, " ");
+const texto = () => (contenedor.textContent ?? "").replace(/[\u00a0\u202f]/g, " ");
 const campo = (nombre: string) => contenedor.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${nombre}"]`)!;
 const boton = (nombre: string) => [...contenedor.querySelectorAll("button")].find((b) => b.textContent?.trim() === nombre)!;
 
