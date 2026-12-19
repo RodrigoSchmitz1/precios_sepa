@@ -626,3 +626,16 @@ En la vista Rubros, los gastos del rubro Carnicería SHALL sumar en "Carnes" y l
 - **GIVEN** el mes tiene $ 15.000 de carne en un ticket de Coto y un gasto de $ 18.400 en "Carnicería Don Pepe", rubro Carnicería
 - **WHEN** el usuario ve la vista Rubros y toca "Carnes"
 - **THEN** la barra "Carnes" muestra $ 33.400, y adentro aparecen los productos de Coto y el renglón "Carnicería Don Pepe · $ 18.400"
+
+### Requirement: El ticket también carga tus comidas
+Después de guardar un ticket, la página SHALL decir cuántos de sus productos quedaron listos para anotar en Fitness (los vinculados a SEPA con tabla válida) y ofrecer ir a anotarlos. Si ninguno quedó listo, NO SHALL decir nada de Fitness.
+
+#### Scenario: Ticket con comida
+- **GIVEN** el ticket guardado tiene 14 renglones y 9 están vinculados a productos con tabla
+- **WHEN** el usuario lo guarda
+- **THEN** ve "9 productos quedaron listos para anotar en Fitness" y un botón que abre "Lo que compraste"
+
+#### Scenario: Ticket sin comida
+- **GIVEN** el ticket guardado es de una ferretería
+- **WHEN** el usuario lo guarda
+- **THEN** no ve ningún mensaje de Fitness
