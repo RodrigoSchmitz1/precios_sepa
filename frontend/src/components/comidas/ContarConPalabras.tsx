@@ -13,6 +13,7 @@ import {
   sumarRazon,
   validarTabla,
   valoresPorGramos,
+  rindeDe,
 } from "../../utils/comidas";
 import { fechaLocal, guardarPorciones, leerComidasGuardadas, leerDias, leerPorciones, nuevoId, type Anotacion, type ComidaGuardada, type Dias, type EstadoCorte, type ProductoPropio } from "../../utils/comidasGuardadas";
 import { normalizar } from "../../utils/texto";
@@ -138,6 +139,7 @@ function aAnotacion(parte: Parte, umbrales: UmbralesTabla): Anotacion | null {
     origen: o.tipo,
     // Un plato no es crudo ni cocido; un corte sin valores cocidos se pesa crudo.
     estado: esAlimento && o.grupo !== "Platos" ? (tieneCocido(o) ? parte.estado : "crudo") : undefined,
+    ...(o.tipo !== "propio" && o.grupo !== "Platos" ? { rinde: rindeDe(o.corte, o.tipo) } : {}),
     como: tieneCocido(o) && parte.estado === "cocido" ? como : undefined,
     nota: o.tipo !== "propio" ? o.corte.nota : undefined,
     gramos,

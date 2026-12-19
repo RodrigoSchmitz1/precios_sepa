@@ -3527,3 +3527,12 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
     app usa la de hoy). Con Flash-Lite: 19/19 fechas bien en dos corridas.
   - También se aclaró que los resúmenes al pie ("AHORRO CLUBDIA", "TOT AHORRO")
     no son descuentos: una corrida los sumó dos veces.
+
+## El hueso se paga (openspec descontar-el-hueso, 19-12)
+
+El precio del kilo de una presa es con hueso. `cortes.json` trae `hueso` (USDA
+SR28, `FOOD_DES.txt`, solo hueso, sin piel ni grasa): pata 33, pata muslo 27,
+alitas 38, pollo entero 32, osobuco 34, asado de tira 27 (de la costilla con
+hueso, NDB 13147). El muslo queda sin dato (SR28 da 0) y la pechuga con piel no
+se toca. La pantalla y el ayudante usan la misma cuenta (`gramosComprados`). Lo
+ya anotado no se recalcula solo; las copias y los precios cargados después sí.

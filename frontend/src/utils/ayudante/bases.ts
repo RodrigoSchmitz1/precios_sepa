@@ -1,5 +1,5 @@
 import type { AlimentoFresco, Corte, TablaNutricional } from "../../types";
-import { gramosComprados, separarTabla, valoresPorGramos, type Valores } from "../comidas";
+import { gramosComprados, rindeDe, separarTabla, valoresPorGramos, type Valores } from "../comidas";
 import type { Anotacion, EstadoCorte, Rinde } from "../comidasGuardadas";
 
 /*
@@ -19,19 +19,14 @@ export type AlimentoBase = {
   como?: string;
   origen: "corte" | "fresco";
   grupo: string;
-  /** Lo que se tira (cascara) o la proteina cruda del corte: para saber cuanto se compro. */
+  /** Lo que se tira (cascara, hueso) y la proteina cruda del corte: para saber cuanto se compro. */
   rinde?: Rinde;
-  /** Parte del peso comprado que es hueso (%). */
-  hueso?: number;
 };
-
-/* Refuse de SR28 (FOOD_DES.txt, dominio publico): NDB 05006, pollo entero con piel. */
-const HUESO: Record<string, number> = { "corte:pollo-entero-con-piel": 32 };
 
 /** Lo que cuesta comer `gramos`: se paga con la cascara y el hueso, y la carne cocida se compra cruda. */
 export function costoDeComer(a: AlimentoBase, gramos: number, precioKg: number): number {
   const comprados = gramosComprados({ gramos, estado: a.estado ?? undefined, por100: a.por100, rinde: a.rinde });
-  return (precioKg * comprados) / (1 - (a.hueso ?? 0) / 100) / 1000;
+  return (precioKg * comprados) / 1000;
 }
 
 export function buscarAlimento(bases: Bases, clave: string, estado?: EstadoCorte): AlimentoBase | null {
@@ -44,18 +39,13 @@ export function buscarAlimento(bases: Bases, clave: string, estado?: EstadoCorte
   const tabla = estado === "cocido" ? fila.cocido : fila.crudo;
   if (!tabla) return null;
   const { por100, como } = separarTabla(tabla);
-  const rinde: Rinde | undefined =
-    tipo === "corte"
-      ? { proteinaCruda: fila.crudo?.proteinas }
-      : tipo === "fresco" && (fila as AlimentoFresco).desperdicio
-        ? { desperdicio: (fila as AlimentoFresco).desperdicio!.porcentaje }
-        : undefined;
-  return { hueso: HUESO[clave], rinde, clave, nombre: fila.nombre, por100, estado: tipo === "plato" ? null : (estado ?? "crudo"), como, origen: tipo === "corte" ? "corte" : "fresco", grupo: fila.grupo };
+  const rinde = tipo === "plato" ? undefined : rindeDe(fila, tipo === "corte" ? "corte" : "fresco");
+  return { rinde, clave, nombre: fila.nombre, por100, estado: tipo === "plato" ? null : (estado ?? "crudo"), como, origen: tipo === "corte" ? "corte" : "fresco", grupo: fila.grupo };
 }
 
 /** La anotacion que resulta de comer `gramos` de un alimento de las bases. */
 export function comoAnotacion(a: AlimentoBase, gramos: number, id: string, momento?: Anotacion["momento"]): Anotacion {
-  return { id, momento, nombre: a.nombre, origen: a.origen, estado: a.estado ?? undefined, como: a.como, gramos, por100: a.por100 };
+  return { id, momento, nombre: a.nombre, origen: a.origen, estado: a.estado ?? undefined, como: a.como, gramos, por100: a.por100, ...(a.rinde ? { rinde: a.rinde } : {}) };
 }
 
 export type Plato = { partes: { alimento: AlimentoBase; gramos: number }[]; valores: Valores };

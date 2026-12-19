@@ -9,7 +9,9 @@ import {
   formatearCantidad,
   formatearKcal,
   fuenteDe,
+  conHueso,
   gramosComprados,
+  rindeDe,
   gramosDeUnidades,
   leerGramos,
   MOMENTOS,
@@ -298,7 +300,7 @@ export default function Anotar({
                   onRenombrar={(id, nombre) => onRenombrarComida?.(id, nombre)}
                   onBorrar={(id) => onBorrarComida?.(id)}
                 />
-                <Recientes recientes={recientes} frecuentes={frecuentes} onElegir={(anotacion) => elegir({ tipo: "reciente", anotacion })} />
+                <Recientes recientes={recientes} frecuentes={frecuentes} onElegir={(anotacion) => elegir({ tipo: "reciente", anotacion: conHueso(anotacion, cortes.cortes) })} />
               </>
             )}
             {susPropios.length > 0 && (
@@ -521,12 +523,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
   const personas = elegido.tipo === "usuarios" ? elegido.personas : reciente?.personas;
 
   // El precio por kilo que se guarda con la anotacion (openspec cuanto-te-cuesta-comer).
-  const rinde = corte
-    ? {
-        desperdicio: elegido.tipo === "fresco" ? elegido.corte.desperdicio?.porcentaje : undefined,
-        proteinaCruda: elegido.tipo === "corte" ? elegido.corte.crudo.proteinas : undefined,
-      }
-    : undefined;
+  const rinde = elegido.tipo === "corte" || elegido.tipo === "fresco" ? rindeDe(elegido.corte, elegido.tipo) : undefined;
   const costoPara = (clave: string): CostoGuardado | undefined => {
     if (elegido.tipo === "sepa" && elegido.precio) return { precio_kg: elegido.precio.precio_kg, fuente: "sepa", cadena: elegido.precio.cadena };
     const tuyo = leerTuPrecio()[clave];
@@ -548,7 +545,7 @@ function Gramos({ elegido, onAnotar, onVolver, extra }: GramosProps) {
     }
     const nueva: Anotacion = { id: nuevoId(), codigo: elegido.tipo === "propio" ? elegido.producto.codigo : undefined, nombre, origen: elegido.tipo, estado: estado ?? undefined, como, nota: corte?.nota, porcion, personas, gramos, por100 };
     if (elegido.tipo === "sepa" && elegido.producto) nueva.producto = elegido.producto;
-    if (rinde && (rinde.desperdicio !== undefined || rinde.proteinaCruda !== undefined)) nueva.rinde = rinde;
+    if (rinde) nueva.rinde = rinde;
     const costo = costoPara(claveDeAlimento(nueva));
     if (costo) nueva.costo = costo;
     onAnotar(nueva);

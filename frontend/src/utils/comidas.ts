@@ -4,8 +4,8 @@
   llegan de /nutricion/cortes y comidas.test.ts corre los mismos casos que el
   test de Python.
 */
-import type { EfectoDePregunta, TablaNutricional, UmbralesTabla } from "../types";
-import { correrDia, nuevoId, type Anotacion, type ComidaGuardada, type CostoGuardado, type Dias, type Momento } from "./comidasGuardadas";
+import type { Corte, EfectoDePregunta, TablaNutricional, UmbralesTabla } from "../types";
+import { correrDia, nuevoId, type Anotacion, type ComidaGuardada, type CostoGuardado, type Dias, type Momento, type Rinde } from "./comidasGuardadas";
 import { normalizar } from "./texto";
 import { fechaEnPalabras, formatearNumero, formatearPesos } from "./formato";
 import { formatearValor } from "./nutricion";
@@ -301,15 +301,46 @@ export function leerPrecioKg(texto: string): number | null {
 
 /**
  * Los gramos que se pagaron: en una fruta o verdura, con la cascara; en un corte
- * anotado cocido, el peso crudo segun la proteina (que no se pierde al cocinar).
- * Sin el dato, los gramos tal cual.
+ * anotado cocido, el peso crudo segun la proteina (que no se pierde al cocinar);
+ * en una presa, ademas, el hueso. Sin el dato, los gramos tal cual.
  */
 export function gramosComprados(a: Pick<Anotacion, "gramos" | "estado" | "por100" | "rinde">): number {
-  const { desperdicio, proteinaCruda } = a.rinde ?? {};
+  const { desperdicio, proteinaCruda, hueso } = a.rinde ?? {};
   if (desperdicio !== undefined && desperdicio >= 0 && desperdicio < 100 && a.estado !== "cocido") return a.gramos / (1 - desperdicio / 100);
   const cocida = a.por100.proteinas;
-  if (a.estado === "cocido" && proteinaCruda && proteinaCruda > 0 && cocida > 0) return (a.gramos * cocida) / proteinaCruda;
-  return a.gramos;
+  const carne = a.estado === "cocido" && proteinaCruda && proteinaCruda > 0 && cocida > 0 ? (a.gramos * cocida) / proteinaCruda : a.gramos;
+  return hueso !== undefined && hueso > 0 && hueso < 100 ? carne / (1 - hueso / 100) : carne;
+}
+
+/** El rinde de un alimento de las bases, para todos los que anotan. */
+export function rindeDe(
+  alimento: { crudo: { proteinas?: number }; hueso?: number; desperdicio?: { porcentaje: number } },
+  tipo: "corte" | "fresco",
+): Rinde | undefined {
+  const rinde: Rinde =
+    tipo === "corte"
+      ? { proteinaCruda: alimento.crudo.proteinas, ...(alimento.hueso ? { hueso: alimento.hueso } : {}) }
+      : alimento.desperdicio
+        ? { desperdicio: alimento.desperdicio.porcentaje }
+        : {};
+  return Object.values(rinde).some((v) => v !== undefined) ? rinde : undefined;
+}
+
+/**
+ * Suma el hueso a una anotacion de un corte que no lo tenia: solo para una copia
+ * nueva o un precio que se carga ahora. Lo guardado no se recalcula solo.
+ */
+export function conHueso(a: Anotacion, cortes: Corte[]): Anotacion {
+  if (a.origen !== "corte" || a.rinde?.hueso !== undefined) return a;
+  const hueso = cortes.find((c) => c.nombre === a.nombre)?.hueso;
+  return hueso ? { ...a, rinde: { ...a.rinde, hueso } } : a;
+}
+
+/** Que incluyen los gramos pagados, para decirlo al lado. */
+export function detalleDePagados(a: Pick<Anotacion, "estado" | "por100" | "rinde">): string {
+  const hueso = (a.rinde?.hueso ?? 0) > 0;
+  if (conversionDeCocido(a)) return hueso ? "crudo y con hueso, según la proteína" : "crudo, según la proteína";
+  return hueso ? "con hueso" : "con cáscara";
 }
 
 /** Si el cocido se pudo llevar a crudo (para decirlo en el detalle). */

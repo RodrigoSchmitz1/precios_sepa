@@ -14,7 +14,8 @@ import ResumenDelDia from "./ResumenDelDia";
 import type { AlimentoFresco, CortesRespuesta } from "../../types";
 import {
   claveDeAlimento,
-  conversionDeCocido,
+  conHueso,
+  detalleDePagados,
   copiarAnotaciones,
   costoDeAnotacion,
   formatearCosto,
@@ -243,7 +244,7 @@ function Hoy() {
 
   /** Copia a un dia, suma sin reemplazar y deja deshacer. */
   const repetir = (origen: Anotacion[], destino: string, momento: Momento | undefined, texto: string) => {
-    const { anotaciones: nuevas, ids } = copiarAnotaciones(origen, dias[destino] ?? [], momento);
+    const { anotaciones: nuevas, ids } = copiarAnotaciones(origen.map((a) => conHueso(a, cortes?.cortes ?? [])), dias[destino] ?? [], momento);
     if (ids.length === 0) return;
     const nuevos = { ...dias, [destino]: nuevas };
     setDias(nuevos);
@@ -377,7 +378,7 @@ function Hoy() {
           frecuentes={frecuentes}
           comidasGuardadas={guardadas}
           onAnotarVarias={(partes, momento) => {
-            cambiarDia([...anotaciones, ...partes.map((p) => ({ ...p, id: nuevoId(), momento }))]);
+            cambiarDia([...anotaciones, ...partes.map((p) => ({ ...conHueso(p, cortes?.cortes ?? []), id: nuevoId(), momento }))]);
             setAnotando(null);
             if (fecha === hoy) avisarAnotado(momento);
           }}
@@ -448,7 +449,7 @@ function Hoy() {
                       onGramos={(gramos) => cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, gramos, porcion: undefined } : otra)))}
                       onPrecio={(precio) => {
                         avisarSiNoGuardo(guardarTuPrecio(claveDeAlimento(a), precio));
-                        cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...otra, costo: { precio_kg: precio, fuente: "tuyo" } } : otra)));
+                        cambiarDia(anotaciones.map((otra) => (otra.id === a.id ? { ...conHueso(otra, cortes?.cortes ?? []), costo: { precio_kg: precio, fuente: "tuyo" } } : otra)));
                       }}
                       onBorrar={() => cambiarDia(anotaciones.filter((otra) => otra.id !== a.id))}
                       onCopiar={fecha < hoy ? () => repetir([a], hoy, undefined, `Copiaste ${a.nombre} a hoy`) : undefined}
@@ -568,7 +569,7 @@ function Renglon({ anotacion: a, onGramos, onPrecio, onBorrar, onCopiar }: Rengl
             <p className="text-sm text-tinta-media numero">
               {formatearCosto(costo)}
               <span className="block text-xs text-tinta-suave">
-                {pagados !== a.gramos && `${formatearNumero(pagados)} g pagados${conversionDeCocido(a) ? " (crudo, según la proteína)" : " (con cáscara)"} · `}
+                {pagados !== a.gramos && `${formatearNumero(pagados)} g pagados (${detalleDePagados(a)}) · `}
                 {a.costo.fuente === "ticket"
                   ? textoDelCosto(a.costo, fechaLocal())
                   : a.costo.fuente === "sepa"

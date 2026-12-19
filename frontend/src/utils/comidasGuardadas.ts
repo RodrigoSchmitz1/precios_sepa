@@ -45,8 +45,8 @@ export type Momento = "desayuno" | "almuerzo" | "merienda" | "cena" | "colacion"
 /** "ticket": lo pagado en ese ticket (openspec del-ticket-al-plato), con su fecha. */
 export type CostoGuardado = { precio_kg: number; fuente: "sepa" | "tuyo" | "ticket"; cadena?: string; fecha?: string };
 
-/** Lo que hace falta para saber cuantos gramos se compraron: el desperdicio (%) o la proteina cruda cada 100 g. */
-export type Rinde = { desperdicio?: number; proteinaCruda?: number };
+/** Lo que hace falta para saber cuantos gramos se compraron: el desperdicio (%), la proteina cruda cada 100 g y el hueso (%). */
+export type Rinde = { desperdicio?: number; proteinaCruda?: number; hueso?: number };
 
 export type Anotacion = {
   id: string;

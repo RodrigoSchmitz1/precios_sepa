@@ -5,6 +5,8 @@ cada 100 g, leida de https://fdc.nal.usda.gov/food-details/<fdcId>/nutrients
 el 15-12-2026. Controlado contra ARGENFOODS (UNLu), que no se copia porque su
 licencia no permite uso comercial (openspec registro-de-comidas).
 
+El hueso sale de SR28 ASCII (ver HUESO).
+
 Uso: python orquestacion/scripts/armar_cortes.py [salida]
 """
 import json
@@ -103,6 +105,22 @@ CORTES = [  # clave, nombre, grupo, crudo, cocido, como, nota
 ]
 
 
+# Parte del peso que se compra que es hueso (%), de la columna Refuse de
+# FOOD_DES.txt en SR28 ASCII (sr28asc.zip, ars.usda.gov, dominio publico). Solo
+# el hueso, sin piel ni grasa. El muslo no tiene dato (SR28 da 0): no esta.
+HUESO = {
+    "pollo-pata-sin-piel": 33,  # NDB 05071 (05066 dice 66: repite el 33)
+    "pollo-pata-con-piel": 33,  # NDB 05071
+    "pollo-pata-muslo-sin-piel": 27,  # NDB 05080
+    "pollo-pata-muslo-con-piel": 27,  # NDB 05075
+    "pollo-alitas": 38,  # NDB 05100, hueso y tejido conectivo
+    "pollo-entero-con-piel": 32,  # NDB 05006
+    "pollo-entero-sin-piel": 32,  # NDB 05011
+    "vaca-osobuco": 34,  # NDB 13227 (el Refuse total, 40, suma 6 de grasa)
+    "vaca-asado-de-tira": 27,  # NDB 13147, costilla con hueso
+}
+
+
 ORDEN = ["kcal", "proteinas", "hidratos", "azucares", "grasas", "saturadas", "fibra", "sodio", "hierro"]
 
 
@@ -132,6 +150,8 @@ for clave, nombre, grupo, cr, co, como, nota in CORTES:
         e["cocido"] = {"fdc": int(co), "como": como, **redondear(V[co])}
     if nota:
         e["nota"] = nota
+    if clave in HUESO:
+        e["hueso"] = HUESO[clave]
     for est in ("crudo", "cocido"):
         if est in e and not cierra(e[est]):
             malos += 1

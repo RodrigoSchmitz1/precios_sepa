@@ -812,6 +812,8 @@ export type Corte = {
   nombre: string;
   grupo: string;
   nota?: string;
+  /** Parte del peso que se compra que es hueso (%), de USDA SR28. */
+  hueso?: number;
   crudo: TablaNutricional;
   cocido?: TablaNutricional & { como: string };
 };

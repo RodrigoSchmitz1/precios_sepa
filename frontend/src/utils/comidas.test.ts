@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Anotacion } from "./comidasGuardadas";
-import { aplicarEfectoAParte, coincidenciaDeSiempre, factoresDePorcion, sumarRazon, costoDeAnotacion, costoDeLaSemana, fraseDelCosto, fraseDeCostoSemanal, gramosComprados, leerPrecioKg, UMBRAL_DE_PARCIAL } from "./comidas";
+import { aplicarEfectoAParte, coincidenciaDeSiempre, factoresDePorcion, sumarRazon, costoDeAnotacion, costoDeLaSemana, fraseDelCosto, conHueso, detalleDePagados, rindeDe, fraseDeCostoSemanal, gramosComprados, leerPrecioKg, UMBRAL_DE_PARCIAL } from "./comidas";
 import { aCada100, CANTIDADES, describirPorcion, formatearCantidad, gramosDeUnidades, frasesDeMeta, momentoPorHora, recientesYFrecuentes, semana, fraseDeSemana, copiarAnotaciones, fuenteDe, leerGramos, totalDelDia, valoresPorGramos, validarTabla } from "./comidas";
 
 /* Las cuentas de Mis comidas (openspec registro-de-comidas). */
@@ -360,4 +360,25 @@ describe("el efecto de una respuesta", () => {
     expect(aplicarEfectoAParte(parte, { tipo: "sumar", clave: null, nombre: "x", gramos: 5 })).toBe(parte);
   });
   it("con gramos ilegibles no inventa", () => expect(aplicarEfectoAParte({ ...parte, gramos: "mucho" }, { tipo: "factor", factor: 2 }).gramos).toBe("mucho"));
+});
+
+describe("el hueso (openspec descontar-el-hueso)", () => {
+  const POR100 = { kcal: 201, proteinas: 33.7, hidratos: 0, grasas: 6.4 };
+  const OSOBUCO = { clave: "vaca-osobuco", nombre: "Osobuco", grupo: "Carne vacuna", hueso: 34, crudo: { ...POR100, proteinas: 21.8 } };
+  const nota: Parameters<typeof costoDeAnotacion>[0] = { id: "1", nombre: "Osobuco", origen: "corte", estado: "cocido", gramos: 150, por100: POR100, costo: { precio_kg: 10000, fuente: "tuyo" } };
+
+  it("cocido: primero a crudo y despues se suma el hueso", () => {
+    const a = { ...nota, rinde: rindeDe(OSOBUCO, "corte") };
+    expect(Math.round(costoDeAnotacion(a)!)).toBe(3513);
+    expect(detalleDePagados(a)).toBe("crudo y con hueso, según la proteína");
+  });
+  it("lo guardado sin hueso no cambia; una copia lo suma", () => {
+    const vieja = { ...nota, rinde: { proteinaCruda: 21.8 } };
+    expect(Math.round(costoDeAnotacion(vieja)!)).toBe(2319);
+    expect(Math.round(costoDeAnotacion(conHueso(vieja, [OSOBUCO]))!)).toBe(3513);
+  });
+  it("sin dato o fuera de un corte no se supone nada", () => {
+    expect(conHueso(nota, [{ ...OSOBUCO, hueso: undefined }])).toBe(nota);
+    expect(conHueso({ ...nota, origen: "sepa" }, [OSOBUCO]).rinde).toBeUndefined();
+  });
 });

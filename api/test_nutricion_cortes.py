@@ -65,5 +65,18 @@ class TestMismosCasosQueElFrontend(unittest.TestCase):
                 self.assertEqual(nutricion.tabla_valida(caso["tabla"]), caso["valida"])
 
 
+class Hueso(unittest.TestCase):
+    """openspec descontar-el-hueso: los cortes con dato de SR28, y ninguno mas."""
+
+    def test_cortes_con_hueso(self):
+        con = {c["clave"]: c["hueso"] for c in nutricion_cortes.DATOS["cortes"] if "hueso" in c}
+        self.assertEqual(con, {
+            "pollo-pata-sin-piel": 33, "pollo-pata-con-piel": 33,
+            "pollo-pata-muslo-sin-piel": 27, "pollo-pata-muslo-con-piel": 27,
+            "pollo-alitas": 38, "pollo-entero-con-piel": 32, "pollo-entero-sin-piel": 32,
+            "vaca-osobuco": 34, "vaca-asado-de-tira": 27,
+        })
+
+
 if __name__ == "__main__":
     unittest.main()

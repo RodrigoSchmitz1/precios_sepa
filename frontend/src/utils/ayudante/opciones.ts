@@ -1,4 +1,4 @@
-import { recientesYFrecuentes, totalDelDia, valoresPorGramos, type Valores } from "../comidas";
+import { conHueso, recientesYFrecuentes, totalDelDia, valoresPorGramos, type Valores } from "../comidas";
 import type { Anotacion, Momento } from "../comidasGuardadas";
 import { armarPlato, comoAnotacion, type AlimentoBase, type Parte, costoDeComer } from "./bases";
 import type { Ctx } from "./contexto";
@@ -100,14 +100,14 @@ function deSiempre(ctx: Ctx): Opcion[] {
       nombre: g.nombre,
       origen: "seguido",
       principal: `guardada:${g.id}`,
-      partes: g.partes.map(({ id: _id, ...resto }) => (void _id, resto)),
+      partes: g.partes.map((p) => conHueso(p, ctx.bases.cortes)).map(({ id: _id, ...resto }) => (void _id, resto)),
       detalle: g.partes.map((p) => `${p.gramos} g de ${p.nombre.toLowerCase()}`).join(" con "),
       valores,
       costo: null,
     };
   });
   const frecuentes = recientesYFrecuentes(ctx.dias, ctx.hoy).frecuentes.map((r): Opcion => {
-    const { id: _id, ...resto } = r.anotacion;
+    const { id: _id, ...resto } = conHueso(r.anotacion, ctx.bases.cortes);
     void _id;
     return {
       id: `frecuente-${r.clave}`,
