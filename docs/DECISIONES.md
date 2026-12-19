@@ -3472,5 +3472,17 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
   no aparece.
 - El precio de la anotación es el del ticket (importe ÷ cantidad) y viaja con la
   cuenta. El de las demás anotaciones sigue sin viajar, como antes.
-- **Pendiente de medir:** cuántos renglones de comida quedan en "Lo que
-  compraste" con 3 tickets reales (DIA, Coto y otro).
+- **Medido con 19 tickets reales (18-12):** llegan a "Lo que compraste" 30 de
+  54 renglones de comida.
+  - DIA (12 tickets): 30 de 44, 22 de ellos con tabla. En los últimos 14 días,
+    15 de 21. De los 14 que faltan, 11 son marca propia de DIA (código 848…,
+    no está en el índice; 5 son agua) y 1 es una crema de leche que nuestra
+    categorización puso en Perfumería. Hay 56 alimentos así (45 helados en
+    Otros, entre ellos): la corrección está en
+    `orquestacion/scripts/corregir_categorias.py`, cargada en BigQuery el 18-12
+    (se ve después de la corrida siguiente del pipeline). Con ella DIA pasa a
+    31 de 44.
+  - Verdulería, fiambrería y kioscos: 0 de 10, porque de un comercio se guarda
+    solo el total. Las 3 facturas de farmacia no tenían comida.
+  - Sin ticket de Coto. Los renglones se transcribieron a mano de las fotos y se
+    vincularon por código, sin Gemini: no mide la calidad de la lectura.
