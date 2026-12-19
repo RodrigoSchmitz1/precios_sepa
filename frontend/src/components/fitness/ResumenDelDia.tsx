@@ -19,14 +19,16 @@ type Props = {
   /** "Comer hoy te costó $ 6.300 (…)", si hay precios. */
   frase: string | null;
   onPonerMeta: () => void;
+  /** Con el ayudante al costado: anillo y barras grandes y las cifras abajo. */
+  grande?: boolean;
 };
 
-function Macro({ nombre, valor, meta }: { nombre: string; valor: number; meta?: number }) {
+function Macro({ nombre, valor, meta, grande }: { nombre: string; valor: number; meta?: number; grande: boolean }) {
   const avance = meta ? Math.min(valor / meta, 1) : null;
   return (
     <div className="min-w-0">
       <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">{nombre}</p>
-      <p className="numero text-base font-bold">
+      <p className={`numero font-bold ${grande ? "text-xl" : "text-base"}`}>
         {formatearValor(valor)}
         {meta ? <span className="text-[11px] font-medium text-white/60"> / {formatearValor(meta)} g</span> : <span className="text-[11px] font-medium text-white/60"> g</span>}
       </p>
@@ -34,7 +36,7 @@ function Macro({ nombre, valor, meta }: { nombre: string; valor: number; meta?: 
         <p className="mt-1 text-[11px] font-semibold text-white/80 numero">+{formatearValor(valor - meta)} g</p>
       ) : null}
       {avance !== null && (
-        <div className="mt-1.5 h-1 rounded-full bg-white/15 overflow-hidden" role="presentation">
+        <div className={`mt-1.5 rounded-full bg-white/15 overflow-hidden ${grande ? "h-2" : "h-1"}`} role="presentation">
           <div className="h-full rounded-full bg-white" style={{ width: `${Math.round(avance * 100)}%` }} />
         </div>
       )}
@@ -42,13 +44,13 @@ function Macro({ nombre, valor, meta }: { nombre: string; valor: number; meta?: 
   );
 }
 
-export default function ResumenDelDia({ total, metas, frase, onPonerMeta }: Props) {
+export default function ResumenDelDia({ total, metas, frase, onPonerMeta, grande = false }: Props) {
   const avance = avanceDelAnillo(total.kcal, metas.kcal);
   const faltante = metas.kcal ? metas.kcal - total.kcal : null;
   return (
     <section aria-label="Total del día" className="rounded-3xl bg-tinta text-white p-5 mb-3">
-      <div className="flex items-center gap-5">
-        <div className="relative w-32 h-32 shrink-0">
+      <div className={grande ? "flex flex-col gap-4" : "flex items-center gap-5"}>
+        <div className={`relative shrink-0 ${grande ? "w-44 h-44" : "w-32 h-32"}`}>
           <svg viewBox="0 0 132 132" className="w-full h-full -rotate-90" role="img" aria-label={avance === null ? "Calorías de hoy" : `${Math.round(avance * 100)}% de la meta de calorías`}>
             <circle cx="66" cy="66" r={RADIO} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="10" />
             {avance !== null && (
@@ -73,13 +75,13 @@ export default function ResumenDelDia({ total, metas, frase, onPonerMeta }: Prop
               </>
             ) : (
               <>
-                <b className="numero text-3xl leading-none">{Math.round(avance * 100)}%</b>
+                <b className={`numero leading-none ${grande ? "text-4xl" : "text-3xl"}`}>{Math.round(avance * 100)}%</b>
                 <span className="text-[11px] text-white/60">de la meta</span>
               </>
             )}
           </div>
         </div>
-        <dl className="grid gap-2.5 min-w-0">
+        <dl className={`grid min-w-0 ${grande ? "grid-cols-3 gap-3" : "gap-2.5"}`}>
           <div>
             <dt className="text-[11px] tracking-wider text-white/60 uppercase">Consumido</dt>
             <dd className="numero text-xl font-bold">
@@ -102,7 +104,7 @@ export default function ResumenDelDia({ total, metas, frase, onPonerMeta }: Prop
               </div>
             </>
           ) : (
-            <button type="button" onClick={onPonerMeta} className="text-left text-sm font-bold underline underline-offset-2 py-1.5 min-h-11">
+            <button type="button" onClick={onPonerMeta} className="col-span-2 text-left text-sm font-bold underline underline-offset-2 py-1.5 min-h-11">
               Poner una meta diaria
             </button>
           )}
@@ -110,9 +112,9 @@ export default function ResumenDelDia({ total, metas, frase, onPonerMeta }: Prop
       </div>
 
       <dl className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/15">
-        <Macro nombre="Prot." valor={total.proteinas} meta={metas.proteinas} />
-        <Macro nombre="Hidr." valor={total.hidratos} meta={metas.hidratos} />
-        <Macro nombre="Gras." valor={total.grasas} meta={metas.grasas} />
+        <Macro nombre="Prot." valor={total.proteinas} meta={metas.proteinas} grande={grande} />
+        <Macro nombre="Hidr." valor={total.hidratos} meta={metas.hidratos} grande={grande} />
+        <Macro nombre="Gras." valor={total.grasas} meta={metas.grasas} grande={grande} />
       </dl>
 
       {frase && <p className="mt-4 pt-4 border-t border-white/15 text-sm font-semibold">{frase}</p>}

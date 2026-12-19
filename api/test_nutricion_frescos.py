@@ -118,5 +118,43 @@ class TestPlatos(unittest.TestCase):
             self.assertEqual(self.cliente.get("/nutricion/platos").status_code, 200)
 
 
+
+
+class TestPreciosDeReferencia(unittest.TestCase):
+    """Precios promedio del INDEC para el GBA (openspec ayudante-fitness)."""
+
+    CLAVES = {"papa", "zapallo", "tomate"}
+    SERIE = {"fuente": "precio promedio GBA, INDEC", "region": "GBA", "mes": "2026-11", "precios": {"papa": 1800, "zapallo": 1200.5}}
+
+    def test_devuelve_fuente_region_y_mes(self):
+        r = nutricion_frescos.leer_precios_de_referencia(self.SERIE, self.CLAVES)
+        self.assertEqual((r["fuente"], r["region"], r["mes"]), ("precio promedio GBA, INDEC", "GBA", "2026-11"))
+        self.assertEqual(r["precios"], {"papa": 1800.0, "zapallo": 1200.5})
+
+    def test_una_serie_vieja_se_devuelve_con_su_mes_y_el_ayudante_decide_no_usarla(self):
+        r = nutricion_frescos.leer_precios_de_referencia({**self.SERIE, "mes": "2026-08"}, self.CLAVES)
+        self.assertEqual(r["mes"], "2026-08")
+
+    def test_solo_claves_de_la_base_de_frescos_y_precios_en_rango(self):
+        datos = {**self.SERIE, "precios": {"papa": 1800, "leche": 900, "tomate": 5, "zapallo": "caro", "banana": True}}
+        r = nutricion_frescos.leer_precios_de_referencia(datos, self.CLAVES)
+        self.assertEqual(r["precios"], {"papa": 1800.0})
+
+    def test_sin_fuente_o_con_mes_invalido_no_hay_serie(self):
+        for malo in ({}, {**self.SERIE, "mes": "noviembre"}, {**self.SERIE, "mes": "2026-13"}, {**self.SERIE, "fuente": None}):
+            r = nutricion_frescos.leer_precios_de_referencia(malo, self.CLAVES)
+            self.assertEqual((r["mes"], r["precios"]), (None, {}))
+
+    def test_el_endpoint_responde_sin_catalogos_de_cadenas(self):
+        cliente = TestClient(main.api)
+        r = cliente.get("/nutricion/precios-de-referencia")
+        self.assertEqual(r.status_code, 200)
+        cuerpo = r.json()
+        self.assertEqual(set(cuerpo), {"fuente", "region", "mes", "precios"})
+        claves = {a["clave"] for a in nutricion_frescos.DATOS["alimentos"]} | {c["clave"] for c in nutricion_frescos.nutricion_cortes.DATOS["cortes"]}
+        self.assertTrue(set(cuerpo["precios"]) <= claves)
+        self.assertNotIn("cadena", json.dumps(cuerpo).lower())
+
+
 if __name__ == "__main__":
     unittest.main()

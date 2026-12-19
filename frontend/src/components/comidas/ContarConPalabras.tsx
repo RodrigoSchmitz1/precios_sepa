@@ -78,6 +78,8 @@ type Props = {
   /** Para ofrecer tu comida de siempre; sin ellas se leen de lo guardado en el telefono. */
   guardadas?: ComidaGuardada[];
   dias?: Dias;
+  /** Lo que se le dicto al ayudante; la persona lo revisa antes de mandarlo. */
+  textoInicial?: string;
 };
 
 /** De "plato:pure-de-papas" a la opcion de las bases, o null si no esta. */
@@ -158,10 +160,10 @@ function frasePorGramos(gramos: number[]): string {
   return textos.length < 2 ? textos.join("") : `${textos.slice(0, -1).join(", ")} y ${textos[textos.length - 1]}`;
 }
 
-export default function ContarConPalabras({ cortes, umbrales, frescos, propios, onAnotarTodo, onVolver, guardadas, dias }: Props) {
+export default function ContarConPalabras({ cortes, umbrales, frescos, propios, onAnotarTodo, onVolver, guardadas, dias, textoInicial = "" }: Props) {
   const [fase, setFase] = useState<"inicio" | "leyendo" | "preguntas" | "revisar" | "sin-comida">("inicio");
   // Lo que la persona cuenta, antes de leer.
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState(textoInicial);
   const [preguntas, setPreguntas] = useState<PreguntaPendiente[]>([]);
   // "¿Qué cambio?": la frase y si se esta corrigiendo.
   const [frase, setFrase] = useState("");

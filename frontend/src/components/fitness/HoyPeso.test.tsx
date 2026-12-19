@@ -16,6 +16,7 @@ vi.mock("../../api/client", () => ({
   obtenerCortes: vi.fn(),
   obtenerFrutasYVerduras: vi.fn(),
   obtenerPlatos: vi.fn(),
+  obtenerPreciosDeReferencia: vi.fn(),
   buscarProductos: vi.fn(),
   obtenerNutricionDelProducto: vi.fn(),
   obtenerTablaDeUsuarios: vi.fn(),

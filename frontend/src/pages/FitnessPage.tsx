@@ -1,5 +1,6 @@
 import { Suspense, lazy } from "react";
 import { Link, useLocation } from "react-router";
+import AyudanteDeFitness from "../components/ayudante/AyudanteDeFitness";
 import { PESTANAS, pestanaDe } from "../components/fitness/pestanas";
 
 /*
@@ -34,6 +35,7 @@ function FitnessPage() {
           </Link>
         ))}
       </nav>
+      <AyudanteDeFitness enHoy={activa === "hoy"} />
       <Suspense fallback={<p className="text-sm text-tinta-suave">Cargando…</p>}>
         {activa === "hoy" && <Hoy />}
         {activa === "progreso" && <Progreso />}

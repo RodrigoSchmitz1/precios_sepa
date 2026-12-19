@@ -24,6 +24,7 @@ import type {
   ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, ParteParaCorregir, TablaDeUsuarios, InfoDeProducto } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
+import type { PreciosDeReferencia } from "../utils/ayudante/precios";
 
 /*
   En desarrollo apunta al uvicorn local; en produccion se define VITE_API_URL al
@@ -420,6 +421,14 @@ export async function obtenerFrutasYVerduras(): Promise<FrescosRespuesta> {
 
 /** Los platos, con la misma forma que las frutas y verduras: los valores van en "crudo"
  *  (un plato no es crudo ni cocido; la pagina lo trata por su grupo "Platos"). */
+/** Precios promedio por kilo de frutas y verduras (INDEC, GBA) para el ayudante: sin serie, null. */
+export async function obtenerPreciosDeReferencia(): Promise<PreciosDeReferencia | null> {
+  const respuesta = await fetch(`${API_BASE}/nutricion/precios-de-referencia`);
+  if (!respuesta.ok) return null;
+  const datos: { fuente: string | null; region: string | null; mes: string | null; precios: Record<string, number> } = await leerJson(respuesta);
+  return datos.fuente && datos.region && datos.mes ? { fuente: datos.fuente, region: datos.region, mes: datos.mes, precios: datos.precios } : null;
+}
+
 export async function obtenerPlatos(): Promise<AlimentoFresco[]> {
   const respuesta = await fetch(`${API_BASE}/nutricion/platos`);
   if (!respuesta.ok) await fallar(respuesta, "Error al traer los platos");

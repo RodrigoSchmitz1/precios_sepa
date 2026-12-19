@@ -5,6 +5,7 @@
   mientras dure la visita y la pagina lo avisa.
 */
 import type { TablaNutricional } from "../types";
+import { borrarAyudante } from "./ayudante/almacen";
 import type { Metas, Razones } from "./comidas";
 import type { Perfil, Pesos } from "./objetivo";
 import {
@@ -31,6 +32,7 @@ const CLAVE_TU_PRECIO = "changuito.comidas.tu-precio.v1";
 const CLAVE_PESOS = "changuito.fitness.pesos.v1";
 const CLAVE_PERFIL = "changuito.fitness.perfil.v1";
 const CLAVE_AJUSTE_DESCARTADO = "changuito.fitness.ajuste-descartado.v1";
+const CLAVE_AYUDANTE = "changuito.ayudante.v1";
 const CLAVE_AVISO_COMPARTIR = "changuito.comidas.aviso-compartir.v1";
 
 export type EstadoCorte = "crudo" | "cocido";
@@ -299,11 +301,12 @@ export function borrarTodo(): void {
     guardarComidasGuardadas([]);
     guardarPesos({});
     guardarPerfil(null);
+    borrarAyudante();
     marcarPendientesComidas([{ id: ID_METAS, tipo: "comidas_metas", borrado: true }]);
     pedirBorrarTodoEnLaCuenta(true);
   }
   memoria.clear();
-  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR, CLAVE_PESOS, CLAVE_PERFIL, CLAVE_AJUSTE_DESCARTADO, "changuito.ya-no-tengo.v1"]) {
+  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR, CLAVE_PESOS, CLAVE_PERFIL, CLAVE_AJUSTE_DESCARTADO, CLAVE_AYUDANTE, "changuito.ya-no-tengo.v1"]) {
     try {
       window.localStorage.removeItem(clave);
     } catch {

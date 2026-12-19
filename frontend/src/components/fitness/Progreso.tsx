@@ -5,6 +5,7 @@ import { ajusteDescartadoEl, correrDia, descartarAjuste, fechaLocal, leerDias, l
 import { EVENTO_COMIDAS_REMOTAS } from "../../utils/comidasPendientes";
 import { formatearNumero } from "../../utils/formato";
 import { DIAS_SIN_AVISO, ajusteDeMeta, diasEntre, fraseDeRitmo, ritmo, tendencia, type Perfil, type Pesos } from "../../utils/objetivo";
+import FocoDeLaSemana from "../ayudante/FocoDeLaSemana";
 import AnotarPeso from "./AnotarPeso";
 import AvisoDeAjuste from "./AvisoDeAjuste";
 import ObjetivoYPerfil from "./ObjetivoYPerfil";
@@ -135,6 +136,8 @@ export default function Progreso() {
           }}
         />
       )}
+
+      <FocoDeLaSemana />
 
       <div className="grid grid-cols-2 gap-3 mb-3">
         <section aria-label="Días seguidos" className="tarjeta p-4">

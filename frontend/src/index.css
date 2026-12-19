@@ -314,3 +314,53 @@ body .leaflet-container {
   min-height: 24px;
   line-height: 24px;
 }
+
+/* El ayudante de Fitness (openspec ayudante-fitness): respira, parpadea y entra con un fundido. Sin movimiento si el sistema lo pide. */
+/* El ayudante flotando al costado del panel de Hoy. */
+@keyframes ayudante-flota {
+  50% {
+    translate: 0 -7px;
+  }
+}
+.ayudante-flota {
+  animation: ayudante-flota 3.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ayudante-flota {
+    animation: none;
+  }
+}
+
+@keyframes mascota-respirar {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1.5%) scale(1.012); }
+}
+@keyframes mascota-saltito {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6%); }
+}
+@keyframes mascota-entra {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+@keyframes mascota-parpadeo {
+  0%, 91%, 97%, 100% { opacity: 0; }
+  93%, 95% { opacity: 1; }
+}
+.mascota-cuerpo {
+  transform-origin: 50% 100%;
+  animation: mascota-respirar 3.4s ease-in-out infinite;
+}
+.mascota-festeja {
+  animation: mascota-saltito 0.7s ease-in-out infinite;
+}
+.mascota-entra {
+  animation: mascota-entra 0.25s ease-out;
+}
+.mascota-parpadeo {
+  opacity: 0;
+  animation: mascota-parpadeo 4.8s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascota-cuerpo, .mascota-festeja, .mascota-entra, .mascota-parpadeo { animation: none; }
+}

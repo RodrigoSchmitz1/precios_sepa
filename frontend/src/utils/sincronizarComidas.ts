@@ -50,6 +50,7 @@ import {
   idDePropio,
   ID_METAS,
   ID_PERFIL,
+  ID_AYUDANTE,
   idDeMesDePeso,
   ID_PORCIONES,
   leerPendientesComidas,
@@ -62,9 +63,10 @@ import {
   type TipoComida,
 } from "./comidasPendientes";
 import { leerCuenta } from "./sincronizar";
+import { ESTADO_VACIO, guardarAyudante, leerAyudante, validarEstado } from "./ayudante/almacen";
 
 export const TANDA_COMIDAS = 50;
-const TIPOS: ReadonlySet<string> = new Set<TipoComida>(["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "perfil_fitness"]);
+const TIPOS: ReadonlySet<string> = new Set<TipoComida>(["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "perfil_fitness", "ayudante"]);
 const CAMPOS_ANOTACION = ["id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "desde", "del_ticket", "gramos", "por100"] as const;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -122,6 +124,12 @@ export function registroDeComidas(p: PendienteComida): RegistroSubida | null {
     const perfil = leerPerfil();
     return perfil ? { id: p.id, tipo: p.tipo, datos: Object.fromEntries(CAMPOS_PERFIL.filter((c) => perfil[c] !== undefined).map((c) => [c, perfil[c]])) } : { id: p.id, tipo: p.tipo, borrado: true };
   }
+  if (p.tipo === "ayudante") {
+    const estado = leerAyudante();
+    if (JSON.stringify(estado) === JSON.stringify(ESTADO_VACIO)) return { id: p.id, tipo: p.tipo, borrado: true };
+    const { mascota, foco, ...resto } = estado;
+    return { id: p.id, tipo: p.tipo, datos: { ...resto, ...(mascota ? { mascota } : {}), ...(foco ? { foco } : {}) } };
+  }
   if (p.tipo === "producto_propio") {
     const propio = leerPropios().find((x) => idDePropio(x.id) === p.id);
     return propio ? { id: p.id, tipo: p.tipo, datos: { id: propio.id, nombre: propio.nombre, ...(propio.codigo ? { codigo: propio.codigo } : {}), tabla: propio.tabla } } : null;
@@ -138,6 +146,7 @@ function marcarTodoLoLocal(): void {
   if (Object.keys(leerPorciones()).length > 0) marcas.push({ id: ID_PORCIONES, tipo: "comidas_porciones", borrado: false });
   for (const id of pesosPorMes(leerPesos()).keys()) marcas.push({ id, tipo: "peso", borrado: false });
   if (leerPerfil()) marcas.push({ id: ID_PERFIL, tipo: "perfil_fitness", borrado: false });
+  if (JSON.stringify(leerAyudante()) !== JSON.stringify(ESTADO_VACIO)) marcas.push({ id: ID_AYUDANTE, tipo: "ayudante", borrado: false });
   for (const p of leerPropios()) marcas.push({ id: idDePropio(p.id), tipo: "producto_propio", borrado: false });
   for (const c of leerComidasGuardadas()) marcas.push({ id: idDeGuardada(c.id), tipo: "comida_guardada", borrado: false });
   marcarPendientesComidas(marcas);
@@ -170,6 +179,8 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
   // Los pesos son de un mes por registro: con "reemplazar" quedan solo los meses con cambios sin subir.
   const pesos = Object.fromEntries(Object.entries(leerPesos()).filter(([f]) => !reemplazar || pendientes.has(`peso|${idDeMesDePeso(f.slice(0, 7))}`)));
   let perfil = reemplazar && !pendientes.has(`perfil_fitness|${ID_PERFIL}`) ? null : leerPerfil();
+  let ayudante = reemplazar && !pendientes.has(`ayudante|${ID_AYUDANTE}`) ? ESTADO_VACIO : leerAyudante();
+  let cambioAyudante = reemplazar;
   let cambioPesos = reemplazar;
   let cambioPerfil = reemplazar;
   const propios = new Map(delTelefono(leerPropios(), (x) => idDePropio(x.id), "producto_propio").map((x) => [x.id, x]));
@@ -226,6 +237,10 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
       if (pendiente) continue;
       perfil = !r.borrado && esPerfil(r.datos) ? (r.datos as unknown as NonNullable<typeof perfil>) : null;
       cambioPerfil = true;
+    } else if (r.tipo === "ayudante") {
+      if (pendiente) continue;
+      ayudante = r.borrado ? ESTADO_VACIO : validarEstado(r.datos);
+      cambioAyudante = true;
     } else if (r.tipo === "producto_propio") {
       if (pendiente) continue;
       const d = r.datos as Partial<ProductoPropio> | null;
@@ -247,6 +262,7 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
   if (cambioPorciones) guardarPorciones(porciones, false);
   if (cambioPesos) guardarPesos(pesos, false);
   if (cambioPerfil) guardarPerfil(perfil, false);
+  if (cambioAyudante) guardarAyudante(ayudante, false);
   if (cambioPropios) guardarPropios([...propios.values()], false);
   if (cambioGuardadas) guardarComidasGuardadas([...guardadas.values()], false);
   return volver;

@@ -1,0 +1,21 @@
+{
+ "fuente": "precio promedio INDEC",
+ "region": "GBA",
+ "mes": "2026-11",
+ "precios": {
+  "vaca-picada-comun": 10633.41,
+  "vaca-paleta": 17004.22,
+  "vaca-nalga": 21716.18,
+  "pollo-entero-con-piel": 4744.12,
+  "manzana": 4217.08,
+  "limon": 2125.79,
+  "naranja": 1171.04,
+  "banana": 2934.28,
+  "batata": 3567.98,
+  "papa": 2280.88,
+  "cebolla": 2346.28,
+  "lechuga": 3666.92,
+  "tomate": 4145.76,
+  "zapallo-anco": 4230.71
+ }
+}

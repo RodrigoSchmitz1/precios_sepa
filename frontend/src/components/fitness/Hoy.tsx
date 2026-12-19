@@ -5,6 +5,10 @@ import Anotar from "../comidas/Anotar";
 import { GuardarComida } from "../comidas/ComidasGuardadas";
 import AccionesRapidas, { type AccionRapida } from "./AccionesRapidas";
 import AnotarPeso from "./AnotarPeso";
+import PanelConAyudante from "../ayudante/PanelConAyudante";
+import { useDictado } from "../../contexto/useDictado";
+import { entenderPedido } from "../../utils/ayudante/voz";
+import { abrirPanelDelAyudante, avisarAnotado } from "../../utils/ayudante/desdeAlmacen";
 import ObjetivoYPerfil from "./ObjetivoYPerfil";
 import ResumenDelDia from "./ResumenDelDia";
 import type { AlimentoFresco, CortesRespuesta } from "../../types";
@@ -145,7 +149,12 @@ function Hoy() {
   const [error, setError] = useState<string | null>(null);
   const [sinGuardar, setSinGuardar] = useState(false);
   // Anotar abierto: con el momento del "+" que se toco o la accion rapida que lo abrio.
-  const [anotando, setAnotando] = useState<{ momento?: Momento; abrirEn?: "super" | "escanear" } | null>(null);
+  const [anotando, setAnotando] = useState<{ momento?: Momento; abrirEn?: "super" | "escanear" | "palabras"; texto?: string } | null>(null);
+  const dictado = useDictado((dicho) => {
+    const pedido = entenderPedido(dicho);
+    if (pedido.tipo === "preguntar") abrirPanelDelAyudante(pedido.pregunta);
+    else setAnotando({ abrirEn: "palabras", texto: pedido.texto });
+  });
   const [metasAbiertas, setMetasAbiertas] = useState(false);
   // Objetivo y perfil (openspec objetivo-y-progreso) y el peso: se vuelve a montar al cambiar lo que dicen.
   const [objetivoAbierto, setObjetivoAbierto] = useState(false);
@@ -286,7 +295,9 @@ function Hoy() {
         </button>
       </div>
 
-      <ResumenDelDia total={total} metas={metas} frase={fraseDeCosto} onPonerMeta={() => setMetasAbiertas(true)} />
+      <PanelConAyudante dias={dias} metas={metas} esHoy={fecha === hoy}>
+        {(conAyudante) => <ResumenDelDia grande={conAyudante} total={total} metas={metas} frase={fraseDeCosto} onPonerMeta={() => setMetasAbiertas(true)} />}
+      </PanelConAyudante>
 
       <AnotarPeso key={`peso-${versionDePeso}`} plegado />
 
@@ -302,12 +313,28 @@ function Hoy() {
       <AccionesRapidas
         conSuper={comprados.some((p) => p.tabla)}
         conAyer={anterior.length > 0}
+        conVoz={dictado.disponible}
+        escuchando={dictado.estado === "escuchando"}
         deshabilitado={!cortes}
         onElegir={(accion: AccionRapida) => {
-          if (accion === "repetir") repetir(anterior, fecha, undefined, `Repetiste lo ${deAyer}`);
+          if (accion === "hablar") {
+            if (dictado.estado === "escuchando") dictado.terminar();
+            else dictado.empezar();
+          } else if (accion === "repetir") repetir(anterior, fecha, undefined, `Repetiste lo ${deAyer}`);
           else setAnotando(accion === "buscar" ? {} : { abrirEn: accion });
         }}
       />
+
+      {dictado.estado === "escuchando" && (
+        <p role="status" className="text-sm text-tinta bg-marca-tenue border border-linea rounded-lg px-3 py-2 mb-3">
+          {dictado.parcial || "Te escucho… probá «anotá dos huevos» o «¿qué ceno?»"}
+        </p>
+      )}
+      {dictado.error && (
+        <p role="alert" className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">
+          No pudimos escuchar. Revisá el permiso del micrófono o usá Buscar.
+        </p>
+      )}
 
       {aviso && aviso.desde === fecha && (
         <p role="status" className="flex items-center justify-between gap-3 text-sm text-tinta bg-marca-tenue border border-linea rounded-lg px-3 py-2 mb-3">
@@ -334,6 +361,7 @@ function Hoy() {
           frescos={frescos}
           momentoInicial={anotando.momento}
           abrirEn={anotando.abrirEn}
+          textoInicial={anotando.texto}
           comprados={comprados}
           onYaNoTengo={(p) => setYaNoTengo(sacarDeLoQueTengo(p, yaNoTengo, hoy))}
           inicial={desdeFicha ? frescos.find((a) => a.clave === desdeFicha) : undefined}
@@ -346,6 +374,7 @@ function Hoy() {
           onAnotarVarias={(partes, momento) => {
             cambiarDia([...anotaciones, ...partes.map((p) => ({ ...p, id: nuevoId(), momento }))]);
             setAnotando(null);
+            if (fecha === hoy) avisarAnotado(momento);
           }}
           onRenombrarComida={(id, nombre) => cambiarGuardadas(guardadas.map((c) => (c.id === id ? { ...c, nombre } : c)))}
           onBorrarComida={(id) => cambiarGuardadas(guardadas.filter((c) => c.id !== id))}
@@ -357,6 +386,7 @@ function Hoy() {
             setDesdeFicha(null);
             cambiarDia([...anotaciones, anotacion]);
             setAnotando(null);
+            if (fecha === hoy) avisarAnotado(anotacion.momento);
           }}
           onProducto={(producto) => {
             const nuevos = [...propios, producto];

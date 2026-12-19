@@ -93,7 +93,9 @@ type Props = {
   /** El momento elegido de entrada (el "+" de una tarjeta de Hoy); sin esto, el de la hora. */
   momentoInicial?: Momento;
   /** Abre en "Lo que compraste" o directo en el escaner (las acciones rapidas de Hoy). */
-  abrirEn?: "super" | "escanear";
+  abrirEn?: "super" | "escanear" | "palabras";
+  /** Lo dictado al ayudante, para "Contar con palabras". */
+  textoInicial?: string;
   /** Lo que salio de tus tickets (openspec del-ticket-al-plato). */
   comprados?: ProductoComprado[];
   onYaNoTengo?: (producto: ProductoComprado) => void;
@@ -127,6 +129,7 @@ export default function Anotar({
   inicialPropio,
   momentoInicial,
   abrirEn,
+  textoInicial,
   comprados = [],
   onYaNoTengo,
   propios,
@@ -151,7 +154,9 @@ export default function Anotar({
         ? { paso: "gramos", elegido: { tipo: "corte", corte: inicialCorte } }
         : inicialPropio
           ? { paso: "gramos", elegido: { tipo: "propio", producto: inicialPropio } }
-          : { paso: "buscar" },
+          : abrirEn === "palabras"
+            ? { paso: "palabras" }
+            : { paso: "buscar" },
   );
   const [delSuper, setDelSuper] = useState<{ consulta: string; filas: DelSuper[]; error?: boolean } | null>(null);
   const [escaneando, setEscaneando] = useState(abrirEn === "escanear");
@@ -372,6 +377,7 @@ export default function Anotar({
           umbrales={cortes.umbrales}
           frescos={frescos}
           propios={propios}
+          textoInicial={textoInicial}
           onAnotarTodo={(partes) => onAnotarVarias?.(partes, momento)}
           onVolver={() => setPaso({ paso: "buscar" })}
         />

@@ -39,7 +39,7 @@ DIAS_LAPIDA = 90
 DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
 # Mis comidas (openspec comidas-en-la-cuenta): van solo al espacio personal.
-TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "perfil_fitness"}
+TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "perfil_fitness", "ayudante"}
 TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "fundador"} | TIPOS_COMIDAS
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
@@ -316,6 +316,33 @@ def _perfil_fitness_valido(d: dict, id_reg: str) -> bool:
     )
 
 
+HABITOS_DEL_AYUDANTE = {"proteina-desayuno", "proteina-almuerzo", "proteina-cena", "verduras", "anotar"}
+
+
+def _ayudante_valido(d: dict, id_reg: str) -> bool:
+    """El ayudante de Fitness (openspec ayudante-fitness): mascota, apodo del usuario, consejos silenciados y vistos, y el foco de la semana. Un solo registro por persona, con tope en cada parte."""
+    if id_reg != "ay" or not set(d) <= {"mascota", "apodo", "silenciados", "vistos", "foco"}:
+        return False
+    apodo, silenciados, vistos, foco = d.get("apodo"), d.get("silenciados"), d.get("vistos"), d.get("foco")
+    if d.get("mascota") not in (None, "gorila", "coneja", "ninguna"):
+        return False
+    if apodo is not None and not (isinstance(apodo, str) and len(apodo) <= 20 and "<" not in apodo and ">" not in apodo):
+        return False
+    if silenciados is not None and not (isinstance(silenciados, list) and len(silenciados) <= 50 and all(isinstance(s, str) and 0 < len(s) <= 40 for s in silenciados)):
+        return False
+    if vistos is not None and not (
+        isinstance(vistos, dict) and len(vistos) <= 60 and all(isinstance(k, str) and 0 < len(k) <= 40 and isinstance(v, str) and _FECHA.match(v) for k, v in vistos.items())
+    ):
+        return False
+    if foco is not None and not (
+        isinstance(foco, dict) and set(foco) == {"semana", "habito"}
+        and isinstance(foco["semana"], str) and _FECHA.match(foco["semana"])
+        and (foco["habito"] is None or foco["habito"] in HABITOS_DEL_AYUDANTE)
+    ):
+        return False
+    return True
+
+
 def _producto_propio_valido(d: dict, id_reg: str) -> bool:
     return (
         set(d) <= {"id", "nombre", "codigo", "tabla"}
@@ -373,6 +400,7 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
         else _comidas_porciones_validas(datos, id_reg) if tipo == "comidas_porciones"
         else _peso_valido(datos, id_reg) if tipo == "peso"
         else _perfil_fitness_valido(datos, id_reg) if tipo == "perfil_fitness"
+        else _ayudante_valido(datos, id_reg) if tipo == "ayudante"
         else _producto_propio_valido(datos, id_reg) if tipo == "producto_propio"
         else _comida_guardada_valida(datos, id_reg) if tipo == "comida_guardada"
         else _rubros_validos(datos, id_reg)
