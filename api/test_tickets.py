@@ -9,6 +9,7 @@ import base64
 import json
 import os
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -100,6 +101,65 @@ class TestLimpiarLectura(unittest.TestCase):
     def test_fecha_invalida_queda_vacia(self):
         limpio = tickets.limpiar_lectura({"total": 10, "fecha": "2025-02-30", "fotos": []})
         self.assertIsNone(limpio["fecha"])
+
+    def _fecha_leida(self, fecha):
+        with mock.patch.object(tickets, "_hoy", return_value=date(2026, 12, 18)):
+            return tickets.limpiar_lectura({"total": 10, "fecha": fecha, "fotos": []})["fecha"]
+
+    def test_fecha_creible_queda(self):
+        self.assertEqual(self._fecha_leida("2026-12-09"), "2026-12-09")
+        self.assertEqual(self._fecha_leida("2026-09-12"), "2026-09-12")  # pasada: no se puede saber si esta invertida
+
+    def test_fecha_futura_con_dia_y_mes_invertidos_se_da_vuelta(self):
+        # el ticket dice 13-12-2026 y el modelo devolvio "2026-12-13"... o el 12 de diciembre leido al reves
+        self.assertEqual(self._fecha_leida("2026-12-20"), None)  # futura y sin vuelta posible (no hay mes 20)
+        self.assertEqual(self._fecha_leida("2026-11-12"), "2026-11-12")
+        with mock.patch.object(tickets, "_hoy", return_value=date(2026, 3, 15)):
+            limpio = tickets.limpiar_lectura({"total": 10, "fecha": "2026-12-03", "fotos": []})
+        self.assertEqual(limpio["fecha"], "2026-03-12")  # 03-12 leido como 3 de diciembre, que todavia no llego
+
+    def test_fecha_de_hace_años_queda_vacia(self):
+        # "Fecha inicio act." o un año mal leido: la app usa la de hoy
+        self.assertIsNone(self._fecha_leida("2024-12-09"))
+        self.assertIsNone(self._fecha_leida("2027-01-05"))
+
+    def test_fecha_de_mañana_se_acepta_por_la_hora(self):
+        self.assertEqual(self._fecha_leida("2026-12-19"), "2026-12-19")
+
+    def test_fecha_impresa_se_lee_dia_mes_año(self):
+        self.assertEqual(self._fecha_leida("09-12-2026"), "2026-12-09")
+        self.assertEqual(self._fecha_leida("10/12/2026"), "2026-12-10")
+        self.assertEqual(self._fecha_leida("7/12/26"), "2026-12-07")
+        self.assertEqual(self._fecha_leida("Fecha: 8/11/2026"), "2026-11-08")
+        self.assertEqual(self._fecha_leida("13-12-2026 20:45:43"), "2026-12-13")
+        self.assertIsNone(self._fecha_leida("12/31/2026"))  # no hay mes 31: no se adivina
+
+    def test_reintenta_si_google_esta_saturado(self):
+        cliente = mock.Mock()
+        saturado = errors.ServerError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
+        cliente.models.generate_content.side_effect = [saturado, mock.Mock(text='{"total": 10}')]
+        with mock.patch.object(tickets.time, "sleep") as dormir:
+            self.assertEqual(tickets.leer_con_gemini(cliente, [b"foto"]), {"total": 10})
+        self.assertEqual(cliente.models.generate_content.call_count, 2)
+        dormir.assert_called_once()
+
+    def test_no_reintenta_otros_errores_y_se_rinde_al_tercero(self):
+        cliente = mock.Mock()
+        malo = errors.ClientError(400, {"error": {"code": 400, "message": "mal", "status": "INVALID_ARGUMENT"}})
+        cliente.models.generate_content.side_effect = malo
+        with self.assertRaises(errors.ClientError):
+            tickets.leer_con_gemini(cliente, [b"foto"])
+        self.assertEqual(cliente.models.generate_content.call_count, 1)
+        saturado = errors.ServerError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
+        cliente.models.generate_content.reset_mock()
+        cliente.models.generate_content.side_effect = saturado
+        with mock.patch.object(tickets.time, "sleep"), self.assertRaises(errors.ServerError):
+            tickets.leer_con_gemini(cliente, [b"foto"])
+        self.assertEqual(cliente.models.generate_content.call_count, 3)
+
+    def test_el_pedido_pide_copiar_la_fecha(self):
+        self.assertIn("COPIADA", tickets.prompt_leer(1))
+        self.assertIn("inicio act", tickets.prompt_leer(1))
 
 
 class TestOtrosComercios(unittest.TestCase):

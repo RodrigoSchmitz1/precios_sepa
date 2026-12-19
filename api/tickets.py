@@ -28,6 +28,7 @@ import re
 import time
 from collections import deque
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from mismo_producto import normalizar, palabras
 from modelos import MODELO_GEMINI
@@ -79,7 +80,7 @@ Devolvé SOLO un JSON con esta forma:
   "cadena": "nombre del supermercado como figura (ej. COTO, Carrefour, DIA, Jumbo)",
   "cuit_comercio": "CUIT del COMERCIO que emite el ticket, solo digitos",
   "sucursal": "numero o nombre de sucursal/tienda impreso (ej. SUC68, 5202) o null",
-  "fecha": "AAAA-MM-DD o null",
+  "fecha": "la fecha de la compra COPIADA tal como esta impresa (ej. 09-12-2026, 10/12/2026, 7/12/26) o null",
   "comprobante": "numero de comprobante fiscal tal como figura (ej. 13945-00148992) o null",
   "total": numero o null,
   "fotos": [
@@ -100,7 +101,11 @@ Reglas:
 - "codigo": el codigo de barras del producto si esta impreso (13 o 14 digitos, a veces con un 0 adelante).
   Si hay dos numeros (codigo interno y codigo de barras), usá el de barras, el mas largo. Si no hay, null.
 - Los descuentos, promos, bonificaciones y lineas con importe negativo van en "descuentos", con el importe en positivo.
+  Solo los que estan entre los productos y el TOTAL. Los resumenes al pie ("AHORRO OFERTAS", "AHORRO CLUBDIA",
+  "TOT AHORRO", "Usted ahorro") repiten esos mismos descuentos: NO van.
 - Montos con punto decimal (3100.50), sin separador de miles.
+- "fecha": copiala caracter por caracter, sin darla vuelta ni cambiar el formato. Es la de la COMPRA:
+  no uses "Fecha inicio act.", "Inicio de actividades" ni el vencimiento del CAE ("F.vto", "Vto").
 - NO transcribas datos de la persona que compra o paga: DNI, CUIT del cliente, nombre, CVU, CBU, alias,
   numero de cuenta, numero de tarjeta, numero de operacion, cupon, autorizacion, numero de socio o cliente.
   Ignoralos.
@@ -136,21 +141,46 @@ def _texto(valor, largo: int) -> str | None:
     return limpio or None
 
 
+_ARGENTINA = ZoneInfo("America/Argentina/Buenos_Aires")
 _FECHA = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_FECHA_IMPRESA = re.compile(r"(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{4}|\d{2})(?!\d)")
 _COMPROBANTE = re.compile(r"^[0-9A-Za-z\- ]{1,40}$")
 
 
+DIAS_MAXIMOS_DE_UN_TICKET = 400  # un ticket mas viejo es una fecha mal leida (ej. el inicio de actividades)
+
+
+def _hoy() -> date:
+    return datetime.now(_ARGENTINA).date()
+
+
 def _fecha(valor) -> str | None:
+    """La fecha como esta impresa en el ticket, en la forma argentina dia/mes/año (09-12-2026,
+    10/12/26), o AAAA-MM-DD. El modelo solo la copia: convertirla la hacia invertir dia y mes
+    (medido con 19 tickets reales, 18-12-2026). Una fecha futura que al darla vuelta es creible
+    se da vuelta; una que no es creible (futura o de hace años) queda vacia y la app usa la de hoy."""
     if not isinstance(valor, str):
         return None
-    m = _FECHA.match(valor.strip())
-    if not m:
-        return None
-    try:
-        date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    except ValueError:
-        return None
-    return valor.strip()
+    texto = valor.strip()
+    m = _FECHA.match(texto)
+    if m:
+        anio, mes, dia = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = _FECHA_IMPRESA.search(texto)
+        if not m:
+            return None
+        dia, mes, anio = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if anio < 100:
+            anio += 2000
+    hoy = _hoy()
+    for a, b in ((mes, dia), (dia, mes)):
+        try:
+            leida = date(anio, a, b)
+        except ValueError:
+            continue
+        if timedelta(days=-1) <= hoy - leida <= timedelta(days=DIAS_MAXIMOS_DE_UN_TICKET):
+            return leida.isoformat()
+    return None
 
 
 def _digitos(valor) -> str:
@@ -329,12 +359,30 @@ def _tipo_de_imagen(foto: bytes) -> str:
     return "image/jpeg"
 
 
+ESPERAS_REINTENTO = (1.5, 3.0)  # segundos; la persona esta esperando con el ticket en la mano
+
+
+def _generar(cliente, **pedido):
+    """generate_content con dos reintentos cortos si Google esta saturado (503) o limita (429).
+    Medido el 18-12-2026: 5 de 38 lecturas dieron 503 "high demand" y al rato andaban."""
+    from google.genai import errors
+
+    for espera in (*ESPERAS_REINTENTO, None):
+        try:
+            return cliente.models.generate_content(**pedido)
+        except errors.APIError as error:
+            if espera is None or getattr(error, "code", None) not in (429, 503):
+                raise
+            time.sleep(espera)
+
+
 def leer_con_gemini(cliente, fotos: list[bytes]) -> dict:
     """Paso 1. Devuelve el JSON crudo del modelo (se limpia con limpiar_lectura)."""
     from google.genai import types
 
     partes = [types.Part.from_bytes(data=foto, mime_type=_tipo_de_imagen(foto)) for foto in fotos]
-    respuesta = cliente.models.generate_content(
+    respuesta = _generar(
+        cliente,
         model=MODELO_TICKETS,
         contents=[*partes, prompt_leer(len(fotos))],
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.0),
@@ -500,7 +548,8 @@ def elegir_con_gemini(cliente, pendientes: list[dict], categorias: list[str]) ->
                                     "marca": c["marca"]} for c in p["candidatos"]]}, ensure_ascii=False)
         for p in pendientes
     )
-    respuesta = cliente.models.generate_content(
+    respuesta = _generar(
+        cliente,
         model=MODELO_TICKETS,
         contents=PROMPT_ELEGIR.format(categorias=", ".join(categorias), lineas=texto),
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.0),

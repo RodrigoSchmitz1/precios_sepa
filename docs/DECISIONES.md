@@ -3486,3 +3486,44 @@ Anotar lo que se comió con los gramos, gratis y sin cuenta.
     solo el total. Las 3 facturas de farmacia no tenían comida.
   - Sin ticket de Coto. Los renglones se transcribieron a mano de las fotos y se
     vincularon por código, sin Gemini: no mide la calidad de la lectura.
+
+## Qué modelo lee los tickets (18-12-2026)
+
+- **Gemini 3.5 Flash-Lite se eligió sin comparar.** Por precio de lista, leer un
+  ticket cuesta ~USD 0,004 con Gemini 3.5 Flash-Lite (USD 0,30 / 2,50 por millón
+  de tokens), ~USD 0,015 con Gemini 3.5 Flash (1,50 / 9,00) y ~USD 0,0012 con
+  Claude Haiku 5.5 (0,10 / 0,50). Los OCR de tickets (Textract, Azure: ~USD 0,01;
+  Document AI: ~USD 0,10) no conocen las abreviaturas argentinas ni unen con SEPA.
+  Precios de ai.google.dev/pricing y claude.com/pricing al 18-12; revisarlos.
+- **Lo que decide es la calidad, no el centavo:** un renglón mal leído es un
+  producto que no se une con SEPA. Hay que medirlo con tickets reales.
+- **Cómo medir:** `orquestacion/scripts/comparar_lectores_de_tickets.py` lee las
+  mismas fotos con cada modelo, con el mismo pedido y la misma limpieza que la
+  API, y compara renglones, si la suma cierra con el total, códigos válidos,
+  renglones bien contra `<nombre>.verdad.json` (opcional), costo y segundos. Sin
+  `--de-verdad` no gasta. Fotos en `datos_privados/tickets/` (ignorada por git).
+- **Resultado con 19 tickets reales de Rodrigo (18-12; 12 DIA, 3 farmacia, 2
+  kiosco, 1 fiambrería, 1 verdulería; Claude sin medir, falta cuenta en la
+  consola):** se queda **Gemini 3.5 Flash-Lite**.
+  - Renglones bien: Flash-Lite 89,8 %, Flash 98,0 %. Casi toda la diferencia es
+    un solo ticket (DIA 30-11): Flash-Lite corrió los nombres un renglón (tomó
+    el descuento "25% CREMA LA SERENIS" como producto) y la suma igual cerraba,
+    así que la cascada "releer si la suma no cierra" no lo hubiera detectado.
+  - Total correcto: 18/18 en los dos.
+  - Costo por ticket: Flash-Lite USD 0,0017; Flash USD 0,025 (14 veces más, por
+    el razonamiento). Tiempo: Flash-Lite 3 s; Flash 129 s de mediana, inusable
+    con el usuario esperando.
+  - Google contestó 503 ("demanda alta") en 5 de 38 lecturas: el script ahora
+    reintenta 3 veces; la API de la app no reintenta.
+  - **Error grave encontrado: la fecha.** Flash-Lite invirtió día y mes en 6 de
+    19 tickets (09-12-2026 leído como 12 de septiembre) y Flash puso el año 2024
+    en 6 (toma "Fecha inicio act." u otra). El pedido no dice que en Argentina se
+    escribe día/mes/año. Un gasto podía caer en otro mes.
+  - **Arreglo (18-12):** aclarar día/mes/año en el pedido bajó los errores pero
+    variaba mucho entre corridas (las 3 farmacias "10/12/2026" salieron 12 de
+    octubre en una). Ahora el modelo **copia la fecha como está impresa** y
+    `tickets._fecha` la convierte siempre como día/mes/año; una fecha futura se
+    da vuelta si así es creíble, y una de hace más de 400 días queda vacía (la
+    app usa la de hoy). Con Flash-Lite: 19/19 fechas bien en dos corridas.
+  - También se aclaró que los resúmenes al pie ("AHORRO CLUBDIA", "TOT AHORRO")
+    no son descuentos: una corrida los sumó dos veces.
