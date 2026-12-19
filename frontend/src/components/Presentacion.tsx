@@ -14,7 +14,8 @@ import { ejemploDePortada } from "../utils/ejemploPortada";
 import { cadenasVisibles, localidadDeZona, zonaAParametro, type Zona } from "../utils/zona";
 import { nombreLegible } from "../utils/texto";
 import AvisoCadenasDeOtroDia from "./AvisoCadenasDeOtroDia";
-import TarjetaTuLista from "./TarjetaTuLista";
+import BotonDeTicket from "./BotonDeTicket";
+import CifraDeAhorro from "./CifraDeAhorro";
 import type { CanastaPorCadena, ProductoDetalle } from "../types";
 
 /*
@@ -159,12 +160,15 @@ function itemsCanastaBasica() {
 }
 
 /*
+  La primera pantalla es la del ahorro (openspec portada-del-ahorro): la cifra,
+  "Hoy conviene" (ofertas) y el boton del ticket. El buscador, el ejemplo y las
+  promos van debajo.
   enMedio: las promos del dia (o el mapa), justo despues de las cifras.
   despues: el resto de las promos (filas por categoria y por super). En el
   celular la vidriera quedaba unas tres pantallas mas abajo, detras del ejemplo,
   las cifras apiladas y las cuatro secciones (promos-arriba-en-la-portada).
 */
-function Presentacion({ enMedio, despues }: { enMedio?: ReactNode; despues?: ReactNode }) {
+function Presentacion({ ofertas, enMedio, despues }: { ofertas?: ReactNode; enMedio?: ReactNode; despues?: ReactNode }) {
   const { zona } = useZona();
   const [datos, setDatos] = useState<Datos>({});
   const [datosZona, setDatosZona] = useState<DatosZona | null>(null);
@@ -250,66 +254,57 @@ function Presentacion({ enMedio, despues }: { enMedio?: ReactNode; despues?: Rea
   return (
     <section className="mb-12" aria-labelledby="titulo-portada">
       {/* A sangre, como la cabecera de las otras paginas (ver Titular). */}
-      <div className="relative overflow-hidden fondo-marca -mt-10 mx-[calc(50%-50vw)] px-5 pt-10 sm:pt-14 pb-28 sm:pb-32 rounded-b-[2.5rem]">
+      <div className="relative overflow-hidden fondo-marca -mt-10 mx-[calc(50%-50vw)] px-5 pt-6 sm:pt-12 pb-6 sm:pb-10 rounded-b-[2.5rem]">
         <span aria-hidden="true" className="absolute -right-24 -top-40 w-[32rem] h-[32rem] rounded-full bg-white/[0.07]" />
         <span aria-hidden="true" className="absolute right-[30%] -bottom-44 w-80 h-80 rounded-full bg-white/[0.06]" />
-        <div className="relative max-w-6xl mx-auto grid lg:grid-cols-[1.1fr_0.9fr] gap-8 lg:gap-12 items-center">
-          <div className="text-white">
-            <p className="inline-block text-xs font-bold bg-white/15 rounded-full px-3 py-1 mb-4">
-              Precios oficiales del SEPA{fechaDatos && ` · ${fechaDatos}`}
-            </p>
-            <h1
-              id="titulo-portada"
-              className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.04] text-balance"
-            >
-              Comprá mejor. Sabé dónde está más barato.
-            </h1>
-            {/* En el celular se esconde: deja lugar para que las promos del dia asomen en la primera pantalla. */}
-            <p className="hidden sm:block text-lg text-white/85 leading-relaxed mt-4 max-w-xl">
-              Unos 14 millones de precios de supermercado por día, sucursal por sucursal, ordenados para que decidas en
-              segundos.
-            </p>
-            <form
-              onSubmit={buscar}
-              className="mt-6 flex items-center gap-2 bg-white rounded-2xl p-1.5 pl-4 shadow-flotante max-w-xl"
-            >
-              <span aria-hidden="true" className="text-lg">
-                🔍
-              </span>
-              <input
-                type="search"
-                value={texto}
-                onChange={(e) => setTexto(e.target.value)}
-                placeholder="Buscá un producto: yerba playadito, aceite natura…"
-                aria-label="Buscar un producto"
-                className="flex-1 min-w-0 bg-transparent text-tinta text-base py-2 placeholder:text-tinta-suave focus:outline-none"
-              />
-              <button type="submit" className="shrink-0 fondo-marca text-white text-sm font-bold rounded-xl px-4 py-2.5">
-                Buscar
-              </button>
-            </form>
-            {/* Si hay lista guardada, la portada arranca por ahi (lista-en-el-centro). */}
-            <TarjetaTuLista />
-            {/* En el celular el ejemplo va aca, compacto: al final de la pagina no lo veia casi nadie. */}
-            {datos.ejemplo && (
-              <div className="mt-3 lg:hidden">
-                <TarjetaEjemplo producto={datos.ejemplo} zona={zona} compacta />
-              </div>
-            )}
+        <div className="relative max-w-6xl mx-auto grid lg:grid-cols-2 gap-3 lg:gap-x-12 items-start">
+          <h1 id="titulo-portada" className="sr-only">
+            Comprá mejor: cuánto podés ahorrar
+          </h1>
+          <div className="min-w-0 lg:col-start-1">
+            <CifraDeAhorro canasta={!zona ? null : canastaZona ? (canastaZona.alcance === "zona" ? canastaZona.datos : null) : undefined} />
           </div>
-          {datos.ejemplo && (
-            <div className="hidden lg:block">
-              <TarjetaEjemplo producto={datos.ejemplo} zona={zona} />
-            </div>
-          )}
+          {ofertas && <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-3">{ofertas}</div>}
+          <div className="min-w-0 lg:col-start-1">
+            <BotonDeTicket />
+            <p className="mt-2 text-xs text-white/85">Precios oficiales del SEPA{fechaDatos && ` · ${fechaDatos}`}</p>
+          </div>
         </div>
       </div>
+
+      <form onSubmit={buscar} className="mt-4 flex items-center gap-2 bg-papel rounded-2xl p-1.5 pl-4 shadow-tarjeta max-w-xl">
+        <span aria-hidden="true" className="text-lg">
+          🔍
+        </span>
+        <input
+          type="search"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="Buscá un producto: yerba playadito, aceite natura…"
+          aria-label="Buscar un producto"
+          className="flex-1 min-w-0 bg-transparent text-tinta text-base py-2 placeholder:text-tinta-suave focus:outline-none"
+        />
+        <button type="submit" className="shrink-0 fondo-marca text-white text-sm font-bold rounded-xl px-4 py-2.5">
+          Buscar
+        </button>
+      </form>
+      {/* El ejemplo tiene letra blanca: va sobre su propio fondo de marca. */}
+      {datos.ejemplo && (
+        <div className="mt-3 max-w-xl fondo-marca rounded-[1.75rem] p-1.5">
+          <div className="lg:hidden">
+            <TarjetaEjemplo producto={datos.ejemplo} zona={zona} compacta />
+          </div>
+          <div className="hidden lg:block">
+            <TarjetaEjemplo producto={datos.ejemplo} zona={zona} />
+          </div>
+        </div>
+      )}
 
       {cifras.length > 0 && (
         /* En el celular las tres cifras se deslizan de costado: apiladas ocupaban casi una pantalla. */
         /* La key la vuelve a montar cuando cambian las cifras (llegan de a una): si no, el navegador se queda
            enganchado en la tarjeta que tenia a la vista y la fila arranca corrida. */
-        <dl key={cifras.map((c) => c.etiqueta).join("|")} className="relative -mt-16 sm:-mt-20 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-1 px-1 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
+        <dl key={cifras.map((c) => c.etiqueta).join("|")} className="mt-4 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-1 px-1 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:mx-0 sm:px-0 sm:pb-0">
           {cifras.map((c) => (
             <div key={c.etiqueta} className="@container tarjeta shadow-flotante p-5 min-w-0 w-[82%] shrink-0 snap-start sm:w-auto">
               <dt className="text-sm font-semibold text-tinta-suave">{c.etiqueta}</dt>

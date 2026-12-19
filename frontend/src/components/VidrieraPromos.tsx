@@ -10,7 +10,6 @@ import { nombreRubro } from "../utils/nombres";
 import { textoPocoInforman } from "../utils/promosDeLista";
 import { senal } from "../utils/senales";
 import { AvisoDatosAnonimos } from "./DatosAnonimos";
-import PreguntaZona from "./PreguntaZona";
 import { rotuloZona } from "../utils/zona";
 import { slugRubro } from "../utils/rubros";
 import { tituloFilaCadena } from "../utils/mayoristas";
@@ -46,9 +45,6 @@ export function PromosDelDia({ vidriera, error }: EstadoVidriera) {
   return (
     <div>
       <BloqueAvisos zona={zona} />
-
-      {/* Sin zona, primero la pregunta (arreglos-del-consejo). */}
-      <PreguntaZona className="mb-6" texto="Elegí tu zona y te mostramos las promos y los precios de los súper que tenés cerca." />
 
       <section aria-labelledby="titulo-fuertes">
         <h2 id="titulo-fuertes" className="font-display text-2xl text-tinta">Las promos del día</h2>

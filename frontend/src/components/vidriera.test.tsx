@@ -26,6 +26,7 @@ import BotonAvisame from "./BotonAvisame";
 
 vi.mock("../api/client", () => ({
   obtenerVidriera: vi.fn(),
+  obtenerPromosBancarias: vi.fn(() => Promise.resolve({ promos: [], revisadas_hasta: null })),
   obtenerPromosMapa: vi.fn(),
   obtenerPromosDeUnSuper: vi.fn(),
   SuperNoEncontrado: class SuperNoEncontrado extends Error {},
@@ -36,8 +37,9 @@ vi.mock("../api/client", () => ({
 }));
 // La presentacion de la portada tiene sus propios pedidos y tests.
 vi.mock("./Presentacion", () => ({
-  default: ({ enMedio, despues }: { enMedio?: React.ReactNode; despues?: React.ReactNode }) => (
+  default: ({ ofertas, enMedio, despues }: { ofertas?: React.ReactNode; enMedio?: React.ReactNode; despues?: React.ReactNode }) => (
     <>
+      {ofertas}
       {enMedio}
       {despues}
     </>
@@ -149,9 +151,7 @@ describe("Promos como vidriera", () => {
   it("sin zona: todo el país y la invitación a elegirla", async () => {
     await mostrar("/", null);
     expect(obtenerVidriera).toHaveBeenCalledWith(null);
-    // arreglos-del-consejo: la pregunta de la zona arriba y sin el conteo del pais.
-    expect(texto(contenedor)).toContain("¿Dónde comprás?");
-    expect(texto(contenedor)).toContain("Elegir barrio o localidad");
+    // arreglos-del-consejo: sin el conteo del pais. La pregunta de la zona pasó a la cifra de arriba.
     expect(texto(contenedor)).not.toContain("promos vigentes");
   });
 

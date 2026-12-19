@@ -11,7 +11,7 @@ import type { PromoBancaria, ResultadoLista } from "../types";
 import type { Zona } from "../utils/zona";
 import PromosBancariasHoy from "./PromosBancariasHoy";
 import ProveedorLista from "./ProveedorLista";
-import TarjetaTuLista from "./TarjetaTuLista";
+import CifraDeAhorro from "./CifraDeAhorro";
 
 /* Tu mejor opción en la portada, con la cotización compartida (openspec diseno-v2). */
 
@@ -61,7 +61,7 @@ describe("Tu mejor opción hoy", () => {
         <MemoryRouter>
           <ContextoZona.Provider value={zona}>
             <ProveedorLista>
-              <TarjetaTuLista />
+              <CifraDeAhorro canasta={null} />
               <PromosBancariasHoy />
             </ProveedorLista>
           </ContextoZona.Provider>

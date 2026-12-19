@@ -34,7 +34,7 @@ export type OtraCadenaCerca = { cadena: string; km: number };
  * zonaCadenas: las cadenas cerca de la zona (Zona.cadenas), o null sin zona.
  *
  * Desde app-para-el-usuario (2026-11-27) la portada tiene una sola cifra, la de
- * tu compra (TarjetaTuLista). Las tarjetas del lider, "Lo que mas subio" y el
+ * tu compra (hoy, CifraDeAhorro). Las tarjetas del lider, "Lo que mas subio" y el
  * ahorro de la canasta salieron: la del lider nombraba Market mientras tu
  * compra salia mas barata en Dia. Queda solo el caso de una zona con una sola
  * cadena, que dice lo que cuesta no tener opciones.

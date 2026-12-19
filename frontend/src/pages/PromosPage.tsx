@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
+import HoyConviene from "../components/HoyConviene";
 import Presentacion from "../components/Presentacion";
 import { FilasDeVidriera, PromosDelDia } from "../components/VidrieraPromos";
 import PromosBancariasHoy from "../components/PromosBancariasHoy";
@@ -69,6 +70,7 @@ function PromosPage() {
     */
     <div className="max-w-6xl mx-auto">
       <Presentacion
+        ofertas={!conMapa && <HoyConviene vidriera={vidriera.vidriera} />}
         enMedio={enMedio}
         despues={
           !conMapa && (

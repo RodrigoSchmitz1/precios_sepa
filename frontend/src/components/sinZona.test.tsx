@@ -9,7 +9,7 @@ import { reiniciarCotizacionesParaTests } from "../contexto/useCotizacionLista";
 import { EVENTO_ELEGIR_ZONA } from "../utils/eventoZona";
 import PreguntaZona from "./PreguntaZona";
 import ProveedorLista from "./ProveedorLista";
-import TarjetaTuLista from "./TarjetaTuLista";
+import CifraDeAhorro from "./CifraDeAhorro";
 
 /* Sin zona no se nombra una cadena ganadora del pais (openspec arreglos-del-consejo). */
 
@@ -41,27 +41,26 @@ function boton(texto: string): HTMLButtonElement {
 }
 
 describe("Sin zona", () => {
-  it("la tarjeta de tu compra no nombra cadenas, no cotiza e invita a elegir la zona", async () => {
+  it("la cifra no nombra cadenas, no cotiza e invita a elegir la zona", async () => {
     window.localStorage.setItem("changuito.lista.v1", JSON.stringify([{ id_producto: "1", nombre: "Arroz", cantidad: 1 }, { id_producto: "2", nombre: "Yerba", cantidad: 1 }]));
     await act(async () => {
       raiz.render(
         <MemoryRouter>
           <ContextoZona.Provider value={sinZona}>
             <ProveedorLista>
-              <TarjetaTuLista />
+              <CifraDeAhorro canasta={null} />
             </ProveedorLista>
           </ContextoZona.Provider>
         </MemoryRouter>,
       );
     });
     const t = (contenedor.textContent ?? "").replace(/\s+/g, " ");
-    expect(t).toContain("Tus 2 productos");
-    expect(t).toContain("Elegí tu zona y te decimos en qué súper cerca te conviene");
+    expect(t).toContain("Elegí tu zona y te decimos cuánto podés ahorrar");
     expect(t).not.toContain("Maxi");
     expect(cotizarLista).not.toHaveBeenCalled();
     const pedido = vi.fn();
     window.addEventListener(EVENTO_ELEGIR_ZONA, pedido);
-    act(() => boton("Elegir mi zona").click());
+    act(() => boton("Elegir barrio o localidad").click());
     window.removeEventListener(EVENTO_ELEGIR_ZONA, pedido);
     expect(pedido).toHaveBeenCalledTimes(1);
   });

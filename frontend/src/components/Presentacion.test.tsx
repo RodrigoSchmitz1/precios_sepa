@@ -17,7 +17,8 @@ vi.mock("../api/client", () => ({
   obtenerComposicionCanasta: vi.fn(() => Promise.reject(new Error("sin canasta"))),
   obtenerProducto: vi.fn(),
 }));
-vi.mock("./TarjetaTuLista", () => ({ default: () => <p>TU COMPRA</p> }));
+vi.mock("./CifraDeAhorro", () => ({ default: () => <p>TU COMPRA</p> }));
+vi.mock("./BotonDeTicket", () => ({ default: () => null }));
 vi.mock("./AvisoCadenasDeOtroDia", () => ({ default: () => null }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

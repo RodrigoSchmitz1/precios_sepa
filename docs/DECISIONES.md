@@ -2667,6 +2667,31 @@ En producción (revisión 00112, 15-12, desde cero tras 20 min sin pedidos, 375 
   esperan al índice del mapa: imports 5,6 s, mapa 5,8 s y vidriera 2,4 s van antes.
 - Memoria de la instancia con los índices cargados: sin medir.
 
+## La portada del ahorro (openspec portada-del-ahorro, 19-12)
+
+La portada abre con una sola cifra en pesos, "Hoy conviene" y el botón del
+ticket. La regla de la cifra está en `utils/cifraDeAhorro.ts`.
+
+- **Más barata contra más cara** de la zona (decisión de Rodrigo), no contra la
+  siguiente como Mi compra.
+- **La canasta es mensual:** se divide por 4,3. Solo entran las categorías que
+  venden todas las cadenas, y la tarjeta dice cuántas.
+- **La frase del ticket va completa** aunque la lectura de fotos esté apagada y
+  los puntos no existan todavía (riesgo aceptado).
+
+Medido el 19-12 con datos de producción, canasta de una semana:
+
+| Zona | Ahorro | Más barata | Más cara |
+|---|---|---|---|
+| Palermo | $ 3.422 | Coto $ 39.764 | Disco $ 43.186 |
+| Lomas de Zamora | $ 3.237 | Maxi $ 24.006 | Express $ 27.243 |
+| Rosario | $ 1.544 | Coto $ 35.433 | La Anónima $ 36.977 |
+| Córdoba | $ 4.572 | Maxi $ 26.169 | Jumbo $ 30.741 |
+| Tandil | $ 4.447 | Maxi $ 45.972 | Carrefour $ 50.419 |
+
+La diferencia va del 4 al 17 %: sin extremos raros. El total no se compara entre
+zonas, porque en cada una entran distintas categorías.
+
 ## Tests
 
 Además de los genéricos, hay tests singulares de dbt para lo que sólo se
