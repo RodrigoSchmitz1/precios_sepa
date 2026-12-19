@@ -26,3 +26,8 @@ Sacarle una foto al plato y que la app anote la comida es lo más rápido que ex
 - Costo: un pedido a Gemini por foto, dentro de los topes de los tickets. Sin BigQuery.
 - Depende de `comidas-de-todos-los-dias` para el momento: si se implementa antes, anota sin momento. Conviene implementarlo después de `foto-de-la-tabla-nutricional`, que arma el mismo camino de foto a Gemini.
 - Fuera de alcance: productos envasados en la foto (para eso está el escáner), bebidas y leer cuánto queda en el plato después de comer.
+
+## Reemplazado
+
+Archivado el 18-12-2026 sin sincronizar sus specs: la foto del plato se sacó en
+`del-ticket-al-plato`. Las tareas 4.1, 4.4 y 5.4 quedan sin hacer a propósito.
