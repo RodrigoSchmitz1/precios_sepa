@@ -14,6 +14,12 @@ anduvo, la programada se saltea sola: hay_que_transformar.py ya no encuentra
 fechas pendientes. El workflow tiene concurrency, asi que las dos nunca corren
 a la vez.
 
+ORIGEN=INGESTA (2026-12-19). El disparo va con inputs.origen = "ingesta" y la
+corrida decide como la programada (hay_que_transformar.py): si otra corrida ya
+proceso todo, o si solo entraron tiendas online que dbt no lee, se saltea en
+vez de repetir el DAG entero (~12 GiB). El 18-12 una repeticion asi agoto la
+cuota y mando el mail de falla sin que faltara nada.
+
 EL TOKEN. Un fine-grained personal access token de GitHub, solo para el repo
 precios_sepa y con el permiso "Actions: Read and write", guardado en
 github_token.txt al lado de este script (esta en .gitignore, igual que
@@ -31,6 +37,7 @@ ARCHIVO_TOKEN = os.path.join(CARPETA, "github_token.txt")
 URL = ("https://api.github.com/repos/RodrigoSchmitz1/precios_sepa"
        "/actions/workflows/pipeline_diario.yml/dispatches")
 RAMA = "main"
+ORIGEN = "ingesta"
 
 
 def leer_token(ruta=ARCHIVO_TOKEN):
@@ -52,7 +59,7 @@ def disparar(token, post=requests.post):
                 "Accept": "application/vnd.github+json",
                 "X-GitHub-Api-Version": "2022-11-28",
             },
-            json={"ref": RAMA},
+            json={"ref": RAMA, "inputs": {"origen": ORIGEN}},
             timeout=30,
         )
     except requests.RequestException as error:

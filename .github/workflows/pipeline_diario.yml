@@ -11,7 +11,8 @@
 # fechas entraron: dbt recalcula las que haya en el crudo y insert_overwrite
 # reemplaza solo esas particiones. Correrlo de mas no rompe nada, pero cuesta
 # ~12 GiB de cuota, asi que la corrida programada se saltea cuando no hay nada
-# nuevo (ver hay_que_transformar.py). La manual corre siempre.
+# nuevo (ver hay_que_transformar.py), y la que dispara la ingesta tambien
+# (origen=ingesta). La manual, lanzada por una persona, corre siempre.
 
 name: Transformacion diaria (dbt)
 
@@ -28,7 +29,15 @@ on:
     # workflow_dispatch apenas carga algo (disparar_pipeline.py); el cron queda
     # de respaldo y se saltea solo si ya no hay fechas pendientes.
     - cron: "37 11 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      # disparar_pipeline.py manda "ingesta": esa corrida sigue la misma regla
+      # que la programada y se saltea si otra ya proceso todo. A mano queda
+      # "manual" y corre siempre.
+      origen:
+        description: "Quien la dispara (manual corre siempre)"
+        required: false
+        default: manual
 
 # Una corrida por vez. Una manual disparada mientras la programada todavia no
 # arrancaba (el cron se demora horas) corria en paralelo, y las dos procesaban
@@ -75,6 +84,8 @@ jobs:
       - name: Hay algo nuevo para transformar?
         id: chequeo
         run: python hay_que_transformar.py
+        env:
+          ORIGEN: ${{ inputs.origen }}
 
       - name: Categorizar productos nuevos (Gemini)
         if: steps.chequeo.outputs.correr == 'true'

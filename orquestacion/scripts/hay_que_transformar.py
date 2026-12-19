@@ -17,8 +17,20 @@ LA REGLA. Hay que transformar si pasa cualquiera de estas tres cosas:
   2. El codigo de dbt de main (modelos, seeds, macros, la categorizacion)
      difiere del que aplico el ultimo dbt run exitoso. Un cambio de
      metodologia tiene que llegar a los marts aunque no haya datos nuevos.
-  3. La corrida no es la programada (workflow_dispatch): quien la dispara a
-     mano quiere que corra.
+  3. La corrida la disparo una persona a mano (workflow_dispatch sin origen):
+     quien la dispara quiere que corra.
+  4. SEPA mayoristas (o las tiendas online, si estan prendidas en dbt) se
+     cargo para una fecha DESPUES de que stg_productos la procesara. Es la
+     misma regla que fuente_extra en la macro fechas_a_calcular.
+
+LO QUE DISPARA LA INGESTA NO ES MANUAL (2026-12-19). disparar_pipeline.py manda
+origen=ingesta y esa corrida sigue la regla como la programada. Antes contaba
+como manual y corria siempre el DAG entero (~12 GiB): el 18-12 la programada
+(demorada por GitHub) ya habia procesado el 16, 17 y 18 cuando llego el disparo
+de la ingesta, que repitio todo y agoto la cuota; y la ingesta tambien dispara
+cuando solo carga tiendas online, que dbt hoy ni lee. Las dos fallas mandaron
+mail sin que faltara ningun dato. Con la regla 4 el disparo por mayoristas
+tardios sigue corriendo.
 
 POR QUE FECHAS Y NO HORAS DE MODIFICACION (2026-10-08). La primera version
 corria si alguna tabla de la ingesta se habia modificado despues que el modelo
@@ -75,6 +87,15 @@ ATRASO_MAXIMO_DIAS = 2
 
 # Donde queda cada fecha una vez procesada. Los mismos que mira la
 # ingesta: cada uno arranco en una fecha distinta, asi que se usa la union.
+# Contra este modelo compara fuente_extra en fechas_a_calcular (stg_productos).
+DESTINO_DE_EXTRAS = f"{PROYECTO}.dbt_precios.stg_productos"
+
+# Crudos extra y la variable de dbt_project.yml que los prende.
+EXTRAS = {
+    f"{PROYECTO}.sepa.productos_mayoristas": "mayoristas_activos",
+    f"{PROYECTO}.sepa.productos_tiendas_online": "tiendas_online_activas",
+}
+
 HISTORICOS = [
     f"{PROYECTO}.dbt_precios.historico_quien_gana",
     f"{PROYECTO}.dbt_precios.historico_precios_cadena_categoria",
@@ -92,10 +113,12 @@ ETIQUETA_COMMIT = "commit_aplicado"
 SHA_VALIDO = re.compile(r"^[0-9a-f]{40}$")
 
 
-def decidir(pendientes, modelos_modificados, hay_commits, manual):
+def decidir(pendientes, modelos_modificados, hay_commits, manual, extras_nuevos=frozenset()):
     """Devuelve (correr, motivo). Separada de BigQuery y de git para probarla.
 
     pendientes: fechas que estan en el crudo y no en los historicos.
+    extras_nuevos: fechas con mayoristas (o tiendas online) cargados despues
+    de que stg_productos las procesara.
     """
     if manual:
         return True, "corrida manual"
@@ -103,9 +126,71 @@ def decidir(pendientes, modelos_modificados, hay_commits, manual):
         return True, "no hay modelos armados todavia"
     if pendientes:
         return True, "fechas sin procesar: " + ", ".join(f.isoformat() for f in sorted(pendientes))
+    if extras_nuevos:
+        return True, ("mayoristas o tiendas online cargados despues de procesar: "
+                      + ", ".join(f.isoformat() for f in sorted(extras_nuevos)))
     if hay_commits:
         return True, "hay cambios de codigo de dbt sin aplicar"
     return False, "no hay fechas nuevas en el crudo ni cambios de codigo"
+
+
+def es_manual(evento, origen):
+    """Solo una persona dispara a mano. La programada y lo que dispara la
+    ingesta (origen=ingesta) siguen la regla."""
+    return evento != "schedule" and origen != "ingesta"
+
+
+def extras_activos(texto_dbt_project):
+    """Los crudos extra que dbt lee hoy, segun las variables de dbt_project.yml.
+
+    Una variable que no se encuentra cuenta como prendida: ante la duda, corre.
+    """
+    activos = []
+    for tabla, variable in EXTRAS.items():
+        valor = re.search(rf"^\s*{variable}:\s*(\w+)", texto_dbt_project, re.MULTILINE)
+        if valor is None or valor.group(1).lower() != "false":
+            activos.append(tabla)
+    return activos
+
+
+def fechas_con_extra_nuevo(destino, extras):
+    """Fechas cuyo crudo extra se escribio despues que su particion del destino.
+
+    destino: {fecha: modificada} de stg_productos. extras: lista de
+    {fecha: modificada}, uno por crudo extra. Solo cuentan las fechas que el
+    destino ya tiene: las otras son pendientes de minoristas y ya corren, y una
+    fecha de mayoristas sola no arma un dia (igual que fechas_a_calcular).
+    """
+    nuevas = set()
+    for particiones in extras:
+        for fecha, modificada in particiones.items():
+            if fecha in destino and modificada > destino[fecha]:
+                nuevas.add(fecha)
+    return nuevas
+
+
+def modificacion_por_fecha(cliente, tabla, fechas):
+    """{fecha: modificada} de las particiones pedidas que existen. Es tables.get
+    con decorador de particion: metadata, no consume cuota."""
+    resultado = {}
+    for fecha in fechas:
+        try:
+            t = cliente.get_table(f"{tabla}${fecha:%Y%m%d}")
+        except NotFound:
+            continue
+        if t.num_rows:
+            resultado[fecha] = t.modified
+    return resultado
+
+
+def extras_nuevos(cliente, raiz=RAIZ):
+    """Fechas del crudo con mayoristas o tiendas online sin procesar."""
+    texto = (raiz / "dbt_project.yml").read_text(encoding="utf-8")
+    fechas = fechas_con_particion(cliente, CRUDO)
+    destino = modificacion_por_fecha(cliente, DESTINO_DE_EXTRAS, fechas)
+    extras = [modificacion_por_fecha(cliente, tabla, set(destino) & fechas_con_particion(cliente, tabla))
+              for tabla in extras_activos(texto)]
+    return fechas_con_extra_nuevo(destino, extras)
 
 
 def fechas_con_particion(cliente, tabla):
@@ -177,7 +262,7 @@ def hay_cambios_desde(sha, raiz=RAIZ):
 
 
 def main():
-    manual = os.environ.get("GITHUB_EVENT_NAME", "schedule") != "schedule"
+    manual = es_manual(os.environ.get("GITHUB_EVENT_NAME", "schedule"), os.environ.get("ORIGEN", ""))
     cliente = bigquery.Client.from_service_account_json(
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "credenciales.json"))
 
@@ -187,7 +272,8 @@ def main():
     print(f"Commit aplicado por el ultimo dbt run: {aplicado or 'sin registro'}")
     commits = bool(modelos) and hay_cambios_desde(aplicado)
 
-    correr, motivo = decidir(pendientes, modelos, commits, manual)
+    extras = set() if manual else extras_nuevos(cliente)
+    correr, motivo = decidir(pendientes, modelos, commits, manual, extras)
     print(f"{'Correr' if correr else 'Saltear'}: {motivo}")
 
     if "GITHUB_OUTPUT" in os.environ:

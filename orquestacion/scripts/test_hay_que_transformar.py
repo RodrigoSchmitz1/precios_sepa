@@ -15,7 +15,10 @@ import unittest
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from hay_que_transformar import ATRASO_MAXIMO_DIAS, decidir, dias_de_atraso, hay_cambios_desde
+from hay_que_transformar import (
+    ATRASO_MAXIMO_DIAS, EXTRAS, decidir, dias_de_atraso, es_manual, extras_activos,
+    fechas_con_extra_nuevo, hay_cambios_desde,
+)
 
 
 def hora(h, m=0):
@@ -49,6 +52,50 @@ class TestDecidir(unittest.TestCase):
     def test_sin_modelos_armados_corre(self):
         correr, _ = decidir(set(), {}, hay_commits=False, manual=False)
         self.assertTrue(correr)
+
+    def test_mayoristas_tardios_corre(self):
+        correr, motivo = decidir(set(), MODELOS_DE_AYER, hay_commits=False, manual=False,
+                                 extras_nuevos={date(2026, 12, 18)})
+        self.assertTrue(correr)
+        self.assertIn("2026-12-18", motivo)
+
+
+class TestQuienDispara(unittest.TestCase):
+    # El 18-12 la ingesta disparo despues de que la programada ya habia
+    # procesado todo: contaba como manual, repitio el DAG y agoto la cuota.
+    def test_la_ingesta_no_es_manual(self):
+        self.assertFalse(es_manual("workflow_dispatch", "ingesta"))
+
+    def test_una_persona_es_manual(self):
+        self.assertTrue(es_manual("workflow_dispatch", "manual"))
+        self.assertTrue(es_manual("workflow_dispatch", ""))
+
+    def test_la_programada_no_es_manual(self):
+        self.assertFalse(es_manual("schedule", ""))
+
+
+class TestExtras(unittest.TestCase):
+    def test_lee_las_variables_de_dbt(self):
+        texto = "vars:\n  mayoristas_activos: true\n  tiendas_online_activas: false\n"
+        activos = extras_activos(texto)
+        self.assertEqual(len(activos), 1)
+        self.assertTrue(activos[0].endswith("productos_mayoristas"))
+
+    def test_variable_que_no_esta_cuenta_como_prendida(self):
+        self.assertEqual(len(extras_activos("vars:\n")), len(EXTRAS))
+
+    def test_mayoristas_despues_del_destino_cuenta(self):
+        destino = {date(2026, 12, 18): hora(16)}
+        self.assertEqual(fechas_con_extra_nuevo(destino, [{date(2026, 12, 18): hora(19)}]),
+                         {date(2026, 12, 18)})
+
+    def test_mayoristas_ya_procesados_no_cuenta(self):
+        destino = {date(2026, 12, 18): hora(20)}
+        self.assertEqual(fechas_con_extra_nuevo(destino, [{date(2026, 12, 18): hora(19)}]), set())
+
+    def test_fecha_que_el_destino_no_tiene_no_cuenta(self):
+        # Es pendiente de minoristas (ya corre) o mayoristas solos (no arma un dia).
+        self.assertEqual(fechas_con_extra_nuevo({}, [{date(2026, 12, 18): hora(19)}]), set())
 
 
 class TestAtraso(unittest.TestCase):

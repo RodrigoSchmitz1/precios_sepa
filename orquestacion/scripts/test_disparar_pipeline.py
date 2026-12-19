@@ -55,7 +55,8 @@ class TestDisparar(unittest.TestCase):
 
         ok, _ = disparar("t", post)
         self.assertTrue(ok)
-        self.assertEqual(pedidos[0]["json"], {"ref": RAMA})
+        # origen=ingesta: la corrida se saltea si otra ya proceso todo.
+        self.assertEqual(pedidos[0]["json"], {"ref": RAMA, "inputs": {"origen": "ingesta"}})
         self.assertEqual(pedidos[0]["headers"]["Authorization"], "Bearer t")
 
     def test_un_rechazo_de_github_no_levanta(self):
