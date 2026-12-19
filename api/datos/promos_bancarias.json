@@ -1384,6 +1384,56 @@
       "nota": "solo los miércoles 2, 9 y 30; con dinero en cuenta"
     },
     {
+      "id": "dia-mercado-pago-miercoles-especial-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Mercado Pago",
+      "medio": "billetera",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 15,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": 35000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-16",
+      "vigente_hasta": "2026-12-23",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-19",
+      "nota": "solo los miércoles 16 y 23; con dinero en cuenta"
+    },
+    {
+      "id": "dia-provincia-sabado-2026-12",
+      "cadenas": [
+        "Dia"
+      ],
+      "entidad": "Banco Provincia",
+      "medio": "credito",
+      "dias": [
+        "sabado"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 20000,
+      "tope_periodo": "compra",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-19",
+      "vigente_hasta": "2026-12-26",
+      "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
+      "revisada": "2026-12-19",
+      "nota": "solo los sábados 19 y 26; Visa o Mastercard en un pago"
+    },
+    {
       "id": "dia-columbia-lunes-viernes-2026-12",
       "cadenas": [
         "Dia"
