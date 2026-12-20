@@ -3586,3 +3586,14 @@ Medido con los 12 tickets de DIA de `datos_privados/tickets/` (productos por có
 - Diferencia contra la más cara: mediana 27 % (Tandil 20 %), de 4 % a 53 %. La más cara suele ser Express (Carrefour), Cooperativa Obrera o Disco.
 - Contra la más barata, la mediana es −3 % a −9 %: lo que figura en el ticket de DIA suele estar **por debajo** del precio de lista que DIA informa a SEPA (por ejemplo, un snack a $ 4.095 en el ticket y $ 5.850 de lista).
 - Todos los valores salen de precios publicados; no apareció ninguno por error de unidades. La cifra es grande y en parte refleja esa distancia entre lo cobrado y la lista, no solo la elección de súper.
+
+## 2026-12-20 — La foto de la tabla la sigue leyendo Gemini, también en la app (openspec app-nativa)
+
+Se probó leer la tabla en el teléfono (OCR de ML Kit y reglas propias) con 10 envases. Criterio: 7 con los cuatro obligatorios bien y ningún número equivocado.
+
+| Fotos | Envases completos | Valores leídos |
+|---|---|---|
+| WhatsApp (960×1280) | 3 de 10 | 42 de 77 |
+| Originales (3024×4032) | 3 de 10 | 37 de 77 |
+
+Fallan los envases curvos o torcidos, donde no se logra juntar cada nombre con su número. Las reglas se ajustaron mirando esos mismos envases, así que la cifra es optimista. Se descarta el lector (copia en `datos_privados/lector_descartado/`) y la app suma solo el escáner de códigos. La medición del OCR de tickets sigue pendiente.

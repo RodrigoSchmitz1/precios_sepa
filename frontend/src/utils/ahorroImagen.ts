@@ -2,6 +2,7 @@
   El ahorro acumulado como imagen para compartir (openspec socios-fundadores):
   la cifra, desde cuando y Changuito. Nunca gastos, productos ni super.
 */
+import { origenPublico } from "./plataforma";
 import { formatearPesos, mesEnPalabras } from "./formato";
 
 const LADO = 1080;
@@ -47,7 +48,7 @@ function dibujar([marca, frase, cifra, desde, enlace]: string[]): Promise<Blob |
 export type ResultadoImagen = "compartida" | "descargada" | "cancelada" | "fallo";
 
 /** Abre el menu de compartir con la imagen; donde no se puede, la descarga. */
-export async function compartirAhorro(total: number, desde: string, enlace = window.location.origin): Promise<ResultadoImagen> {
+export async function compartirAhorro(total: number, desde: string, enlace = origenPublico()): Promise<ResultadoImagen> {
   try {
     const imagen = await dibujar(textoDeImagen(total, desde, enlace));
     if (!imagen) return "fallo";

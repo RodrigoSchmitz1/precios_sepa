@@ -20,6 +20,8 @@ it("dice quién es el responsable, el contacto, adónde van las fotos y la leyen
   expect(t).toContain("Estados Unidos");
   // arreglos-del-consejo: lo exacto sobre la foto.
   expect(t).toContain("Changuito no la guarda");
+  // app-nativa: la app trata las fotos como el sitio.
+  expect(t).toContain("En la app de Android las fotos se tratan igual que en el sitio");
   expect(t).not.toContain("en ningún lado");
   expect(t).toContain("30 días");
   expect(t).toContain("Órgano de Control de la Ley N° 25.326");

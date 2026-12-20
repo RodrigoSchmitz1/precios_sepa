@@ -3,6 +3,7 @@
   Por defecto paga quien lo carga y se reparte en partes iguales entre los
   miembros de ese momento, guardado explicito (ver partesIguales).
 */
+import { origenPublico } from "./plataforma";
 import type { Gasto } from "../types";
 import type { Miembro, PagoEntreMiembros } from "./saldoHogar";
 import { formatearPesos } from "./formato";
@@ -68,6 +69,6 @@ export function pagoNuevo(de: string, a: string, monto: number, ahora = Date.now
 }
 
 /** El link de una invitacion: el codigo va en el fragmento, que no llega al servidor. */
-export function linkDeInvitacion(codigo: string, origen = window.location.origin): string {
+export function linkDeInvitacion(codigo: string, origen = origenPublico()): string {
   return `${origen}/gastos/unirse#c=${encodeURIComponent(codigo)}`;
 }

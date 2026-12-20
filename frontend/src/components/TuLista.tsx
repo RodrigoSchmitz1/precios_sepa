@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { origenPublico } from "../utils/plataforma";
 import MayoristasDeTuLista from "./MayoristasDeTuLista";
 import { cotizarLista, obtenerPromosDeLista, obtenerPromosDeProductos } from "../api/client";
 import { useZona } from "../contexto/zona";
@@ -268,7 +269,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
       hoy: hoyEnArgentina(),
       formatearPesos,
     }),
-    url: `${window.location.origin}/lista?l=${listaALink(lista)}`,
+    url: `${origenPublico()}/lista?l=${listaALink(lista)}`,
   });
   const botonResultado = enZona && (
     <div className="mt-3">

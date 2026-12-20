@@ -290,6 +290,26 @@ gcloud logging read 'resource.type="cloud_run_revision" AND textPayload:"arranqu
 
 ---
 
+## La app de Android (openspec app-nativa)
+
+La app lleva adentro el frontend compilado y llama a la API publicada
+(`frontend/.env.app`). La API permite su origen, `https://localhost`.
+
+Hace falta Android Studio con el SDK y **Java 21** (Temurin; el que trae Android
+Studio es el 25 y Capacitor no compila con ese: elegirlo como JDK de Gradle o
+ponerlo en `JAVA_HOME`). Desde `frontend/`:
+
+```bash
+npm run build:app      # compila para la app y la copia a android/
+npx cap open android   # abre Android Studio; Run la instala en el telefono
+```
+
+- La clave de firma (`*.jks`) y `keystore.properties` no van al repo, que es
+  publico. Guardar una copia de la clave fuera de la PC.
+- Las apps instaladas quedan con su version: no quitar ni cambiar un endpoint sin
+  mirar la ultima version publicada.
+- No hay cuenta de Play abierta: se abre solo con el OK de Rodrigo (USD 25).
+
 ## Desarrollo local
 
 Nada cambió: el frontend con `npm run dev` y la API con uvicorn. La única

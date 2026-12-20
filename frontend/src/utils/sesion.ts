@@ -13,6 +13,8 @@
   API acepta solo con el almacen en memoria.
 */
 
+import { esApp } from "./plataforma";
+
 export type Proveedor = "google" | "apple";
 
 export type Usuario = { uid: string; nombre: string };
@@ -47,7 +49,8 @@ export const esDePrueba = () => env.VITE_CUENTAS_PRUEBA === "1";
 export const appleListo = () => env.VITE_APPLE_ACTIVO === "1" || esDePrueba();
 
 /** Se puede ofrecer la cuenta en este sitio (ademas del interruptor de la API). */
-export const hayInicioDeSesion = () => esDePrueba() || configuracionFirebase() !== null;
+// En la app de Android no: Google no permite su ventana dentro de un WebView (openspec app-nativa).
+export const hayInicioDeSesion = () => !esApp() && (esDePrueba() || configuracionFirebase() !== null);
 
 /** Errores de Firebase que son "la persona cerro la ventana", no fallas. */
 const CANCELADO = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"]);

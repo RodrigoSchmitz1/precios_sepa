@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Outlet, NavLink } from "react-router";
 import AvisoZona from "./AvisoZona";
+import AvisoDeLaApp from "./AvisoDeLaApp";
 import ProveedorZona from "./ProveedorZona";
 import ProveedorLista from "./ProveedorLista";
 import ProveedorCuenta from "./ProveedorCuenta";
@@ -89,6 +90,7 @@ function Layout() {
       </header>
 
       <main className="py-10 px-5">
+        <AvisoDeLaApp />
         <AvisoZona />
         <Suspense
           fallback={

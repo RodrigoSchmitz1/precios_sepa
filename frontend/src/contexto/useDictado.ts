@@ -1,3 +1,4 @@
+import { esApp } from "../utils/plataforma";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /*
@@ -35,7 +36,7 @@ export type Reconocedor = {
 type ConstructorReconocedor = new () => Reconocedor;
 
 export function constructorDeVoz(): ConstructorReconocedor | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || esApp()) return null;
   const w = window as unknown as { SpeechRecognition?: ConstructorReconocedor; webkitSpeechRecognition?: ConstructorReconocedor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }

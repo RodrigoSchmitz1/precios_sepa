@@ -5,6 +5,7 @@
   asi no pesa en la carga de la pagina.
 */
 import type { Gasto } from "../types";
+import { esApp } from "./plataforma";
 import { nombreCategoria } from "./nombres";
 import { esDelSuper, tituloDelGasto } from "./gastos";
 import { partesDelGasto, repartoPorDefecto, type Miembro, type PagoEntreMiembros } from "./saldoHogar";
@@ -78,5 +79,11 @@ export function armarLibro(xlsx: XLSX, gastos: Gasto[], hogar?: HogarExcel) {
 
 export async function bajarExcel(gastos: Gasto[], hoy: string, hogar?: HogarExcel): Promise<void> {
   const xlsx = await import("xlsx");
-  xlsx.writeFile(armarLibro(xlsx, gastos, hogar), `mis-gastos-changuito-${hoy}.xlsx`);
+  const libro = armarLibro(xlsx, gastos, hogar);
+  const nombre = `mis-gastos-changuito-${hoy}.xlsx`;
+  if (!esApp()) return xlsx.writeFile(libro, nombre);
+  const { guardarTemporal } = await import("./app/arrancar");
+  const { Share } = await import("@capacitor/share");
+  const uri = await guardarTemporal(nombre, xlsx.write(libro, { type: "base64", bookType: "xlsx" }));
+  await Share.share({ title: nombre, files: [uri] }).catch(() => {});
 }

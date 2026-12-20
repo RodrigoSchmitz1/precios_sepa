@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { origenPublico } from "../utils/plataforma";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
 import { useZona } from "../contexto/zona";
@@ -926,7 +927,7 @@ function GastosPage() {
                 datos={() => ({
                   titulo: "Mis gastos en el súper · Changuito",
                   texto: textoInformeDelMes(resumen, nombreCategoria),
-                  url: `${window.location.origin}/gastos`,
+                  url: `${origenPublico()}/gastos`,
                 })}
               />
               {confirmarBorrarTodo ? (

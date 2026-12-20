@@ -4,8 +4,15 @@ import { RouterProvider } from "react-router";
 import "./index.css";
 import router from "./router";
 import { recargarSiFaltaUnaPieza } from "./utils/piezaVieja";
+import { esApp } from "./utils/plataforma";
 
 recargarSiFaltaUnaPieza();
+// Lo de la app de Android se descarga solo adentro de la app (openspec app-nativa).
+if (esApp()) {
+  void import("./utils/app/arrancar").then((m) => m.arrancarApp());
+  // Solo en una compilacion para medir; la publicable no lo incluye.
+  if (import.meta.env.VITE_MEDIR_OCR === "1") void import("./utils/app/medirTickets").then((m) => m.ponerBotonDeMedir());
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

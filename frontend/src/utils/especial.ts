@@ -9,6 +9,7 @@
   - El saldo reusa la regla del hogar: los gastos se pasan a Gasto con
     `reparto` en partes iguales entre los de `entre`.
 */
+import { origenPublico } from "./plataforma";
 import type { Gasto } from "../types";
 import { saldoDelHogar, type Miembro, type PagoEntreMiembros, type Saldo } from "./saldoHogar";
 
@@ -114,7 +115,7 @@ export function rutaDelEspecial(id: string, clave: string): string {
   return `/especial/${id}#${clave}`;
 }
 
-export function linkDelEspecial(id: string, clave: string, origen = window.location.origin): string {
+export function linkDelEspecial(id: string, clave: string, origen = origenPublico()): string {
   return `${origen}${rutaDelEspecial(id, clave)}`;
 }
 

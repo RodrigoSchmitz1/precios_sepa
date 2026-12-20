@@ -6,6 +6,7 @@ import { useLista } from "../contexto/lista";
 import type { ProductoDetalle } from "../types";
 import { codigoValido, FORMATOS_DE_CODIGO, resolverCodigo } from "../utils/codigoDeBarras";
 import { formatearPesos } from "../utils/formato";
+import { esApp } from "../utils/plataforma";
 import { nombreParaLista } from "../utils/nombreParaLista";
 
 /*
@@ -40,6 +41,7 @@ async function crearDetector(): Promise<Detector> {
 type Estado =
   | { paso: "camara" }
   | { paso: "sin-camara" }
+  | { paso: "cerrado" }
   | { paso: "buscando"; codigo: string }
   | { paso: "encontrado"; producto: ProductoDetalle }
   | { paso: "no-esta"; codigo: string };
@@ -69,6 +71,19 @@ export default function Escaner({ onCerrar, onLeido }: Props) {
   useEffect(() => {
     if (!enCamara) return;
     let vigente = true;
+    // En la app lee la pantalla de Google (openspec app-nativa), sin video propio.
+    if (esApp()) {
+      void import("../utils/app/escaner").then(async ({ escanearNativo }) => {
+        const lectura = await escanearNativo();
+        if (!vigente) return;
+        const codigo = typeof lectura === "object" ? codigoValido(lectura.codigo) : null;
+        if (codigo) void buscar(codigo);
+        else setEstado({ paso: lectura === "no-disponible" ? "sin-camara" : "cerrado" });
+      });
+      return () => {
+        vigente = false;
+      };
+    }
     let flujo: MediaStream | null = null;
     let intervalo: ReturnType<typeof setInterval> | undefined;
     (async () => {
@@ -127,7 +142,7 @@ export default function Escaner({ onCerrar, onLeido }: Props) {
           </button>
         </div>
 
-        {estado.paso === "camara" && (
+        {estado.paso === "camara" && !esApp() && (
           <>
             <div className="relative rounded-2xl overflow-hidden bg-tinta aspect-[4/3]">
               <video ref={video} muted playsInline className="w-full h-full object-cover" />
@@ -136,6 +151,7 @@ export default function Escaner({ onCerrar, onLeido }: Props) {
             <p className="text-sm text-tinta-media mt-2">Apuntá al código de barras del paquete.</p>
           </>
         )}
+        {estado.paso === "cerrado" && <p className="text-sm text-tinta">Podés escanear de nuevo o escribir el código.</p>}
         {estado.paso === "sin-camara" && (
           <p role="alert" className="text-sm text-tinta">
             No pudimos usar la cámara. Podés escribir el código que está debajo de las barras.
