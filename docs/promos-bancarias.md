@@ -40,9 +40,10 @@ lo último revisado, deja un informe en
 usa como fecha de revisión, **sin deploy**.
 
 Cerca de las 9:30 la tarea de Claude "Revisar promos bancarias" te lista lo que
-necesita que alguien lo mire: lo que cambió, lo que no se pudo leer (Coto, todos
-los días: no deja entrar a un navegador automático y no se esquiva) y lo que
-nunca confirmaste. Contestás "sigue igual" o qué cambió. Si no hay nada, no hay
+necesita que alguien lo mire: lo que cambió, lo que no se pudo leer y lo que
+nunca confirmaste. **Coto no se escanea** (no deja entrar a un navegador
+automático y no se esquiva): se mira a mano, y aparece en los pendientes solo si
+en el mes nadie la marcó. Contestás "sigue igual" o qué cambió. Si no hay nada, no hay
 nada que hacer.
 
 A mano, desde `orquestacion/scripts`:

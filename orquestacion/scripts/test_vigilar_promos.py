@@ -49,41 +49,41 @@ class TestHuella(unittest.TestCase):
 class TestEstado(unittest.TestCase):
     def setUp(self):
         self.estado = {}
-        v.actualizar(self.estado, {"coto": foto()}, date(2026, 12, 10))
-        v.marcar_revisado(self.estado, "coto", date(2026, 12, 10))
+        v.actualizar(self.estado, {"dia": foto()}, date(2026, 12, 10))
+        v.marcar_revisado(self.estado, "dia", date(2026, 12, 10))
 
     def informe(self, hoy=HOY):
         return v.armar_informe(self.estado, [], hoy)
 
     def test_sin_cambios(self):
-        v.actualizar(self.estado, {"coto": foto()}, HOY)
+        v.actualizar(self.estado, {"dia": foto()}, HOY)
         texto, titulo = self.informe()
         self.assertIn("## Sin cambios", texto)
         self.assertIsNone(titulo)
 
     def test_cambio_avisa_hasta_marcarlo(self):
-        v.actualizar(self.estado, {"coto": foto(TEXTO.replace("15.000", "10.000"))}, HOY)
+        v.actualizar(self.estado, {"dia": foto(TEXTO.replace("15.000", "10.000"))}, HOY)
         texto, titulo = self.informe()
         self.assertEqual(titulo, "1 cambiaron")
         self.assertIn("+ tope de devolución: $ 10.000.", texto)
-        v.marcar_revisado(self.estado, "coto", HOY)
+        v.marcar_revisado(self.estado, "dia", HOY)
         self.assertIsNone(self.informe()[1])
 
     def test_fallo_de_un_dia_no_avisa(self):
-        v.actualizar(self.estado, {"coto": "Timeout"}, HOY)
-        v.actualizar(self.estado, {"coto": "Timeout"}, HOY)  # segunda corrida del dia
+        v.actualizar(self.estado, {"dia": "Timeout"}, HOY)
+        v.actualizar(self.estado, {"dia": "Timeout"}, HOY)  # segunda corrida del dia
         texto, titulo = self.informe()
         self.assertIn("## No se pudo leer", texto)
         self.assertIsNone(titulo)
 
     def test_fallo_de_dos_dias_avisa(self):
-        v.actualizar(self.estado, {"coto": "Timeout"}, date(2026, 12, 12))
-        v.actualizar(self.estado, {"coto": "Timeout"}, HOY)
+        v.actualizar(self.estado, {"dia": "Timeout"}, date(2026, 12, 12))
+        v.actualizar(self.estado, {"dia": "Timeout"}, HOY)
         self.assertEqual(self.informe()[1], "1 no se pueden leer")
 
     def test_dos_fallos_salteados_no_son_seguidos(self):
-        v.actualizar(self.estado, {"coto": "Timeout"}, date(2026, 12, 10))
-        v.actualizar(self.estado, {"coto": "Timeout"}, HOY)
+        v.actualizar(self.estado, {"dia": "Timeout"}, date(2026, 12, 10))
+        v.actualizar(self.estado, {"dia": "Timeout"}, HOY)
         self.assertIsNone(self.informe()[1])
 
     def test_marcar_un_grupo(self):
@@ -127,11 +127,13 @@ class TestConfirmadas(unittest.TestCase):
 
     def test_lo_ilegible_se_confirma_nombrandolo(self):
         self.chequear()
-        self.assertIn("coto: no se pudo leer", v.pendientes(self.estado, HOY))
+        self.assertIn("coto: se mira a mano", v.pendientes(self.estado, HOY))
         self.assertNotIn("coto", v.marcar_revisado(self.estado, "todas", HOY)[0])
         self.assertEqual(v.marcar_revisado(self.estado, "coto", HOY), (["coto"], []))
         self.assertEqual(v.fechas_confirmadas(self.estado)[COTO["url"]], "2026-12-13")
         self.assertNotIn("- coto:", v.pendientes(self.estado, HOY))
+        self.assertNotIn("- coto:", v.pendientes(self.estado, date(2026, 12, 31)))
+        self.assertIn("- coto:", v.pendientes(self.estado, date(2027, 1, 1)))
 
 
 class TestVencimientos(unittest.TestCase):
@@ -157,15 +159,16 @@ class TestPrograma(unittest.TestCase):
         with tempfile.TemporaryDirectory() as carpeta, \
                 mock.patch.object(v, "CARPETA_ESTADO", Path(carpeta)), \
                 mock.patch.object(v, "CARPETA_LOGS", Path(carpeta) / "logs"), \
-                mock.patch.object(v, "leer_todas", return_value={"coto": foto()}), \
+                mock.patch.object(v, "leer_todas", return_value={"dia": foto()}) as leer, \
                 mock.patch.object(v, "publicar", return_value=None), \
                 mock.patch.object(v, "notificar") as notificar:
             v.main([])
-            v.main(["--revisado", "coto"])
+            self.assertNotIn("coto", [p["id"] for p in leer.call_args.args[0]])
+            v.main(["--revisado", "dia"])
             ruta = Path(carpeta) / "vigilancia_promos.json"
             guardado = json.loads(ruta.read_text(encoding="utf-8"))
             notificar.reset_mock()
-            v.main(["--simular-cambio", "coto"])
+            v.main(["--simular-cambio", "dia"])
             self.assertIn("1 cambiaron", notificar.call_args.args[1])
             self.assertEqual(json.loads(ruta.read_text(encoding="utf-8")), guardado)
         self.assertEqual(v.ARCHIVO_PROMOS.read_bytes(), antes)

@@ -51,8 +51,9 @@ _JUMBO = "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day={}"
 _RUIDO_COMUN = (r"\b\d{1,2}:\d{2}:\d{2}\b", r"quedan? \d+ (?:horas?|minutos?|segundos?)")
 
 
-def _pagina(id_, url, selector, ruido=()):
-    return {"id": id_, "url": url, "selector": selector, "ruido": _RUIDO_COMUN + tuple(ruido)}
+def _pagina(id_, url, selector, ruido=(), a_mano=False):
+    """a_mano: el vigilante no la abre; la mira una persona en la carga del mes."""
+    return {"id": id_, "url": url, "selector": selector, "ruido": _RUIDO_COMUN + tuple(ruido), "a_mano": a_mano}
 
 
 PAGINAS = (
@@ -65,10 +66,9 @@ PAGINAS = (
         for d in range(7)
     ]
     + [
-        # Coto contesta un error a los navegadores automaticos (13-12-2026): si
-        # sigue asi queda "no se pudo leer" y se mira a mano. No se esquiva. El
-        # selector es provisorio: nunca se llego a ver la pagina cargada.
-        _pagina("coto", "https://www.coto.com.ar/descuentos", '[class*="descuento" i], [class*="promo" i]'),
+        # Coto no deja entrar a un navegador automatico (13-12-2026) y el
+        # 20-12 tampoco abria a mano. No se esquiva ni se intenta.
+        _pagina("coto", "https://www.coto.com.ar/descuentos", None, a_mano=True),
         _pagina(
             "dia",
             "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
@@ -271,6 +271,11 @@ def pendientes(estado: dict, hoy: date) -> str:
         p = estado.get("paginas", {}).get(pagina["id"], {})
         if p.get("confirmada") == hoy.isoformat():
             continue
+        if pagina["a_mano"]:
+            # No molesta todos los dias: solo si este mes nadie la miro.
+            if p.get("confirmada", "")[:7] != hoy.isoformat()[:7]:
+                renglones.append(f"- {pagina['id']}: se mira a mano, falta este mes · {pagina['url']}")
+            continue
         como = situacion(p)
         if como == "sin cambios" and p.get("por_persona"):
             continue
@@ -312,9 +317,11 @@ def armar_informe(estado: dict, avisos_de_vencimiento: list[str], hoy: date) -> 
         p = estado.get("paginas", {}).get(pagina["id"])
         if p is None:
             continue
-        como = situacion(p)
+        como = "a mano" if pagina["a_mano"] else situacion(p)
         renglon = f"- [{pagina['id']}]({pagina['url']})"
-        if como == "no se pudo leer":
+        if como == "a mano":
+            renglon += f" · última mirada: {p.get('confirmada', 'nunca')}"
+        elif como == "no se pudo leer":
             renglon += f" · {p.get('fallos', 1)} día(s) seguidos · {p.get('error')}"
             if p.get("fallos", 0) >= DIAS_DE_FALLO_PARA_AVISAR:
                 fallan += 1
@@ -327,7 +334,7 @@ def armar_informe(estado: dict, avisos_de_vencimiento: list[str], hoy: date) -> 
         grupos.setdefault(como, []).append(renglon)
 
     lineas = [f"# Promos bancarias, {hoy:%d-%m-%Y}", ""]
-    for como in ("cambió", "no se pudo leer", "sin referencia", "sin cambios"):
+    for como in ("cambió", "no se pudo leer", "sin referencia", "sin cambios", "a mano"):
         if como in grupos:
             lineas += [f"## {como[0].upper()}{como[1:]}", "", *grupos[como], ""]
     lineas += ["## Vencimientos", ""]
@@ -438,7 +445,7 @@ def main(argumentos=None) -> int:
         p["vista"] = {**p["referencia"], "huella": "simulada",
                       "lineas": p["referencia"]["lineas"] + ["cambio simulado: tope de $ 1"]}
     else:
-        actualizar(estado, leer_todas(PAGINAS), hoy)
+        actualizar(estado, leer_todas([p for p in PAGINAS if not p["a_mano"]]), hoy)
         confirmar_sin_cambios(estado, hoy)
         estado["chequeado"] = hoy.isoformat()
         guardar_estado(ruta_estado, estado)
