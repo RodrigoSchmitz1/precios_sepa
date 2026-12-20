@@ -47,3 +47,10 @@ Ningún pedido de la app a la API SHALL llevar en la dirección (la URL) la list
 #### Scenario: Leer la sección
 - **WHEN** alguien abre `/privacidad`
 - **THEN** lee qué se guarda de un gasto especial, que quien tiene el link lo ve y que se borra a los 180 días sin uso
+
+### Requirement: Lo que la página dice de la comparación de cada ticket
+La página de privacidad SHALL decir que la comparación de cada ticket con los súper de la zona se guarda junto con ese gasto, que con cuenta se copia a la cuenta como el resto del gasto, y que se borra al borrar el gasto.
+
+#### Scenario: Leer sobre el ahorro
+- **WHEN** alguien lee la sección de Tu mes en la página de privacidad
+- **THEN** encuentra qué se guarda de cada ticket y cómo borrarlo

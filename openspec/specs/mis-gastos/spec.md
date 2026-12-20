@@ -408,17 +408,22 @@ Con menos de 3 productos vinculados en común entre los dos meses, "Tu inflació
 - **THEN** lee que todavía no alcanza para calcular su inflación, sin un porcentaje
 
 ### Requirement: Lo que ahorraste en el mes
-Mis gastos SHALL mostrar cuánto ahorró el usuario en el mes, partido en promos de góndola (los descuentos de los tickets) y promos de su banco o billetera (lo guardado con cada gasto). SHALL decir también cuánto más podía ahorrar: la diferencia entre lo pagado y la cadena más barata de la zona con la mejor promo de ese día que el usuario puede usar, cuando se puede calcular.
+Mis gastos SHALL mostrar cuánto ahorró el usuario en el mes, partido en promos de góndola (los descuentos de los tickets), promos de su banco o billetera (lo guardado con cada gasto) y la diferencia con la cadena más cara de la zona (lo guardado con cada ticket). SHALL decir también cuánto más podía ahorrar: la diferencia entre lo pagado y la cadena más barata de la zona con la mejor promo de ese día que el usuario puede usar, cuando se puede calcular.
 
 #### Scenario: Un mes con promos de los dos tipos
-- **GIVEN** en noviembre los tickets traen $ 2.994 de descuentos y dos gastos guardan $ 4.310 de promos bancarias
+- **GIVEN** en noviembre los tickets traen $ 2.994 de descuentos y dos gastos guardan $ 4.310 de promos bancarias, sin comparaciones guardadas
 - **WHEN** el usuario abre noviembre
 - **THEN** ve "Lo que ahorraste: $ 7.304", con $ 2.994 de promos de góndola y $ 4.310 de tu banco o billetera
+
+#### Scenario: Con diferencia de zona
+- **GIVEN** además un ticket guarda $ 3.500 de diferencia con la cadena más cara
+- **WHEN** el usuario abre noviembre
+- **THEN** ve $ 10.804, con $ 3.500 en su propio renglón
 
 #### Scenario: Sin promos bancarias marcadas
 - **GIVEN** ningún gasto del mes dice con qué se pagó
 - **WHEN** el usuario abre el mes
-- **THEN** ve solo las promos de góndola y una invitación a marcar con qué paga
+- **THEN** no ve un importe de banco y ve una invitación a marcar con qué paga
 
 ### Requirement: Con qué pagaste
 Al cargar un gasto, el usuario SHALL poder elegir, si quiere, con qué banco o billetera pagó, entre sus tarjetas marcadas. Si ese día había una promo de esa entidad en esa cadena, SHALL calcularse y guardarse con el gasto el ahorro del banco, con el tope restante de ese período aplicado (los gastos anteriores del mismo período que usaron la misma promo ya consumieron parte del tope). Con el ahorro SHALL guardarse qué promo se usó, su tipo y, si es reintegro, la fecha esperada de acreditación. Al editar o borrar un gasto, el tope de su período SHALL volver a calcularse para los gastos posteriores de ese período. Los gastos guardados antes de este cambio SHALL seguir valiendo, sin esos datos.
@@ -507,7 +512,7 @@ Mis gastos SHALL mostrar, en el mes elegido, los gastos con reintegro bancario: 
 ### Requirement: Panel del mes
 Mis gastos SHALL abrir con el panel principal del mes. La cifra grande es el total gastado. Los indicadores son:
 - el presupuesto, como un anillo con el porcentaje usado (solo si hay presupuesto);
-- lo que te ahorraste en promos y bancos;
+- lo que ahorraste, con las mismas partes que "Lo que ahorraste en el mes";
 - lo que te tienen que devolver;
 - la cantidad de compras.
 
@@ -638,7 +643,7 @@ En la vista Rubros, los gastos del rubro Carnicería SHALL sumar en "Carnes" y l
 - **THEN** la barra "Carnes" muestra $ 33.400, y adentro aparecen los productos de Coto y el renglón "Carnicería Don Pepe · $ 18.400"
 
 ### Requirement: El ticket también carga tus comidas
-Después de guardar un ticket, la página SHALL decir cuántos de sus productos quedaron listos para anotar en Fitness (los vinculados a SEPA con tabla válida) y ofrecer ir a anotarlos. Si ninguno quedó listo, NO SHALL decir nada de Fitness.
+Después de guardar un ticket, la página SHALL decir, dentro del resultado del ticket, cuántos de sus productos quedaron listos para anotar en Fitness (los vinculados a SEPA con tabla válida) y ofrecer ir a anotarlos. Si ninguno quedó listo, NO SHALL decir nada de Fitness.
 
 #### Scenario: Ticket con comida
 - **GIVEN** el ticket guardado tiene 14 renglones y 9 están vinculados a productos con tabla
