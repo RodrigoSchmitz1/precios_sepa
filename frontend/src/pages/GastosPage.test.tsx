@@ -158,7 +158,7 @@ describe("Mis gastos", () => {
     expect(texto(contenedor)).toContain("Revisá el ticket");
     expect(texto(contenedor)).toContain("Faltan $ 2.700 de líneas");
     expect(leerGastos()).toEqual([]);
-    await tocar("Guardar");
+    await tocar("Está bien, guardar");
     const guardados = leerGastos();
     expect(guardados).toHaveLength(1);
     expect(guardados[0]).toMatchObject({ origen: "foto", cadena: "COTO", total: 43900, comprobante: "2068-1" });
@@ -172,7 +172,7 @@ describe("Mis gastos", () => {
     vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     await tocar("Sacar foto del ticket");
     await elegirFoto();
-    await tocar("Guardar");
+    await tocar("Está bien, guardar");
     expect(texto(contenedor)).toContain("Este ticket ya está cargado");
     expect(leerGastos()).toHaveLength(1);
     await tocar("Guardar igual");
@@ -915,7 +915,7 @@ describe("con otra cara", () => {
       vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
       await tocar("Sacar foto del ticket");
       await elegirFoto();
-      await tocar("Guardar");
+      await tocar("Está bien, guardar");
     }
     const leido = () => contenedor.querySelector<HTMLElement>('section[aria-label="Ticket leído"]')!;
 

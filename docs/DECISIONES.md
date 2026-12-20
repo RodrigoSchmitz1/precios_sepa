@@ -3561,3 +3561,17 @@ alitas 38, pollo entero 32, osobuco 34, asado de tira 27 (de la costilla con
 hueso, NDB 13147). El muslo queda sin dato (SR28 da 0) y la pechuga con piel no
 se toca. La pantalla y el ayudante usan la misma cuenta (`gramosComprados`). Lo
 ya anotado no se recalcula solo; las copias y los precios cargados después sí.
+
+## Confirmar la lectura del ticket (openspec confirmar-lectura-del-ticket, 19-12)
+
+- El 18-12 Flash-Lite corrió los nombres un renglón y la suma igual cerraba.
+  Ningún control automático lo ve: la revisión muestra el **texto leído** (no el
+  nombre del catálogo) con su importe, en el orden del papel, y la foto al lado.
+- Se confirma en un toque. Se corrige solo el renglón que está mal, o se suben o
+  bajan los nombres desde un renglón sin mover los importes.
+- Un nombre corregido a mano queda **sin producto**: mejor que uno equivocado.
+  Volver a vincular con SEPA queda para otro cambio.
+- **No ataja** a quien confirma sin mirar. No se agregó fricción para forzarlo y
+  no se mide cuántos corrigen (señales anónimas apagadas).
+- Solo frontend: sin consultas a BigQuery ni llamadas nuevas a Gemini. La foto
+  sigue sin guardarse.

@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { leerTicket, obtenerEstadoGastos } from "../../api/client";
-import type { ComercioLeido, Gasto, LineaGasto, TicketLeido } from "../../types";
-import { formatearPesos } from "../../utils/formato";
+import type { ComercioLeido, Gasto, TicketLeido } from "../../types";
 import { achicarFoto } from "../../utils/fotos";
-import { aceptarAviso, avisoAceptado, buscarDuplicado, diferenciaConTotal, gastoDeTicket, gastoNoSuper, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
+import { aceptarAviso, avisoAceptado, gastoNoSuper, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
 import { memoriaDeGastos } from "../../utils/memoriaDeGastos";
 import { rubroPropuesto, type RubroNoSuper } from "../../utils/rubrosNoSuper";
 import TicketDeComercio from "./TicketDeComercio";
-import { nombreCategoria } from "../../utils/nombres";
-import { leerMonto, montoParaEscribir } from "./monto";
-import CampoMonto from "./CampoMonto";
-import QuienPago from "../hogar/QuienPago";
-import { useQuienPago } from "../../contexto/useQuienPago";
-import ConQuePagaste from "./ConQuePagaste";
+import RevisarTicket from "./RevisarTicket";
 
 export const MAXIMO_FOTOS = 3;
 
@@ -36,7 +30,7 @@ type Estado =
   | { paso: "leyendo" }
   | { paso: "error"; mensaje: string; fotos: string[] | null }
   | { paso: "ilegible" }
-  | { paso: "revisar"; ticket: TicketLeido }
+  | { paso: "revisar"; ticket: TicketLeido; fotos: string[] }
   | { paso: "comercio"; comercio: ComercioLeido };
 
 /*
@@ -91,7 +85,7 @@ export default function CargarTicket({
       if (!respuesta.legible) setEstado({ paso: "ilegible" });
       else if (respuesta.tipo !== "comercio") {
         guardarConstantes(respuesta.constantes);
-        setEstado({ paso: "revisar", ticket: respuesta.ticket });
+        setEstado({ paso: "revisar", ticket: respuesta.ticket, fotos });
       } else if (respuesta.comercio.total != null) setEstado({ paso: "comercio", comercio: respuesta.comercio });
       else {
         setEstado({ paso: "inicio" });
@@ -240,6 +234,7 @@ export default function CargarTicket({
       {estado.paso === "revisar" && (
         <RevisarTicket
           ticket={estado.ticket}
+          fotos={estado.fotos}
           gastos={gastos}
           onGuardar={(g, entidad) => {
             onGuardar(g, entidad);
@@ -250,119 +245,5 @@ export default function CargarTicket({
         />
       )}
     </section>
-  );
-}
-
-export function RevisarTicket({
-  ticket,
-  gastos,
-  onGuardar,
-  onOtraFoto,
-  onCancelar,
-}: {
-  ticket: TicketLeido;
-  gastos: Gasto[];
-  onGuardar: (gasto: Gasto, entidad?: string) => void;
-  onOtraFoto: () => void;
-  onCancelar: () => void;
-}) {
-  const [cadena, setCadena] = useState(ticket.cadena ?? "");
-  const [fecha, setFecha] = useState(ticket.fecha ?? hoyEnArgentina());
-  const [totalTexto, setTotalTexto] = useState(ticket.total != null ? montoParaEscribir(ticket.total) : "");
-  const [lineas, setLineas] = useState<LineaGasto[]>(ticket.lineas);
-  const [confirmarDuplicado, setConfirmarDuplicado] = useState(false);
-  const [entidad, setEntidad] = useState("");
-  const quien = useQuienPago();
-
-  const total = leerMonto(totalTexto);
-  const diferencia = total != null ? diferenciaConTotal(lineas, ticket.descuentos, total) : 0;
-  const completo = cadena.trim() !== "" && /^\d{4}-\d{2}-\d{2}$/.test(fecha) && total != null && total > 0 && !quien.problema;
-  const duplicado = completo ? buscarDuplicado(gastos, { cadena, comprobante: ticket.comprobante, fecha, total: total! }) : null;
-
-  const guardar = () => {
-    if (!completo) return;
-    if (duplicado && !confirmarDuplicado) {
-      setConfirmarDuplicado(true);
-      return;
-    }
-    onGuardar({ ...gastoDeTicket(ticket, { cadena: cadena.trim(), fecha, total: total!, lineas }), ...quien.valor }, entidad || undefined);
-  };
-
-  return (
-    <div>
-      <h2 className="text-lg font-bold text-tinta mb-3">Revisá el ticket</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1 text-sm text-tinta-media">
-          Súper
-          <input value={cadena} onChange={(e) => setCadena(e.target.value)} className="campo" />
-        </label>
-        <label className="grid gap-1 text-sm text-tinta-media">
-          Fecha
-          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="campo" />
-        </label>
-        <label className="grid gap-1 text-sm text-tinta-media">
-          Total
-          <CampoMonto valor={totalTexto} onCambiar={setTotalTexto} className="campo numero" />
-        </label>
-        <ConQuePagaste valor={entidad} onCambiar={setEntidad} />
-        {quien.valor && <QuienPago miembros={quien.miembros} valor={quien.valor} onCambiar={quien.setValor} problema={quien.problema} />}
-      </div>
-
-      {total != null && Math.abs(diferencia) >= 1 && (
-        <p role="status" className="mt-3 rounded-2xl bg-alerta-tenue text-tinta text-sm p-3">
-          {diferencia > 0
-            ? `Faltan ${formatearPesos(diferencia)} de líneas para llegar al total. Podés guardarlo igual o sacar otra foto.`
-            : `Las líneas suman ${formatearPesos(-diferencia)} más que el total. Revisá si alguna se leyó dos veces.`}
-        </p>
-      )}
-
-      <ul className="mt-4 divide-y divide-linea">
-        {lineas.map((l, i) => (
-          <li key={i} className="flex items-start gap-3 py-2">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-tinta break-words">{l.nombre ?? l.descripcion}</p>
-              <p className="text-xs text-tinta-suave">
-                {l.cantidad !== 1 && `${String(l.cantidad).replace(".", ",")} × ${formatearPesos(l.precio_unitario)} · `}
-                {nombreCategoria(l.categoria)}
-              </p>
-            </div>
-            <span className="text-sm text-tinta numero shrink-0">{formatearPesos(l.importe)}</span>
-            <button
-              type="button"
-              aria-label={`Sacar ${l.descripcion}`}
-              onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))}
-              className="shrink-0 w-11 h-11 -my-2 grid place-items-center text-tinta-suave"
-            >
-              ✕
-            </button>
-          </li>
-        ))}
-        {ticket.descuentos.map((d, i) => (
-          <li key={`d${i}`} className="flex items-start gap-3 py-2 text-ahorro">
-            <p className="flex-1 min-w-0 text-sm break-words">{d.descripcion}</p>
-            <span className="text-sm numero shrink-0">−{formatearPesos(d.importe)}</span>
-            <span className="w-11 shrink-0" />
-          </li>
-        ))}
-      </ul>
-
-      {duplicado && confirmarDuplicado && (
-        <p role="alert" className="mt-3 rounded-2xl bg-alerta-tenue text-tinta text-sm p-3">
-          Este ticket ya está cargado (del {duplicado.fecha.split("-").reverse().join("/")}). Tocá “Guardar igual” solo si es otra compra.
-        </p>
-      )}
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" disabled={!completo} onClick={guardar} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-5 disabled:opacity-50">
-          {duplicado && confirmarDuplicado ? "Guardar igual" : "Guardar"}
-        </button>
-        <button type="button" onClick={onOtraFoto} className="bg-marca-tenue text-marca font-bold rounded-2xl min-h-12 px-5">
-          Sacar otra foto
-        </button>
-        <button type="button" onClick={onCancelar} className="text-tinta-media font-semibold min-h-12 px-3">
-          Cancelar
-        </button>
-      </div>
-    </div>
   );
 }

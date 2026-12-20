@@ -66,6 +66,16 @@ def sin_elegir(_pendientes, _categorias):
 
 
 class TestLimpiarLectura(unittest.TestCase):
+    def test_la_columna_del_iva_no_es_parte_del_nombre(self):
+        def nombre(descripcion):
+            linea = {"descripcion": descripcion, "importe": 100}
+            return tickets.limpiar_lectura({"total": 100, "fotos": [{"lineas": [linea]}]})["lineas"][0]["descripcion"]
+
+        self.assertEqual(nombre("PAN INTEGRAL (21,00)"), "PAN INTEGRAL")
+        self.assertEqual(nombre("LECHE ENTERA (10,50)"), "LECHE ENTERA")
+        for propio in ("GASEOSA COLA (1,5)", "YERBA (500)", "ACEITE (21) GIRASOL", "PACK (5)"):
+            self.assertEqual(nombre(propio), propio)
+
     def test_solo_salen_los_campos_previstos(self):
         for nombre in ("carrefour", "coto", "jumbo", "dia"):
             with self.subTest(nombre):

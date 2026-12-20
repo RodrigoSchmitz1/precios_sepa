@@ -187,10 +187,15 @@ def _digitos(valor) -> str:
     return re.sub(r"\D", "", valor) if isinstance(valor, str) else ""
 
 
+# La columna "(%IVA)" de un ticket de DIA a veces viene pegada al nombre: "PAN INTEGRAL (21,00)".
+# Solo las alicuotas que existen y con sus decimales: "(1,5)" o "(500)" son parte del producto.
+_IVA_AL_FINAL = re.compile(r"\s*\(\s*(?:0|2[.,]50?|5|10[.,]50?|21|27)[.,]00?\s*\)$|\s*\(\s*(?:2[.,]50|10[.,]50)\s*\)$")
+
+
 def _linea(crudo) -> dict | None:
     if not isinstance(crudo, dict):
         return None
-    descripcion = _texto(crudo.get("descripcion"), 80)
+    descripcion = _IVA_AL_FINAL.sub("", _texto(crudo.get("descripcion"), 80) or "")
     importe = _numero(crudo.get("importe"))
     if not descripcion or importe is None:
         return None
