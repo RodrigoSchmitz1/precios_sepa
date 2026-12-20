@@ -94,9 +94,13 @@ ORIGENES = [
     if o.strip()
 ]
 
+# El origen de la app de Android (openspec app-nativa): el WebView de Capacitor.
+# Va en el codigo y no en la variable de entorno, que el deploy no toca.
+ORIGEN_DE_LA_APP = "https://localhost"
+
 api.add_middleware(
     CORSMiddleware,
-    allow_origins=ORIGENES,
+    allow_origins=[*ORIGENES, ORIGEN_DE_LA_APP],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
