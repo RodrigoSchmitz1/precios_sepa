@@ -109,5 +109,7 @@ test("al guardar dice cuánto ahorraste y Tu mes lo suma", async ({ page }) => {
   const seccion = page.getByRole("region", { name: "Changuito te ayudó a ahorrar" })
   await expect(seccion).toContainText("Frente al súper más caro de tu zona")
   await expect(seccion).toContainText(ahorro)
+  // La barra de abajo funde el color al cambiar de sección: axe no tiene que medir a mitad de camino.
+  await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Mis gastos" })).toHaveCSS("color", "rgb(122, 130, 161)")
   await revisarPantalla(vigia, "Tu mes con el ahorro")
 })
