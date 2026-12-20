@@ -603,7 +603,7 @@ describe("Mis gastos", () => {
       expect(t).toContain("Compras3");
       expect(t).toContain("$ 2.903 por día");
       // Sin ahorro no hay indicador de ahorro.
-      expect(t).not.toContain("Ahorraste en promos y bancos");
+      expect(t).not.toContain("Ahorraste");
       await tocar("Súper");
       expect(texto(contenedor)).toContain("Coto2 compras");
       const encabezados = [...contenedor.querySelectorAll('[aria-labelledby="titulo-movimientos"] h3')].map((h) => h.textContent);
@@ -794,7 +794,7 @@ describe("con otra cara", () => {
     const pago = { entidad: "MODO", tipo: "reintegro" as const, porcentaje: 20, ahorro: 4000, recibido: "no" as const };
     guardarGastos([{ ...aMano("1", "2026-11-20", 20000), pago }]);
     await mostrar();
-    expect(panel().textContent).not.toContain("Ahorraste en promos y bancos");
+    expect(panel().textContent).not.toContain("Ahorraste");
     expect(contenedor.textContent).toContain("el reintegro no llegó");
     expect(contenedor.textContent).not.toContain("con tu banco (reintegro)");
   });
@@ -1268,5 +1268,58 @@ describe("ticket de otro comercio", () => {
     expect(contenedor.querySelector("select")!.value).toBe("");
     escribir(campo("Monto"), "3.000");
     expect(exacto("Guardar")!.disabled).toBe(true);
+  });
+});
+
+describe("la comparación guardada con cada ticket (ahorro-por-ticket)", () => {
+  const ticket = (): Gasto => ({
+    id: "t", origen: "foto", cadena: "COTO", cadenas_sepa: ["Coto"], sucursal: null, fecha: hoyEnArgentina(), comprobante: null, total: 36000,
+    lineas: [linea("LECHE", 20000, "a"), linea("PAN", 16000, "b")], descuentos: [], creado: 1,
+  });
+  const producto = (id: string, precios: Record<string, number>) => ({ id_producto: id, precios }) as unknown as ResultadoLista["productos"][number];
+  const COTIZACION: ResultadoLista = {
+    productos: [producto("a", { Coto: 18000, Día: 22000 }), producto("b", { Coto: 15700, Día: 17500 })],
+    no_encontrados: [], cadenas: [], combinando_cadenas: 0, fecha_datos: null,
+  };
+
+  beforeEach(() => {
+    guardarConstantes({ cobertura_minima_comparacion: 0.6 });
+    guardarGastos([ticket()]);
+    vi.mocked(cotizarLista).mockResolvedValue(COTIZACION);
+  });
+
+  it("el panel y Lo que ahorraste dicen el mismo total", async () => {
+    await mostrar();
+    const cuantas = (contenedor.textContent ?? "").replace(/\u00a0/g, " ");
+    expect(cuantas).toContain("Frente al súper más caro de tu zona$ 3.500");
+    expect(cuantas).toMatch(/Ahorraste\$ 3\.500/);
+    expect(cuantas).toMatch(/Lo que ahorrasteeste mes\$ 3\.500/);
+  });
+
+  it("con zona queda guardada con el gasto", async () => {
+    await mostrar();
+    expect(leerGastos()[0].comparacion).toMatchObject({ cara: { cadena: "Día", total: 39500 }, barata: { cadena: "Coto", total: 33700 }, pagado: 36000 });
+  });
+
+  it("sin zona no se guarda", async () => {
+    await mostrar(null);
+    expect(leerGastos()[0].comparacion).toBeUndefined();
+  });
+
+  it("si la cotización falla se completa en la visita siguiente, y después no se recalcula", async () => {
+    vi.mocked(cotizarLista).mockRejectedValue(new Error("sin señal"));
+    await mostrar();
+    expect(leerGastos()[0].comparacion).toBeUndefined();
+    const volver = async () => {
+      act(() => raiz.unmount());
+      raiz = createRoot(contenedor);
+      await mostrar();
+    };
+    vi.mocked(cotizarLista).mockResolvedValue(COTIZACION);
+    await volver();
+    expect(leerGastos()[0].comparacion?.cara.total).toBe(39500);
+    vi.mocked(cotizarLista).mockResolvedValue({ ...COTIZACION, productos: [producto("a", { Coto: 1, Día: 2 }), producto("b", { Coto: 1, Día: 2 })] });
+    await volver();
+    expect(leerGastos()[0].comparacion?.cara.total).toBe(39500);
   });
 });

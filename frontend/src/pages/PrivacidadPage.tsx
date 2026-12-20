@@ -44,6 +44,7 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: 
     titulo: "Tu mes",
     parrafos: [
       "Tu mes (lo que te queda, la agenda, el calendario, tu ahorro y el distintivo de socio fundador) se calcula en tu teléfono con lo que ya cargaste y no se comparte con nadie. No te pedimos tu ingreso. El historial no es dinero ni se canjea, y para compartirlo con marcas antes te vamos a pedir permiso aparte.",
+      "Con cada ticket se guarda cuánto salían sus productos en el súper más caro y en el más barato de tu zona, para sumar tu ahorro. Va junto con ese gasto: con cuenta se copia a tu cuenta como el resto, y se borra al borrar el gasto. Para calcularlo, la app le manda a nuestro servidor los códigos de esos productos y las cadenas de tu zona.",
       "Con cuenta, se guarda además en tu cuenta el mes desde el que sos socio fundador, para que no lo pierdas al cambiar de teléfono.",
       "Si compartís tu ahorro, es una imagen con la cifra, desde cuándo y el link a Changuito, sin gastos, productos ni súper.",
     ],

@@ -109,3 +109,13 @@ it("dice que Tu mes se calcula en el teléfono y no se comparte (openspec socios
   expect(historial).toContain("no se comparte con nadie");
   act(() => raiz.unmount());
 });
+
+it("dice qué se guarda de cada ticket y cómo borrarlo (openspec ahorro-por-ticket)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const historial = contenedor.querySelector("#tu-mes")?.textContent ?? "";
+  expect(historial).toContain("Con cada ticket se guarda");
+  expect(historial).toContain("se borra al borrar el gasto");
+  act(() => raiz.unmount());
+});

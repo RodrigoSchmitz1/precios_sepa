@@ -8,6 +8,7 @@ import BotonMas from "../components/MenuMas";
 import { gastoAMano, guardarGastos, hoyEnArgentina } from "../utils/gastos";
 import { guardarPresupuesto } from "../utils/presupuesto";
 import { sumarDias } from "../utils/topes";
+import { compartirAhorro } from "../utils/ahorroImagen";
 import TuMesPage from "./TuMesPage";
 
 /* openspec socios-fundadores. */
@@ -22,6 +23,7 @@ vi.mock("../api/client", () => ({
   cotizarLista: () => Promise.resolve({ productos: api.productos }),
   obtenerEstadoSenales: () => Promise.resolve({ activas: false }),
 }));
+vi.mock("../utils/ahorroImagen", () => ({ compartirAhorro: vi.fn(() => Promise.resolve("compartida")) }));
 vi.mock("../contexto/zona", () => ({ useZona: () => ({ zona: api.zona }) }));
 
 let contenedor: HTMLDivElement;
@@ -137,5 +139,26 @@ describe("Tu mes", () => {
     const primero = contenedor.querySelector("#hoja-mas a")!;
     expect(primero.getAttribute("href")).toBe("/mes");
     expect(primero.textContent).toBe("🗓️Tu mes");
+  });
+});
+
+describe("el ahorro con los tickets (ahorro-por-ticket)", () => {
+  it("suma las tres partes arriba, y la imagen dice el mismo total", async () => {
+    const comparacion = { cara: { cadena: "Vea", total: 39500 }, barata: { cadena: "Coto", total: 33700 }, pagado: 36000, productos: 2, productos_del_ticket: 2 };
+    const pago = { entidad: "Galicia", tipo: "descuento" as const, porcentaje: 20, ahorro: 2000 };
+    guardarGastos([
+      { ...gastoAMano("Coto", hoy, 36000, 1), origen: "foto", descuentos: [{ descripcion: "PROMO", importe: 1500 }], comparacion, pago },
+    ]);
+    await pintar(<TuMesPage />);
+    const seccion = contenedor.querySelector('[aria-labelledby="titulo-ahorro"]')!.textContent!.replace(/\u00a0/g, " ");
+    expect(seccion).toContain("$ 7.000");
+    expect(seccion).toContain("Frente al súper más caro de tu zona$ 3.500");
+    expect(seccion).toContain("Promos de góndola$ 1.500");
+    expect(seccion).toContain("Tu banco o billetera$ 2.000");
+    // Arriba: antes de la agenda.
+    expect(texto().indexOf("Changuito te ayudó")).toBeLessThan(texto().indexOf("Los próximos 7 días"));
+    const boton = [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Compartir")!;
+    await act(async () => boton.click());
+    expect(vi.mocked(compartirAhorro)).toHaveBeenCalledWith(7000, hoy.slice(0, 7));
   });
 });

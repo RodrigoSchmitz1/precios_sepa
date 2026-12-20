@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
 import { useZona } from "../contexto/zona";
@@ -24,7 +24,7 @@ import { conCadenasDePantalla } from "../utils/promosBancarias";
 import LoQueAhorraste from "../components/gastos/LoQueAhorraste";
 import LoQueMasCompraste from "../components/gastos/LoQueMasCompraste";
 import TarjetaTuInflacion from "../components/gastos/TarjetaTuInflacion";
-import { compararConPrecios } from "../utils/comparacionTicket";
+import { armarComparacion, compararConPrecios, itemsDelTicket, puedeCompararse } from "../utils/comparacionTicket";
 import { MAXIMO_PRODUCTOS } from "../utils/lista";
 import { cadenasVisibles } from "../utils/zona";
 import BotonCompartir from "../components/BotonCompartir";
@@ -424,6 +424,63 @@ function GastosPage() {
   const esMio = (g: Gasto) => !hogar || g.cargado_por === cuenta?.uid || (!g.cargado_por && (!g.pago_de || g.pago_de === cuenta?.uid));
   const pendientesSinSubir = new Set(leerPendientes().filter((p) => p.tipo === "gasto" && !p.borrado).map((p) => p.id));
 
+  // La comparacion que queda guardada con cada ticket (openspec ahorro-por-ticket):
+  // recien guardado, o mas tarde si entonces faltaba la zona o la senal. En un
+  // hogar solo la de los tickets propios, con la zona de quien los cargo.
+  const aComparar = coberturaMinima != null ? gastos.filter((g) => esMio(g) && puedeCompararse(g, coberturaMinima, hoy)) : [];
+  const claveComparacion = zona && aComparar.length > 0 ? JSON.stringify([aComparar.map((g) => g.id), zona.cadenas]) : "";
+  const [comparacionPedida, setComparacionPedida] = useState("");
+  const comparando = claveComparacion !== "" && claveComparacion !== comparacionPedida;
+  const guardarComparaciones = (precios: Record<string, Record<string, number>>) => {
+    if (!zonaVisible || coberturaMinima == null) return;
+    let alguna = false;
+    const nuevos = gastos.map((g) => {
+      const comparacion = esMio(g) ? armarComparacion(g, precios, zonaVisible, coberturaMinima, hoy) : null;
+      if (!comparacion) return g;
+      alguna = true;
+      return { ...g, comparacion, actualizado: Date.now() };
+    });
+    if (!alguna) return;
+    // No pasa por `actualizar`: la comparacion no mueve ningun tope.
+    if (enCuenta) marcarPendientes(pendientesDeGastos(gastos, nuevos, cuenta.espacio));
+    setGastos(nuevos);
+    setSinGuardar(!guardarGastos(nuevos));
+    sync.cambio();
+  };
+  // La respuesta llega despues: se aplica sobre los gastos de ese momento.
+  const alCotizar = useRef(guardarComparaciones);
+  const pendientesDeComparar = useRef(aComparar);
+  useEffect(() => {
+    alCotizar.current = guardarComparaciones;
+    pendientesDeComparar.current = aComparar;
+  });
+  useEffect(() => {
+    if (!claveComparacion) return;
+    let cancelado = false;
+    const [, cadenas] = JSON.parse(claveComparacion) as [string[], string[]];
+    // Con mas productos que el tope de la cotizacion, primero los tickets mas
+    // nuevos; los que quedan afuera se comparan en la vuelta siguiente.
+    const ids = new Set<string>();
+    for (const g of [...pendientesDeComparar.current].sort((a, b) => b.creado - a.creado)) {
+      const nuevos = itemsDelTicket(g).items.map((i) => i.id_producto).filter((id) => !ids.has(id));
+      if (ids.size + nuevos.length <= MAXIMO_PRODUCTOS) for (const id of nuevos) ids.add(id);
+    }
+    Promise.resolve()
+      .then(() => cotizarLista([...ids].map((id_producto) => ({ id_producto, cantidad: 1 })), cadenas))
+      .then((r) => {
+        if (cancelado) return;
+        alCotizar.current(Object.fromEntries(r.productos.map((p) => [p.id_producto, p.precios ?? {}])));
+        setComparacionPedida(claveComparacion);
+      })
+      .catch(() => {
+        // Sin senal queda pendiente: se vuelve a pedir la proxima visita.
+        if (!cancelado) setComparacionPedida(claveComparacion);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [claveComparacion]);
+
   // El presupuesto se ve en el panel y se cambia mas abajo.
   const [presupuesto, setPresupuesto] = useState<number | null>(() => leerPresupuesto());
   // El ticket recien guardado, para "Ticket leido".
@@ -493,7 +550,7 @@ function GastosPage() {
     },
     ahorro: {
       tieneDatos: tieneAhorro(ahorro.total, podias),
-      contenido: <LoQueAhorraste gondola={ahorro.gondola} banco={ahorro.banco} conPago={ahorro.conPago} podias={podias} />,
+      contenido: <LoQueAhorraste gondola={ahorro.gondola} banco={ahorro.banco} zona={ahorro.zona} conPago={ahorro.conPago} podias={podias} />,
       titulo: "Lo que ahorraste",
       accion: ahorro.conPago === 0 ? "Para verlo, decí con qué pagaste" : "Sin ahorros este mes",
       onAccion: ahorro.conPago === 0 ? accionAMano : undefined,
@@ -623,7 +680,7 @@ function GastosPage() {
                     adorno={<AnilloDeProgreso fraccion={avance.fraccion} color={colorAvance} clave="gastos.presupuesto" />}
                   />
                 )}
-                {ahorro.total > 0 && <Indicador etiqueta="Ahorraste en promos y bancos" valor={formatearPesos(ahorro.total)} />}
+                {ahorro.total > 0 && <Indicador etiqueta="Ahorraste" valor={formatearPesos(ahorro.total)} />}
                 {reintegroPendiente > 0 && <Indicador etiqueta="Te tienen que devolver" valor={formatearPesos(reintegroPendiente)} />}
                 {/* Las compras son del súper: un alquiler no es una compra (gastos-compartidos). */}
                 {delMesSuper.length > 0 && <Indicador etiqueta={delMesSuper.length === 1 ? "Compra" : "Compras"} valor={delMesSuper.length} />}
@@ -687,7 +744,15 @@ function GastosPage() {
       <ConfirmarCompraOnline onGuardar={guardar} />
 
       <div id="cargar-gasto" className={`scroll-mt-24 ${mios ? "hidden" : ""}`}>
-        {recienLeido && <TicketRecienLeido key={recienLeido.id} gasto={recienLeido} onCerrar={() => setRecienLeido(null)} />}
+        {recienLeido && (
+          <TicketRecienLeido
+            key={recienLeido.id}
+            gasto={gastos.find((g) => g.id === recienLeido.id) ?? recienLeido}
+            sinZona={!zona}
+            comparando={comparando}
+            onCerrar={() => setRecienLeido(null)}
+          />
+        )}
         {anotando ? (
           <AnotarMonto
             key={semilla?.id ?? "nuevo"}

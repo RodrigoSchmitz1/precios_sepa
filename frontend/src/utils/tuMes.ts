@@ -301,6 +301,10 @@ export function mesCompleto(gastos: Gasto[], hoy: string, completas: string[]): 
 
 export type AhorroAcumulado = {
   total: number;
+  /** Las tres partes del total (openspec ahorro-por-ticket). */
+  gondola: number;
+  banco: number;
+  zona: number;
   /** "AAAA-MM" del primer gasto; null sin gastos. */
   desde: string | null;
   devuelto: number;
@@ -310,8 +314,12 @@ export type AhorroAcumulado = {
 export function ahorroAcumulado(gastos: Gasto[], hoy: string): AhorroAcumulado {
   const { filas } = reintegrosDelMes(gastos, hoy);
   const suma = (estados: string[]) => Math.round(filas.filter((f) => estados.includes(f.estado)).reduce((s, f) => s + f.gasto.pago!.ahorro, 0));
+  const { total, gondola, banco, zona } = ahorroDelMes(gastos);
   return {
-    total: ahorroDelMes(gastos).total,
+    total,
+    gondola,
+    banco,
+    zona,
     desde: gastos.length > 0 ? mesDe(gastos.reduce((a, b) => (b.fecha < a.fecha ? b : a)).fecha) : null,
     devuelto: suma(["recibido"]),
     pendiente: suma(["pendiente", "vencido"]),

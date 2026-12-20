@@ -596,6 +596,18 @@ export type PagoDelGasto = {
   recibido?: "si" | "no";
 };
 
+/** Cuanto salian los productos de un ticket en la zona, a precio de lista, el dia
+ *  que se cargo (openspec ahorro-por-ticket). Queda congelado: los precios cambian. */
+export type ComparacionGuardada = {
+  cara: { cadena: string; total: number };
+  barata: { cadena: string; total: number };
+  /** Lo que figura en el ticket para esos productos, antes de descuentos. */
+  pagado: number;
+  /** Cuantas lineas del ticket entran en la comparacion, y de cuantas. */
+  productos: number;
+  productos_del_ticket: number;
+};
+
 /** Un gasto guardado en el telefono: de una foto o anotado a mano. */
 export type Gasto = {
   id: string;
@@ -615,6 +627,8 @@ export type Gasto = {
   /** Con que se pago y cuanto ahorro el banco (openspec diseno-v2): se calcula al
    *  guardar y queda congelado. Opcional: los gastos viejos no lo tienen. */
   pago?: PagoDelGasto;
+  /** Solo en tickets de super con foto: contra que se midio el ahorro. */
+  comparacion?: ComparacionGuardada;
   /** Un gasto que no es del super (openspec gastos-compartidos): la clave de
    *  RUBROS_NO_SUPER. Sin rubro (o null), el gasto es del super. */
   rubro?: string | null;

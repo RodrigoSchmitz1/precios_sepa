@@ -187,7 +187,7 @@ describe("el ahorro acumulado", () => {
   it("con reintegros pendientes, devueltos y uno que no llegó", () => {
     const con = (fecha: string, ahorro: number, recibido?: "si" | "no") => compra(fecha, 100000, { pago: { ...pago, ahorro, recibido } });
     const a = ahorroAcumulado([con("2026-11-03", 39000, "si"), con("2026-12-02", 6000), con("2026-12-03", 500, "no")], "2026-12-14");
-    expect(a).toEqual({ total: 45000, desde: "2026-11", devuelto: 39000, pendiente: 6000 });
+    expect(a).toEqual({ total: 45000, gondola: 0, banco: 45000, zona: 0, desde: "2026-11", devuelto: 39000, pendiente: 6000 });
   });
 
   it("la imagen no dice gastos, productos ni súper", () => {

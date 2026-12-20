@@ -3575,3 +3575,14 @@ ya anotado no se recalcula solo; las copias y los precios cargados después sí.
   no se mide cuántos corrigen (señales anónimas apagadas).
 - Solo frontend: sin consultas a BigQuery ni llamadas nuevas a Gemini. La foto
   sigue sin guardarse.
+
+## 2026-12-19 — Ahorro por ticket: contra la cadena más cara de la zona (openspec ahorro-por-ticket)
+
+El ahorro de cada ticket es la diferencia contra la cadena más cara de la zona que tiene todos sus productos (precio de lista contra lo que figura en el ticket), más descuentos y banco. No tiene tope propio.
+
+Medido con los 12 tickets de DIA de `datos_privados/tickets/` (productos por código de barras, sin el vínculo por nombre de la app), en Palermo, Caballito, La Plata, Lomas de Zamora y Tandil:
+
+- Se comparan 6 de 12. Los demás quedan afuera por cobertura menor a 60 % o por no haber 2 cadenas con todo.
+- Diferencia contra la más cara: mediana 27 % (Tandil 20 %), de 4 % a 53 %. La más cara suele ser Express (Carrefour), Cooperativa Obrera o Disco.
+- Contra la más barata, la mediana es −3 % a −9 %: lo que figura en el ticket de DIA suele estar **por debajo** del precio de lista que DIA informa a SEPA (por ejemplo, un snack a $ 4.095 en el ticket y $ 5.850 de lista).
+- Todos los valores salen de precios publicados; no apareció ninguno por error de unidades. La cifra es grande y en parte refleja esa distancia entre lo cobrado y la lista, no solo la elección de súper.

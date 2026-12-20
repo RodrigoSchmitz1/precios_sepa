@@ -4,7 +4,7 @@
 */
 import { readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
-import { PRODUCCION, revisarPantalla } from "./comun"
+import { elegirZona, PRODUCCION, revisarPantalla } from "./comun"
 import { Vigia } from "./estricto"
 
 const LECTURA = JSON.parse(readFileSync(new URL("../../api/fixtures/ticket_leido.json", import.meta.url), "utf-8"))
@@ -72,4 +72,42 @@ test("corregir un renglón y correr los nombres antes de guardar", async ({ page
   await expect(renglones.nth(0)).toContainText("YERBA DE PRUEBA")
   await page.getByRole("button", { name: "Está bien, guardar" }).click()
   await expect(page.getByRole("region", { name: /Movimientos/ })).toContainText(`${LINEAS} productos · ticket`)
+})
+
+test("al guardar dice cuánto ahorraste y Tu mes lo suma", async ({ page }) => {
+  const vigia = new Vigia(page)
+  await page.addInitScript(() => window.localStorage.setItem("changuito.gastos.aviso.v1", "1"))
+  // Precios fijos para la comparación: con los del día, los tres productos del ticket
+  // no siempre están en dos cadenas de la zona, y entonces (bien) no se compara.
+  await page.route("**/mismo-producto/lista", (ruta) => {
+    const { items } = ruta.request().postDataJSON() as { items: { id_producto: string }[] }
+    return ruta.fulfill({
+      json: {
+        productos: items.map((i) => ({ id_producto: i.id_producto, precios: { Coto: 2000, Disco: 2500 } })),
+        no_encontrados: [], cadenas: [], combinando_cadenas: 0, fecha_datos: null,
+      },
+    })
+  })
+  await page.goto("/gastos")
+  await elegirZona(page)
+  const foto = { name: "ticket.png", mimeType: "image/png", buffer: await page.screenshot() }
+  const eleccion = page.waitForEvent("filechooser")
+  await page.getByRole("button", { name: /Sacar foto del ticket/ }).click()
+  await (await eleccion).setFiles(foto)
+  await page.getByRole("button", { name: "Está bien, guardar" }).click()
+
+  // Tres productos a $ 2.500 en Disco contra $ 4.954 del ticket.
+  const resultado = page.getByRole("region", { name: "Ticket leído" })
+  await expect(resultado).toContainText("Con esta foto")
+  await expect(resultado).toContainText("Frente a Disco, la más cara de tu zona")
+  await expect(resultado).toContainText(/este ticket te salía|más barat/)
+  await resultado.getByText("¿Cómo se calcula?").click()
+  await revisarPantalla(vigia, "Resultado del ticket")
+  const ahorro = (await resultado.getByText("Ahorraste").locator("span").first().textContent())!
+
+  await page.getByRole("region", { name: "Resumen del mes" }).getByRole("link", { name: /Ver tu mes/ }).click()
+  const seccion = page.getByRole("region", { name: "Changuito te ayudó a ahorrar" })
+  await expect(seccion).toContainText("Frente al súper más caro de tu zona")
+  await expect(seccion).toContainText(ahorro)
+  await revisarPantalla(vigia, "Tu mes con el ahorro")
 })

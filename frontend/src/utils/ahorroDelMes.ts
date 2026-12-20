@@ -71,21 +71,31 @@ export function ahorroDelBanco(gasto: Gasto): number {
   return pago.ahorro;
 }
 
-/** Lo que ahorraste en el mes: descuentos impresos en los tickets y promos de tu banco. */
-export function ahorroDelMes(gastos: Gasto[]): { gondola: number; banco: number; total: number; conPago: number } {
-  let gondola = 0;
-  let banco = 0;
-  let conPago = 0;
+/**
+ * El ahorro de un gasto (openspec ahorro-por-ticket): lo que figura en el ticket
+ * contra la cadena mas cara de la zona (nunca negativo), los descuentos
+ * impresos y lo del banco. Se deriva al leer, asi un reintegro que no llego o
+ * un tope reasignado se reflejan solos.
+ */
+export function ahorroDelTicket(g: Gasto): { gondola: number; banco: number; zona: number; total: number } {
+  const gondola = g.origen === "foto" ? Math.round(g.descuentos.reduce((s, d) => s + d.importe, 0)) : 0;
+  const banco = Math.round(ahorroDelBanco(g));
+  const zona = g.comparacion ? Math.max(0, Math.round(g.comparacion.cara.total - g.comparacion.pagado)) : 0;
+  return { gondola, banco, zona, total: gondola + banco + zona };
+}
+
+/** Lo que ahorraste en el mes: la suma del ahorro de cada gasto. */
+export function ahorroDelMes(gastos: Gasto[]): { gondola: number; banco: number; zona: number; total: number; conPago: number } {
+  const suma = { gondola: 0, banco: 0, zona: 0, total: 0, conPago: 0 };
   for (const g of gastos) {
-    if (g.origen === "foto") gondola += g.descuentos.reduce((s, d) => s + d.importe, 0);
-    if (g.pago) {
-      banco += ahorroDelBanco(g);
-      conPago += 1;
-    }
+    const a = ahorroDelTicket(g);
+    suma.gondola += a.gondola;
+    suma.banco += a.banco;
+    suma.zona += a.zona;
+    suma.total += a.total;
+    if (g.pago) suma.conPago += 1;
   }
-  gondola = Math.round(gondola);
-  banco = Math.round(banco);
-  return { gondola, banco, total: gondola + banco, conPago };
+  return suma;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Gasto, PromoBancaria } from "../types";
-import { ahorroDelMes, pagoDelGasto, podiasAhorrar } from "./ahorroDelMes";
+import { ahorroDelMes, ahorroDelTicket, pagoDelGasto, podiasAhorrar } from "./ahorroDelMes";
 import { sumarDias } from "./topes";
 
 /* Lo que ahorraste y con qué pagaste (openspec diseno-v2). */
@@ -61,13 +61,13 @@ describe("ahorroDelMes", () => {
       gasto({ origen: "foto", descuentos: [{ descripcion: "promo", importe: 2994 }] }),
       gasto({ pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 4310 } }),
     ]);
-    expect(r).toEqual({ gondola: 2994, banco: 4310, total: 7304, conPago: 1 });
+    expect(r).toEqual({ gondola: 2994, banco: 4310, zona: 0, total: 7304, conPago: 1 });
   });
 
   it("un reintegro marcado como que no llegó no es ahorro", () => {
     const pago = { entidad: "MODO", tipo: "reintegro" as const, porcentaje: 20, ahorro: 4310 };
     const r = ahorroDelMes([gasto({ pago: { ...pago, recibido: "no" } }), gasto({ pago: { ...pago, recibido: "si" } }), gasto({ pago })]);
-    expect(r).toEqual({ gondola: 0, banco: 8620, total: 8620, conPago: 3 });
+    expect(r).toEqual({ gondola: 0, banco: 8620, zona: 0, total: 8620, conPago: 3 });
   });
 });
 
@@ -89,5 +89,28 @@ describe("podiasAhorrar", () => {
 
   it("sin tickets comparables no hay número", () => {
     expect(podiasAhorrar([], [], null)).toBeNull();
+  });
+});
+
+describe("el ahorro de un ticket (ahorro-por-ticket)", () => {
+  const comparacion = { cara: { cadena: "Vea", total: 39500 }, barata: { cadena: "Coto", total: 33700 }, pagado: 36000, productos: 2, productos_del_ticket: 2 };
+  const pago = { entidad: "Galicia", tipo: "reintegro" as const, porcentaje: 20, ahorro: 2000 };
+  const ticket = gasto({ origen: "foto", descuentos: [{ descripcion: "PROMO", importe: 1500 }], comparacion, pago });
+
+  it("suma la zona, los descuentos y el banco", () => {
+    expect(ahorroDelTicket(ticket)).toEqual({ gondola: 1500, banco: 2000, zona: 3500, total: 7000 });
+    expect(ahorroDelMes([ticket, gasto({})])).toEqual({ gondola: 1500, banco: 2000, zona: 3500, total: 7000, conPago: 1 });
+  });
+
+  it("comprar en la más cara suma cero y no resta de las promos", () => {
+    expect(ahorroDelTicket({ ...ticket, comparacion: { ...comparacion, pagado: 41000 } })).toMatchObject({ zona: 0, total: 3500 });
+  });
+
+  it("un reintegro que no llegó no suma", () => {
+    expect(ahorroDelTicket({ ...ticket, pago: { ...pago, recibido: "no" } }).total).toBe(5000);
+  });
+
+  it("un ticket viejo, sin comparación, suma solo sus promos", () => {
+    expect(ahorroDelTicket({ ...ticket, comparacion: undefined })).toMatchObject({ zona: 0, total: 3500 });
   });
 });

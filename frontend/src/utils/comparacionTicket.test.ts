@@ -1,7 +1,7 @@
 import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import type { Gasto, LineaGasto, ResultadoLista } from "../types";
-import { compararConPrecios, compararTicket, itemsDelTicket } from "./comparacionTicket";
+import { armarComparacion, compararConPrecios, compararTicket, itemsDelTicket, puedeCompararse } from "./comparacionTicket";
 import { armarLibro } from "./excelGastos";
 import { medidasAchicadas } from "./fotos";
 
@@ -108,5 +108,42 @@ describe("fotos", () => {
   it("una foto de 4.000 px sale con el lado largo de 1.600", () => {
     expect(medidasAchicadas(3000, 4000)).toEqual({ ancho: 1200, alto: 1600 });
     expect(medidasAchicadas(800, 600)).toEqual({ ancho: 800, alto: 600 });
+  });
+});
+
+describe("la comparación que se guarda con el ticket (ahorro-por-ticket)", () => {
+  // Productos por $ 36.000 de lista, de un ticket del 20-11.
+  const ticket = gasto([linea("a", 20000), linea("b", 16000), linea(null, 4000)]);
+  const precios = { a: { Coto: 18000, Vea: 22000, Dia: 19000 }, b: { Coto: 15700, Vea: 17500, Dia: 16000 } };
+  const zona = new Set(["Coto", "Vea", "Dia"]);
+
+  it("guarda la más cara, la más barata, lo pagado y cuántos productos entraron", () => {
+    expect(armarComparacion(ticket, precios, zona, 0.6, "2026-11-20")).toEqual({
+      cara: { cadena: "Vea", total: 39500 },
+      barata: { cadena: "Coto", total: 33700 },
+      pagado: 36000,
+      productos: 2,
+      productos_del_ticket: 3,
+    });
+  });
+
+  it("no compara si los productos vinculados cubren poco del ticket", () => {
+    expect(armarComparacion(gasto([linea("a", 8000), linea(null, 32000)]), precios, zona, 0.6, "2026-11-20")).toBeNull();
+  });
+
+  it("no compara con una sola cadena completa", () => {
+    expect(armarComparacion(ticket, precios, new Set(["Coto"]), 0.6, "2026-11-20")).toBeNull();
+  });
+
+  it("no compara un ticket de más de 7 días", () => {
+    expect(puedeCompararse(ticket, 0.6, "2026-11-27")).toBe(true);
+    expect(puedeCompararse(ticket, 0.6, "2026-11-28")).toBe(false);
+  });
+
+  it("no compara sin zona, un gasto a mano ni uno ya comparado", () => {
+    expect(armarComparacion(ticket, precios, new Set(), 0.6, "2026-11-20")).toBeNull();
+    expect(puedeCompararse({ ...ticket, origen: "mano" }, 0.6, "2026-11-20")).toBe(false);
+    const comparado = { ...ticket, comparacion: armarComparacion(ticket, precios, zona, 0.6, "2026-11-20")! };
+    expect(puedeCompararse(comparado, 0.6, "2026-11-20")).toBe(false);
   });
 });

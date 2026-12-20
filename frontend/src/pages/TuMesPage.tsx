@@ -258,6 +258,46 @@ function TuMesPage() {
             )}
           </PanelPrincipal>
 
+          {ahorro.total > 0 && (
+            <section aria-labelledby="titulo-ahorro" className="tarjeta p-5 mb-4">
+              <h2 id="titulo-ahorro" className="text-base font-bold text-tinta">
+                Changuito te ayudó a ahorrar
+              </h2>
+              <p className="mt-1 text-sm text-tinta-media">
+                <span className="text-3xl font-extrabold text-ahorro numero">
+                  <CifraAnimada valor={ahorro.total} clave="mes.ahorro" />
+                </span>{" "}
+                desde{" "}
+                {mesEnPalabras(`${ahorro.desde}-01`)} {ahorro.desde!.slice(0, 4)}
+              </p>
+              <dl className="mt-2 grid gap-1 text-sm">
+                {[
+                  ["Frente al súper más caro de tu zona", ahorro.zona],
+                  ["Promos de góndola", ahorro.gondola],
+                  ["Tu banco o billetera", ahorro.banco],
+                ]
+                  .filter(([, monto]) => Number(monto) > 0)
+                  .map(([rotulo, monto]) => (
+                    <div key={rotulo} className="flex justify-between gap-3">
+                      <dt className="min-w-0 text-tinta-media">{rotulo}</dt>
+                      <dd className="shrink-0 font-bold text-tinta numero">{formatearPesos(Number(monto))}</dd>
+                    </div>
+                  ))}
+              </dl>
+              {ahorro.devuelto > 0 && <p className="mt-1 text-sm text-tinta-media numero">{formatearPesos(ahorro.devuelto)} ya te los devolvieron</p>}
+              {ahorro.pendiente > 0 && (
+                <p className="mt-1 text-sm font-semibold text-tinta numero">{formatearPesos(ahorro.pendiente)} todavía te los tienen que devolver</p>
+              )}
+              <button type="button" onClick={compartir} className="mt-2 min-h-11 px-1 text-sm font-bold text-marca">
+                Compartir
+              </button>
+              <p role="status" className="text-sm text-tinta-media">{aviso}</p>
+              <ComoSeCalcula>
+                <p>Suma, de cada gasto, los descuentos impresos en el ticket, las promos de banco o billetera que usaste y cuánto menos pagaste que en el súper más caro de tu zona, a precio de lista y con los precios del día en que lo cargaste. Esos precios son por cadena para todo el país. Un reintegro que marcaste como no llegado no cuenta.</p>
+              </ComoSeCalcula>
+            </section>
+          )}
+
           {queda.avance && <GraficoDelPresupuesto datos={queda} />}
           <div className="tarjeta px-5 pb-4 pt-1 mb-4">
             <PresupuestoDelMes soloEditar gastado={queda.gastado} onCambiar={setPresupuesto} />
@@ -405,30 +445,7 @@ function TuMesPage() {
             </section>
           )}
 
-          {ahorro.total > 0 ? (
-            <section aria-labelledby="titulo-ahorro" className="tarjeta p-5 mb-6">
-              <h2 id="titulo-ahorro" className="text-base font-bold text-tinta">
-                Changuito te ayudó a ahorrar
-              </h2>
-              <p className="mt-1 text-sm text-tinta-media">
-                <span className="text-3xl font-extrabold text-ahorro numero">{formatearPesos(ahorro.total)}</span> desde{" "}
-                {mesEnPalabras(`${ahorro.desde}-01`)} {ahorro.desde!.slice(0, 4)}
-              </p>
-              {ahorro.devuelto > 0 && <p className="mt-1 text-sm text-tinta-media numero">{formatearPesos(ahorro.devuelto)} ya te los devolvieron</p>}
-              {ahorro.pendiente > 0 && (
-                <p className="mt-1 text-sm font-semibold text-tinta numero">{formatearPesos(ahorro.pendiente)} todavía te los tienen que devolver</p>
-              )}
-              <button type="button" onClick={compartir} className="mt-2 min-h-11 px-1 text-sm font-bold text-marca">
-                Compartir
-              </button>
-              <p role="status" className="text-sm text-tinta-media">{aviso}</p>
-              <ComoSeCalcula>
-                <p>Suma los descuentos impresos en tus tickets y las promos de banco o billetera que usaste. Un reintegro que marcaste como no llegado no cuenta.</p>
-              </ComoSeCalcula>
-            </section>
-          ) : (
-            <BloquePlegado titulo="Tu ahorro" accion="Aparece al pagar con una promo" />
-          )}
+          {ahorro.total === 0 && <BloquePlegado titulo="Tu ahorro" accion="Aparece al pagar con una promo" />}
         </>
       )}
     </div>
