@@ -160,6 +160,7 @@ function itemsCanastaBasica() {
 }
 
 /*
+  Rediseño (guia): ahorro, "Hoy conviene", ticket, buscador y promos del dia arriba; el ejemplo y las cifras de la zona debajo de las promos.
   La primera pantalla es la del ahorro (openspec portada-del-ahorro): la cifra,
   "Hoy conviene" (ofertas) y el boton del ticket. El buscador, el ejemplo y las
   promos van debajo.
@@ -288,9 +289,12 @@ function Presentacion({ ofertas, enMedio, despues }: { ofertas?: ReactNode; enMe
           Buscar
         </button>
       </form>
+      {enMedio && <div className="mt-10">{enMedio}</div>}
+      {/* Guia del rediseño: en la primera pantalla, el ahorro, "Hoy conviene", el ticket y las promos del dia;
+          el ejemplo de Mismo producto y las cifras de la zona (indices) van debajo. */}
       {/* El ejemplo tiene letra blanca: va sobre su propio fondo de marca. */}
       {datos.ejemplo && (
-        <div className="mt-3 max-w-xl fondo-marca rounded-[1.75rem] p-1.5">
+        <div className="mt-10 max-w-xl fondo-marca rounded-[1.75rem] p-1.5">
           <div className="lg:hidden">
             <TarjetaEjemplo producto={datos.ejemplo} zona={zona} compacta />
           </div>
@@ -326,7 +330,6 @@ function Presentacion({ ofertas, enMedio, despues }: { ofertas?: ReactNode; enMe
       {/* Las cifras de arriba usan los precios de Mismo producto y Mas barato. */}
       <AvisoCadenasDeOtroDia className="mt-4" />
 
-      {enMedio && <div className="mt-10">{enMedio}</div>}
       {despues}
     </section>
   );

@@ -86,12 +86,13 @@ describe("Presentacion en el celular", () => {
     expect(compacta()[0].textContent).toContain("en todo el país");
   });
 
-  it("va una sola vez, después de tu compra y antes de las promos, solo en el celular", async () => {
+  it("va una sola vez, después de las promos del día y antes de las filas, solo en el celular", async () => {
     const texto = await mostrar();
     expect(compacta()).toHaveLength(1);
     expect(compacta()[0].parentElement?.classList.contains("lg:hidden")).toBe(true);
-    expect(texto.indexOf("TU COMPRA")).toBeLessThan(texto.indexOf(FRASE));
-    expect(texto.indexOf(FRASE)).toBeLessThan(texto.indexOf("PROMOS DEL DIA"));
+    expect(texto.indexOf("TU COMPRA")).toBeLessThan(texto.indexOf("PROMOS DEL DIA"));
+    // Guia del rediseño: el ejemplo (un indice) va debajo de las promos del dia.
+    expect(texto.indexOf("PROMOS DEL DIA")).toBeLessThan(texto.indexOf(FRASE));
     expect(texto.slice(texto.indexOf("FILAS"))).not.toContain("+63%");
   });
 
