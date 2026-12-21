@@ -540,6 +540,10 @@ export type TicketLeido = {
   sucursal: string | null;
   fecha: string | null;
   comprobante: string | null;
+  /** Para los puntos (openspec puntos-changuito): datos del comercio, no de la persona. */
+  cuit_comercio?: string | null;
+  cae?: string | null;
+  cae_vencimiento?: string | null;
   total: number | null;
   lineas: LineaGasto[];
   descuentos: DescuentoGasto[];

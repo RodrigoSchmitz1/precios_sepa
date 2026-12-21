@@ -85,7 +85,7 @@ class TestLimpiarLectura(unittest.TestCase):
                 self.assertNotIn("5678", texto.replace("15678", ""))
                 self.assertNotIn("INVENTADA", texto)
                 self.assertEqual(set(limpio), {"legible", "tipo", "cadena", "cuit_comercio", "sucursal", "fecha",
-                                               "comprobante", "total", "lineas", "descuentos"})
+                                               "comprobante", "cae", "cae_vencimiento", "total", "lineas", "descuentos"})
 
     def test_dos_fotos_superpuestas_se_unen_sin_repetir(self):
         limpio = tickets.limpiar_lectura(fixture("coto"))

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import Titular from "../components/Titular";
+import { estadoDePuntos } from "../api/puntos";
 import { useCuenta } from "../contexto/cuenta";
 import { consultarActivos } from "../utils/especial";
 
@@ -14,11 +15,11 @@ import { consultarActivos } from "../utils/especial";
 
 const RESPONSABLE = "Rodrigo Schmitz";
 const CONTACTO = "rodri.schmitz@gmail.com";
-const ACTUALIZADA = "15 de diciembre de 2026";
+const ACTUALIZADA = "21 de diciembre de 2026";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
-const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: string; titulo: string; parrafos: ReactNode[] }[] => [
+const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosActivos = false): { id?: string; titulo: string; parrafos: ReactNode[] }[] => [
   {
     titulo: "Quién es el responsable",
     parrafos: [
@@ -112,6 +113,19 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true): { id?: 
       ...(cuentasActivas ? [] : [NO_ACTIVA]),
     ],
   },
+  ...(puntosActivos
+    ? [
+        {
+          id: "puntos",
+          titulo: "Puntos",
+          parrafos: [
+            "Con cuenta, cada ticket de súper que confirmás suma puntos según lo que gastaste en cada marca. Guardamos tu saldo, tus movimientos (fecha, motivo y cantidad) y, por marca, cuántos pesos aportó cada producto. No guardamos en qué comercio compraste.",
+            "Para que un ticket no sume dos veces guardamos un resumen irreversible de su CUIT y comprobante y otro de su CAE: de ahí no se puede recuperar ningún dato del ticket. Esos resúmenes quedan aunque borres tu cuenta, para que el mismo ticket no vuelva a sumar.",
+            "Con \"Borrar mi cuenta\" se borran tu saldo, tu historial y el detalle por marca. Los puntos no tienen valor en dinero y no se transfieren.",
+          ],
+        },
+      ]
+    : []),
   {
     id: "estudios",
     titulo: "Estudios de Changuito",
@@ -153,6 +167,14 @@ function PrivacidadPage() {
   const { activo, consultar } = useCuenta();
   useEffect(() => consultar(), [consultar]);
   const [especiales, setEspeciales] = useState(false);
+  const [puntos, setPuntos] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    void estadoDePuntos().then((e) => vigente && setPuntos(e.activo));
+    return () => {
+      vigente = false;
+    };
+  }, []);
   useEffect(() => {
     let vigente = true;
     void consultarActivos().then((a) => vigente && setEspeciales(a));
@@ -171,7 +193,7 @@ function PrivacidadPage() {
       </Titular>
       <p className="text-sm text-tinta-suave mb-6">Actualizada el {ACTUALIZADA}.</p>
       <div className="space-y-6">
-        {secciones(activo === true, !especiales).map((s) => (
+        {secciones(activo === true, !especiales, puntos).map((s) => (
           <section key={s.titulo} id={s.id} className="tarjeta p-5 sm:p-6 scroll-mt-24">
             <h2 className="text-lg font-bold text-tinta mb-2">{s.titulo}</h2>
             <div className="space-y-2 text-base text-tinta-media leading-relaxed">

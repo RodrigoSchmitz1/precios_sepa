@@ -82,6 +82,8 @@ Devolvé SOLO un JSON con esta forma:
   "sucursal": "numero o nombre de sucursal/tienda impreso (ej. SUC68, 5202) o null",
   "fecha": "la fecha de la compra COPIADA tal como esta impresa (ej. 09-12-2026, 10/12/2026, 7/12/26) o null",
   "comprobante": "numero de comprobante fiscal tal como figura (ej. 13945-00148992) o null",
+  "cae": "CAE del ticket fiscal: 14 digitos, junto a la leyenda CAE o C.A.E., o null",
+  "cae_vencimiento": "vencimiento del CAE (F.vto, Vto) copiado como esta impreso, o null",
   "total": numero o null,
   "fotos": [
     {{
@@ -249,6 +251,32 @@ def unir_fotos(fotos: list[list[dict]]) -> list[dict]:
     return unidas
 
 
+def _fecha_de_vencimiento(valor) -> str | None:
+    """El vencimiento del CAE como AAAA-MM-DD. Cae en el futuro, asi que no sirve `_fecha`."""
+    if not isinstance(valor, str):
+        return None
+    m = _FECHA.match(valor.strip())
+    if m:
+        anio, mes, dia = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = _FECHA_IMPRESA.search(valor)
+        if not m:
+            return None
+        dia, mes, anio = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if anio < 100:
+            anio += 2000
+    try:
+        return date(anio, mes, dia).isoformat()
+    except ValueError:
+        return None
+
+
+def _cae(valor) -> str | None:
+    """El CAE: 14 digitos. Es un dato del comercio, no de la persona (openspec puntos-changuito)."""
+    digitos = _digitos(valor)
+    return digitos if len(digitos) == 14 else None
+
+
 def _comprobante(valor) -> str | None:
     texto = _texto(valor, 40)
     if texto:
@@ -342,6 +370,8 @@ def limpiar_lectura(crudo, tabla_cuit: dict[str, list[str]] | None = None) -> di
         "sucursal": _texto(crudo.get("sucursal"), 40),
         "fecha": _fecha(crudo.get("fecha")),
         "comprobante": _comprobante(crudo.get("comprobante")),
+        "cae": _cae(crudo.get("cae")),
+        "cae_vencimiento": _fecha_de_vencimiento(crudo.get("cae_vencimiento")),
         "total": round(total, 2) if total is not None else None,
         "lineas": lineas,
         "descuentos": descuentos,
@@ -615,6 +645,9 @@ def vincular(lectura: dict, indice: dict, tabla_cuit: dict, elegir) -> dict:
         "sucursal": lectura.get("sucursal"),
         "fecha": lectura.get("fecha"),
         "comprobante": lectura.get("comprobante"),
+        "cuit_comercio": lectura.get("cuit_comercio"),
+        "cae": lectura.get("cae"),
+        "cae_vencimiento": lectura.get("cae_vencimiento"),
         "total": lectura.get("total"),
         "lineas": lineas,
         "descuentos": lectura.get("descuentos", []),

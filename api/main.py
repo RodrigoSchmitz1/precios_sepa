@@ -41,6 +41,7 @@ import nutricion_frescos
 import paginas
 import promos_bancarias
 import precios_por_sucursal
+import puntos
 import senales
 import foto_del_plato
 import tabla_del_envase
@@ -78,6 +79,7 @@ api = FastAPI(title="precios_sepa API")
 # de CUENTAS_ACTIVAS: apagado, responden 404 {"activo": false}.
 api.include_router(cuenta.router)
 api.include_router(espacio.router)
+api.include_router(puntos.router)
 api.include_router(especial.router)
 # Mis comidas (openspec registro-de-comidas): los cortes y las tablas compartidas,
 # estas detras de TABLAS_DE_USUARIOS_ACTIVAS.
@@ -1617,6 +1619,10 @@ def _indice_mismo_producto():
     # Sin el candado, dos pedidos a una instancia recien levantada cargarian la tabla dos veces.
     with _candado_mismo_producto:
         return _cargar_indice_mismo_producto()
+
+
+# Los puntos toman la marca y el producto de este indice, en memoria (openspec puntos-changuito).
+puntos.proveedor_indice = _indice_mismo_producto
 
 
 @api.get("/mismo-producto/buscar")

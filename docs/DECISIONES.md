@@ -3607,3 +3607,14 @@ La imagen de ahorro para WhatsApp pasa a decir "Ahorré $ X en <mes>" y se ofrec
 - **La imagen no lleva datos personales:** solo Changuito, frase, cifra, mes y enlace; un test fija la lista. Texto al compartir: solo el enlace.
 - **Costo cero:** todo se calcula en el teléfono; sin consultas a BigQuery ni pedidos nuevos a la API.
 - Sin rachas, niveles, insignias ni confeti.
+
+## 2026-12-21 — Puntos Changuito (openspec puntos-changuito)
+
+Saldo de puntos por persona con cuenta, **apagado** (`PUNTOS_ACTIVOS`) hasta que un abogado revise los términos.
+
+- **Qué suma:** solo tickets de súper confirmados, 1 punto por cada $ 1.000 en una marca (`PESOS_POR_PUNTO`). Los pesos que no llegan a $ 1.000 quedan acumulados por marca. Quien invita suma 20 (`PUNTOS_INVITADA`) cuando la invitada confirma su primer ticket y su cuenta nació después de la invitación. Los socios fundadores suman el doble hasta `FECHA_CIERRE_FUNDADORES` (hoy sin fecha; un test compara la de la API con la del frontend).
+- **Por marca y por producto:** se guarda por marca cuántos pesos aportó cada producto y en cuántos tickets, sin el comercio. La marca sale del índice de Mismo producto en el servidor.
+- **Sin tope diario**, decisión de Rodrigo: una compra grande suma completa. Antigüedad máxima de un ticket: 30 días. Sin cuenta no suma.
+- **Antifraude:** CUIT + comprobante cuentan una vez en toda la app (resumen irreversible), CAE de 14 dígitos no repetido y con vencimiento posterior a la compra. El CAE no se valida contra ARCA: frena repetidos y datos absurdos, no un ticket falso bien armado. Revisar antes de que haya canje.
+- **Pendiente legal:** vencimiento de los puntos, cierre de la app, intransferibilidad. La app no muestra vencimiento ni canje. Nombre final de los puntos: una sola constante (`NOMBRE_PUNTOS` en `api/puntos.py`).
+- **Medir antes de encender:** que el lector devuelva bien el CAE con tickets reales de varias cadenas (hoy cubierto solo con tests).

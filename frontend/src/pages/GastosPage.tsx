@@ -30,6 +30,7 @@ import { MAXIMO_PRODUCTOS } from "../utils/lista";
 import { cadenasVisibles } from "../utils/zona";
 import BotonCompartir from "../components/BotonCompartir";
 import CartelSocios from "../components/historial/CartelSocios";
+import PuntosDeMisGastos from "../components/gastos/PuntosDeMisGastos";
 import { compraHabitual } from "../utils/compraHabitual";
 import type { Basico, Gasto, GastoFijo } from "../types";
 import { descartarEjemplo, ejemploDescartado, gastosDeEjemplo } from "../utils/gastosDeEjemplo";
@@ -708,6 +709,7 @@ function GastosPage() {
       )}
 
       <CartelSocios gastos={gastos} />
+      <PuntosDeMisGastos revision={gastos.length} />
 
       {pideEjemplo && !verEjemplo && !sinBasicos && (
         <div className="panel-oscuro rounded-3xl p-5 mb-4">

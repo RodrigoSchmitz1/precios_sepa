@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { leerTicket, obtenerEstadoGastos } from "../../api/client";
+import { estadoDePuntos, sumarTicket } from "../../api/puntos";
+import { useCuenta } from "../../contexto/cuenta";
+import { ticketParaPuntos } from "../../utils/puntos";
 import type { ComercioLeido, Gasto, TicketLeido } from "../../types";
 import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, gastoNoSuper, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
@@ -56,6 +59,24 @@ export default function CargarTicket({
   onAnotarAMano: (semilla?: Gasto) => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
+  const { cuenta } = useCuenta();
+  // Lo que los puntos dijeron del ultimo ticket guardado (openspec puntos-changuito).
+  const [puntos, setPuntos] = useState<string | null>(null);
+  const sumarPuntos = async (leido: TicketLeido, guardado: Gasto) => {
+    setPuntos(null);
+    const params = ticketParaPuntos(leido, guardado);
+    try {
+      const e = await estadoDePuntos();
+      if (!e.activo || !cuenta) return;
+      if (!params) return setPuntos("Este ticket no trae CUIT, comprobante y CAE legibles, así que no suma puntos.");
+      const r = await sumarTicket(params);
+      if (!r.activo) return;
+      if (r.suma) setPuntos(`+${r.puntos.toLocaleString("es-AR")} ${e.nombre.plural}${r.doble ? " (doble por ser socio fundador)" : ""}`);
+      else setPuntos(r.mensaje ?? null);
+    } catch {
+      /* los puntos nunca traban guardar el gasto */
+    }
+  };
   const entrada = useRef<HTMLInputElement>(null);
   // null mientras se pregunta. Sin respuesta, no se ofrece la foto: mejor
   // anotar a mano que mandar una foto que la API va a rechazar.
@@ -238,11 +259,17 @@ export default function CargarTicket({
           gastos={gastos}
           onGuardar={(g, entidad) => {
             onGuardar(g, entidad);
+            void sumarPuntos(estado.ticket, g);
             setEstado({ paso: "inicio" });
           }}
           onOtraFoto={elegirFotos}
           onCancelar={() => setEstado({ paso: "inicio" })}
         />
+      )}
+      {puntos && estado.paso === "inicio" && (
+        <p className="text-sm font-semibold text-tinta mt-3" role="status">
+          {puntos}
+        </p>
       )}
     </section>
   );
