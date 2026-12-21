@@ -15,9 +15,11 @@ export function ticketParaPuntos(leido: TicketLeido, guardado: Gasto): TicketPar
     comprobante: leido.comprobante,
     cae: leido.cae,
     cae_vencimiento: leido.cae_vencimiento ?? null,
-    fecha: guardado.fecha,
-    total: guardado.total,
-    descuentos: Math.round(guardado.descuentos.reduce((suma, d) => suma + (d.importe > 0 ? d.importe : 0), 0) * 100) / 100,
+    // La pantalla de revision deja corregir a mano: para los puntos vale lo que dice el ticket. El total
+    // puede bajar pero no subir, los descuentos son los leidos y entre dos fechas vale la mas vieja.
+    fecha: leido.fecha && leido.fecha < guardado.fecha ? leido.fecha : guardado.fecha,
+    total: leido.total == null ? null : Math.min(leido.total, guardado.total),
+    descuentos: Math.round(leido.descuentos.reduce((suma, d) => suma + (d.importe > 0 ? d.importe : 0), 0) * 100) / 100,
     lineas: guardado.lineas.filter((l) => l.id_producto && l.importe > 0).map((l) => ({ id_producto: l.id_producto as string, importe: l.importe })),
   };
 }

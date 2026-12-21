@@ -102,7 +102,7 @@ export default function PuntosDeMisGastos({ revision = 0 }: { revision?: number 
         {capitalizar(datos.nombre.plural)}: {numero(datos.saldo)}
       </h2>
       <p className="text-sm text-tinta-media mt-1">
-        1 {nombreSegun(1, datos.nombre)} por cada {formatearPesos(datos.pesos_por_punto)} en una marca, en tickets de súper. Si invitás a alguien y sube su primer ticket, sumás {datos.puntos_invitada}.
+        1 {nombreSegun(1, datos.nombre)} por cada {formatearPesos(datos.pesos_por_punto)} en una marca, en tickets de súper. Si sumás a tu hogar a alguien que no usaba la app y sube su primer ticket, sumás {datos.puntos_invitada}.
       </p>
       <details className="text-sm text-tinta-media">
         <summary className="cursor-pointer min-h-11 flex items-center font-semibold">Ver el detalle</summary>

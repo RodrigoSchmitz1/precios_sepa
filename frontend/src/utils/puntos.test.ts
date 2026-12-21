@@ -18,8 +18,17 @@ describe("ticketParaPuntos", () => {
     expect(Object.keys(t).sort()).toEqual(["cae", "cae_vencimiento", "comprobante", "cuit", "descuentos", "fecha", "lineas", "total"]);
   });
   it("manda la suma de los descuentos, para que las lineas brutas cierren con el total", () => {
-    expect(ticketParaPuntos(leido(), guardado)!.descuentos).toBe(350.5);
+    expect(ticketParaPuntos(leido({ descuentos: guardado.descuentos }), guardado)!.descuentos).toBe(350.5);
   });
+  it("el total y la fecha editados a mano no pasan de lo que leyo el ticket", () => {
+    const inflado = { ...guardado, total: 5_000_000, fecha: "2026-12-21", descuentos: [{ descripcion: "x", importe: 4_000_000 }] } as unknown as Gasto;
+    const p = ticketParaPuntos(leido({ total: 3000, fecha: "2026-10-01" }), inflado)!;
+    expect([p.total, p.fecha, p.descuentos]).toEqual([3000, "2026-10-01", 0]);
+    // Corregir hacia abajo si se respeta, y sin total leido no se suma con el escrito a mano.
+    expect(ticketParaPuntos(leido({ total: 3000 }), { ...guardado, total: 2000 })!.total).toBe(2000);
+    expect(ticketParaPuntos(leido({ total: null }), guardado)!.total).toBeNull();
+  });
+
   it("sin CUIT, comprobante o CAE no hay nada que mandar", () => {
     expect(ticketParaPuntos(leido({ cae: null }), guardado)).toBeNull();
     expect(ticketParaPuntos(leido({ comprobante: null }), guardado)).toBeNull();
