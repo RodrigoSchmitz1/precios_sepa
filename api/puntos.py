@@ -84,7 +84,13 @@ proveedor_indice: Callable[[], dict] = lambda: {}
 # Reglas puras
 # ---------------------------------------------------------------------------
 _GENERICAS = {"SIN MARCA", "S/M", "SM", "GENERICO", "GENERICA", "NULL", "NONE", "MARCA PROPIA", "OTROS", "OTRAS", "VARIOS", "VARIAS"}
-_SUFIJOS = re.compile(r"(?: (?:S A|SA|S R L|SRL|S A I C|SAIC|S A C I|SACI|LTDA|INC))+$")
+# La razon social (S.A., S.R.L., S.A.C.I.F.I.A., LTDA...) no es parte de la marca, vaya donde vaya:
+# "MOLINO CAÑUELAS S.A.C.I.F.I.A. ACEITES" y "MOLINO CAÑUELAS S.A.C.I.F.I.A." son MOLINO CAÑUELAS.
+# Se corta desde la primera sociedad en adelante (nunca antes de la primera palabra).
+_SOCIEDAD = re.compile(
+    r" (?:S A S|S A U|S A I C|S A C I|S R L|S A|SRL|SAS|SAU|SCA|SA|SAIC|SACI|SACIF|SACIFI|SACIFIA|SACIFA|SAAI|SAI|IYCSA|LTDA|INC)(?: |$).*"
+)
+_SIGLA_CON_PUNTOS = re.compile(r"\b([A-Z])\.(?=[A-Z]\b)")
 
 
 def normalizar_marca(marca) -> str | None:
@@ -94,10 +100,13 @@ def normalizar_marca(marca) -> str | None:
         return None
     texto = unicodedata.normalize("NFD", marca)
     texto = "".join(ch for ch in texto if unicodedata.category(ch) != "Mn").upper()
+    # "S.A.C.I.F.I.A." -> "SACIFIA." antes de tirar la puntuacion, para que no queden letras sueltas.
+    for _ in range(3):
+        texto = _SIGLA_CON_PUNTOS.sub(r"\1", texto)
     texto = re.sub(r"[^A-Z0-9/]+", " ", texto.replace("&", " Y ")).strip()
     if texto in _GENERICAS:
         return None
-    texto = _SUFIJOS.sub("", texto).strip()
+    texto = _SOCIEDAD.sub("", texto).strip()
     if len(texto) < 2 or texto in _GENERICAS:
         return None
     return texto[:60]

@@ -130,6 +130,28 @@ class TestReglas(unittest.TestCase):
         for generica in ("Marca Propia", "OTROS", "varios", "Marca propia S.A."):
             self.assertIsNone(puntos.normalizar_marca(generica), generica)
 
+    def test_la_razon_social_no_es_parte_de_la_marca_aunque_vaya_en_el_medio(self):
+        # Nombres reales del indice de Mismo producto: antes quedaban "S A C I F I A" y partian la marca en dos.
+        casos = {
+            "MOLINO CAÑUELAS S.A.C.I.F.I.A. ACEITES": "MOLINO CANUELAS",
+            "MOLINO CAÑUELAS S.A.C.I.F.I.A.": "MOLINO CANUELAS",
+            "LEDESMA S.A.A.I. BOIXADOS": "LEDESMA",
+            "YURITY S.A.(ENE&EME)": "YURITY",
+            "SIENA SA (PLASUTIL)": "SIENA",
+            "CHAMMAS S.R.L. (LYVIAN SF.)": "CHAMMAS",
+            "CERVECERIA Y MALTERIA QUILMES SAIC Y G.": "CERVECERIA Y MALTERIA QUILMES",
+            "UNILEVER DE ARG.S.A. ( BPC )": "UNILEVER DE ARG",
+            "FECOVITA COOP.LTDA.(RESERO)": "FECOVITA COOP",
+            "NUTRIPET S.A.U.": "NUTRIPET",
+            "O.B.": "OB",
+        }
+        for escrita, esperada in casos.items():
+            self.assertEqual(puntos.normalizar_marca(escrita), esperada, escrita)
+        # Las dos formas de Molino Cañuelas son la misma marca, y una marca que empieza con una sigla no se corta.
+        self.assertEqual(puntos.normalizar_marca("Molino Cañuelas"), puntos.normalizar_marca("MOLINO CAÑUELAS S.A.C.I.F.I.A. ACEITES"))
+        for intacta in ("SA PINTO", "SAN JORGE", "LA SERENISIMA", "BAGLEY"):
+            self.assertEqual(puntos.normalizar_marca(intacta), intacta, intacta)
+
     def test_el_mismo_comprobante_escrito_distinto_es_la_misma_clave(self):
         claves = {puntos.clave_ticket("30-12345678-1", c) for c in ("0001-00000001", "000100000001", "1-1", " 0001 - 00000001 ")}
         self.assertEqual(len(claves), 1)
