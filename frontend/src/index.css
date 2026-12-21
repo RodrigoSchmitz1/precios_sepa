@@ -388,3 +388,17 @@ body .leaflet-container {
 @media (prefers-reduced-motion: reduce) {
   .mascota-cuerpo, .mascota-festeja, .mascota-entra, .mascota-parpadeo { animation: none; }
 }
+
+/* Cambio de pantalla desde la barra de abajo: fundido corto del navegador (View Transitions).
+   Sin soporte navega igual; con "reducir movimiento" cambia de golpe. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
