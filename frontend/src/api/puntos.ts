@@ -11,7 +11,6 @@ export type ConstantesDePuntos = {
   nombre: { singular: string; plural: string };
   pesos_por_punto: number;
   puntos_invitada: number;
-  dias_maximos_ticket: number;
   texto_del_canje: string;
 };
 
@@ -28,12 +27,21 @@ export type ResultadoDeTicket =
 
 let estado: Promise<EstadoDePuntos> | null = null;
 
-/** Si los puntos estan prendidos. Se pregunta una vez; ante un error, se asume apagado. */
+/** Si los puntos estan prendidos. Se pregunta una vez; ante un error se asume apagado, pero esa
+ *  respuesta no se guarda: la proxima pantalla vuelve a preguntar. */
 export function estadoDePuntos(): Promise<EstadoDePuntos> {
-  estado ??= fetch(`${API_BASE}/puntos/estado`)
-    .then((r) => (r.ok ? (r.json() as Promise<EstadoDePuntos>) : { activo: false as const }))
-    .catch(() => ({ activo: false as const }));
-  return estado;
+  if (estado) return estado;
+  const pedido: Promise<EstadoDePuntos> = fetch(`${API_BASE}/puntos/estado`)
+    .then(async (r) => {
+      if (!r.ok) throw new Error("estado");
+      return (await r.json()) as EstadoDePuntos;
+    })
+    .catch(() => {
+      if (estado === pedido) estado = null;
+      return { activo: false as const };
+    });
+  estado = pedido;
+  return pedido;
 }
 
 export const reiniciarEstadoDePuntos = () => {
@@ -49,6 +57,8 @@ export type TicketParaPuntos = {
   cae_vencimiento: string | null;
   fecha: string | null;
   total: number | null;
+  /** La suma de los descuentos del ticket: las lineas van antes de descuentos y el total despues. */
+  descuentos: number;
   lineas: { id_producto: string; importe: number }[];
 };
 

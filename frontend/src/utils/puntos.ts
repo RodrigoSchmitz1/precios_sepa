@@ -1,10 +1,12 @@
 import type { Gasto, TicketLeido } from "../types";
-import type { TicketParaPuntos } from "../api/puntos";
+import type { ConstantesDePuntos, ResultadoDeTicket, TicketParaPuntos } from "../api/puntos";
 
 /**
  * Lo que se manda a la API para sumar un ticket de super confirmado, o null si
  * falta algo que la API exige (CUIT, comprobante o CAE). La API decide los
- * puntos: aca solo van los productos y sus importes.
+ * puntos: aca solo van los productos y sus importes. Las lineas van antes de
+ * descuentos y el total despues, asi que se mandan tambien los descuentos para
+ * que la cuenta cierre.
  */
 export function ticketParaPuntos(leido: TicketLeido, guardado: Gasto): TicketParaPuntos | null {
   if (!leido.cuit_comercio || !leido.comprobante || !leido.cae) return null;
@@ -15,6 +17,31 @@ export function ticketParaPuntos(leido: TicketLeido, guardado: Gasto): TicketPar
     cae_vencimiento: leido.cae_vencimiento ?? null,
     fecha: guardado.fecha,
     total: guardado.total,
+    descuentos: Math.round(guardado.descuentos.reduce((suma, d) => suma + (d.importe > 0 ? d.importe : 0), 0) * 100) / 100,
     lineas: guardado.lineas.filter((l) => l.id_producto && l.importe > 0).map((l) => ({ id_producto: l.id_producto as string, importe: l.importe })),
   };
+}
+
+/** El nombre en singular con 1 y en plural con el resto. */
+export function nombreSegun(n: number, nombre: ConstantesDePuntos["nombre"]): string {
+  return n === 1 ? nombre.singular : nombre.plural;
+}
+
+/** Mayuscula inicial, para cuando el nombre abre una frase. Un nombre vacio queda vacio. */
+export function capitalizar(texto: string): string {
+  return texto ? texto[0].toUpperCase() + texto.slice(1) : texto;
+}
+
+/** Lo que se le dice a la persona despues de guardar un ticket; null si no hay nada que decir. */
+export function textoDelResultado(r: ResultadoDeTicket, nombre: ConstantesDePuntos["nombre"]): string | null {
+  if (!r.activo) return null;
+  if (r.suma) return `+${r.puntos.toLocaleString("es-AR")} ${nombreSegun(r.puntos, nombre)}${r.doble ? " (doble por ser socio fundador)" : ""}`;
+  return r.mensaje ?? null;
+}
+
+/** Cuando falla el pedido: el mensaje de la API si lo hay, y si no, uno general. Con los puntos apagados
+ *  a mitad de sesion (motivo "apagado") no hay nada que decir: null. */
+export function textoDeFalla(error: unknown): string | null {
+  if ((error as { motivo?: string } | null)?.motivo === "apagado") return null;
+  return error instanceof Error && error.message ? error.message : "No pudimos sumar los puntos de este ticket.";
 }

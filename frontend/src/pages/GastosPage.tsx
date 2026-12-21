@@ -104,6 +104,8 @@ import type { PagoEntreMiembros } from "../utils/saldoHogar";
 */
 function GastosPage() {
   const [gastos, setGastos] = useState<Gasto[]>(() => leerGastos());
+  // Sube cuando la API termina de sumar los puntos de un ticket: el saldo se vuelve a pedir (openspec puntos-changuito).
+  const [revisionPuntos, setRevisionPuntos] = useState(0);
   // Los rubros que no son del super, elegidos por el usuario (gastos-compartidos).
   const [rubrosNoSuper, setRubrosNoSuper] = useState<RubroNoSuper[]>(() => leerRubros());
   // Los gastos fijos de cada mes (carga-rapida-en-gastos).
@@ -709,7 +711,7 @@ function GastosPage() {
       )}
 
       <CartelSocios gastos={gastos} />
-      <PuntosDeMisGastos revision={gastos.length} />
+      <PuntosDeMisGastos revision={revisionPuntos} />
 
       {pideEjemplo && !verEjemplo && !sinBasicos && (
         <div className="panel-oscuro rounded-3xl p-5 mb-4">
@@ -775,6 +777,7 @@ function GastosPage() {
             rubrosDelSuper={rubrosDelSuper}
             onCambiarRubros={cambiarRubros}
             onGuardar={guardar}
+            onPuntos={() => setRevisionPuntos((r) => r + 1)}
             onAnotarAMano={(leido) => {
               setSemilla(leido ?? null);
               setAnotando(true);

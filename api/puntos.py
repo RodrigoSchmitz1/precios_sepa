@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import os
 import re
 import unicodedata
@@ -47,6 +48,8 @@ DIAS_MAXIMOS_TICKET = 30
 FECHA_CIERRE_FUNDADORES: str | None = None
 MULTIPLICADOR_FUNDADOR = 2
 MAXIMO_MOVIMIENTOS = 200
+# Un ticket de super por encima de esto es un error de lectura o un abuso, no una compra (no es un tope diario).
+MAXIMO_TOTAL_TICKET = 5_000_000
 
 
 def texto_del_canje() -> str:
@@ -58,7 +61,6 @@ def constantes_para_la_pagina() -> dict:
         "nombre": NOMBRE_PUNTOS,
         "pesos_por_punto": PESOS_POR_PUNTO,
         "puntos_invitada": PUNTOS_INVITADA,
-        "dias_maximos_ticket": DIAS_MAXIMOS_TICKET,
         "texto_del_canje": texto_del_canje(),
     }
 
@@ -81,14 +83,22 @@ proveedor_indice: Callable[[], dict] = lambda: {}
 # ---------------------------------------------------------------------------
 # Reglas puras
 # ---------------------------------------------------------------------------
+_GENERICAS = {"SIN MARCA", "S/M", "SM", "GENERICO", "GENERICA", "NULL", "NONE", "MARCA PROPIA", "OTROS", "OTRAS", "VARIOS", "VARIAS"}
+_SUFIJOS = re.compile(r"(?: (?:S A|SA|S R L|SRL|S A I C|SAIC|S A C I|SACI|LTDA|INC))+$")
+
+
 def normalizar_marca(marca) -> str | None:
-    """Mayusculas, sin tildes ni espacios de mas. None si no hay una marca."""
+    """Mayusculas, sin tildes, puntuacion ni sufijos de sociedad ("COLA-CO", "Cola Co S.A." -> "COLA CO").
+    None si no hay una marca de verdad (sin marca, marca propia, otros)."""
     if not isinstance(marca, str):
         return None
     texto = unicodedata.normalize("NFD", marca)
-    texto = "".join(ch for ch in texto if unicodedata.category(ch) != "Mn")
-    texto = re.sub(r"\s+", " ", texto).strip().upper()
-    if len(texto) < 2 or texto in {"SIN MARCA", "S/M", "SM", "GENERICO", "GENERICA", "NULL", "NONE", "-"}:
+    texto = "".join(ch for ch in texto if unicodedata.category(ch) != "Mn").upper()
+    texto = re.sub(r"[^A-Z0-9/]+", " ", texto.replace("&", " Y ")).strip()
+    if texto in _GENERICAS:
+        return None
+    texto = _SUFIJOS.sub("", texto).strip()
+    if len(texto) < 2 or texto in _GENERICAS:
         return None
     return texto[:60]
 
@@ -103,10 +113,21 @@ def _resumen(texto: str) -> str:
     return hashlib.sha256(texto.encode()).hexdigest()
 
 
+def _comprobante_canonico(comprobante: str) -> str:
+    """Punto de venta y numero como enteros: "0001-00000001", "000100000001" y "1-1" son el mismo."""
+    texto = re.sub(r"^[A-Z]\s*(?=\d)", "", comprobante.strip().upper())  # la letra del tipo de comprobante (A, B, C)
+    partes = re.fullmatch(r"(\d+)\s*[-\s]\s*(\d+)", texto)
+    if partes:
+        return f"{int(partes.group(1))}-{int(partes.group(2))}"
+    digitos = re.sub(r"\D", "", texto)
+    if texto == digitos and len(digitos) >= 9:
+        return f"{int(digitos[:-8])}-{int(digitos[-8:])}"
+    return re.sub(r"\s+", "", texto)
+
+
 def clave_ticket(cuit: str, comprobante: str) -> str:
     cuit = re.sub(r"\D", "", cuit)
-    comprobante = re.sub(r"\s+", "", comprobante).upper()
-    return _resumen(f"t|{cuit}|{comprobante}")
+    return _resumen(f"t|{cuit}|{_comprobante_canonico(comprobante)}")
 
 
 def clave_cae(cae: str) -> str:
@@ -122,12 +143,27 @@ def _fecha(valor) -> date | None:
         return None
 
 
+def _cuit_valido(cuit: str) -> bool:
+    """11 digitos con el digito verificador de ARCA (modulo 11)."""
+    if not re.fullmatch(r"\d{11}", cuit):
+        return False
+    suma = sum(int(d) * p for d, p in zip(cuit[:10], (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)))
+    verificador = 11 - suma % 11
+    verificador = {11: 0, 10: 9}.get(verificador, verificador)
+    return verificador == int(cuit[10])
+
+
 def validar_ticket(datos: dict, hoy_: date) -> str | None:
     """None si el ticket puede sumar; si no, el motivo ("sin_comprobante", "cae_invalido", ...)."""
     cuit = re.sub(r"\D", "", str(datos.get("cuit") or ""))
     comprobante = str(datos.get("comprobante") or "").strip()
-    if len(cuit) != 11 or not comprobante or len(comprobante) > 40 or not re.fullmatch(r"[0-9A-Za-z\- ]+", comprobante):
+    if not _cuit_valido(cuit) or not comprobante or len(comprobante) > 40 or not re.fullmatch(r"[0-9A-Za-z\- ]+", comprobante):
         return "sin_comprobante"
+    total = datos.get("total")
+    if isinstance(total, bool) or not isinstance(total, (int, float)) or not math.isfinite(total) or total <= 0:
+        return "sin_total"
+    if total > MAXIMO_TOTAL_TICKET:
+        return "total_inusual"
     cae = str(datos.get("cae") or "")
     if not re.fullmatch(r"\d{14}", cae) or len(set(cae)) <= 2:
         return "cae_invalido"
@@ -144,10 +180,11 @@ def validar_ticket(datos: dict, hoy_: date) -> str | None:
     return None
 
 
-def agrupar_por_marca(lineas, indice: dict, total) -> dict[str, dict]:
+def agrupar_por_marca(lineas, indice: dict, total, descuentos=0) -> dict[str, dict]:
     """{marca: {"nombre", "productos": {id_producto: {"nombre", "pesos"}}}} con lo que
-    el indice conoce. Lo que no tiene producto o marca no suma. Si los importes
-    pasan del total del ticket (mas un 5% por redondeos), no suma nada."""
+    el indice conoce. Lo que no tiene producto o marca no suma. Las lineas van antes
+    de descuentos y el total despues: si los importes pasan del total mas los
+    descuentos (y un 5% por redondeos), el ticket no cierra y no suma nada."""
     marcas: dict[str, dict] = {}
     suma = 0.0
     for linea in lineas if isinstance(lineas, list) else []:
@@ -155,7 +192,7 @@ def agrupar_por_marca(lineas, indice: dict, total) -> dict[str, dict]:
             continue
         importe = linea.get("importe")
         id_producto = linea.get("id_producto")
-        if isinstance(importe, bool) or not isinstance(importe, (int, float)) or importe <= 0 or not isinstance(id_producto, str):
+        if isinstance(importe, bool) or not isinstance(importe, (int, float)) or not math.isfinite(importe) or importe <= 0 or not isinstance(id_producto, str):
             continue
         suma += importe
         producto = indice.get(id_producto)
@@ -165,8 +202,15 @@ def agrupar_por_marca(lineas, indice: dict, total) -> dict[str, dict]:
         m = marcas.setdefault(marca, {"nombre": marca, "productos": {}})
         p = m["productos"].setdefault(id_producto, {"nombre": str(producto.get("descripcion") or "")[:80], "pesos": 0.0})
         p["pesos"] = round(p["pesos"] + float(importe), 2)
-    if isinstance(total, (int, float)) and not isinstance(total, bool) and total > 0 and suma > total * 1.05:
+    desc = descuentos if isinstance(descuentos, (int, float)) and not isinstance(descuentos, bool) else 0
+    if not math.isfinite(desc):
         return {}
+    desc = max(desc, 0)
+    total_valido = isinstance(total, (int, float)) and not isinstance(total, bool) and math.isfinite(total) and total > 0
+    if total_valido and (desc > total or suma > (total + desc) * 1.05):
+        return {}
+    if not total_valido and total is not None:
+        return {}  # un total que no es un numero finito no se puede cruzar con nada
     return marcas
 
 
@@ -175,35 +219,52 @@ def puntos_base(pesos_antes: float, pesos_ahora: float) -> int:
     return int(pesos_ahora // PESOS_POR_PUNTO) - int(pesos_antes // PESOS_POR_PUNTO)
 
 
-def es_fundador_a_la_fecha(fundador_desde: str | None, hoy_: date, cierre: str | None = None) -> bool:
-    """Doble hasta la fecha de cierre inclusive; sin fecha, sigue abierto."""
+def es_fundador_a_la_fecha(es_fundador: bool, hoy_: date, cierre: str | None = None) -> bool:
+    """Doble antes de la fecha de cierre, como el cartel y el distintivo; sin fecha, sigue abierto."""
     cierre = FECHA_CIERRE_FUNDADORES if cierre is None else cierre
-    if not fundador_desde:
+    return es_fundador and (cierre is None or hoy_.isoformat() < cierre)
+
+
+def _es_fundador(cuenta: dict | None, hoy_: date) -> bool:
+    """Lo decide el servidor con su propia cuenta, no con un registro que sube el telefono:
+    quien se hizo la cuenta antes del cierre es socio fundador."""
+    if not cuenta or cuenta.get("borrando"):
         return False
-    return cierre is None or hoy_.isoformat() <= cierre
+    if FECHA_CIERRE_FUNDADORES is None:
+        return True
+    if not cuenta.get("creado"):
+        return False  # sin fecha de alta no se puede probar que es anterior al cierre
+    creada = datetime.fromtimestamp(int(cuenta["creado"]) / 1000, _ARGENTINA).date().isoformat()
+    return creada < FECHA_CIERRE_FUNDADORES and es_fundador_a_la_fecha(True, hoy_)
 
 
 # ---------------------------------------------------------------------------
 # El libro
 # ---------------------------------------------------------------------------
-MENSAJES = {
+_MENSAJES = {
     "sin_comprobante": "Este ticket no trae CUIT y comprobante legibles, así que no suma puntos.",
     "cae_invalido": "No pudimos leer bien el CAE de este ticket, así que no suma puntos.",
     "sin_fecha": "No pudimos leer la fecha de este ticket, así que no suma puntos.",
     "fecha_futura": "La fecha de este ticket es posterior a hoy, así que no suma puntos.",
-    "ticket_viejo": f"Los tickets de más de {DIAS_MAXIMOS_TICKET} días no suman puntos.",
+    "sin_total": "No pudimos leer el total de este ticket, así que no suma puntos.",
+    "total_inusual": "El total de este ticket es demasiado alto para sumar puntos. Si es correcto, escribinos.",
+    "importes_no_cierran": "Los importes de los productos no coinciden con el total del ticket, así que no suma puntos.",
     "repetido": "Este ticket ya sumó puntos.",
     "sin_marcas": "Ningún producto de este ticket tiene una marca conocida, así que no suma puntos.",
-    "sin_pesos": "Este ticket no llegó a los $ 1.000 en una misma marca, así que todavía no suma. Lo gastado queda acumulado.",
 }
 
+
+def mensaje_de(motivo: str) -> str:
+    """El texto de por que no sumo. Los valores salen de las constantes, no se repiten a mano."""
+    if motivo == "ticket_viejo":
+        return f"Los tickets de más de {DIAS_MAXIMOS_TICKET} días no suman puntos."
+    if motivo == "sin_pesos":
+        pesos = f"{PESOS_POR_PUNTO:,}".replace(",", ".")
+        return f"Este ticket no llegó a $ {pesos} en una misma marca, así que todavía no suma. Lo gastado queda acumulado."
+    return _MENSAJES[motivo]
+
+
 _PERSONAL = c.espacio_personal
-
-
-def _fundador_desde(al, uid: str) -> str | None:
-    reg = al.get(f"espacios/{_PERSONAL(uid)}/registros", "fundador")
-    datos = (reg or {}).get("datos") if isinstance(reg, dict) and not reg.get("borrado") else None
-    return datos.get("desde") if isinstance(datos, dict) else None
 
 
 def _ruta_marcas(uid: str) -> str:
@@ -217,24 +278,31 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
     ahora_ms = ahora_ms or c.ahora_ms()
     motivo = validar_ticket(datos, hoy_)
     if motivo:
-        return {"suma": False, "puntos": 0, "motivo": motivo, "mensaje": MENSAJES[motivo]}
-    marcas = agrupar_por_marca(datos.get("lineas"), indice, datos.get("total"))
+        return {"suma": False, "puntos": 0, "motivo": motivo, "mensaje": mensaje_de(motivo)}
+    marcas = agrupar_por_marca(datos.get("lineas"), indice, datos.get("total"), datos.get("descuentos"))
     if not marcas:
-        return {"suma": False, "puntos": 0, "motivo": "sin_marcas", "mensaje": MENSAJES["sin_marcas"]}
+        # Sin marcas conocidas, o con importes que no cierran con el total: se dice cual de las dos.
+        sin_tope = agrupar_por_marca(datos.get("lineas"), indice, None)
+        motivo = "importes_no_cierran" if sin_tope else "sin_marcas"
+        return {"suma": False, "puntos": 0, "motivo": motivo, "mensaje": mensaje_de(motivo)}
 
     k_ticket = clave_ticket(datos["cuit"], datos["comprobante"])
     k_cae = clave_cae(datos["cae"])
-    fundador = es_fundador_a_la_fecha(_fundador_desde(al, uid), hoy_)
-    # La invitacion que uso esta persona (si hubo una): se lee antes de la transaccion.
-    invitaciones = al.query("invitaciones", ("usada_por", "==", uid))
+    # Todo lo que no cambia con la transaccion se lee antes: la cuenta (de ahi sale si es fundadora)
+    # y la invitacion que uso esta persona, la mas vieja si usó más de una.
+    fundador = _es_fundador(al.get("cuentas", uid), hoy_)
+    invitaciones = sorted(al.query("invitaciones", ("usada_por", "==", uid)), key=lambda f: (f[1].get("usada_en") or 0, f[0]))
     id_inv = invitaciones[0][0] if invitaciones else None
+    fundador_invitante = _es_fundador(al.get("cuentas", invitaciones[0][1].get("creada_por")), hoy_) if invitaciones and invitaciones[0][1].get("creada_por") else False
 
     def correr(t):
         if t.get("tickets_contados", k_ticket) or t.get("tickets_contados", k_cae):
-            return {"suma": False, "puntos": 0, "motivo": "repetido", "mensaje": MENSAJES["repetido"]}
+            return {"suma": False, "puntos": 0, "motivo": "repetido", "mensaje": mensaje_de("repetido")}
         libro = t.get("puntos", uid) or {"saldo": 0, "tickets": 0, "movimientos": [], "creado": ahora_ms}
         previas = {m: t.get(_ruta_marcas(uid), id_de_marca(m)) for m in marcas}
         inv = t.get("invitaciones", id_inv) if id_inv else None
+        if inv and inv.get("usada_por") != uid:
+            inv = None
         cuenta_t = t.get("cuentas", uid) if inv else None
         inviter_libro = None
         if inv and inv.get("creada_por") and inv["creada_por"] != uid and not inv.get("puntos_pagados"):
@@ -281,7 +349,7 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
         for marca, doc in nuevas.items():
             t.set(_ruta_marcas(uid), id_de_marca(marca), doc)
         if invitante:
-            mult_inv = MULTIPLICADOR_FUNDADOR if es_fundador_a_la_fecha(_fundador_desde(al, invitante), hoy_) else 1
+            mult_inv = MULTIPLICADOR_FUNDADOR if fundador_invitante else 1
             premio = PUNTOS_INVITADA * mult_inv
             inviter_libro["saldo"] += premio
             inviter_libro["movimientos"] = (inviter_libro["movimientos"] + [{
@@ -292,7 +360,7 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
             t.set("invitaciones", id_inv, inv)
         resultado = {"suma": puntos > 0, "puntos": puntos, "doble": multiplicador > 1, "marcas": detalle, "saldo": libro["saldo"]}
         if puntos == 0:
-            resultado.update(motivo="sin_pesos", mensaje=MENSAJES["sin_pesos"])
+            resultado.update(motivo="sin_pesos", mensaje=mensaje_de("sin_pesos"))
         return resultado
 
     return al.transaccion(correr)
@@ -330,6 +398,7 @@ def mis_puntos(p: Persona = Depends(persona_actual)):
     if not activos():
         return {"activo": False}
     al = c.obtener_almacen()
+    c.cuenta_o_falla(al, p.uid)  # sin cuenta (o con la cuenta borrandose) no hay libro
     c.uso.permitir(al, lecturas=60)
     libro = leer_libro(al, p.uid)
     c.uso.registrar(al, lecturas=2 + len(libro["marcas"]))
@@ -339,7 +408,8 @@ def mis_puntos(p: Persona = Depends(persona_actual)):
 @router.post("/puntos/ticket")
 def puntos_del_ticket(
     cuit: str = Body(""), comprobante: str = Body(""), cae: str = Body(""), cae_vencimiento: str | None = Body(None),
-    fecha: str | None = Body(None), total: float | None = Body(None), lineas: list = Body(default_factory=list),
+    fecha: str | None = Body(None), total: float | None = Body(None), descuentos: float | None = Body(None),
+    lineas: list = Body(default_factory=list),
     p: Persona = Depends(persona_actual),
 ):
     """Suma un ticket de super ya confirmado. El cliente no manda puntos ni marcas."""
@@ -348,9 +418,10 @@ def puntos_del_ticket(
     if len(lineas) > 200:
         raise falla(422, "dato_invalido", "El ticket tiene demasiadas líneas.")
     al = c.obtener_almacen()
+    c.cuenta_o_falla(al, p.uid)
     c.uso.permitir(al, lecturas=60, escrituras=60)
     datos = {"cuit": cuit, "comprobante": comprobante, "cae": cae, "cae_vencimiento": cae_vencimiento,
-             "fecha": fecha, "total": total, "lineas": lineas}
+             "fecha": fecha, "total": total, "descuentos": descuentos, "lineas": lineas}
     resultado = sumar_ticket(al, p.uid, datos, proveedor_indice())
     c.uso.registrar(al, lecturas=20, escrituras=3 + len(resultado.get("marcas", [])))
     log.info("puntos %s suma=%s", p.uid[:6], resultado.get("suma"))

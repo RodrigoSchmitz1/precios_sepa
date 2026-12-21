@@ -74,7 +74,7 @@ Un ticket SHALL sumar puntos una sola vez en toda la app, identificado por el CU
 - **THEN** el gasto se guarda y no suma puntos
 
 ### Requirement: Antifraude básico con el CAE
-Para sumar, el ticket SHALL traer un CAE de 14 dígitos que no sea una secuencia repetida, cuyo vencimiento no sea anterior a la fecha de la compra, y que no haya sumado antes. La fecha de la compra SHALL estar dentro de los días máximos definidos y no ser futura. La API SHALL NOT consultar servicios externos para validarlo. Un ticket rechazado SHALL guardarse como gasto y decir en palabras simples por qué no sumó.
+Para sumar, el ticket SHALL traer un CUIT con dígito verificador válido, un comprobante, un total mayor que cero y no mayor que el máximo definido, y un CAE de 14 dígitos que no sea una secuencia repetida, cuyo vencimiento no sea anterior a la fecha de la compra, y que no haya sumado antes. La fecha de la compra SHALL estar dentro de los días máximos definidos y no ser futura. Los importes de las líneas (antes de descuentos) SHALL NOT superar el total más los descuentos, con un 5 % de margen por redondeos; si superan, el ticket no suma y el motivo lo dice. La API SHALL NOT consultar servicios externos para validarlo. Un ticket rechazado SHALL guardarse como gasto y decir en palabras simples por qué no sumó.
 
 #### Scenario: CAE repetido
 - **GIVEN** un CAE que ya sumó en otro ticket
@@ -120,7 +120,7 @@ Cuando una persona que aceptó una invitación confirma su primer ticket de súp
 - **THEN** Ana no vuelve a sumar por Beto
 
 ### Requirement: Socios fundadores suman el doble
-Una persona con el distintivo de socio fundador SHALL sumar el doble de puntos en cada suma hecha hasta `FECHA_CIERRE_FUNDADORES` inclusive, tanto por marcas como por invitaciones. Mientras esa fecha no esté definida, SHALL seguir abierto. El doble SHALL calcularse al momento de sumar y no cambiar después.
+Una persona cuya cuenta se creó antes de `FECHA_CIERRE_FUNDADORES` SHALL sumar el doble de puntos en cada suma hecha antes de esa fecha, tanto por marcas como por invitaciones; el día del cierre ya no, igual que el distintivo. Mientras la fecha no esté definida, SHALL seguir abierto. El servidor SHALL decidirlo con su propia cuenta de la persona y NOT con un dato que suba el teléfono. El doble SHALL calcularse al momento de sumar y no cambiar después.
 
 #### Scenario: Fundadora antes del cierre
 - **GIVEN** una socia fundadora y sin fecha de cierre definida
@@ -128,7 +128,7 @@ Una persona con el distintivo de socio fundador SHALL sumar el doble de puntos e
 - **THEN** suma el doble de los puntos de ese ticket
 
 #### Scenario: Después del cierre
-- **GIVEN** una fecha de cierre ya pasada
+- **GIVEN** una fecha de cierre ya pasada, o el mismo día del cierre
 - **WHEN** una socia fundadora confirma un ticket
 - **THEN** suma los puntos normales y sus movimientos anteriores siguen con el doble
 
@@ -140,11 +140,11 @@ La app SHALL NOT mostrar ninguna forma de canjear, ni premios, ni equivalencias 
 - **THEN** ve su saldo, sus movimientos y el texto fijo, y no ve botón de canje ni premios
 
 ### Requirement: El nombre en un solo lugar
-El nombre de los puntos SHALL definirse en una sola constante; la API SHALL entregarlo a la pantalla y ningún texto, test ni spec SHALL repetirlo escrito a mano.
+El nombre de los puntos SHALL definirse en una sola constante; la API SHALL entregarlo a la pantalla y ningún texto que muestre el nombre (saldo, "+N", encabezados) SHALL repetirlo escrito a mano. La palabra genérica "puntos" de los textos fijos (canje, motivos de rechazo, privacidad) es el concepto, no el nombre, y no cambia con él.
 
 #### Scenario: Cambiar el nombre
 - **WHEN** se cambia la constante de "puntos Changuito" a "changos"
-- **THEN** el saldo, el historial, el resumen del ticket y el texto del canje usan el nombre nuevo sin tocar otro archivo
+- **THEN** el saldo, el historial y el resumen del ticket usan el nombre nuevo sin tocar otro archivo
 
 ### Requirement: Sin juego
 La app SHALL NOT mostrar rachas, niveles, insignias, posiciones, rankings ni celebraciones vinculados a los puntos.

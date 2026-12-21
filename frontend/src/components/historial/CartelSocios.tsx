@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { estadoDePuntos, type EstadoDePuntos } from "../../api/puntos";
 import type { Gasto } from "../../types";
-import { FECHA_CIERRE_FUNDADORES, leerGastosPropios, registrarFundador, textoFundador } from "../../utils/tuMes";
+import { fundadoresAbiertos, leerGastosPropios, registrarFundador, textoFundador } from "../../utils/tuMes";
 import { hoyEnArgentina } from "../../utils/gastos";
 
 /*
@@ -20,7 +20,7 @@ export default function CartelSocios({ gastos }: { gastos: Gasto[] }) {
   }, []);
   // `gastos` cambia al guardar: ahi puede nacer el distintivo.
   const fundador = registrarFundador(gastos.length > 0 ? leerGastosPropios() : []);
-  const cerrado = FECHA_CIERRE_FUNDADORES !== null && hoyEnArgentina() >= FECHA_CIERRE_FUNDADORES;
+  const cerrado = !fundadoresAbiertos(hoyEnArgentina());
   if (cerrado && !fundador) return null;
   return (
     <section aria-labelledby="titulo-socios" className="tarjeta p-5 mb-4">
@@ -28,7 +28,7 @@ export default function CartelSocios({ gastos }: { gastos: Gasto[] }) {
         Socios fundadores: tu historial cuenta desde hoy
       </h2>
       <p className="text-sm text-tinta-media mt-1">Cuando lleguen premios de marcas, se ofrecen primero a quienes tienen más meses con su mes completo.</p>
-      {puntos?.activo && <p className="text-sm text-tinta-media mt-1">Los socios fundadores suman el doble de {puntos.nombre.plural}.</p>}
+      {puntos?.activo && !cerrado && <p className="text-sm text-tinta-media mt-1">Los socios fundadores suman el doble de {puntos.nombre.plural}.</p>}
       {fundador && <p className="text-sm font-bold text-marca mt-1">{textoFundador(fundador.desde)}</p>}
       <Link to="/mes" className="inline-flex items-center min-h-11 text-sm font-bold text-marca">
         Ver tu mes →

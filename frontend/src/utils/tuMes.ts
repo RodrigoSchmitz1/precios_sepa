@@ -24,6 +24,12 @@ import { lunesDe, sumarDias, topeRestante } from "./topes";
 /** Socios fundadores: hasta que no haya fecha ("AAAA-MM-DD"), sigue abierto. */
 export const FECHA_CIERRE_FUNDADORES: string | null = null;
 
+/** Si hoy todavia es antes del cierre de socios fundadores (sin fecha, siempre). El borde es el mismo
+ *  que el de la API (`es_fundador_a_la_fecha`): el dia del cierre ya no. */
+export function fundadoresAbiertos(hoy: string, cierre: string | null = FECHA_CIERRE_FUNDADORES): boolean {
+  return cierre === null || hoy < cierre;
+}
+
 /** Antes del dia 7 una compra grande proyecta cualquier cosa. */
 export const DIA_DEL_RITMO = 7;
 export const DIAS_DE_AGENDA = 7;

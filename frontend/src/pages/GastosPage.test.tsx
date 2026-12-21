@@ -975,7 +975,8 @@ describe("cuenta y hogar", () => {
     expect(t).toContain("Tus gastos quedan solo en este teléfono.");
     await tocar("Borrar este gasto");
     await tocar("Sí, borrar");
-    expect(quiere).not.toHaveBeenCalled();
+    // Solo se pregunta si los puntos estan prendidos (sin datos de la persona); nada mas sale.
+    expect((quiere.mock.calls as unknown as [string][]).map(([url]) => url).filter((url) => !url.endsWith("/puntos/estado"))).toEqual([]);
     vi.unstubAllGlobals();
   });
 

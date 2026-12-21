@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { leerTicket, obtenerEstadoGastos } from "../../api/client";
 import { estadoDePuntos, sumarTicket } from "../../api/puntos";
 import { useCuenta } from "../../contexto/cuenta";
-import { ticketParaPuntos } from "../../utils/puntos";
+import { textoDeFalla, textoDelResultado, ticketParaPuntos } from "../../utils/puntos";
 import type { ComercioLeido, Gasto, TicketLeido } from "../../types";
 import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, gastoNoSuper, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
@@ -49,6 +49,7 @@ export default function CargarTicket({
   onCambiarRubros,
   onGuardar,
   onAnotarAMano,
+  onPuntos,
 }: {
   gastos: Gasto[];
   rubros: RubroNoSuper[];
@@ -57,26 +58,38 @@ export default function CargarTicket({
   onGuardar: (gasto: Gasto, entidad?: string) => void;
   /** semilla: lo que ya se leyo de un comercio sin total. */
   onAnotarAMano: (semilla?: Gasto) => void;
+  /** Avisa cuando la API termino de sumar los puntos de un ticket, para que el saldo se vuelva a pedir. */
+  onPuntos?: () => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ paso: "inicio" });
   const { cuenta } = useCuenta();
   // Lo que los puntos dijeron del ultimo ticket guardado (openspec puntos-changuito).
   const [puntos, setPuntos] = useState<string | null>(null);
+  const [puntosSeVa, setPuntosSeVa] = useState(false);
   const sumarPuntos = async (leido: TicketLeido, guardado: Gasto) => {
     setPuntos(null);
+    setPuntosSeVa(false);
     const params = ticketParaPuntos(leido, guardado);
     try {
       const e = await estadoDePuntos();
-      if (!e.activo || !cuenta) return;
-      if (!params) return setPuntos("Este ticket no trae CUIT, comprobante y CAE legibles, así que no suma puntos.");
+      if (!e.activo) return;
+      if (!cuenta) return setPuntos(`Con una cuenta, este ticket sumaría ${e.nombre.plural}.`);
+      if (!params) return setPuntos(`Este ticket no trae CUIT, comprobante y CAE legibles, así que no suma ${e.nombre.plural}.`);
       const r = await sumarTicket(params);
-      if (!r.activo) return;
-      if (r.suma) setPuntos(`+${r.puntos.toLocaleString("es-AR")} ${e.nombre.plural}${r.doble ? " (doble por ser socio fundador)" : ""}`);
-      else setPuntos(r.mensaje ?? null);
-    } catch {
-      /* los puntos nunca traban guardar el gasto */
+      setPuntos(textoDelResultado(r, e.nombre));
+      setPuntosSeVa(r.activo && r.suma); // lo que sumo se va solo; lo que no, se queda para leerlo
+      onPuntos?.();
+    } catch (error) {
+      // Los puntos nunca traban guardar el gasto, pero la persona ve por que no sumaron.
+      setPuntos(textoDeFalla(error));
     }
   };
+  // El aviso se va solo; el contenedor queda siempre montado para que los lectores de pantalla lo anuncien.
+  useEffect(() => {
+    if (!puntos || !puntosSeVa) return;
+    const t = window.setTimeout(() => setPuntos(null), 12_000);
+    return () => window.clearTimeout(t);
+  }, [puntos, puntosSeVa]);
   const entrada = useRef<HTMLInputElement>(null);
   // null mientras se pregunta. Sin respuesta, no se ofrece la foto: mejor
   // anotar a mano que mandar una foto que la API va a rechazar.
@@ -266,11 +279,9 @@ export default function CargarTicket({
           onCancelar={() => setEstado({ paso: "inicio" })}
         />
       )}
-      {puntos && estado.paso === "inicio" && (
-        <p className="text-sm font-semibold text-tinta mt-3" role="status">
-          {puntos}
-        </p>
-      )}
+      <p className={estado.paso === "inicio" && puntos ? "text-sm font-semibold text-tinta mt-3" : "sr-only"} role="status">
+        {estado.paso === "inicio" ? puntos : null}
+      </p>
     </section>
   );
 }
