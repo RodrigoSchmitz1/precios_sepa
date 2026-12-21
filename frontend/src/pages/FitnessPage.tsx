@@ -1,7 +1,9 @@
 import { Suspense, lazy } from "react";
 import { Link, useLocation } from "react-router";
 import AyudanteDeFitness from "../components/ayudante/AyudanteDeFitness";
+import EsqueletoDeFitness from "../components/fitness/EsqueletoDeFitness";
 import { PESTANAS, pestanaDe } from "../components/fitness/pestanas";
+import { AL_TOCAR } from "../components/fitness/toque";
 
 /*
   Fitness (openspec seccion-fitness): una sola puerta para todo lo de comida.
@@ -27,7 +29,7 @@ function FitnessPage() {
             role="tab"
             aria-selected={p.id === activa}
             replace
-            className={`flex-1 grid place-items-center min-h-11 rounded-xl text-sm font-semibold ${
+            className={`flex-1 grid place-items-center min-h-11 rounded-xl text-sm font-semibold ${AL_TOCAR} ${
               p.id === activa ? "bg-tinta text-white" : "text-tinta-suave"
             }`}
           >
@@ -37,7 +39,7 @@ function FitnessPage() {
       </nav>
       <AyudanteDeFitness enHoy={activa === "hoy"} />
       <div key={activa} className="aparece">
-        <Suspense fallback={<p className="text-sm text-tinta-suave">Cargando…</p>}>
+        <Suspense fallback={<EsqueletoDeFitness />}>
           {activa === "hoy" && <Hoy />}
           {activa === "progreso" && <Progreso />}
           {activa === "alimentos" && <Alimentos />}

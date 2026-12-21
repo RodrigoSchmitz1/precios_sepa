@@ -61,6 +61,7 @@ import { useNutricionDeProductos } from "../../utils/nutricionDeProductos";
 import { EVENTO_COMIDAS_REMOTAS, leerPendientesComidas } from "../../utils/comidasPendientes";
 import { fechaEnPalabras, formatearNumero, formatearPesos } from "../../utils/formato";
 import { formatearValor } from "../../utils/nutricion";
+import { AL_TOCAR } from "./toque";
 
 /*
   Mis comidas (openspec registro-de-comidas): lo que comiste, con sus gramos.
@@ -433,7 +434,7 @@ function Hoy() {
                   disabled={!cortes}
                   aria-label={`Sumar ${A_ARTICULO[momento]}`}
                   onClick={() => setAnotando({ momento })}
-                  className="w-11 h-11 shrink-0 grid place-items-center rounded-xl bg-marca-tenue text-marca text-xl disabled:opacity-50"
+                  className={`w-11 h-11 shrink-0 grid place-items-center rounded-xl bg-marca-tenue text-marca text-xl disabled:opacity-50 ${AL_TOCAR}`}
                 >
                   +
                 </button>

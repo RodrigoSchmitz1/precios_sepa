@@ -1,3 +1,5 @@
+import { AL_TOCAR } from "./toque";
+
 /*
   Las acciones rapidas de Hoy (openspec seccion-fitness): siempre a la vista,
   sin abrir otro menu. "Del súper" solo si tus tickets dejaron algo para anotar,
@@ -33,7 +35,7 @@ export default function AccionesRapidas({ conSuper, conAyer, conVoz, escuchando,
           disabled={deshabilitado && a !== "repetir"}
           onClick={() => onElegir(a)}
           aria-pressed={a === "hablar" ? escuchando : undefined}
-          className={`tarjeta flex flex-col items-center justify-center gap-1.5 px-1 py-3 min-h-[68px] text-[11px] font-semibold text-tinta disabled:opacity-50 ${a === "hablar" && escuchando ? "ring-2 ring-alerta" : ""}`}
+          className={`tarjeta flex flex-col items-center justify-center gap-1.5 px-1 py-3 min-h-[68px] text-[11px] font-semibold text-tinta disabled:opacity-50 ${AL_TOCAR} ${a === "hablar" && escuchando ? "ring-2 ring-alerta" : ""}`}
         >
           <svg viewBox="0 0 24 24" className="w-[22px] h-[22px] fill-none stroke-marca" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={ICONOS[a]} />
