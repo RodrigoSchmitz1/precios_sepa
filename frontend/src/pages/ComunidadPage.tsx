@@ -1,6 +1,6 @@
 import { Navigate, useParams } from "react-router";
 import AcordeonDeMarcas from "../components/comunidad/AcordeonDeMarcas";
-import DesafioExpandido from "../components/comunidad/DesafioExpandido";
+import DesafioDeMarca from "../components/comunidad/DesafioDeMarca";
 import { DESAFIOS_DE_EJEMPLO, ELEGIDOS_DE_EJEMPLO } from "../utils/comunidad";
 
 /** Comunidad: las marcas que premian y a quienes eligieron. comunidad/:id es un desafio. */
@@ -8,7 +8,7 @@ export default function ComunidadPage() {
   const { "*": id } = useParams();
   if (id) {
     const desafio = DESAFIOS_DE_EJEMPLO.find((d) => d.id === id);
-    return desafio ? <DesafioExpandido key={id} desafio={desafio} /> : <Navigate to="/comunidad" replace />;
+    return desafio ? <DesafioDeMarca key={id} desafio={desafio} /> : <Navigate to="/comunidad" replace />;
   }
   return (
     <div className="-mx-5 -mt-10 bg-[#0b0b12] pb-10 text-[#f4f2ff]">

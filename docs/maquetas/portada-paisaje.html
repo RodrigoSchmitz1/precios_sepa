@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta: apertura de la portada</title>
+<!--
+  Apertura con la transicion de "Scroll media expansion hero" (21st.dev, arunachalam),
+  corta y con boton para saltarla, y debajo una portada mas liviana.
+  Fotos provistas por Rodrigo (carpeta fotos/). Precios y promos de ejemplo.
+-->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Manrope,system-ui,sans-serif;background:#23222c;color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px}
+  .nota{font-size:12px;color:#b9b6d3;max-width:380px;text-align:center}
+  .tel{width:min(390px,100%);height:min(780px,calc(100vh - 90px));border-radius:44px;overflow:hidden;background:#141519}
+  .vista{height:100%;overflow-y:auto;position:relative;scrollbar-width:none}
+  .pista{height:155%}
+  .escena{position:sticky;top:0;height:64.5%;overflow:hidden}
+  .fondo{position:absolute;inset:0;background:url("fotos/pasillo.webp") center/cover}
+  .media{position:absolute;left:50%;aspect-ratio:4/3;transform:translate(-50%,-50%);background:url("fotos/basicos.webp") center/cover;box-shadow:0 20px 60px rgb(0 0 0/.65)}
+  h1{position:absolute;inset:66px 16px auto;text-align:center;font-size:44px;line-height:.96;letter-spacing:-.045em;text-shadow:0 4px 24px rgb(0 0 0/.8)}
+  h1 span{display:block}
+  h1 em{font-style:normal;color:#c8ff4d}
+  .saltar{position:absolute;top:18px;right:18px;z-index:2;border:0;border-radius:99px;background:#ffffffe6;color:#0b0b12;font:800 12px inherit;font-family:inherit;padding:10px 14px}
+  .final{position:absolute;inset:auto 28px 9%;text-align:center;opacity:0;font-size:25px;font-weight:800;line-height:1.15;letter-spacing:-.03em}
+  .inicio{padding:18px 20px 60px;min-height:100%}
+  .zona{border:0;border-radius:99px;background:#ffffff14;color:#fff;font:700 13px inherit;font-family:inherit;padding:9px 14px}
+  .buscar{width:100%;margin:12px 0 18px;border:0;border-radius:18px;padding:17px 18px;font-size:15px;font-family:inherit;background:#fff;color:#0b0b12}
+  .supers{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #ffffff1f}
+  .supers button{border:0;background:none;color:#8f8ca6;font:800 17px inherit;font-family:inherit;padding:0 0 12px;white-space:nowrap;border-bottom:3px solid transparent}
+  .supers button[aria-selected=true]{color:#fff;border-bottom-color:#c8ff4d}
+  .fila{border-bottom:1px solid #ffffff12;padding:16px 0;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#d6d4e4}
+  .fila b{color:#c8ff4d;font-size:21px}
+  .ver{display:block;margin-top:18px;font-size:14px;font-weight:800;color:#a996ff}
+</style>
+</head>
+<body>
+<p class="nota"><b>Maqueta de portada.</b> Deslizá dentro del teléfono. Precios y promos de ejemplo.</p>
+<div class="tel"><div class="vista" id="vista">
+  <div class="pista"><div class="escena">
+    <div class="fondo" id="fondo"></div>
+    <div class="media" id="media" role="img" aria-label="Poca compra a la izquierda, mucha más a la derecha"></div>
+    <button class="saltar" id="saltar">Saltar al buscador ↓</button>
+    <h1 id="titulo"><span id="p1">Más changuito</span><span id="p2"><em>por la misma plata</em></span></h1>
+    <p class="final" id="final">Compará antes de ir<br>y llevate más.</p>
+  </div></div>
+  <div class="inicio" id="inicio">
+    <button class="zona">📍 Colegiales ▾</button>
+    <input class="buscar" type="search" aria-label="Buscar un producto" placeholder="🔎 Buscá yerba, aceite, leche…">
+    <div class="supers" role="tablist" aria-label="Supermercados" id="supers"></div>
+    <div id="promos"></div>
+  </div>
+</div></div>
+<script>
+const $=i=>document.getElementById(i), v=$("vista");
+const datos={Coto:[["Yerba 1 kg","2x1"],["Aceite 900 ml","-30%"]],Carrefour:[["Leche 1 L","-25%"],["Fideos 500 g","3x2"]],"Día":[["Galletitas","-35%"],["Arroz 1 kg","-20%"]],Jumbo:[["Café 250 g","-30%"],["Queso cremoso","-15%"]],ChangoMás:[["Harina 1 kg","-25%"],["Tomate triturado","2x1"]]};
+function elegir(n){
+  for(const b of $("supers").children) b.setAttribute("aria-selected",b.textContent===n);
+  $("promos").innerHTML=datos[n].map(([p,d])=>`<div class="fila">${p}<b>${d}</b></div>`).join("")+`<a class="ver">Ver todo lo de ${n} →</a>`;
+}
+for(const n of Object.keys(datos)){
+  const b=document.createElement("button"); b.role="tab"; b.textContent=n; b.onclick=()=>elegir(n); $("supers").appendChild(b);
+}
+elegir("Coto");
+const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pintar(){
+  const alto=v.clientHeight, p=quieto?1:Math.min(v.scrollTop/(alto*.5),1), m=$("media");
+  m.style.width=(58+p*42)+"%"; m.style.top=(81-p*33)+"%"; m.style.borderRadius=22*(1-p)+"px";
+  $("fondo").style.opacity=1-p;
+  $("p1").style.transform=`translateX(${-p*v.clientWidth}px)`; $("p2").style.transform=`translateX(${p*v.clientWidth}px)`;
+  $("titulo").style.opacity=1-p*1.6;
+  $("final").style.opacity=Math.max(0,(p-.65)/.35);
+}
+$("saltar").onclick=()=>v.scrollTo({top:$("inicio").offsetTop,behavior:quieto?"auto":"smooth"});
+v.addEventListener("scroll",()=>requestAnimationFrame(pintar)); addEventListener("resize",pintar); pintar();
+</script>
+</body>
+</html>
