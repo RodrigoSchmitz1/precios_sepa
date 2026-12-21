@@ -56,7 +56,7 @@ function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
   En el celular, las secciones van en una barra fija abajo, como en una app
   (2026-10-14). Desde app-para-el-usuario: dos secciones, el boton de cargar un
   ticket en el centro y dos secciones mas. "Mas" esta arriba a la derecha
-  (MenuMas). Por encima del mapa: los controles de Leaflet llegan a z-index 1000.
+  (MenuMas). Vidrio esmerilado solo aca (guia del rediseño): sin soporte de blur queda el fondo solido. Por encima del mapa: los controles de Leaflet llegan a z-index 1000.
 */
 export default function BarraCelular() {
   const izquierda = BARRA_CELULAR.slice(0, 2);
@@ -66,7 +66,7 @@ export default function BarraCelular() {
   return (
     <nav
       aria-label="Secciones"
-      className="sm:hidden fixed bottom-0 inset-x-0 z-[1300] bg-papel shadow-[0_-4px_20px_rgb(20_20_80/0.08)] pb-[env(safe-area-inset-bottom)]"
+      className="sm:hidden fixed bottom-0 inset-x-0 z-[1300] bg-papel supports-[backdrop-filter]:bg-papel/80 supports-[backdrop-filter]:backdrop-blur-xl border-t border-linea/60 shadow-[0_-4px_20px_rgb(20_20_80/0.08)] pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="grid grid-cols-[1fr_1fr_76px_1fr_1fr] items-end">
         {izquierda.map((s) => (
