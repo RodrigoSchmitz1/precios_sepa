@@ -723,6 +723,10 @@ function GastosPage() {
         <TarjetaSaldo gastos={gastos} pagos={pagos} miembros={miembros} mes={mes} onSaldar={saldar} />
       )}
 
+      {/* Guia del rediseño: debajo del mes y del saldo, los grupos de una vez (un viaje, una salida), aparte del mes
+          (gasto-especial); solo con el servicio prendido. */}
+      <TusEspeciales />
+
       {verEjemplo && (
         <section role="note" aria-label="Mes de ejemplo" className="rounded-2xl bg-aviso-tenue border border-linea p-4 mb-4 flex gap-3">
           <span aria-hidden="true">👀</span>
@@ -788,16 +792,25 @@ function GastosPage() {
 
       {mostrados.length > 0 && (
         <>
-          {ORDEN_DE_BLOQUES.filter((b) => bloques[b].tieneDatos).map((b) => (
-            <Fragment key={b}>{bloques[b].contenido}</Fragment>
-          ))}
+          {/* Guia del rediseño: la pantalla muestra poco y el detalle va a un toque. */}
+          <details className="mb-4 group">
+            <summary className="tarjeta cursor-pointer list-none flex items-center justify-between min-h-12 px-5 text-base font-bold text-tinta">
+              Más detalle de tu mes
+              <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
+            </summary>
+            <div className="mt-4">
+              {ORDEN_DE_BLOQUES.filter((b) => bloques[b].tieneDatos).map((b) => (
+                <Fragment key={b}>{bloques[b].contenido}</Fragment>
+              ))}
 
-          {/* El detalle del mes en la cadena mas barata de la zona (mis-gastos-para-volver). */}
-          <div className="mb-4">
-            <ElMesEnTuZona gastos={mostradosSuper} mes={mes} coberturaMinima={coberturaMinima} />
-          </div>
+              {/* El detalle del mes en la cadena mas barata de la zona (mis-gastos-para-volver). */}
+              <div className="mb-4">
+                <ElMesEnTuZona gastos={mostradosSuper} mes={mes} coberturaMinima={coberturaMinima} />
+              </div>
 
-          <ParaTuProximaCompra habitual={habitual} />
+              <ParaTuProximaCompra habitual={habitual} />
+            </div>
+          </details>
 
           <section className="tarjeta p-5 sm:p-6 mb-6" aria-labelledby="titulo-movimientos">
             <h2 id="titulo-movimientos" className="text-base font-bold text-tinta mb-1 flex items-baseline justify-between gap-2">
@@ -988,9 +1001,6 @@ function GastosPage() {
           </p>
         </>
       )}
-
-      {/* Un viaje o una salida con amigos, aparte del mes (gasto-especial): solo con el servicio prendido. */}
-      <TusEspeciales />
 
       {/* La cuenta y el hogar (gastos-compartidos): solo con el interruptor prendido. */}
       <SeccionHogar />
