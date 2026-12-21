@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useLista } from "../contexto/lista";
+import { useNumeroQueCuenta } from "../contexto/useNumeroQueCuenta";
 import { claveDeCotizacion, useCotizacionLista } from "../contexto/useCotizacionLista";
 import { useZona } from "../contexto/zona";
 import type { CanastaPorCadena } from "../types";
@@ -165,10 +166,12 @@ function Tarjeta({ children }: { children: ReactNode }) {
 }
 
 function Cifra({ antes, monto, despues }: { antes: string; monto: number; despues?: string }) {
+  // La cifra se lee primero y ya en su valor: solo se anima si cambia mientras la mirás (otra zona, otra lista).
+  const queCuenta = useNumeroQueCuenta(monto);
   return (
     <p className="mb-1">
       <span className="block text-sm font-bold text-tinta-media">{antes}</span>{" "}
-      <span className="block font-display text-5xl leading-none text-ahorro numero">{formatearPesos(monto)}</span>{" "}
+      <span className="block font-display text-5xl leading-none text-ahorro numero">{formatearPesos(Math.round(queCuenta))}</span>{" "}
       {despues && <span className="block text-sm font-bold text-tinta-media">{despues}</span>}
     </p>
   );
