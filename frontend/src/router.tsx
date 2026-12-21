@@ -11,7 +11,8 @@ import NoEncontradaPage from "./pages/NoEncontradaPage";
 import ErrorDeSeccion from "./pages/ErrorDeSeccion";
 import RedirigirAFitness from "./components/RedirigirAFitness";
 // Lo del menu Mas se descarga recien al abrirlo (pages/diferidas.tsx).
-import { ComoSeCalculaPage, EspecialPage, FitnessPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
+import { COMUNIDAD_VISIBLE } from "./utils/comunidad";
+import { ComoSeCalculaPage, ComunidadPage, EspecialPage, FitnessPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
 
 const router = createBrowserRouter([
   {
@@ -41,6 +42,8 @@ const router = createBrowserRouter([
           { path: "comidas", element: <RedirigirAFitness desde="comidas" /> },
           { path: "frutas-y-verduras", element: <RedirigirAFitness desde="frutas-y-verduras" /> },
           { path: "lista", element: <ListaPage /> },
+          // Comunidad (guia del rediseño): con datos de ejemplo, solo donde se puede ver (utils/comunidad).
+          ...(COMUNIDAD_VISIBLE ? [{ path: "comunidad/*", element: <ComunidadPage /> }] : []),
           { path: "gastos", element: <GastosPage /> },
           // La invitacion a un hogar (openspec gastos-compartidos): el codigo va en el fragmento (#c=).
           { path: "tarjeta", element: <TarjetaPage /> },

@@ -12,6 +12,8 @@
   compra. Ver docs/DECISIONES.md.
 */
 
+import { COMUNIDAD_VISIBLE } from "./comunidad";
+
 export type Seccion = { ruta: string; nombre: string; corto: string; icono: string };
 
 /** El menu de arriba, en la computadora: todas las secciones. */
@@ -42,6 +44,7 @@ export const MENU_MAS: Seccion[] = [
   { ruta: "/mes", nombre: "Tu mes", corto: "Tu mes", icono: "🗓️" },
   { ruta: "/mismo-producto", nombre: "Buscar", corto: "Buscar", icono: "🔎" },
   { ruta: "/fitness", nombre: "Fitness", corto: "Fitness", icono: "🥗" },
+  ...(COMUNIDAD_VISIBLE ? [{ ruta: "/comunidad", nombre: "Comunidad", corto: "Comunidad", icono: "🤝" }] : []),
   { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: "🏷️" },
   { ruta: "/inflacion", nombre: "Inflación", corto: "Inflación", icono: "📊" },
   { ruta: "/como-se-calcula", nombre: "Cómo se calcula", corto: "Cómo se calcula", icono: "ℹ️" },

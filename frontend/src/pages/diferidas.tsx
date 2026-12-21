@@ -11,6 +11,7 @@ export const InflacionPage = lazy(() => import("./InflacionPage"));
 export const ComoSeCalculaPage = lazy(() => import("./ComoSeCalculaPage"));
 export const PrivacidadPage = lazy(() => import("./PrivacidadPage"));
 // Sumarse a un hogar con una invitacion (gastos-compartidos): pocas visitas, se descarga aparte.
+export const ComunidadPage = lazy(() => import("./ComunidadPage"));
 export const UnirsePage = lazy(() => import("./UnirsePage"));
 // Tarjeta de credito (tarjeta-de-credito): no es lo primero que se abre, se descarga aparte.
 export const TarjetaPage = lazy(() => import("./TarjetaPage"));
