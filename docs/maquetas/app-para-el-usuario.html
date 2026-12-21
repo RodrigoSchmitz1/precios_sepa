@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Changuito para el usuario</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --tinta: #16133a; --media: #4b4870; --suave: #8a87a8; --linea: #e8e6f3; --papel: #ffffff; --fondo: #f4f3fb;
+    --marca: #5b3df5; --marca-2: #2aa7d6; --ahorro: #0f9d6b; --ahorro-t: #e8f8f1; --alerta: #e2553f; --tenue: #efebff; --aviso: #fff8e6;
+    --mesa: #dcdaea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--mesa); font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--tinta); }
+  header.intro { max-width: 1240px; margin: 0 auto; padding: 28px 16px 8px; }
+  header.intro h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.5px; }
+  header.intro p { margin: 0; color: var(--media); font-size: 14px; max-width: 760px; line-height: 1.5; }
+  .pestanas { position: sticky; top: 0; z-index: 5; background: var(--mesa); display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px; max-width: 1240px; margin: 0 auto; }
+  .pestanas button { font: inherit; font-size: 13px; font-weight: 700; border: 1px solid #c9c6de; background: #fff; color: var(--media); border-radius: 999px; padding: 8px 14px; white-space: nowrap; cursor: pointer; }
+  .pestanas button[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .escena { display: none; max-width: 1240px; margin: 0 auto; padding: 8px 16px 40px; gap: 28px; align-items: flex-start; }
+  .escena.on { display: flex; flex-wrap: wrap; }
+  .notas { flex: 1 1 320px; max-width: 520px; font-size: 14px; line-height: 1.55; color: var(--media); }
+  .notas h2 { color: var(--tinta); font-size: 20px; margin: 4px 0 10px; }
+  .notas ul { padding-left: 18px; margin: 0 0 12px; }
+  .notas li { margin-bottom: 6px; }
+  .notas .antes { background: #fff; border-radius: 14px; padding: 12px 14px; border: 1px dashed #c9c6de; margin-top: 10px; }
+  .notas .antes b { color: var(--alerta); }
+
+  /* Teléfono */
+  .tel { flex: 0 0 380px; max-width: 100%; height: 760px; background: var(--fondo); border-radius: 34px; border: 8px solid #17142e; overflow: hidden; position: relative; box-shadow: 0 30px 60px -30px rgba(22,19,58,.55); }
+  .pantalla { height: 100%; overflow-y: auto; padding-bottom: 96px; scrollbar-width: none; }
+  .pantalla::-webkit-scrollbar { display: none; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #fff; position: sticky; top: 0; z-index: 2; }
+  .logo { font-weight: 800; font-size: 18px; display: flex; gap: 8px; align-items: center; }
+  .logo i { width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(135deg, var(--marca), var(--marca-2)); display: inline-block; }
+  .zona { font-size: 12px; background: var(--tenue); color: var(--marca); padding: 6px 10px; border-radius: 999px; font-weight: 700; }
+  .cab { padding: 16px 16px 46px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #3fc1e6 0%, transparent 45%), linear-gradient(135deg, #4a2fe0, #6b4cff 60%, #4a2fe0); border-radius: 0 0 26px 26px; }
+  .cab small { font-size: 12px; font-weight: 700; background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px; }
+  .cab h2 { margin: 10px 0 12px; font-size: 25px; line-height: 1.12; letter-spacing: -.5px; }
+  .buscador { display: flex; background: #fff; border-radius: 16px; padding: 6px 6px 6px 12px; align-items: center; gap: 8px; color: var(--suave); font-size: 14px; }
+  .buscador span { flex: 1; }
+  .buscador b { background: var(--marca); color: #fff; border-radius: 12px; padding: 9px 12px; font-size: 13px; }
+  .flota { margin: -32px 14px 0; position: relative; }
+  .card { background: #fff; border-radius: 20px; margin: 12px 14px 0; padding: 15px; box-shadow: 0 1px 2px rgba(22,19,58,.05); }
+  .flota .card { margin: 0; box-shadow: 0 16px 34px -18px rgba(22,19,58,.45); }
+  .card h3 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card h3 span { font-size: 12px; color: var(--suave); font-weight: 600; }
+  .etq { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--marca); }
+  .grande { font-size: 30px; font-weight: 800; letter-spacing: -.8px; margin: 2px 0; }
+  .verde { color: var(--ahorro); }
+  .muted { color: var(--media); font-size: 13px; line-height: 1.45; margin: 0; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--ahorro-t); color: var(--ahorro); }
+  .chip.m { background: var(--tenue); color: var(--marca); }
+  .chip.a { background: #fdecea; color: var(--alerta); }
+  .boton { display: block; text-align: center; font-weight: 800; font-size: 14px; border-radius: 14px; padding: 12px; background: var(--tinta); color: #fff; margin-top: 12px; }
+  .boton.claro { background: #fff; color: var(--tinta); border: 1px solid var(--linea); }
+  .promos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .promo { background: #fff; border-radius: 16px; padding: 10px; border: 1px solid var(--linea); font-size: 12px; }
+  .promo .img { height: 64px; border-radius: 10px; background: var(--fondo); display: grid; place-items: center; font-size: 26px; margin-bottom: 6px; position: relative; }
+  .promo .img em { position: absolute; top: 6px; left: 6px; font-style: normal; background: var(--alerta); color: #fff; font-weight: 800; font-size: 11px; padding: 2px 6px; border-radius: 8px; }
+  .promo b { display: block; font-size: 15px; }
+  .promo s { color: var(--suave); font-size: 11px; }
+  .promo p { margin: 3px 0 0; color: var(--media); line-height: 1.3; }
+  .fila { display: flex; align-items: center; gap: 10px; }
+  .av { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; flex: none; }
+  .fila .t { flex: 1; min-width: 0; }
+  .fila .t b { font-size: 14px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila .t small { font-size: 12px; color: var(--suave); }
+  .fila .m { text-align: right; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .fila .m small { display: block; font-weight: 700; font-size: 11px; color: var(--ahorro); }
+  .lista { display: grid; gap: 12px; }
+  .fila .m, .cant { flex: none; }
+  .card .fila .t b { font-size: 13.5px; }
+  .sep { border: 0; border-top: 1px solid var(--linea); margin: 12px 0; }
+  .cant { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 12px; color: var(--media); border: 1px solid var(--linea); border-radius: 10px; padding: 2px 6px; }
+  details.plegado { border-top: 1px solid var(--linea); margin-top: 12px; padding-top: 10px; }
+  details.plegado summary { font-weight: 700; font-size: 14px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+  details.plegado summary::after { content: "＋"; color: var(--marca); }
+  details.plegado[open] summary::after { content: "－"; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--fondo); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+  .seg span { text-align: center; font-size: 12px; font-weight: 700; padding: 7px 4px; border-radius: 10px; color: var(--media); cursor: pointer; }
+  .seg span.on { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(22,19,58,.12); }
+  .dona { display: flex; gap: 12px; align-items: center; }
+  .dona svg { flex: 0 0 112px; }
+  .ley { flex: 1; display: grid; gap: 6px; font-size: 12.5px; }
+  .ley div { display: flex; align-items: center; gap: 7px; cursor: pointer; border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
+  .ley div.on { background: var(--tenue); }
+  .ley i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .ley span { flex: 1; color: var(--media); }
+  .rubro { background: var(--fondo); border-radius: 14px; padding: 10px 12px; margin-top: 12px; }
+  .rubro .titulo { display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 8px; }
+  .prod { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 5px 0; border-top: 1px solid var(--linea); }
+  .prod:first-of-type { border-top: 0; }
+  .prod span { color: var(--media); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prod b { white-space: nowrap; }
+  .prod small { color: var(--suave); font-weight: 600; }
+  .hero { margin: 12px 14px 0; border-radius: 22px; padding: 18px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #3fc1e6 0%, transparent 45%), linear-gradient(135deg, #4a2fe0, #6b4cff 60%, #4a2fe0); box-shadow: 0 14px 30px -12px rgba(74,47,224,.6); }
+  .hero small { opacity: .85; font-size: 13px; font-weight: 600; }
+  .hero .monto { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin: 2px 0 6px; }
+  .hero .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .hero .mini div { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 8px; }
+  .hero .mini b { display: block; font-size: 14px; }
+  .hero .mini span { font-size: 11px; opacity: .85; }
+  .infl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .infl div { border-radius: 14px; padding: 10px; background: var(--fondo); }
+  .infl b { display: block; font-size: 22px; letter-spacing: -.5px; }
+  .infl span { font-size: 12px; color: var(--media); }
+  .gana { display: grid; gap: 10px; }
+  .gana div { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--media); line-height: 1.4; }
+  .gana div i { font-style: normal; font-size: 18px; width: 30px; height: 30px; display: grid; place-items: center; background: var(--tenue); border-radius: 10px; flex: none; }
+  .gana b { color: var(--tinta); }
+  .barra-cel { position: absolute; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--linea); display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: end; padding: 6px 4px 12px; font-size: 10.5px; color: var(--media); z-index: 3; }
+  .barra-cel span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 600; }
+  .barra-cel span i { font-style: normal; font-size: 19px; }
+  .barra-cel span.on { color: var(--marca); }
+  .barra-cel .central { position: relative; }
+  .barra-cel .central i { width: 54px; height: 54px; border-radius: 18px; margin-top: -26px; display: grid; place-items: center; font-size: 24px; color: #fff; background: linear-gradient(135deg, var(--marca), var(--marca-2)); box-shadow: 0 10px 20px -8px rgba(74,47,224,.7); border: 4px solid #fff; }
+  .hoja { position: absolute; inset: 0; background: rgba(22,19,58,.45); display: flex; align-items: flex-end; z-index: 4; }
+  .hoja .panel { background: #fff; width: 100%; border-radius: 24px 24px 0 0; padding: 10px 16px 100px; }
+  .hoja .asa { width: 40px; height: 4px; background: var(--linea); border-radius: 99px; margin: 0 auto 14px; }
+  .hoja .item { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linea); font-size: 14px; }
+  .hoja .item:first-of-type { border-top: 0; }
+  .hoja .item i { font-style: normal; font-size: 20px; width: 38px; height: 38px; border-radius: 12px; background: var(--fondo); display: grid; place-items: center; }
+  .hoja .item b { display: block; }
+  .hoja .item small { color: var(--suave); font-size: 12px; }
+  .banco { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px; }
+  .banco div { flex: 0 0 150px; border-radius: 14px; padding: 10px; color: #fff; font-size: 12px; line-height: 1.35; }
+  .banco b { display: block; font-size: 20px; }
+  .pendiente { font-size: 11px; font-weight: 800; color: #8a6400; background: var(--aviso); border: 1px solid #f3dfa6; border-radius: 8px; padding: 2px 6px; }
+  @media (max-width: 760px) {
+    .escena.on { flex-direction: column; align-items: center; }
+    .notas { max-width: 100%; }
+    .tel { flex-basis: auto; width: 100%; max-width: 380px; }
+  }
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>Changuito, pensado para el usuario</h1>
+  <p>Maquetas del paquete de cambios del 27-11. Hay cuatro pestañas y un botón central para cargar el ticket. Mi compra muestra una sola cifra y Mis gastos se lee por rubros y por productos. Lo que gana el usuario por cargar tickets está calculado en el teléfono. Los números son de ejemplo, armados con precios de Palermo del 26-11.</p>
+</header>
+
+<nav class="pestanas" aria-label="Pantallas">
+  <button aria-pressed="true" data-ir="portada">1 · Promos (inicio)</button>
+  <button aria-pressed="false" data-ir="compra">2 · Mi compra</button>
+  <button aria-pressed="false" data-ir="gastos">3 · Mis gastos</button>
+  <button aria-pressed="false" data-ir="gana">4 · Lo que ganás con tus tickets</button>
+  <button aria-pressed="false" data-ir="mas">5 · Más</button>
+</nav>
+
+<!-- 1 PORTADA -->
+<section class="escena on" id="portada">
+  <div class="tel"><div class="pantalla">
+    <div class="top"><span class="logo"><i></i>Changuito</span><span style="display:flex;gap:10px;align-items:center"><span class="zona">📍 Palermo, CABA</span><b style="font-size:20px;color:var(--media)">☰</b></span></div>
+    <div class="cab">
+      <small>Precios oficiales · 26 de noviembre</small>
+      <h2>Comprá mejor.<br>Sabé dónde está más barato.</h2>
+      <div class="buscador">🔍 <span>Buscá: yerba, aceite…</span><b>Buscar</b></div>
+    </div>
+    <div class="flota"><div class="card">
+      <span class="etq">Tu compra cerca de Palermo</span>
+      <p style="margin:6px 0 0;font-size:15px;line-height:1.4"><b>Te conviene Día:</b> tus 12 productos salen <b>$ 54.619</b>.</p>
+      <p class="muted" style="margin-top:4px">En Market, la siguiente opción, pagás <b class="verde">$ 2.148 más</b>.</p>
+      <span class="boton">Ver mi compra →</span>
+    </div></div>
+    <div class="card">
+      <h3>Las promos del día <span>4.879 cerca</span></h3>
+      <div class="promos">
+        <div class="promo"><div class="img"><em>−35%</em>🥛</div><b>$ 2.935</b><s>$ 4.515</s><p>Dulce de leche La Serenísima 400 g · Día</p></div>
+        <div class="promo"><div class="img"><em>−25%</em>🧈</div><b>$ 3.630</b><s>$ 4.845</s><p>Manteca La Paulina 200 g · Día</p></div>
+        <div class="promo"><div class="img"><em>−25%</em>🧴</div><b>$ 1.079</b><s>$ 1.439</s><p>Lavandina Ayudín 1 l · Express</p></div>
+        <div class="promo"><div class="img"><em>−18%</em>🥛</div><b>$ 1.890</b><s>$ 2.290</s><p>Leche entera Carrefour 1 l · Express</p></div>
+      </div>
+      <span class="boton claro">Ver todas las promos</span>
+    </div>
+    <div class="card">
+      <h3>Promos bancarias de hoy <span class="pendiente">fuente a definir</span></h3>
+      <div class="banco">
+        <div style="background:#d23a2f"><b>25%</b>Jueves en Coto con tarjeta de crédito · tope $ 10.000</div>
+        <div style="background:#0b5cad"><b>20%</b>Jueves en Carrefour con billetera · tope $ 8.000</div>
+        <div style="background:#00a3a3"><b>30%</b>Jueves en Día con Cuenta DNI · tope $ 5.000</div>
+      </div>
+    </div>
+  </div>
+  <div class="barra-cel"><span class="on"><i>🔥</i>Promos</span><span><i>🔎</i>Buscar</span><span class="central"><i>📷</i>Ticket</span><span><i>🛒</i>Mi compra</span><span><i>💸</i>Mis gastos</span></div>
+  </div>
+  <div class="notas">
+    <h2>Promos, como inicio</h2>
+    <ul>
+      <li><b>Una sola tarjeta de tu compra</b>, con el mismo número que Mi compra. La diferencia se mide contra la siguiente opción, no contra la más cara.</li>
+      <li>Sale "Tu súper más barato cerca", que se contradecía con la compra (decía Market mientras la compra salía más barata en Día). Sale también "Lo que más subió", que pasa a Inflación, dentro de Más.</li>
+      <li>El mapa sigue oculto, detrás de "Ver en el mapa", como quedó.</li>
+      <li><b>Barra nueva.</b> Lleva cuatro pestañas y el botón central 📷 Ticket. "Más" pasa a estar arriba a la derecha, en lugar del carrito: el carrito repetía Mi compra.</li>
+      <li><b>Promos bancarias.</b> Están dibujadas para ver dónde irían. La fuente está sin definir (ver la pestaña 5).</li>
+    </ul>
+    <div class="antes"><b>Hoy:</b> "Una compra de ejemplo sale $ 54.619 en Día y $ 3.411 más en Express" y, justo debajo, "Tu súper más barato cerca: Market (Carrefour)".</div>
+  </div>
+</section>
+
+<!-- 2 MI COMPRA -->
+<section class="escena" id="compra">
+  <div class="tel"><div class="pantalla">
+    <div class="top"><span class="logo"><i></i>Changuito</span><span style="display:flex;gap:10px;align-items:center"><span class="zona">📍 Palermo, CABA</span><b style="font-size:20px;color:var(--media)">☰</b></span></div>
+    <div class="hero">
+      <small>Tu compra · 12 productos</small>
+      <div class="monto">$ 54.619 en Día</div>
+      <span class="chip" style="background:rgba(255,255,255,.2);color:#fff">$ 2.148 menos que en Market</span>
+      <div class="mini">
+        <div><b>Thames 2447</b><span>a 210 m</span></div>
+        <div><b>6 en promo</b><span>esta semana</span></div>
+        <div><b>$ 45.997</b><span>con promos</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Tu lista <span>precio en Día</span></h3>
+      <div class="lista">
+        <div class="fila"><div class="t"><b>Yerba Playadito 1 kg</b><small>Tu primer producto</small></div><span class="cant">− 1 +</span><div class="m">$ 5.208</div></div>
+        <div class="fila"><div class="t"><b>Dulce de leche La Serenísima 400 g</b><small class="verde">−35% en Día hasta el 30/11</small></div><span class="cant">− 1 +</span><div class="m">$ 2.935<small>era $ 4.515</small></div></div>
+        <div class="fila"><div class="t"><b>Manteca La Paulina 200 g</b><small class="verde">−25% en Día</small></div><span class="cant">− 1 +</span><div class="m">$ 3.630<small>era $ 4.845</small></div></div>
+        <div class="fila"><div class="t"><b>Leche La Serenísima 1 l</b><small>Más barata en Vea: $ 1.540</small></div><span class="cant">− 3 +</span><div class="m">$ 5.070</div></div>
+        <div class="fila"><div class="t"><b>Café La Planta 250 g</b><small>&nbsp;</small></div><span class="cant">− 1 +</span><div class="m">$ 4.390</div></div>
+      </div>
+      <p class="muted" style="margin-top:10px;text-align:center">+ 7 productos más · <u>ver todos</u></p>
+      <details class="plegado"><summary>Otras cadenas cerca</summary>
+        <div class="lista" style="margin-top:10px">
+          <div class="fila"><div class="av" style="background:#e2553f">D</div><div class="t"><b>Día</b><small>todo</small></div><div class="m">$ 54.619</div></div>
+          <div class="fila"><div class="av" style="background:#1f5fd6">M</div><div class="t"><b>Market (Carrefour)</b><small>todo</small></div><div class="m">$ 56.767</div></div>
+          <div class="fila"><div class="av" style="background:#d23a2f">C</div><div class="t"><b>Coto</b><small>todo</small></div><div class="m">$ 57.212</div></div>
+          <div class="fila"><div class="av" style="background:#e6007e">V</div><div class="t"><b>Vea</b><small>le falta 1</small></div><div class="m">$ 48.150</div></div>
+        </div>
+      </details>
+      <details class="plegado"><summary>Ahorrar más yendo a 2 súper</summary><p class="muted" style="margin-top:8px">Día y Vea: $ 52.212, o sea $ 2.407 menos. Qué llevar de cada uno.</p></details>
+    </div>
+    <div class="card">
+      <h3>Sumar productos</h3>
+      <div class="fila" style="gap:8px;flex-wrap:wrap">
+        <span class="chip m">🔎 Buscar</span><span class="chip m">📋 Pegar de WhatsApp</span><span class="chip m">🧺 Compra del mes</span><span class="chip m">📷 Desde un ticket</span>
+      </div>
+    </div>
+  </div>
+  <div class="barra-cel"><span><i>🔥</i>Promos</span><span><i>🔎</i>Buscar</span><span class="central"><i>📷</i>Ticket</span><span class="on"><i>🛒</i>Mi compra</span><span><i>💸</i>Mis gastos</span></div>
+  </div>
+  <div class="notas">
+    <h2>Mi compra con una sola cifra</h2>
+    <ul>
+      <li><b>Arriba va una sola cifra</b>: dónde te conviene y cuánto menos que la siguiente opción. Hoy hay cinco totales distintos y no se sabe cuál mirar.</li>
+      <li><b>Cada producto muestra su precio</b> en la cadena elegida. Debajo va la promo, o dónde sale más barato si está en otra cadena.</li>
+      <li>Las otras cadenas, la compra en 2 súper y el total con promos <b>quedan plegados</b>.</li>
+      <li><b>El ejemplo se reemplaza</b> con tu primer producto. Hoy los 12 del ejemplo se quedan y se mezclan con lo tuyo.</li>
+      <li>Buscar deja de mostrar la lista entera debajo de los resultados. Muestra solo "✓ En la lista" y un acceso a Mi compra.</li>
+      <li>Más adelante, "📷 Desde un ticket" va a llenar la lista con lo que comprás de verdad.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3 MIS GASTOS -->
+<section class="escena" id="gastos">
+  <div class="tel"><div class="pantalla">
+    <div class="top"><span class="logo"><i></i>Changuito</span><span style="display:flex;gap:10px;align-items:center"><span class="zona">📍 Palermo, CABA</span><b style="font-size:20px;color:var(--media)">☰</b></span></div>
+    <div class="hero">
+      <small>En noviembre gastaste</small>
+      <div class="monto">$ 157.532</div>
+      <span class="chip" style="background:rgba(255,255,255,.2);color:#fff">▼ 4% menos que octubre</span>
+      <div class="mini"><div><b>7</b><span>compras</span></div><div><b>$ 22.505</b><span>por compra</span></div><div><b>$ 2.994</b><span>en promos</span></div></div>
+    </div>
+    <div class="card">
+      <h3>En qué gastaste</h3>
+      <div class="seg" role="group"><span class="on" data-vista="rubros">Rubros</span><span data-vista="productos">Productos</span><span data-vista="super">Súper</span></div>
+      <div data-panel="rubros">
+        <div class="dona">
+          <svg viewBox="0 0 42 42" width="112" height="112" aria-hidden="true">
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#efeef6" stroke-width="7"/>
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#5b3df5" stroke-width="7" stroke-dasharray="31 69" stroke-dashoffset="25"/>
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#2aa7d6" stroke-width="7" stroke-dasharray="18 82" stroke-dashoffset="-6"/>
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#0f9d6b" stroke-width="7" stroke-dasharray="15 85" stroke-dashoffset="-24"/>
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f0a020" stroke-width="7" stroke-dasharray="12 88" stroke-dashoffset="-39"/>
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#e2553f" stroke-width="7" stroke-dasharray="10 90" stroke-dashoffset="-51"/>
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#a24bd6" stroke-width="7" stroke-dasharray="8 92" stroke-dashoffset="-61"/>
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#c8c5dc" stroke-width="7" stroke-dasharray="6 94" stroke-dashoffset="-69"/>
+          </svg>
+          <div class="ley">
+            <div class="on"><i style="background:#5b3df5"></i><span>Almacén</span><b>31%</b></div>
+            <div><i style="background:#2aa7d6"></i><span>Lácteos</span><b>18%</b></div>
+            <div><i style="background:#0f9d6b"></i><span>Higiene</span><b>15%</b></div>
+            <div><i style="background:#f0a020"></i><span>Bebidas</span><b>12%</b></div>
+            <div><i style="background:#e2553f"></i><span>Carnes</span><b>10%</b></div>
+            <div><i style="background:#a24bd6"></i><span>Limpieza</span><b>8%</b></div>
+            <div><i style="background:#c8c5dc"></i><span>Otros</span><b>6%</b></div>
+          </div>
+        </div>
+        <div class="rubro">
+          <div class="titulo"><span>Almacén · $ 48.835</span><span style="color:var(--marca)">tocaste Almacén</span></div>
+          <div class="prod"><span>Yerba Playadito 1 kg <small>×3</small></span><b>$ 15.624</b></div>
+          <div class="prod"><span>Café La Planta 250 g <small>×2</small></span><b>$ 8.780</b></div>
+          <div class="prod"><span>Aceite Natura 1,5 l <small>×1</small></span><b>$ 6.290</b></div>
+          <div class="prod"><span>Fideos Matarazzo 500 g <small>×4</small></span><b>$ 5.960</b></div>
+          <div class="prod"><span style="color:var(--marca)">+ 9 productos más</span><b></b></div>
+        </div>
+      </div>
+      <div data-panel="productos" hidden>
+        <p class="muted" style="margin-bottom:8px">Lo que más plata se llevó este mes</p>
+        <div class="prod"><span>Yerba Playadito 1 kg <small>×3 · Día</small></span><b>$ 15.624</b></div>
+        <div class="prod"><span>Shampoo Dove 400 ml <small>×2 · Día</small></span><b>$ 13.300</b></div>
+        <div class="prod"><span>Leche La Serenísima 1 l <small>×8 · Coto</small></span><b>$ 13.120</b></div>
+        <div class="prod"><span>Café La Planta 250 g <small>×2 · Carrefour</small></span><b>$ 8.780</b></div>
+        <div class="prod"><span>Asado de tira <small>2,1 kg · Coto</small></span><b>$ 8.610</b></div>
+        <div class="prod"><span style="color:var(--marca)">Ver los 43 productos</span><b></b></div>
+      </div>
+      <div data-panel="super" hidden>
+        <div class="lista">
+          <div class="fila"><div class="av" style="background:#1f5fd6">C</div><div class="t"><b>Carrefour</b><small>3 compras · 38%</small></div><div class="m">$ 60.250</div></div>
+          <div class="fila"><div class="av" style="background:#d23a2f">C</div><div class="t"><b>Coto</b><small>2 compras · 32%</small></div><div class="m">$ 50.854</div></div>
+          <div class="fila"><div class="av" style="background:#e2553f">D</div><div class="t"><b>Día</b><small>2 compras · 29%</small></div><div class="m">$ 46.428</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Tu inflación <span>tus productos</span></h3>
+      <div class="infl">
+        <div><b>+1,8%</b><span>lo que pagás vos, contra octubre</span></div>
+        <div><b>+2,4%</b><span>el INDEC en octubre</span></div>
+      </div>
+      <p class="muted" style="margin-top:10px">Lo que más te subió: <b>Yerba Playadito</b> (+6%). Lo que más te bajó: <b>Leche</b> (−3%).</p>
+    </div>
+    <div class="card">
+      <h3>Movimientos <span>7 compras</span></h3>
+      <div class="lista">
+        <div class="fila"><div class="av" style="background:#1f5fd6">C</div><div class="t"><b>Carrefour</b><small>Hoy · 6 productos</small></div><div class="m">$ 16.022<small>en Día: −$ 1.140</small></div></div>
+        <div class="fila"><div class="av" style="background:#d23a2f">C</div><div class="t"><b>Coto</b><small>Dom 22 · 6 productos</small></div><div class="m">$ 21.595<small>−$ 866 en promos</small></div></div>
+        <div class="fila"><div class="av" style="background:#e2553f">D</div><div class="t"><b>Día</b><small>Mié 18 · 6 productos</small></div><div class="m">$ 20.767</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="barra-cel"><span><i>🔥</i>Promos</span><span><i>🔎</i>Buscar</span><span class="central"><i>📷</i>Ticket</span><span><i>🛒</i>Mi compra</span><span class="on"><i>💸</i>Mis gastos</span></div>
+  </div>
+  <div class="notas">
+    <h2>Mis gastos por rubros, productos y súper</h2>
+    <ul>
+      <li><b>Unos 8 rubros, no las categorías de SEPA.</b> Almacén, Lácteos, Higiene, Bebidas, Carnes, Limpieza, Verdulería y Mascotas. "Otros" queda chico (6%), no el 50% de hoy.</li>
+      <li><b>Tocás un rubro y ves sus productos</b>, con cantidad y total, gracias a los códigos de los tickets. No satura, porque se ve uno a la vez.</li>
+      <li><b>Un selector Rubros · Productos · Súper</b> cambia la mirada. "Productos" es el ranking de en qué se fue la plata. Probá tocarlo.</li>
+      <li><b>Tu inflación</b>: lo que pagaste por tus productos de un mes al otro, contra el INDEC. Es la versión propia de la página de Inflación.</li>
+      <li><b>Cada ticket</b> muestra cuánto te hubiera salido en el más barato de tu zona.</li>
+      <li>Se pliegan, para no alargar: "Semana a semana", el presupuesto y Excel, compartir y borrar.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 4 LO QUE GANAS -->
+<section class="escena" id="gana">
+  <div class="tel"><div class="pantalla">
+    <div class="top"><span class="logo"><i></i>Changuito</span><span style="display:flex;gap:10px;align-items:center"><span class="zona">📍 Palermo, CABA</span><b style="font-size:20px;color:var(--media)">☰</b></span></div>
+    <div class="card" style="margin-top:14px;background:linear-gradient(135deg,#efebff,#e6f6fb)">
+      <span class="etq">Ticket cargado · Coto, hoy</span>
+      <p style="margin:6px 0 2px;font-size:16px;line-height:1.35"><b>Pagaste $ 21.595.</b> En Día, a 300 m, eran <b class="verde">$ 19.870</b>.</p>
+      <p class="muted">Ahorraste $ 866 en promos. 2 productos tuyos están más baratos en otro lado.</p>
+    </div>
+    <div class="card">
+      <h3>Lo que ganás con tus tickets</h3>
+      <div class="gana">
+        <div><i>🔔</i><span><b>Te avisamos solos.</b> La yerba, la leche y el café que comprás seguido quedan vigilados. Si entran en promo cerca, te avisamos.</span></div>
+        <div><i>🛒</i><span><b>Tu compra armada sola.</b> Mi compra se llena con lo que comprás de verdad, sin buscar uno por uno.</span></div>
+        <div><i>📈</i><span><b>Tu inflación.</b> Cuánto te subió a vos, producto por producto.</span></div>
+        <div><i>💳</i><span><b>Con qué pagar.</b> Qué tarjeta o billetera te conviene hoy para tu compra, cuando estén las promos bancarias.</span></div>
+        <div><i>🧾</i><span><b>Tu informe del mes.</b> Se completa con 2 tickets o más, para compartirlo o bajarlo a Excel.</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Tus productos vigilados <span>3</span></h3>
+      <div class="lista">
+        <div class="fila"><div class="t"><b>Yerba Playadito 1 kg</b><small>comprada 3 veces · pagaste $ 5.208</small></div><span class="chip">−20% en Coto</span></div>
+        <div class="fila"><div class="t"><b>Leche La Serenísima 1 l</b><small>comprada 8 veces</small></div><span class="chip m">sin promo</span></div>
+        <div class="fila"><div class="t"><b>Café La Planta 250 g</b><small>comprado 2 veces</small></div><span class="chip m">sin promo</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Este mes <span>3 de 4 semanas</span></h3>
+      <div style="display:flex;gap:6px">
+        <i style="flex:1;height:10px;border-radius:99px;background:var(--marca)"></i><i style="flex:1;height:10px;border-radius:99px;background:var(--marca)"></i><i style="flex:1;height:10px;border-radius:99px;background:var(--marca)"></i><i style="flex:1;height:10px;border-radius:99px;background:var(--linea)"></i>
+      </div>
+      <p class="muted" style="margin-top:8px">🔥 3 semanas seguidas cargando. Cargá el de esta semana para cerrar el informe.</p>
+    </div>
+  </div>
+  <div class="barra-cel"><span><i>🔥</i>Promos</span><span><i>🔎</i>Buscar</span><span class="central"><i>📷</i>Ticket</span><span><i>🛒</i>Mi compra</span><span class="on"><i>💸</i>Mis gastos</span></div>
+  </div>
+  <div class="notas">
+    <h2>Beneficios con software, sin sorteos</h2>
+    <ul>
+      <li>Sin sorteos ni pago por ticket. Los bancos y los súper ya dan promos fuertes, así que el premio por cargar es <b>software que te ahorra plata y tiempo</b>.</li>
+      <li><b>Al cargar un ticket</b> aparece primero "pagaste X, en el más barato eran Y". Es la recompensa inmediata.</li>
+      <li><b>Avisos solos</b>: los productos que se repiten en tus tickets quedan vigilados sin que hagas nada. Usa el mismo índice de promos que ya está en memoria, sin consultas nuevas.</li>
+      <li><b>Compra armada sola</b> y <b>tu inflación</b> salen de los tickets guardados en el teléfono. No hay cuentas ni servidor.</li>
+      <li><b>Con qué pagar</b> depende de la fuente de promos bancarias (pestaña 5).</li>
+      <li>La carga real por foto queda para más adelante, como dijiste. Esto es lo que va a mostrar cuando esté.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 5 MAS -->
+<section class="escena" id="mas">
+  <div class="tel"><div class="pantalla">
+    <div class="top"><span class="logo"><i></i>Changuito</span><span style="display:flex;gap:10px;align-items:center"><span class="zona">📍 Palermo, CABA</span><b style="font-size:20px;color:var(--media)">☰</b></span></div>
+    <div class="cab" style="padding-bottom:70px"><small>Promos</small><h2>Las promos del día</h2></div>
+  </div>
+  <div class="hoja"><div class="panel">
+    <div class="asa"></div>
+    <div class="item"><i>🏷️</i><span><b>Más barato</b><small>Qué cadena gana en cada categoría</small></span></div>
+    <div class="item"><i>📊</i><span><b>Inflación</b><small>Cuánto subió cada categoría, por cadena</small></span></div>
+    <div class="item"><i>ℹ️</i><span><b>Cómo se calcula</b><small>De dónde salen los números</small></span></div>
+    <div class="item"><i>🔒</i><span><b>Privacidad</b><small>Qué queda en tu teléfono</small></span></div>
+  </div></div>
+  <div class="barra-cel"><span class="on"><i>🔥</i>Promos</span><span><i>🔎</i>Buscar</span><span class="central"><i>📷</i>Ticket</span><span><i>🛒</i>Mi compra</span><span><i>💸</i>Mis gastos</span></div>
+  </div>
+  <div class="notas">
+    <h2>Más: se quedan, pero no pesan</h2>
+    <ul>
+      <li><b>En el servidor no gastan casi nada.</b> Más barato sale del índice que ya está en memoria y no consulta BigQuery. Inflación hace consultas chicas solo cuando alguien la abre, y quedan guardadas 6 horas.</li>
+      <li><b>Sí pesan en el celular.</b> Hoy todo el sitio baja en un solo archivo de 670 KB, que incluye estas páginas aunque nadie las abra. Propongo que se descarguen recién al tocarlas, así la primera carga es más liviana para todos.</li>
+      <li>Por eso <b>quedan en Más</b>, como pediste. Dentro de Más barato saco el cuadro de categorías por cadena, el gráfico que dijiste que pierde valor.</li>
+      <li>Más se abre desde arriba a la derecha, en lugar del carrito, que repetía Mi compra.</li>
+    </ul>
+    <div class="antes"><b>Promos bancarias, a definir:</b> SEPA no las trae. Las opciones están en el resumen del chat.</div>
+  </div>
+</section>
+
+<script>
+  const botones = document.querySelectorAll(".pestanas button");
+  botones.forEach((b) => b.addEventListener("click", () => {
+    botones.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelectorAll(".escena").forEach((e) => e.classList.toggle("on", e.id === b.dataset.ir));
+  }));
+  document.querySelectorAll(".seg span").forEach((s) => s.addEventListener("click", () => {
+    const card = s.closest(".card");
+    card.querySelectorAll(".seg span").forEach((x) => x.classList.toggle("on", x === s));
+    card.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== s.dataset.vista));
+  }));
+</script>
+</body>
+</html>
