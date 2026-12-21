@@ -366,6 +366,12 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
     return al.transaccion(correr)
 
 
+def _resto(pesos: float) -> float:
+    """Los pesos de la marca que todavia no completan un punto: siempre menos que PESOS_POR_PUNTO.
+    Se redondea hacia abajo: con round(), 999,996 daba 1.000 y la pantalla decia que faltaban $ 0."""
+    return math.floor((pesos % PESOS_POR_PUNTO) * 100) / 100
+
+
 def leer_libro(al, uid: str) -> dict:
     libro = al.get("puntos", uid) or {"saldo": 0, "movimientos": []}
     filas = al.query(_ruta_marcas(uid))
@@ -373,7 +379,7 @@ def leer_libro(al, uid: str) -> dict:
     for _, d in filas:
         productos = sorted(({"id": i, **p} for i, p in d.get("productos", {}).items()), key=lambda p: -p["pesos"])
         marcas.append({"marca": d["nombre"], "puntos": d.get("puntos", 0), "pesos": d.get("pesos", 0.0),
-                       "resto": round(d.get("pesos", 0.0) % PESOS_POR_PUNTO, 2), "tickets": d.get("tickets", 0), "productos": productos})
+                       "resto": _resto(d.get("pesos", 0.0)), "tickets": d.get("tickets", 0), "productos": productos})
     marcas.sort(key=lambda m: (-m["puntos"], -m["pesos"]))
     return {"saldo": libro.get("saldo", 0), "movimientos": list(reversed(libro.get("movimientos", []))), "marcas": marcas}
 

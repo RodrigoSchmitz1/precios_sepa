@@ -52,9 +52,19 @@ describe("PuntosDeMisGastos", () => {
     const errores = vi.spyOn(console, "error").mockImplementation(() => {});
     await pintar();
     expect(texto()).toContain("Puntos Changuito: 7");
-    expect(texto()).toMatch(/1 punto Changuito · \$ 400/);
+    expect(texto()).toMatch(/1 punto Changuito · te faltan \$ 600 para el próximo/);
     expect(errores.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
     errores.mockRestore();
+  });
+
+  it("dice cuanto falta para el proximo punto, no cuanto hay acumulado", async () => {
+    const marca = (resto: number) => ({ marca: "M", puntos: 2, pesos: 2000 + resto, resto, tickets: 1, productos: [] });
+    for (const [resto, falta] of [[0, "1.000"], [1, "999"], [999, "1"]] as const) {
+      api.misPuntos.mockResolvedValue(libro({ marcas: [marca(resto)] }));
+      await pintar(resto + 1);
+      expect(texto(), `resto ${resto}`).toContain(`te faltan $ ${falta} para el próximo`);
+      expect(texto()).not.toMatch(/acumulad/);
+    }
   });
 
   it("si falla ofrece reintentar", async () => {

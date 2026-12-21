@@ -257,6 +257,14 @@ class TestLibro(PuntosBase):
         r = self.sumar("ro", ticket([("7790001", 600)], comprobante="0001-00000002", cae="71234567890124"))
         self.assertEqual(r["puntos"], 1)
 
+    def test_el_resto_siempre_es_menor_que_el_valor_de_un_punto(self):
+        # Con importes de fracciones raras el resto no puede llegar a 1.000: la pantalla diria "faltan $ 0".
+        self.entrar("ro")
+        self.sumar("ro", ticket([("7790001", 1999.996)]))
+        marca = self.post("/puntos", "ro").json()["marcas"][0]
+        self.assertGreaterEqual(marca["resto"], 0)
+        self.assertLess(marca["resto"], puntos.PESOS_POR_PUNTO)
+
     def test_compra_grande_sin_tope(self):
         self.entrar("ro")
         self.assertEqual(self.sumar("ro", ticket([("7790001", 250_000)]))["puntos"], 250)
