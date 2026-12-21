@@ -18,6 +18,11 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
 
   await test.step("1. elegir una zona", async () => {
     await page.goto("/")
+    // La primera vez en el celular, la apertura tapa la portada.
+    const apertura = page.getByRole("dialog", { name: "Bienvenida a Changuito" })
+    await revisarPantalla(vigia, "Apertura")
+    await apertura.getByRole("button", { name: "Saltar" }).click()
+    await expect(apertura).toBeHidden()
     await revisarPantalla(vigia, "Portada sin zona")
     await elegirZona(page)
     await revisarPantalla(vigia, "Portada con zona")

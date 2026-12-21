@@ -792,6 +792,9 @@ function GastosPage() {
 
       {mostrados.length > 0 && (
         <>
+          {/* La plata que te tienen que devolver es algo para hacer: queda a la vista, no dentro del detalle. */}
+          {bloques.devolver.tieneDatos && bloques.devolver.contenido}
+
           {/* Guia del rediseño: la pantalla muestra poco y el detalle va a un toque. */}
           <details className="mb-4 group">
             <summary className="tarjeta cursor-pointer list-none flex items-center justify-between min-h-12 px-5 text-base font-bold text-tinta">
@@ -799,7 +802,7 @@ function GastosPage() {
               <span aria-hidden="true" className="text-marca group-open:rotate-45 transition-transform">＋</span>
             </summary>
             <div className="mt-4">
-              {ORDEN_DE_BLOQUES.filter((b) => bloques[b].tieneDatos).map((b) => (
+              {ORDEN_DE_BLOQUES.filter((b) => b !== "devolver" && bloques[b].tieneDatos).map((b) => (
                 <Fragment key={b}>{bloques[b].contenido}</Fragment>
               ))}
 

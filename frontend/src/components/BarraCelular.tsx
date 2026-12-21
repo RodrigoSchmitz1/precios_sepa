@@ -39,7 +39,7 @@ function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
         to={seccion.ruta}
         end={seccion.ruta === "/"}
         viewTransition
-        className={({ isActive }) => `${CLASE_BOTON} ${isActive ? "text-marca" : "text-tinta-suave"}`}
+        className={({ isActive }) => `${CLASE_BOTON} ${isActive ? "text-marca" : "text-tinta-media"}`}
       >
         {({ isActive }) => (
           <>
