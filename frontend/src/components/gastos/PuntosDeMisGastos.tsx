@@ -109,9 +109,9 @@ export default function PuntosDeMisGastos({ revision = 0 }: { revision?: number 
             {datos.marcas.map((m) => (
               <li key={m.marca}>
                 <details>
-                  <summary className="cursor-pointer min-h-11 flex items-center justify-between gap-2">
-                    <span className="font-semibold text-tinta min-w-0 break-words">{m.marca}</span>
-                    <span className="shrink-0 text-right">
+                  <summary className="cursor-pointer min-h-11 flex flex-col justify-center gap-0.5 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                    <span className="font-semibold text-tinta break-words">{m.marca}</span>
+                    <span className="sm:text-right">
                       {numero(m.puntos)} {nombreSegun(m.puntos, datos.nombre)} · {formatearPesos(m.resto)} para el próximo
                     </span>
                   </summary>
