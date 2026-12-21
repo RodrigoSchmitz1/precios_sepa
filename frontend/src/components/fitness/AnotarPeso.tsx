@@ -9,7 +9,7 @@ import { leerPeso, PESO_MAXIMO, PESO_MINIMO } from "../../utils/objetivo";
   mismo dia reemplaza al primero. Se usa en Hoy y en Progreso.
 */
 
-const CAMPO = "rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
+const CAMPO = "rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta";
 
 /** plegado: el campo se abre con un boton (en Hoy, para no ocupar lugar). */
 export default function AnotarPeso({ alCambiar, plegado = false }: { alCambiar?: () => void; plegado?: boolean }) {

@@ -9,7 +9,7 @@ import { formatearValor } from "../../utils/nutricion";
   se pueden ajustar antes de confirmar.
 */
 
-const CAMPO = "rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
+const CAMPO = "rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta";
 const FILA = "w-full text-left px-3 py-2.5 min-h-11 hover:bg-marca-tenue transition-colors";
 
 type Props = {

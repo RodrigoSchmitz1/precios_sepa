@@ -30,7 +30,7 @@ export default function TarjetaDibujada({
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-base font-bold min-w-0 break-words">{tarjeta.nombre}</h2>
         {ejemplo ? (
-          <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold uppercase text-tinta">Ejemplo</span>
+          <span className="shrink-0 rounded-full bg-papel px-2.5 py-0.5 text-xs font-extrabold uppercase text-tinta">Ejemplo</span>
         ) : (
           <span aria-hidden="true" className="shrink-0 w-9 h-7 rounded-md bg-gradient-to-br from-[#f6e3a1] to-[#b8952e]" />
         )}

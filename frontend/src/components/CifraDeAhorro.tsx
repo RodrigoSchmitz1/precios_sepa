@@ -159,7 +159,7 @@ function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefin
 
 function Tarjeta({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Tu ahorro" className="rounded-3xl bg-white text-tinta p-4 shadow-flotante">
+    <section aria-label="Tu ahorro" className="rounded-3xl bg-papel text-tinta p-4 shadow-flotante">
       {children}
     </section>
   );

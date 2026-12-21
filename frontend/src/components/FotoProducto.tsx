@@ -26,7 +26,7 @@ export default function FotoProducto({ idProducto, tam = 48, icono = "🛒" }: {
       width={tam}
       height={tam}
       onError={() => setFallo(idProducto)}
-      className="shrink-0 rounded-xl border border-linea bg-white object-contain"
+      className="shrink-0 rounded-xl border border-linea bg-papel object-contain"
       style={estilo}
     />
   );

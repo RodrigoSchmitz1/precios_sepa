@@ -29,7 +29,7 @@ export default function AyudanteDeFitness({ enHoy = false }: { enHoy?: boolean }
     <>
       {estado.mascota === null && <ElegirAyudante estado={estado} onGuardar={(mascota, apodo) => cambiar((e) => ({ ...e, mascota, apodo }))} />}
       {estado.mascota !== null && !(enHoy && conMascota) && (
-        <button type="button" onClick={() => setPanel({ n: 1 })} aria-label="Preguntale a tu ayudante" className="flex items-center gap-3 w-full min-h-11 mb-3 px-3 py-1 rounded-2xl bg-white border border-linea text-left">
+        <button type="button" onClick={() => setPanel({ n: 1 })} aria-label="Preguntale a tu ayudante" className="flex items-center gap-3 w-full min-h-11 mb-3 px-3 py-1 rounded-2xl bg-papel border border-linea text-left">
           {conMascota && <CaraDelAyudante estado={estado} humor="contenta" tamano={48} />}
           <span className="text-sm font-bold text-tinta">Preguntale a tu ayudante</span>
           <span className="ml-auto text-xs text-tinta-suave">¿Qué ceno? ¿Cómo voy?</span>

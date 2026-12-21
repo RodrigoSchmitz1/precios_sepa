@@ -44,7 +44,7 @@ export default function CompartirTabla({ producto }: { producto: ProductoPropio 
       type="button"
       disabled={ocupado}
       onClick={() => void iniciar(proveedor).then(() => setPaso("listo"))}
-      className="rounded-xl border border-linea-fuerte bg-white text-sm font-bold text-tinta px-4 py-2.5 min-h-11"
+      className="rounded-xl border border-linea-fuerte bg-papel text-sm font-bold text-tinta px-4 py-2.5 min-h-11"
     >
       {texto}
     </button>

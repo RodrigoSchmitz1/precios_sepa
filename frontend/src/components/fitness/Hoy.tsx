@@ -70,7 +70,7 @@ import { AL_TOCAR } from "./toque";
   (openspec comidas-en-la-cuenta, utils/sincronizarComidas.ts).
 */
 
-const CAMPO = "rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
+const CAMPO = "rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta";
 const FLECHA = "w-11 h-11 shrink-0 grid place-items-center rounded-full border border-linea-fuerte text-lg text-tinta disabled:opacity-40";
 
 function nombreDelDia(fecha: string, hoy: string): string {

@@ -33,7 +33,7 @@ import {
   el perfil) y recomienda un profesional.
 */
 
-const CAMPO = "rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
+const CAMPO = "rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta";
 const NOMBRE_DE_OBJETIVO: Record<Objetivo, string> = { bajar: "Bajar de peso", mantener: "Mantener mi peso", subir: "Subir de peso" };
 
 type Resultado = { perfil: Perfil; peso: number; sugerencia: Sugerencia };

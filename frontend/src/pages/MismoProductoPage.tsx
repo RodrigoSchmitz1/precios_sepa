@@ -371,7 +371,7 @@ function DosCaminos() {
           to="/lista"
           className="group block rounded-2xl border border-marca-borde bg-marca-tenue/40 p-4 sm:p-5 hover:bg-marca-tenue transition-colors"
         >
-          <span className="inline-block text-xs font-bold text-marca bg-white rounded-full px-2.5 py-1 mb-2">La compra del mes</span>
+          <span className="inline-block text-xs font-bold text-marca bg-papel rounded-full px-2.5 py-1 mb-2">La compra del mes</span>
           <span className="block font-display text-xl text-tinta mb-1">Armá tu compra</span>
           <span className="block text-sm text-tinta-media leading-relaxed">
             Contanos quiénes viven en tu casa y la armamos con vos: elegís la marca de cada cosa con un toque.

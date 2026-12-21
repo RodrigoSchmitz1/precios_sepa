@@ -85,7 +85,7 @@ export default function RankingDeProductos({ nutriente, categoria, onCategoria }
         <select
           value={categoria}
           onChange={(e) => onCategoria(e.target.value)}
-          className="w-full sm:w-72 rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta"
+          className="w-full sm:w-72 rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta"
         >
           <option value="">Todas</option>
           {categoria && !ranking?.categorias.includes(categoria) && <option value={categoria}>{nombreCategoria(categoria)}</option>}

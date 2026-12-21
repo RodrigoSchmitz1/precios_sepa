@@ -15,7 +15,7 @@ import { useCtx, useEstadoAyudante } from "./useAyudante";
   parecida. Si no hay una parecida, ofrece los botones.
 */
 
-const CHIP = "min-h-11 px-3 rounded-full border border-linea-fuerte bg-white text-sm font-semibold text-tinta text-left";
+const CHIP = "min-h-11 px-3 rounded-full border border-linea-fuerte bg-papel text-sm font-semibold text-tinta text-left";
 
 type Turno = { pregunta: string; respuesta: Respuesta } | { pregunta: string; noEntendi: PreguntaId[] };
 
@@ -71,7 +71,7 @@ export default function PanelDelAyudante({ inicial, onCerrar, antes }: { inicial
           maxLength={200}
           aria-label="Escribí tu pregunta"
           placeholder="O escribí tu pregunta"
-          className="min-w-0 flex-1 rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta"
+          className="min-w-0 flex-1 rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta"
         />
         <button type="submit" disabled={!ctx || !texto.trim()} className="shrink-0 min-h-11 px-4 rounded-xl bg-tinta text-white text-sm font-bold disabled:opacity-50">
           Preguntar

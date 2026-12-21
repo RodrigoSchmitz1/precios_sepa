@@ -26,7 +26,7 @@ import { formatearValor } from "../../utils/nutricion";
   por parte y recien "Anotar todo" escribe en el dia.
 */
 
-const CAMPO = "w-full rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
+const CAMPO = "w-full rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta";
 const BOTON = "rounded-xl border border-linea-fuerte text-sm font-bold text-tinta px-4 py-2.5 min-h-11";
 const GRAMOS_AL_SUMAR = 100;
 const MAXIMO_RESULTADOS = 8;
@@ -477,7 +477,7 @@ export default function ContarConPalabras({ cortes, umbrales, frescos, propios, 
                           value={p.nombreLeido}
                           onChange={(e) => cambiar(p.id, { nombreLeido: e.target.value })}
                           aria-label="Nombre de la parte"
-                          className="min-w-0 flex-1 rounded-lg border border-linea-fuerte bg-white px-2 py-1.5 text-base text-tinta"
+                          className="min-w-0 flex-1 rounded-lg border border-linea-fuerte bg-papel px-2 py-1.5 text-base text-tinta"
                         />
                       ) : (
                         <p className="min-w-0 text-sm font-semibold text-tinta break-words">
@@ -495,7 +495,7 @@ export default function ContarConPalabras({ cortes, umbrales, frescos, propios, 
                           onChange={(e) => cambiar(p.id, { gramos: e.target.value })}
                           inputMode="numeric"
                           aria-label={`Gramos de ${nombre}`}
-                          className="w-20 rounded-lg border border-linea-fuerte bg-white px-2 py-1.5 text-base text-tinta text-right"
+                          className="w-20 rounded-lg border border-linea-fuerte bg-papel px-2 py-1.5 text-base text-tinta text-right"
                         />
                         g
                       </label>

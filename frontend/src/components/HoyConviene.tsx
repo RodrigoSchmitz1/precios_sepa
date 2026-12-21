@@ -46,7 +46,7 @@ function HoyConviene({ vidriera }: Pick<EstadoVidriera, "vidriera">) {
               <span className="shrink-0 font-display text-lg numero">{formatearPesos(promo.precio_promo)}</span>
             </>
           );
-          const clase = "flex items-center gap-2.5 rounded-2xl bg-white text-tinta px-3 py-2";
+          const clase = "flex items-center gap-2.5 rounded-2xl bg-papel text-tinta px-3 py-2";
           return (
             <li key={`${promo.id_producto}-${i}`}>
               {promo.id_producto ? (

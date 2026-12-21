@@ -277,7 +277,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
         etiqueta="📲 Mandar el resultado"
         copiarTexto
         datos={datosParaCompartir}
-        clase="rounded-full bg-white text-marca font-bold text-sm px-4 min-h-11"
+        clase="rounded-full bg-papel text-marca font-bold text-sm px-4 min-h-11"
         claseAviso="text-xs text-white/90 break-all"
       />
     </div>
@@ -354,7 +354,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
               <p className="text-base font-bold numero">{formatearPesos(conTarjeta.sinPromo.total)}</p>
               <p className="text-[11px] text-white/85">{conTarjeta.sinPromo.cadena}, sin promo bancaria</p>
             </div>
-            <div className="rounded-2xl bg-white text-tinta px-3 py-2">
+            <div className="rounded-2xl bg-papel text-tinta px-3 py-2">
               <p className="text-base font-bold numero">{formatearPesos(conTarjeta.mejor.final)}</p>
               <p className="text-[11px] text-tinta-media">{conTarjeta.mejor.cadena.cadena} con tu tarjeta</p>
             </div>

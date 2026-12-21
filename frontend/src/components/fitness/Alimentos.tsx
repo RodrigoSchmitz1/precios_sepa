@@ -120,7 +120,7 @@ export default function Alimentos() {
         }}
         placeholder="Buscar pollo, banana, milanesa…"
         aria-label="Buscar un alimento"
-        className="w-full rounded-2xl border border-linea-fuerte bg-white px-4 py-3 text-base text-tinta"
+        className="w-full rounded-2xl border border-linea-fuerte bg-papel px-4 py-3 text-base text-tinta"
       />
 
       <div role="group" aria-label="Filtro" className="flex flex-wrap gap-2 my-3">

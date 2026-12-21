@@ -76,7 +76,7 @@ export default function PanelConAyudante({ dias, metas, esHoy, children }: Props
       {frase && callada !== frase && !festejando && (
         <p
           data-testid="globo"
-          className="absolute z-20 -top-7 right-[132px] max-w-[190px] rounded-2xl rounded-br-sm bg-white border border-linea px-3 py-2 text-sm font-bold text-tinta leading-snug shadow-flotante pointer-events-none"
+          className="absolute z-20 -top-7 right-[132px] max-w-[190px] rounded-2xl rounded-br-sm bg-papel border border-linea px-3 py-2 text-sm font-bold text-tinta leading-snug shadow-flotante pointer-events-none"
         >
           {frase}
         </p>

@@ -29,7 +29,7 @@ export default function ElegirAyudante({ estado, onGuardar, onCerrar }: { estado
             role="radio"
             aria-checked={mascota === o.id}
             onClick={() => setMascota(o.id)}
-            className={`rounded-2xl border p-2 flex flex-col items-center gap-1 min-h-11 ${mascota === o.id ? "border-marca bg-marca-tenue" : "border-linea-fuerte bg-white"}`}
+            className={`rounded-2xl border p-2 flex flex-col items-center gap-1 min-h-11 ${mascota === o.id ? "border-marca bg-marca-tenue" : "border-linea-fuerte bg-papel"}`}
           >
             {o.id === "ninguna" ? <span className="h-28 grid place-items-center text-2xl" aria-hidden="true">–</span> : <Mascota tipo={o.id} humor="contenta" tamano={112} titulo={`${o.texto}, sonriendo con su musculosa de Changuito`} />}
             <span className="text-sm font-semibold text-tinta">{o.texto}</span>
@@ -44,7 +44,7 @@ export default function ElegirAyudante({ estado, onGuardar, onCerrar }: { estado
           placeholder="Tu apodo"
           autoComplete="nickname"
           onChange={(e) => setApodo(e.target.value)}
-          className="mt-1 block w-full rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta"
+          className="mt-1 block w-full rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta"
         />
       </label>
       <div className="flex items-center gap-3">

@@ -12,7 +12,7 @@ export default function OpcionesParaAnotar({ opciones, momento }: { opciones: Op
   return (
     <ul className="flex flex-col gap-2 mt-2">
       {opciones.map((o) => (
-        <li key={o.id} className="rounded-xl border border-linea bg-white px-3 py-2.5 flex items-center gap-3">
+        <li key={o.id} className="rounded-xl border border-linea bg-papel px-3 py-2.5 flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-tinta">{o.nombre}</p>
             <p className="text-xs text-tinta-media">{o.detalle}</p>

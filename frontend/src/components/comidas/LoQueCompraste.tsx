@@ -131,7 +131,7 @@ export function PorcionDelEnvase({ producto: p, hoy, onAnotar, onVolver }: Porci
           }}
           inputMode="numeric"
           name="gramos"
-          className="w-full sm:w-40 rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta"
+          className="w-full sm:w-40 rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta"
         />
       </label>
       {texto !== "" && !gramos && (

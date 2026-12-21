@@ -127,6 +127,69 @@
   --shadow-flotante: 0 14px 40px rgb(20 20 80 / 0.12);
 }
 
+/*
+  Modo oscuro (guia del rediseño): sigue al sistema. Solo cambia los valores de
+  los tokens; los colores que son fondo de botones (marca, ahorro, alerta) quedan
+  medios para que el texto blanco se lea (>= 4:1), y cuando esos mismos colores
+  se usan como TEXTO se aclaran con las reglas de abajo (6:1 o mas sobre el papel).
+  El mapa y los graficos con teselas siguen claros. Contrastes calculados contra
+  --color-papel #171a30.
+*/
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-lienzo: #0d0f1f;
+    --color-papel: #171a30;
+    --color-papel-hundido: #1e2240;
+    --color-tinta: #eef0fb;
+    --color-tinta-media: #b4bad6;
+    --color-tinta-suave: #98a0c2;
+    --color-linea: #272b4a;
+    --color-linea-fuerte: #343a63;
+    --color-ahorro: #0b8f66;
+    --color-ahorro-hover: #0a7d59;
+    --color-ahorro-tenue: #12362d;
+    --color-ahorro-borde: #1f6b57;
+    --color-marca: #6f55f5;
+    --color-marca-hover: #7f68ff;
+    --color-marca-tenue: #26214f;
+    --color-marca-borde: #4a3fa8;
+    --color-alerta-tenue: #3d1a29;
+    --color-aviso: #f0b94a;
+    --color-aviso-tenue: #3a2d10;
+    --color-dato-verde-tenue: #12362d;
+    --color-dato-ocre-tenue: #3a2410;
+    --color-dato-azul-tenue: #1c2a4f;
+    --color-dato-ciruela-tenue: #3a1c33;
+    --shadow-tarjeta: 0 6px 20px rgb(0 0 0 / 0.35);
+    --shadow-flotante: 0 14px 40px rgb(0 0 0 / 0.5);
+  }
+  .text-marca {
+    color: #9d8cff;
+  }
+  .text-ahorro {
+    color: #3fd0a0;
+  }
+  .text-alerta {
+    color: #ff7a98;
+  }
+  /* --color-tinta es clara en modo oscuro: donde se usa de FONDO (pestaña activa,
+     resumen del dia, avisos) con texto blanco, queda un indigo oscuro; y los telones
+     de los cuadros de dialogo siguen siendo oscuros, no blancos. */
+  .bg-tinta {
+    background-color: #2b2f63;
+  }
+  .bg-tinta\/30 {
+    background-color: rgb(0 0 0 / 0.45);
+  }
+  .bg-tinta\/40 {
+    background-color: rgb(0 0 0 / 0.55);
+  }
+  .bg-tinta\/60 {
+    background-color: rgb(0 0 0 / 0.7);
+  }
+}
+
 /* Los titulos: misma letra que el texto, pero pesada y apretada. Va en base
    para que un font-semibold puesto a mano en un titulo lo pueda pisar. */
 @layer base {

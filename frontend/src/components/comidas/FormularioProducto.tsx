@@ -20,7 +20,7 @@ const CAMPOS: { campo: keyof TablaNutricional; nombre: string; obligatorio: bool
   { campo: "sodio", nombre: "Sodio (mg)", obligatorio: false },
 ];
 
-const CAMPO = "w-full rounded-xl border border-linea-fuerte bg-white px-3 py-2 text-base text-tinta";
+const CAMPO = "w-full rounded-xl border border-linea-fuerte bg-papel px-3 py-2 text-base text-tinta";
 const CAMPO_LEIDO = "w-full rounded-xl border border-marca bg-marca-tenue px-3 py-2 text-base text-tinta";
 
 type Props = {

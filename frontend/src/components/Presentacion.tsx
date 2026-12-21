@@ -141,7 +141,7 @@ export function TarjetaEjemplo({
             </span>
             <span className="block h-2.5 mt-1.5 rounded-full bg-white/20 overflow-hidden" aria-hidden="true">
               <span
-                className="block h-full rounded-full bg-white"
+                className="block h-full rounded-full bg-papel"
                 style={{ width: `${(p.precio_mediano / maximo) * 100}%` }}
               />
             </span>

@@ -21,7 +21,7 @@ function FitnessPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold text-tinta mb-3">Fitness</h1>
-      <nav role="tablist" aria-label="Fitness" className="flex gap-1 p-1 mb-4 rounded-2xl bg-white border border-linea">
+      <nav role="tablist" aria-label="Fitness" className="flex gap-1 p-1 mb-4 rounded-2xl bg-papel border border-linea">
         {PESTANAS.map((p) => (
           <Link
             key={p.id}

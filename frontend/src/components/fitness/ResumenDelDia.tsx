@@ -39,7 +39,7 @@ function Macro({ nombre, valor, meta, grande }: { nombre: string; valor: number;
       ) : null}
       {avance !== null && (
         <div className={`mt-1.5 rounded-full bg-white/15 overflow-hidden ${grande ? "h-2" : "h-1"}`} role="presentation">
-          <div className="h-full rounded-full bg-white transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${Math.round(avance * 100)}%` }} />
+          <div className="h-full rounded-full bg-papel transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${Math.round(avance * 100)}%` }} />
         </div>
       )}
     </div>
