@@ -45,3 +45,11 @@ export function textoDeFalla(error: unknown): string | null {
   if ((error as { motivo?: string } | null)?.motivo === "apagado") return null;
   return error instanceof Error && error.message ? error.message : "No pudimos sumar los puntos de este ticket.";
 }
+
+/**
+ * Lo que se le dice a quien guarda un ticket sin cuenta. En la app de Android no hay inicio de
+ * sesion (hayInicioDeSesion es false): ahi no se promete lo que no se puede cumplir.
+ */
+export function textoSinCuenta(plural: string, hayInicio: boolean): string | null {
+  return hayInicio ? `Con una cuenta, este ticket sumaría ${plural}.` : null;
+}

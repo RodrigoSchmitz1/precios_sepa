@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Gasto, TicketLeido } from "../types";
-import { capitalizar, nombreSegun, textoDeFalla, textoDelResultado, ticketParaPuntos } from "./puntos";
+import { capitalizar, nombreSegun, textoDeFalla, textoDelResultado, textoSinCuenta, ticketParaPuntos } from "./puntos";
 
 const linea = (id: string | null, importe: number) => ({
   descripcion: "x", cantidad: 1, precio_unitario: importe, importe, codigo: null, id_producto: id, nombre: null, categoria: "Otros", vinculo: "ninguno" as const,
@@ -46,5 +46,12 @@ describe("textos de los puntos", () => {
     expect(textoDeFalla(new Error("Los tickets de más de 30 días no suman puntos."))).toBe("Los tickets de más de 30 días no suman puntos.");
     expect(textoDeFalla("raro")).toMatch(/No pudimos sumar/);
     expect(textoDeFalla(Object.assign(new Error("x"), { motivo: "apagado" }))).toBeNull();
+  });
+});
+
+describe("sin cuenta", () => {
+  it("promete puntos solo donde se puede crear una cuenta (en la app de Android no)", () => {
+    expect(textoSinCuenta("puntos Changuito", true)).toBe("Con una cuenta, este ticket sumaría puntos Changuito.");
+    expect(textoSinCuenta("puntos Changuito", false)).toBeNull();
   });
 });

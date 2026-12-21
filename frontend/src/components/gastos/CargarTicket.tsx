@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { leerTicket, obtenerEstadoGastos } from "../../api/client";
 import { estadoDePuntos, sumarTicket } from "../../api/puntos";
 import { useCuenta } from "../../contexto/cuenta";
-import { textoDeFalla, textoDelResultado, ticketParaPuntos } from "../../utils/puntos";
+import { textoDeFalla, textoDelResultado, textoSinCuenta, ticketParaPuntos } from "../../utils/puntos";
+import { hayInicioDeSesion } from "../../utils/sesion";
 import type { ComercioLeido, Gasto, TicketLeido } from "../../types";
 import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, gastoNoSuper, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
@@ -73,7 +74,7 @@ export default function CargarTicket({
     try {
       const e = await estadoDePuntos();
       if (!e.activo) return;
-      if (!cuenta) return setPuntos(`Con una cuenta, este ticket sumaría ${e.nombre.plural}.`);
+      if (!cuenta) return setPuntos(textoSinCuenta(e.nombre.plural, hayInicioDeSesion()));
       if (!params) return setPuntos(`Este ticket no trae CUIT, comprobante y CAE legibles, así que no suma ${e.nombre.plural}.`);
       const r = await sumarTicket(params);
       setPuntos(textoDelResultado(r, e.nombre));
