@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta: Comunidad de Changuito</title>
+<style>
+  :root{--lienzo:#f4f5fb;--papel:#fff;--hundido:#eef0f8;--tinta:#0f1530;--media:#4a5272;--suave:#7a82a1;--linea:#e6e8f2;
+    --marca:#5b3df5;--marca-t:#eeeaff;--ahorro:#087f5b;--ahorro-t:#e3f8ef;--aviso-t:#fff4db;--sombra:0 6px 20px rgb(20 20 80/.08)}
+  @media (prefers-color-scheme:dark){:root{--lienzo:#0d0f1f;--papel:#171a30;--hundido:#1e2240;--tinta:#eef0fb;--media:#b4bad6;--suave:#98a0c2;--linea:#272b4a;
+    --marca:#9d8cff;--marca-t:#26214f;--ahorro:#3fd0a0;--ahorro-t:#12362d;--aviso-t:#3a2d10;--sombra:0 6px 20px rgb(0 0 0/.4)}}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:Manrope,system-ui,"Segoe UI",Roboto,sans-serif;background:#c9cce0;color:var(--tinta);display:flex;justify-content:center;padding:24px 12px}
+  .nota{max-width:380px;font-size:12px;color:#33384f;margin-bottom:10px;text-align:center}
+  .tel{width:375px;height:760px;background:var(--lienzo);border-radius:36px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgb(20 20 80/.35);display:flex;flex-direction:column}
+  .cuerpo{flex:1;overflow-y:auto;padding:16px 16px 96px}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.025em;margin-bottom:4px}
+  h2{font-size:17px;font-weight:800;margin:20px 0 8px}
+  p.sub{font-size:13px;color:var(--media);margin-bottom:12px}
+  .demo{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--aviso-t);color:var(--tinta);border-radius:99px;padding:3px 8px;margin-bottom:10px}
+  .tarjeta{background:var(--papel);border-radius:22px;box-shadow:var(--sombra);padding:14px;margin-bottom:12px;display:block;color:inherit;text-align:left;width:100%;border:0;font:inherit;cursor:pointer}
+  .marca-f{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+  .l1{background:#e0762a}.l2{background:#1a9670}.l3{background:#a8437e}
+  .premio{font-size:20px;font-weight:800;color:var(--ahorro)}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{font-size:11px;font-weight:700;background:var(--hundido);color:var(--media);border-radius:99px;padding:4px 9px}
+  .barra{height:8px;border-radius:99px;background:var(--hundido);overflow:hidden;margin-top:10px}
+  .barra i{display:block;height:100%;background:var(--marca);border-radius:99px}
+  .btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:inherit;font-weight:800;color:#fff;background:linear-gradient(120deg,#3b1fd6,#5b3df5 50%,#1294c4);cursor:pointer;margin-top:12px}
+  .btn.sec{background:var(--papel);color:var(--marca);box-shadow:var(--sombra)}
+  ol,ul{padding-left:18px;font-size:13px;color:var(--media);line-height:1.5}
+  .atras{background:none;border:0;color:var(--marca);font:inherit;font-weight:700;font-size:13px;margin-bottom:10px;cursor:pointer}
+  input{width:100%;border:1px solid var(--linea);background:var(--papel);color:var(--tinta);border-radius:14px;padding:12px;font:inherit;font-size:16px;margin-top:6px}
+  .grilla{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .mini{aspect-ratio:9/14;border-radius:14px;display:flex;align-items:flex-end;padding:8px;color:#fff;font-size:11px;font-weight:700;background:linear-gradient(160deg,#5b3df5,#1294c4)}
+  .mini.b{background:linear-gradient(160deg,#a8437e,#e0762a)}.mini.c{background:linear-gradient(160deg,#1a9670,#3e6fd0)}
+  .persona{display:flex;align-items:center;gap:10px}
+  .foto{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#5b3df5,#00b8c4);flex:none}
+  .nav{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:end;background:color-mix(in srgb,var(--papel) 80%,transparent);backdrop-filter:blur(20px);border-top:1px solid var(--linea);padding-bottom:10px}
+  .nav button{background:none;border:0;font:inherit;font-size:11px;font-weight:600;color:var(--suave);min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:default}
+  .nav .on{color:var(--marca)}
+  .nav .c span{margin-top:-26px;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:22px;background:linear-gradient(120deg,#3b1fd6,#5b3df5 50%,#1294c4);border:4px solid var(--papel)}
+  .pantalla{display:none}.pantalla.activa{display:block}
+  .regla{font-size:11px;color:var(--suave);margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div>
+<p class="nota"><b>Maqueta de Comunidad</b> — todo es de ejemplo (marcas y personas ficticias). No promete premios reales: la sección solo se publica cuando haya una marca con un beneficio concreto.</p>
+<div class="tel">
+<div class="cuerpo">
+
+<!-- 1. DESAFÍOS -->
+<section class="pantalla activa" id="desafios">
+  <h1>Comunidad</h1>
+  <p class="sub">Desafíos de marcas: comprás, probás, contás y la marca elige.</p>
+  <span class="demo">Ejemplo</span>
+  <button class="tarjeta" onclick="ir('detalle')">
+    <div class="marca-f"><div class="logo l1">Y</div><div><b>Yerba Ejemplo</b><div style="font-size:12px;color:var(--suave)">Desafío activo</div></div></div>
+    <div class="premio">Un año de yerba</div>
+    <div style="font-size:13px;color:var(--media);margin-top:2px">Mostrá cómo la tomás con tu ticket de compra.</div>
+    <div class="meta"><span class="chip">3 cupos</span><span class="chip">Hasta el 15/01</span><span class="chip">128 participan</span></div>
+    <div class="barra"><i style="width:64%"></i></div>
+  </button>
+  <button class="tarjeta" onclick="ir('detalle')">
+    <div class="marca-f"><div class="logo l2">A</div><div><b>Aceites Ejemplo</b><div style="font-size:12px;color:var(--suave)">Desafío activo</div></div></div>
+    <div class="premio">Kit de cocina</div>
+    <div style="font-size:13px;color:var(--media);margin-top:2px">Tu receta de domingo con el aceite.</div>
+    <div class="meta"><span class="chip">5 cupos</span><span class="chip">Hasta el 31/01</span><span class="chip">41 participan</span></div>
+    <div class="barra"><i style="width:28%"></i></div>
+  </button>
+  <h2>Elegidos por las marcas</h2>
+  <div class="grilla">
+    <button class="mini" style="border:0;cursor:pointer" onclick="ir('elegidos')">Juli · Yerba Ejemplo</button>
+    <button class="mini b" style="border:0;cursor:pointer" onclick="ir('elegidos')">Marcos · Aceites</button>
+    <button class="mini c" style="border:0;cursor:pointer" onclick="ir('elegidos')">Ana · Yerba</button>
+  </div>
+  <p class="regla">Sin rankings por puntos: los elegidos los decide la marca.</p>
+</section>
+
+<!-- 2. DETALLE -->
+<section class="pantalla" id="detalle">
+  <button class="atras" onclick="ir('desafios')">← Comunidad</button>
+  <div class="marca-f"><div class="logo l1">Y</div><div><b>Yerba Ejemplo</b></div></div>
+  <h1>Un año de yerba</h1>
+  <p class="sub">3 cupos · hasta el 15/01 · 128 participan</p>
+  <h2>Qué pide la marca</h2>
+  <p class="sub">Un video corto tomando la yerba, mostrando el paquete.</p>
+  <h2>Requisito</h2>
+  <ul><li>Haber comprado el producto: tu ticket en Changuito lo comprueba.</li></ul>
+  <h2>Cómo publicar</h2>
+  <ol><li>Instagram, en colaboración con Changuito; o</li><li>TikTok, mencionando a @changuito y a la marca.</li></ol>
+  <h2>Pegá el link de tu video</h2>
+  <input placeholder="https://www.instagram.com/reel/…" aria-label="Link de tu video">
+  <button class="btn" onclick="alert('Maqueta: acá se enviaría el link.')">Enviar mi video</button>
+  <p class="regla">El video queda en tu red social; Changuito guarda el link y una miniatura.</p>
+</section>
+
+<!-- 3. ELEGIDOS -->
+<section class="pantalla" id="elegidos">
+  <button class="atras" onclick="ir('desafios')">← Comunidad</button>
+  <h1>Elegidos</h1>
+  <p class="sub">Ganadores de desafíos anteriores. Al tocar, el video se abre en su red.</p>
+  <button class="tarjeta" onclick="ir('perfil')">
+    <div class="persona"><div class="foto"></div><div><b>Juli · Tandil</b><div style="font-size:12px;color:var(--suave)">Ganó: Un año de yerba</div></div></div>
+    <div class="grilla" style="margin-top:10px"><div class="mini">▶ Reel</div></div>
+  </button>
+  <button class="tarjeta" onclick="ir('perfil')">
+    <div class="persona"><div class="foto" style="background:linear-gradient(135deg,#a8437e,#e0762a)"></div><div><b>Marcos · Rosario</b><div style="font-size:12px;color:var(--suave)">Ganó: Kit de cocina</div></div></div>
+    <div class="grilla" style="margin-top:10px"><div class="mini b">▶ TikTok</div></div>
+  </button>
+</section>
+
+<!-- 4. PERFIL -->
+<section class="pantalla" id="perfil">
+  <button class="atras" onclick="ir('elegidos')">← Elegidos</button>
+  <div class="persona"><div class="foto"></div><div><h1 style="font-size:22px">Juli</h1><div style="font-size:12px;color:var(--suave)">Tandil</div></div></div>
+  <div class="tarjeta" style="margin-top:14px;cursor:default">
+    <div style="font-size:12px;color:var(--suave)">Saldo de puntos</div>
+    <div class="premio" style="color:var(--marca)">1.240</div>
+  </div>
+  <h2>Lo que más compra</h2>
+  <p class="sub">Yerba, lácteos y limpieza. <span class="chip">Lo autorizó ella</span></p>
+  <h2>Desafíos ganados</h2>
+  <p class="sub">1 — Un año de yerba (Yerba Ejemplo)</p>
+  <h2>Sus videos</h2>
+  <div class="grilla"><div class="mini">▶</div><div class="mini b">▶</div><div class="mini c">▶</div></div>
+</section>
+
+<!-- 5. MARCA -->
+<section class="pantalla" id="marca">
+  <button class="atras" onclick="ir('desafios')">← Comunidad</button>
+  <div class="marca-f"><div class="logo l1" style="width:56px;height:56px;font-size:24px">Y</div><h1>Yerba Ejemplo</h1></div>
+  <h2>Sus desafíos</h2>
+  <button class="tarjeta" onclick="ir('detalle')"><div class="premio">Un año de yerba</div><div class="meta"><span class="chip">3 cupos</span><span class="chip">Hasta el 15/01</span></div></button>
+  <h2>Sus ganadores</h2>
+  <div class="grilla"><div class="mini">Juli</div><div class="mini c">Ana</div></div>
+  <h2>Sus productos con promo hoy</h2>
+  <div class="tarjeta" style="cursor:default"><b>Yerba Ejemplo 1 kg</b><div class="sub" style="margin:0">20% con tu banco · cerca tuyo</div></div>
+</section>
+
+</div>
+
+<nav class="nav" aria-label="Secciones">
+  <button onclick="ir('desafios')">🔥<span>Inicio</span></button>
+  <button>💸<span>Gastos</span></button>
+  <button class="c"><span>📷</span>Ticket</button>
+  <button>🥗<span>Fitness</span></button>
+  <button class="on" onclick="ir('desafios')">🤝<span>Comunidad</span></button>
+</nav>
+</div>
+<p class="nota" style="margin-top:10px">Probá: tocá un desafío, un elegido o <a href="#" onclick="ir('marca');return false">la página de la marca</a>. En modo oscuro del sistema cambia solo.</p>
+</div>
+<script>
+function ir(id){document.querySelectorAll('.pantalla').forEach(p=>p.classList.toggle('activa',p.id===id));document.querySelector('.cuerpo').scrollTop=0}
+</script>
+</body>
+</html>
