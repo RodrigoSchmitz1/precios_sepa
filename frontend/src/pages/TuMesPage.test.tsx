@@ -8,7 +8,7 @@ import BotonMas from "../components/MenuMas";
 import { gastoAMano, guardarGastos, hoyEnArgentina } from "../utils/gastos";
 import { guardarPresupuesto } from "../utils/presupuesto";
 import { sumarDias } from "../utils/topes";
-import { compartirAhorro } from "../utils/ahorroImagen";
+import { compartirAhorro, compartirAhorroDelMes } from "../utils/ahorroImagen";
 import TuMesPage from "./TuMesPage";
 
 /* openspec socios-fundadores. */
@@ -23,7 +23,10 @@ vi.mock("../api/client", () => ({
   cotizarLista: () => Promise.resolve({ productos: api.productos }),
   obtenerEstadoSenales: () => Promise.resolve({ activas: false }),
 }));
-vi.mock("../utils/ahorroImagen", () => ({ compartirAhorro: vi.fn(() => Promise.resolve("compartida")) }));
+vi.mock("../utils/ahorroImagen", () => ({
+  compartirAhorro: vi.fn(() => Promise.resolve("compartida")),
+  compartirAhorroDelMes: vi.fn(() => Promise.resolve("compartida")),
+}));
 vi.mock("../contexto/zona", () => ({ useZona: () => ({ zona: api.zona }) }));
 
 let contenedor: HTMLDivElement;
@@ -160,5 +163,33 @@ describe("el ahorro con los tickets (ahorro-por-ticket)", () => {
     const boton = [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Compartir")!;
     await act(async () => boton.click());
     expect(vi.mocked(compartirAhorro)).toHaveBeenCalledWith(7000, hoy.slice(0, 7));
+  });
+});
+
+describe("compartir mi ahorro al cerrar el mes (compartir-mi-ahorro)", () => {
+  const conAhorro = () =>
+    guardarGastos([{ ...gastoAMano("Coto", "2026-11-10", 100000, 1), pago: { entidad: "Galicia", tipo: "descuento" as const, porcentaje: 20, ahorro: 38400 } }]);
+  afterEach(() => vi.useRealTimers());
+
+  it("del 1 al 5 ofrece compartir el mes que cerró, y 'Ahora no' lo saca", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T15:00:00Z"));
+    conAhorro();
+    await pintar(<TuMesPage />);
+    expect(texto()).toContain("Cerraste noviembre ahorrando $ 38.400");
+    const boton = [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Compartir" && b.closest('[aria-label="Cierre del mes"]'))!;
+    await act(async () => boton.click());
+    expect(vi.mocked(compartirAhorroDelMes)).toHaveBeenCalledWith(38400, "2026-11");
+    const ahoraNo = [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Ahora no")!;
+    await act(async () => ahoraNo.click());
+    expect(texto()).not.toContain("Cerraste noviembre");
+  });
+
+  it("el día 9 no ofrece nada", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T15:00:00Z"));
+    conAhorro();
+    await pintar(<TuMesPage />);
+    expect(texto()).not.toContain("Cerraste noviembre");
   });
 });

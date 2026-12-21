@@ -4,6 +4,10 @@ import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
 import type { Gasto } from "../../types";
 import { formatearPesos } from "../../utils/formato";
 import { ahorroDelTicket } from "../../utils/ahorroDelMes";
+import { compartirAhorroDelMes } from "../../utils/ahorroImagen";
+import { ahorroDeUnMes, AHORRO_MINIMO_PARA_COMPARTIR } from "../../utils/tuMes";
+import { descartarTicket, ticketDescartado } from "../../utils/ofertasDescartadas";
+import { mesDe } from "../../utils/resumenGastos";
 import { esCadenaDelTicket } from "../../utils/comparacionTicket";
 import { nombreCadena } from "../../utils/nombres";
 import { fechaLocal, leerDias } from "../../utils/comidasGuardadas";
@@ -63,6 +67,7 @@ export default function TicketRecienLeido({
   gasto,
   sinZona = false,
   comparando = false,
+  gastos = [],
   onCerrar,
 }: {
   gasto: Gasto;
@@ -70,6 +75,8 @@ export default function TicketRecienLeido({
   sinZona?: boolean;
   /** La cotizacion de la zona todavia no llego. */
   comparando?: boolean;
+  /** Todos los gastos: el total del mes para compartir (openspec compartir-mi-ahorro). */
+  gastos?: Gasto[];
   onCerrar: () => void;
 }) {
   const reducido = useMovimientoReducido();
@@ -86,6 +93,15 @@ export default function TicketRecienLeido({
 
   const ahorro = ahorroDelTicket(gasto);
   const { comparacion } = gasto;
+  const [oferta, setOferta] = useState(() => !ticketDescartado(gasto.id));
+  const [aviso, setAviso] = useState("");
+  const mes = mesDe(gasto.fecha);
+  const totalDelMes = ahorroDeUnMes(gastos.some((g) => g.id === gasto.id) ? gastos : [...gastos, gasto], mes);
+  const puedeCompartir = oferta && ahorro.total >= AHORRO_MINIMO_PARA_COMPARTIR;
+  async function compartir() {
+    const r = await compartirAhorroDelMes(totalDelMes, mes);
+    setAviso(r === "descargada" ? "Imagen descargada" : r === "fallo" ? "No se pudo armar la imagen en este navegador" : "");
+  }
 
   useEffect(() => {
     caja.current?.scrollIntoView?.({ block: "nearest" });
@@ -119,6 +135,27 @@ export default function TicketRecienLeido({
                 <Parte rotulo="Promos de góndola" monto={ahorro.gondola} />
                 <Parte rotulo="Tu banco o billetera" monto={ahorro.banco} />
               </dl>
+            </div>
+          )}
+          {puedeCompartir && (
+            <div className="mt-3">
+              <p className="text-sm">Este mes ya ahorraste {formatearPesos(totalDelMes)}. ¿Se lo contás a alguien?</p>
+              <div className="flex gap-4">
+                <button type="button" onClick={compartir} className="min-h-11 text-sm font-bold underline underline-offset-2">
+                  Compartir mi ahorro
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    descartarTicket(gasto.id);
+                    setOferta(false);
+                  }}
+                  className="min-h-11 text-sm text-panel-suave"
+                >
+                  Ahora no
+                </button>
+              </div>
+              <p role="status" className="text-sm text-panel-suave">{aviso}</p>
             </div>
           )}
           {comparacion ? (

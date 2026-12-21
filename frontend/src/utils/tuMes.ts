@@ -550,3 +550,33 @@ export function registrarFundador(propios: Gasto[], cierre: string | null = FECH
   guardarFundador(fundador);
   return fundador;
 }
+
+/* --- Compartir mi ahorro (openspec compartir-mi-ahorro) ------------------ */
+
+/** Desde cuanto se ofrece compartir: vale para un ticket y para el total de un mes. */
+export const AHORRO_MINIMO_PARA_COMPARTIR = 5000;
+/** El cierre del mes se ofrece del dia 1 al 5 del mes siguiente. */
+export const DIAS_DE_CIERRE = 5;
+
+/** El ahorro de un mes ("AAAA-MM"): la suma del ahorro de sus gastos, sin ejemplos. */
+export function ahorroDeUnMes(gastos: Gasto[], mes: string): number {
+  return ahorroDelMes(gastos.filter((g) => !g.id.startsWith(PREFIJO_EJEMPLO) && mesDe(g.fecha) === mes)).total;
+}
+
+/** El mes anterior a "AAAA-MM". */
+function mesAnterior(mes: string): string {
+  const [a, m] = mes.split("-").map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/**
+ * La oferta de compartir al cerrar el mes: del dia 1 al 5, el total del mes que
+ * termino si llega al minimo y no se descarto. null si no corresponde.
+ */
+export function ofertaDeCierre(gastos: Gasto[], hoy: string, descartados: string[]): { mes: string; total: number } | null {
+  if (Number(hoy.slice(8, 10)) > DIAS_DE_CIERRE) return null;
+  const mes = mesAnterior(mesDe(hoy));
+  if (descartados.includes(mes)) return null;
+  const total = ahorroDeUnMes(gastos, mes);
+  return total >= AHORRO_MINIMO_PARA_COMPARTIR ? { mes, total } : null;
+}

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Gasto, GastoFijo, LineaGasto, PromoBancaria } from "../types";
-import { textoDeImagen } from "./ahorroImagen";
+import { textoDeImagen, textoDeImagenDelMes } from "./ahorroImagen";
 import { gastoAMano, gastoNoSuper, guardarGastos } from "./gastos";
 import { leerTarjeta, primeraCuotaSegunCierre, CLAVE_TARJETA, type ConsumoTarjeta, type TarjetaCredito } from "./tarjetaCredito";
 import {
@@ -11,6 +11,9 @@ import {
   productosParaGrupos,
   agendaDeLaPlata,
   ahorroAcumulado,
+  ahorroDeUnMes,
+  ofertaDeCierre,
+  AHORRO_MINIMO_PARA_COMPARTIR,
   frasesDelMes,
   leerFundador,
   leerGastosPropios,
@@ -193,6 +196,38 @@ describe("el ahorro acumulado", () => {
   it("la imagen no dice gastos, productos ni súper", () => {
     const lineas = textoDeImagen(45000, "2026-12", "https://changuito.example").map((l) => l.replace(/\u00a0/g, " "));
     expect(lineas).toEqual(["Changuito", "Me ayudó a ahorrar", "$ 45.000", "desde diciembre 2026", "changuito.example"]);
+  });
+});
+
+describe("compartir mi ahorro", () => {
+  const con = (fecha: string, ahorro: number, recibido?: "si" | "no") => compra(fecha, 100000, { pago: { ...pago, ahorro, recibido } });
+
+  it("el ahorro de un mes es el de la pantalla: sin otros meses ni reintegros no recibidos", () => {
+    const g = [con("2026-11-03", 39000), con("2026-11-20", 2000, "no"), con("2026-12-02", 6000)];
+    expect(ahorroDeUnMes(g, "2026-11")).toBe(39000);
+    expect(ahorroDeUnMes(g, "2026-11")).toBe(ahorroAcumulado(g.slice(0, 2), "2026-11-30").total);
+  });
+
+  it("el cierre se ofrece del dia 1 al 5 si llega al minimo", () => {
+    const g = [con("2026-11-03", 38400)];
+    expect(ofertaDeCierre(g, "2026-12-01", [])).toEqual({ mes: "2026-11", total: 38400 });
+    expect(ofertaDeCierre(g, "2026-12-05", [])).not.toBeNull();
+    expect(ofertaDeCierre(g, "2026-12-06", [])).toBeNull();
+  });
+
+  it("no se ofrece con ahorro bajo, sin gastos ni descartado", () => {
+    expect(ofertaDeCierre([con("2026-11-03", AHORRO_MINIMO_PARA_COMPARTIR - 1)], "2026-12-02", [])).toBeNull();
+    expect(ofertaDeCierre([], "2026-12-02", [])).toBeNull();
+    expect(ofertaDeCierre([con("2026-11-03", 38400)], "2026-12-02", ["2026-11"])).toBeNull();
+  });
+
+  it("en enero mira diciembre del año anterior", () => {
+    expect(ofertaDeCierre([con("2026-12-03", 9000)], "2027-01-02", [])).toEqual({ mes: "2026-12", total: 9000 });
+  });
+
+  it("la imagen del mes dice solo marca, frase, cifra, mes y enlace", () => {
+    const lineas = textoDeImagenDelMes(38400, "2026-12", "https://changuito.example").map((l) => l.replace(/\u00a0/g, " "));
+    expect(lineas).toEqual(["Changuito", "Ahorré", "$ 38.400", "en diciembre 2026", "changuito.example"]);
   });
 });
 

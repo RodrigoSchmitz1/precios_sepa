@@ -3597,3 +3597,13 @@ Se probó leer la tabla en el teléfono (OCR de ML Kit y reglas propias) con 10 
 | Originales (3024×4032) | 3 de 10 | 37 de 77 |
 
 Fallan los envases curvos o torcidos, donde no se logra juntar cada nombre con su número. Las reglas se ajustaron mirando esos mismos envases, así que la cifra es optimista. Se descarta el lector (copia en `datos_privados/lector_descartado/`) y la app suma solo el escáner de códigos. La medición del OCR de tickets sigue pendiente.
+
+## 2026-12-21 — Compartir mi ahorro (openspec compartir-mi-ahorro)
+
+La imagen de ahorro para WhatsApp pasa a decir "Ahorré $ X en <mes>" y se ofrece en dos momentos, siempre como una línea y un botón (nunca una ventana): después de un ticket cuyo ahorro llega a $ 5.000 (muestra el total del mes con ese ticket) y del día 1 al 5 del mes siguiente, arriba de Tu mes. Ambas tienen "Ahora no", que se recuerda en el teléfono.
+
+- **Un solo mínimo:** `AHORRO_MINIMO_PARA_COMPARTIR` ($ 5.000) en `utils/tuMes.ts`, para ticket y cierre. Es un supuesto de arranque; mirarlo tras unas semanas de uso real.
+- **Una sola cifra:** `ahorroDeUnMes` la leen la tarjeta del ticket, el cierre y la imagen.
+- **La imagen no lleva datos personales:** solo Changuito, frase, cifra, mes y enlace; un test fija la lista. Texto al compartir: solo el enlace.
+- **Costo cero:** todo se calcula en el teléfono; sin consultas a BigQuery ni pedidos nuevos a la API.
+- Sin rachas, niveles, insignias ni confeti.

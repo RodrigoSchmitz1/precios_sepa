@@ -18,6 +18,17 @@ export function textoDeImagen(total: number, desde: string, enlace: string): str
   ];
 }
 
+/** La imagen del ahorro de un mes ("AAAA-MM"): "Ahorré $ X en diciembre 2026" (openspec compartir-mi-ahorro). */
+export function textoDeImagenDelMes(total: number, mes: string, enlace: string): string[] {
+  return [
+    "Changuito",
+    "Ahorré",
+    formatearPesos(total),
+    `en ${mesEnPalabras(`${mes}-01`)} ${mes.slice(0, 4)}`,
+    enlace.replace(/^https?:\/\//, ""),
+  ];
+}
+
 function dibujar([marca, frase, cifra, desde, enlace]: string[]): Promise<Blob | null> {
   const lienzo = document.createElement("canvas");
   lienzo.width = lienzo.height = LADO;
@@ -48,9 +59,18 @@ function dibujar([marca, frase, cifra, desde, enlace]: string[]): Promise<Blob |
 export type ResultadoImagen = "compartida" | "descargada" | "cancelada" | "fallo";
 
 /** Abre el menu de compartir con la imagen; donde no se puede, la descarga. */
-export async function compartirAhorro(total: number, desde: string, enlace = origenPublico()): Promise<ResultadoImagen> {
+export function compartirAhorro(total: number, desde: string, enlace = origenPublico()): Promise<ResultadoImagen> {
+  return compartirLineas(textoDeImagen(total, desde, enlace), enlace);
+}
+
+/** Lo mismo con el ahorro de un mes ("AAAA-MM"). */
+export function compartirAhorroDelMes(total: number, mes: string, enlace = origenPublico()): Promise<ResultadoImagen> {
+  return compartirLineas(textoDeImagenDelMes(total, mes, enlace), enlace);
+}
+
+async function compartirLineas(lineas: string[], enlace: string): Promise<ResultadoImagen> {
   try {
-    const imagen = await dibujar(textoDeImagen(total, desde, enlace));
+    const imagen = await dibujar(lineas);
     if (!imagen) return "fallo";
     const archivo = new File([imagen], "changuito-ahorro.png", { type: "image/png" });
     if (typeof navigator.share === "function" && navigator.canShare?.({ files: [archivo] })) {

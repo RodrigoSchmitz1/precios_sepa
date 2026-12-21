@@ -87,4 +87,21 @@ describe("resultado después del ticket", () => {
     expect(sin).toContain("Con esta foto quedó cargado tu gasto.");
     expect(sin).not.toMatch(/Fitness|comidas/);
   });
+
+  it("ofrece compartir el ahorro del mes si el ticket llega al mínimo, y no insiste tras 'Ahora no'", async () => {
+    window.localStorage.clear();
+    const t = await ver(gasto());
+    expect(t).toContain("Este mes ya ahorraste $ 5.000");
+    expect(t).toContain("Compartir mi ahorro");
+    const ahoraNo = [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Ahora no")!;
+    await act(async () => ahoraNo.click());
+    expect(contenedor.textContent).not.toContain("Compartir mi ahorro");
+    expect(await ver(gasto())).not.toContain("Compartir mi ahorro");
+  });
+
+  it("con poco ahorro no ofrece compartir", async () => {
+    window.localStorage.clear();
+    const t = await ver(gasto({ id: "poco", comparacion: undefined }), { sinZona: true });
+    expect(t).not.toContain("Compartir mi ahorro");
+  });
 });

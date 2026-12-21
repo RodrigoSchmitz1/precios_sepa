@@ -751,6 +751,7 @@ function GastosPage() {
             gasto={gastos.find((g) => g.id === recienLeido.id) ?? recienLeido}
             sinZona={!zona}
             comparando={comparando}
+            gastos={gastos}
             onCerrar={() => setRecienLeido(null)}
           />
         )}

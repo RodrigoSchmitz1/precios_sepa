@@ -12,7 +12,8 @@ import PanelPrincipal from "../components/paneles/PanelPrincipal";
 import { useCuenta } from "../contexto/cuenta";
 import { usePromosBancarias } from "../contexto/usePromosBancarias";
 import { useZona } from "../contexto/zona";
-import { compartirAhorro } from "../utils/ahorroImagen";
+import { compartirAhorro, compartirAhorroDelMes } from "../utils/ahorroImagen";
+import { descartarMes, mesesDescartados } from "../utils/ofertasDescartadas";
 import { formatearPesos, mesEnPalabras, porcentajeEntero } from "../utils/formato";
 import { hoyEnArgentina, leerCoberturaMinima, leerGastos } from "../utils/gastos";
 import { leerFijos } from "../utils/gastosFijos";
@@ -24,6 +25,7 @@ import { useTarjetas } from "../utils/tarjetas";
 import {
   agendaDeLaPlata,
   ahorroAcumulado,
+  ofertaDeCierre,
   frasesDelMes,
   gastosConFijos,
   GRUPOS,
@@ -215,6 +217,15 @@ function TuMesPage() {
     setAviso(r === "descargada" ? "Imagen descargada" : r === "fallo" ? "No se pudo armar la imagen en este navegador" : "");
   }
 
+  const [avisoCierre, setAvisoCierre] = useState("");
+  const [descartados, setDescartados] = useState(mesesDescartados);
+  const cierre = ofertaDeCierre(gastos, hoy, descartados);
+  async function compartirCierre() {
+    if (!cierre) return;
+    const r = await compartirAhorroDelMes(cierre.total, cierre.mes);
+    setAvisoCierre(r === "descargada" ? "Imagen descargada" : r === "fallo" ? "No se pudo armar la imagen en este navegador" : "");
+  }
+
   const pasado = queda.avance?.estado === "pasado";
 
   return (
@@ -258,6 +269,30 @@ function TuMesPage() {
             )}
           </PanelPrincipal>
 
+          {cierre && (
+            <section aria-label="Cierre del mes" className="tarjeta p-4 mb-4">
+              <p className="text-sm font-bold text-tinta numero">
+                Cerraste {mesEnPalabras(`${cierre.mes}-01`)} ahorrando {formatearPesos(cierre.total)}
+              </p>
+              <div className="flex gap-4">
+                <button type="button" onClick={compartirCierre} className="min-h-11 px-1 text-sm font-bold text-marca">
+                  Compartir
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    descartarMes(cierre.mes);
+                    setDescartados(mesesDescartados());
+                  }}
+                  className="min-h-11 px-1 text-sm text-tinta-media"
+                >
+                  Ahora no
+                </button>
+              </div>
+              <p role="status" className="text-sm text-tinta-media">{avisoCierre}</p>
+            </section>
+          )}
+
           {ahorro.total > 0 && (
             <section aria-labelledby="titulo-ahorro" className="tarjeta p-5 mb-4">
               <h2 id="titulo-ahorro" className="text-base font-bold text-tinta">
@@ -270,6 +305,10 @@ function TuMesPage() {
                 desde{" "}
                 {mesEnPalabras(`${ahorro.desde}-01`)} {ahorro.desde!.slice(0, 4)}
               </p>
+              <button type="button" onClick={compartir} className="min-h-11 px-1 text-sm font-bold text-marca">
+                Compartir
+              </button>
+              <p role="status" className="text-sm text-tinta-media">{aviso}</p>
               <dl className="mt-2 grid gap-1 text-sm">
                 {[
                   ["Frente al súper más caro de tu zona", ahorro.zona],
@@ -288,10 +327,6 @@ function TuMesPage() {
               {ahorro.pendiente > 0 && (
                 <p className="mt-1 text-sm font-semibold text-tinta numero">{formatearPesos(ahorro.pendiente)} todavía te los tienen que devolver</p>
               )}
-              <button type="button" onClick={compartir} className="mt-2 min-h-11 px-1 text-sm font-bold text-marca">
-                Compartir
-              </button>
-              <p role="status" className="text-sm text-tinta-media">{aviso}</p>
               <ComoSeCalcula>
                 <p>Suma, de cada gasto, los descuentos impresos en el ticket, las promos de banco o billetera que usaste y cuánto menos pagaste que en el súper más caro de tu zona, a precio de lista y con los precios del día en que lo cargaste. Esos precios son por cadena para todo el país. Un reintegro que marcaste como no llegado no cuenta.</p>
               </ComoSeCalcula>
