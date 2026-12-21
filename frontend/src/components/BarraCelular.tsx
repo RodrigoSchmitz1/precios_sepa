@@ -2,6 +2,7 @@ import { NavLink, Link } from "react-router";
 import { useLista } from "../contexto/lista";
 import { BARRA_CELULAR, RUTA_CARGAR_TICKET } from "../utils/secciones";
 import { useFotosActivas } from "../contexto/useFotosActivas";
+import { vibrar } from "../utils/app/vibrar";
 
 /** El numero de productos de la lista, sobre el icono de "Mi compra". */
 function ContadorLista() {
@@ -75,7 +76,7 @@ export default function BarraCelular() {
         ))}
         <li>
           {/* Cargar un gasto es el gesto que la app quiere instalar: va destacado en el centro. */}
-          <Link to={RUTA_CARGAR_TICKET} viewTransition className={`${CLASE_BOTON} text-tinta`}>
+          <Link to={RUTA_CARGAR_TICKET} viewTransition onClick={() => void vibrar()} className={`${CLASE_BOTON} text-tinta`}>
             <span
               aria-hidden="true"
               className="-mt-7 grid place-items-center w-14 h-14 rounded-2xl fondo-marca text-white text-2xl border-4 border-papel shadow-[0_10px_20px_-8px_rgb(74_47_224/0.7)]"

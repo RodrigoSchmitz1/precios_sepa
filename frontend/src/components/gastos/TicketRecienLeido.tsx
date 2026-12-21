@@ -14,6 +14,7 @@ import { nombreCadena } from "../../utils/nombres";
 import { fechaLocal, leerDias } from "../../utils/comidasGuardadas";
 import { idsComprados, loQueCompraste } from "../../utils/loQueCompraste";
 import { useNutricionDeProductos } from "../../utils/nutricionDeProductos";
+import { vibrar } from "../../utils/app/vibrar";
 import FotoProducto from "../FotoProducto";
 
 /*
@@ -107,6 +108,11 @@ export default function TicketRecienLeido({
     setAviso(r === "descargada" ? "Imagen descargada" : r === "fallo" ? "No se pudo armar la imagen en este navegador" : "");
   }
 
+  // Un golpecito de exito cuando aparece el ahorro (solo en la app de Android).
+  const hayAhorro = resumen && ahorro.total > 0;
+  useEffect(() => {
+    if (hayAhorro) void vibrar("exito");
+  }, [hayAhorro]);
   useEffect(() => {
     caja.current?.scrollIntoView?.({ block: "nearest" });
   }, []);
