@@ -36,11 +36,13 @@ function FitnessPage() {
         ))}
       </nav>
       <AyudanteDeFitness enHoy={activa === "hoy"} />
-      <Suspense fallback={<p className="text-sm text-tinta-suave">Cargando…</p>}>
-        {activa === "hoy" && <Hoy />}
-        {activa === "progreso" && <Progreso />}
-        {activa === "alimentos" && <Alimentos />}
-      </Suspense>
+      <div key={activa} className="aparece">
+        <Suspense fallback={<p className="text-sm text-tinta-suave">Cargando…</p>}>
+          {activa === "hoy" && <Hoy />}
+          {activa === "progreso" && <Progreso />}
+          {activa === "alimentos" && <Alimentos />}
+        </Suspense>
+      </div>
     </div>
   );
 }

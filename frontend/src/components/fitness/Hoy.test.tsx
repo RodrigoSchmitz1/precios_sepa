@@ -13,6 +13,8 @@ import Hoy from "./Hoy";
 /* Mis comidas (openspec registro-de-comidas). */
 
 vi.mock("../../api/cuentas", () => ({ pedir: vi.fn() }));
+// Las cifras de Hoy cuentan hacia arriba; aca se leen ya en su valor final.
+vi.mock("../../contexto/useMovimientoReducido", () => ({ useMovimientoReducido: () => true }));
 
 vi.mock("../../api/client", () => ({
   obtenerCortes: vi.fn(),

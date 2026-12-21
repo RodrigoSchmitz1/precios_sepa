@@ -554,7 +554,7 @@ function Renglon({ anotacion: a, onGramos, onPrecio, onBorrar, onCopiar }: Rengl
     setEditandoPrecio(false);
   };
   return (
-    <li className="px-4 py-3">
+    <li className="aparece px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-tinta break-words">{a.nombre}</p>

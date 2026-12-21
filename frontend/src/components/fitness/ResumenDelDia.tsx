@@ -2,6 +2,7 @@ import type { Metas, Valores } from "../../utils/comidas";
 import { formatearKcal } from "../../utils/comidas";
 import { avanceDelAnillo } from "./anillo";
 import { formatearValor } from "../../utils/nutricion";
+import { useNumeroQueCuenta } from "../../contexto/useNumeroQueCuenta";
 
 /*
   El resumen de Hoy (openspec seccion-fitness): un anillo con lo consumido
@@ -47,6 +48,9 @@ function Macro({ nombre, valor, meta, grande }: { nombre: string; valor: number;
 export default function ResumenDelDia({ total, metas, frase, onPonerMeta, grande = false }: Props) {
   const avance = avanceDelAnillo(total.kcal, metas.kcal);
   const faltante = metas.kcal ? metas.kcal - total.kcal : null;
+  // Al anotar una comida las cifras suben contando y el anillo se llena; el anillo, en CSS.
+  const kcalQueCuenta = useNumeroQueCuenta(total.kcal);
+  const porcentajeQueCuenta = useNumeroQueCuenta((avance ?? 0) * 100);
   return (
     <section aria-label="Total del día" className="rounded-3xl bg-tinta text-white p-5 mb-3">
       <div className={grande ? "flex flex-col gap-4" : "flex items-center gap-5"}>
@@ -62,7 +66,8 @@ export default function ResumenDelDia({ total, metas, frase, onPonerMeta, grande
                 stroke="white"
                 strokeWidth="10"
                 strokeLinecap="round"
-                strokeDasharray={`${avance * CIRCUNFERENCIA} ${CIRCUNFERENCIA}`}
+                style={{ strokeDasharray: `${avance * CIRCUNFERENCIA} ${CIRCUNFERENCIA}` }}
+                className="transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none"
                 data-testid="anillo"
               />
             )}
@@ -70,12 +75,12 @@ export default function ResumenDelDia({ total, metas, frase, onPonerMeta, grande
           <div className="absolute inset-0 grid place-content-center text-center">
             {avance === null ? (
               <>
-                <b className="numero text-2xl leading-none">{formatearKcal(total.kcal)}</b>
+                <b className="numero text-2xl leading-none">{formatearKcal(kcalQueCuenta)}</b>
                 <span className="text-[11px] text-white/60">kcal hoy</span>
               </>
             ) : (
               <>
-                <b className={`numero leading-none ${grande ? "text-4xl" : "text-3xl"}`}>{Math.round(avance * 100)}%</b>
+                <b className={`numero leading-none ${grande ? "text-4xl" : "text-3xl"}`}>{Math.round(porcentajeQueCuenta)}%</b>
                 <span className="text-[11px] text-white/60">de la meta</span>
               </>
             )}
@@ -85,7 +90,7 @@ export default function ResumenDelDia({ total, metas, frase, onPonerMeta, grande
           <div>
             <dt className="text-[11px] tracking-wider text-white/60 uppercase">Consumido</dt>
             <dd className="numero text-xl font-bold">
-              {formatearKcal(total.kcal)} <span className="text-xs font-medium text-white/60">kcal</span>
+              {formatearKcal(kcalQueCuenta)} <span className="text-xs font-medium text-white/60">kcal</span>
             </dd>
           </div>
           {metas.kcal ? (
