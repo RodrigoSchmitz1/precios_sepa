@@ -35,7 +35,8 @@ export default function PuntosDeMisGastos({ revision = 0 }: { revision?: number 
     let cancelado = false;
     // Al volver a pedir (un ticket nuevo) se mantiene lo que ya se ve, pero solo si es de la misma cuenta.
     misPuntos()
-      .then((d) => !cancelado && setCarga({ paso: "listo", datos: d, uid }))
+      // El servidor apagado contesta 200 con { activo: false }: no es un error, la tarjeta no va.
+      .then((d) => !cancelado && setCarga(d.activo ? { paso: "listo", datos: d, uid } : { paso: "apagado" }))
       .catch((e) => {
         if (cancelado) return;
         if ((e as { motivo?: string }).motivo === "apagado") return setCarga({ paso: "apagado" });
@@ -75,7 +76,7 @@ export default function PuntosDeMisGastos({ revision = 0 }: { revision?: number 
       </section>
     );
   }
-  if (carga.paso === "error" || !carga.datos.activo) {
+  if (carga.paso === "error") {
     return (
       <section className="tarjeta p-5 mb-4" aria-labelledby="titulo-puntos">
         <h2 id="titulo-puntos" className="text-base font-bold text-tinta">
@@ -94,6 +95,7 @@ export default function PuntosDeMisGastos({ revision = 0 }: { revision?: number 
     );
   }
   const datos = carga.datos;
+  if (!datos.activo) return null;
   return (
     <section className="tarjeta p-5 mb-4" aria-labelledby="titulo-puntos">
       <h2 id="titulo-puntos" className="text-base font-bold text-tinta">

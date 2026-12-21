@@ -103,6 +103,16 @@ describe("PuntosDeMisGastos", () => {
     expect(contenedor.textContent).toBe("");
   });
 
+  it("si el servidor se apaga y contesta activo:false, la tarjeta se va y no ofrece reintentar", async () => {
+    await pintar();
+    expect(texto()).toContain("Puntos Changuito: 7");
+    api.misPuntos.mockResolvedValue({ activo: false });
+    await pintar(1);
+    expect(texto()).not.toContain("Puntos Changuito");
+    expect(texto()).not.toContain("No pudimos");
+    expect(texto()).not.toContain("Probar de nuevo");
+  });
+
   it("mientras carga dice que carga", async () => {
     api.misPuntos.mockReturnValue(new Promise(() => {}));
     await pintar();
