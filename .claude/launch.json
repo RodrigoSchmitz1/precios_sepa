@@ -4,15 +4,159 @@
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173,
       "cwd": "frontend"
     },
     {
+      "name": "empresas",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/rschmitz/Desktop/changuito-empresas",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5180",
+        "--strictPort"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "empresas-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/rschmitz/Desktop/changuito-empresas",
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5181",
+        "--strictPort"
+      ],
+      "port": 5181
+    },
+    {
       "name": "api",
       "runtimeExecutable": "venv/Scripts/uvicorn.exe",
-      "runtimeArgs": ["main:app", "--host", "127.0.0.1", "--port", "8000", "--reload"],
+      "runtimeArgs": [
+        "main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000",
+        "--reload"
+      ],
       "port": 8000,
+      "cwd": "api"
+    },
+    {
+      "name": "frontend-local",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "npm run dev -- --mode localapi --port 5173 --strictPort"
+      ],
+      "port": 5173,
+      "cwd": "frontend"
+    },
+    {
+      "name": "api-tickets-falsos",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set FOTOS_DE_TICKETS=1&& set TICKETS_FALSOS=1&& set TICKET_FALSO=carniceria&& venv\\Scripts\\uvicorn.exe main:app --host 127.0.0.1 --port 8000"
+      ],
+      "port": 8000,
+      "cwd": "api"
+    },
+    {
+      "name": "api-tabla-falsa",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set FOTOS_DE_TICKETS=1&& set TABLA_FALSA=porcion&& venv\\Scripts\\uvicorn.exe main:app --host 127.0.0.1 --port 8000"
+      ],
+      "port": 8000,
+      "cwd": "api"
+    },
+    {
+      "name": "api-plato-falso",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set FOTOS_DE_TICKETS=1&& set PLATO_FALSO=desconocido&& venv\\Scripts\\uvicorn.exe main:app --host 127.0.0.1 --port 8000"
+      ],
+      "port": 8000,
+      "cwd": "api"
+    },
+    {
+      "name": "api-senales",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set SENALES_ACTIVAS=1&& venv\\Scripts\\uvicorn.exe main:app --host 127.0.0.1 --port 8000"
+      ],
+      "port": 8000,
+      "cwd": "api"
+    },
+    {
+      "name": "api-cuentas",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set CUENTAS_ACTIVAS=1&& set CUENTAS_ALMACEN=memoria&& set CUENTAS_TOKENS_DE_PRUEBA=1&& set SIN_BIGQUERY=1&& set ORIGENES_PERMITIDOS=http://localhost:5190&& venv\\Scripts\\uvicorn.exe main:app --host 127.0.0.1 --port 8010"
+      ],
+      "port": 8010,
+      "cwd": "api"
+    },
+    {
+      "name": "frontend-cuentas",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "npm run dev -- --mode cuentas --port 5190 --strictPort"
+      ],
+      "port": 5190,
+      "cwd": "frontend"
+    },
+    {
+      "name": "frontend-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "4180",
+        "--strictPort"
+      ],
+      "port": 4180,
+      "cwd": "frontend"
+    },
+    {
+      "name": "api-puntos",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set CUENTAS_ACTIVAS=1&& set CUENTAS_ALMACEN=memoria&& set CUENTAS_TOKENS_DE_PRUEBA=1&& set FOTOS_DE_TICKETS=1&& set TICKETS_FALSOS=1&& set TICKET_FALSO=puntos&& set PUNTOS_ACTIVOS=1&& set ORIGENES_PERMITIDOS=http://localhost:5190,http://127.0.0.1:5190&& venv\\Scripts\\uvicorn.exe main:app --host 127.0.0.1 --port 8010"
+      ],
+      "port": 8010,
+      "cwd": "api"
+    },
+    {
+      "name": "api-puntos-apagado",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set CUENTAS_ACTIVAS=1&& set CUENTAS_ALMACEN=memoria&& set CUENTAS_TOKENS_DE_PRUEBA=1&& set FOTOS_DE_TICKETS=1&& set TICKETS_FALSOS=1&& set TICKET_FALSO=puntos&& set ORIGENES_PERMITIDOS=http://localhost:5190,http://127.0.0.1:5190&& venv\\Scripts\\uvicorn.exe main:app --host 127.0.0.1 --port 8010"
+      ],
+      "port": 8010,
       "cwd": "api"
     }
   ]
