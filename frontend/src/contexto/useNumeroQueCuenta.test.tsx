@@ -6,15 +6,15 @@ import { useNumeroQueCuenta } from "./useNumeroQueCuenta";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function Prueba({ valor }: { valor: number }) {
-  return <p data-testid="n">{Math.round(useNumeroQueCuenta(valor))}</p>;
+function Prueba({ valor, duracion }: { valor: number; duracion?: number }) {
+  return <p data-testid="n">{Math.round(useNumeroQueCuenta(valor, duracion))}</p>;
 }
 
 let contenedor: HTMLDivElement;
 let raiz: Root;
 
-function mostrar(valor: number) {
-  act(() => raiz.render(<Prueba valor={valor} />));
+function mostrar(valor: number, duracion?: number) {
+  act(() => raiz.render(<Prueba valor={valor} duracion={duracion} />));
 }
 const leer = () => contenedor.querySelector('[data-testid="n"]')?.textContent;
 
@@ -47,6 +47,15 @@ describe("useNumeroQueCuenta", () => {
     expect(a_medias).toBeLessThan(500);
     act(() => void vi.advanceTimersByTime(800));
     expect(leer()).toBe("500");
+  });
+
+  it("con una duracion mas larga tarda mas en llegar", () => {
+    mostrar(0, 900);
+    mostrar(1000, 900);
+    act(() => void vi.advanceTimersByTime(600));
+    expect(Number(leer())).toBeLessThan(1000);
+    act(() => void vi.advanceTimersByTime(500));
+    expect(leer()).toBe("1000");
   });
 
   it("con reducir movimiento salta directo al valor", () => {

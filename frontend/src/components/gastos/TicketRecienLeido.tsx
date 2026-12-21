@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
+import { useNumeroQueCuenta } from "../../contexto/useNumeroQueCuenta";
 import type { Gasto } from "../../types";
 import { formatearPesos } from "../../utils/formato";
 import { ahorroDelTicket } from "../../utils/ahorroDelMes";
@@ -22,7 +23,7 @@ import FotoProducto from "../FotoProducto";
   se muestra directo el resumen.
 
   El resumen dice cuanto ahorraste con el ticket y donde salia menos (openspec
-  ahorro-por-ticket). Sin festejos: son numeros.
+  ahorro-por-ticket). El unico festejo es corto: el ahorro cuenta hacia arriba y brilla una vez.
 */
 const LINEAS_ANIMADAS = 40;
 const PASO_MS = 90;
@@ -92,6 +93,9 @@ export default function TicketRecienLeido({
   const listos = loQueCompraste({ gastos: [gasto], productos, dias: leerDias(), yaNoTengo: {}, hoy }).filter((p) => p.tabla).length;
 
   const ahorro = ahorroDelTicket(gasto);
+  // El unico momento de festejo de la app (guia del rediseño): al mostrarse el resumen, el ahorro sube
+  // contando y brilla una vez, en menos de un segundo y medio.
+  const ahorroQueCuenta = useNumeroQueCuenta(resumen ? ahorro.total : 0, 900);
   const { comparacion } = gasto;
   const [oferta, setOferta] = useState(() => !ticketDescartado(gasto.id));
   const [aviso, setAviso] = useState("");
@@ -126,7 +130,7 @@ export default function TicketRecienLeido({
           {ahorro.total > 0 && (
             <div className="mt-4">
               <p className="text-base font-bold">
-                Ahorraste <span className="block text-3xl font-extrabold text-sobre-oscuro-barato numero">{formatearPesos(ahorro.total)}</span>
+                Ahorraste <span className="brillo-de-ahorro block text-3xl font-extrabold text-sobre-oscuro-barato numero">{formatearPesos(Math.round(ahorroQueCuenta))}</span>
               </p>
               <dl className="mt-1 grid gap-1 text-sm">
                 {comparacion && (

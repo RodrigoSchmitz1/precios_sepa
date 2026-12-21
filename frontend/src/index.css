@@ -190,6 +190,30 @@
   }
 }
 
+/* El brillo del ahorro al guardar un ticket: una vez, 1,3 s en total. */
+@keyframes brillo-de-ahorro {
+  0% {
+    text-shadow: 0 0 0 transparent;
+  }
+  40% {
+    text-shadow: 0 0 18px rgb(143 245 214 / 0.7);
+    transform: scale(1.04);
+  }
+  100% {
+    text-shadow: 0 0 0 transparent;
+    transform: none;
+  }
+}
+.brillo-de-ahorro {
+  transform-origin: left center;
+  animation: brillo-de-ahorro 1.1s ease-out 0.2s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brillo-de-ahorro {
+    animation: none;
+  }
+}
+
 /*
   La banda oscura del titular es full-bleed con calc(50% - 50vw), y 100vw
   incluye la barra de desplazamiento vertical: en Windows sobraban 8 px y
