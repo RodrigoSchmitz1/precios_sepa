@@ -72,12 +72,17 @@ Del día 1 al 5 de cada mes, Tu mes SHALL mostrar arriba una línea con el total
 - **THEN** no ve la línea de cierre
 
 ### Requirement: Sin juego
-Ninguna parte de compartir el ahorro SHALL mostrar rachas, niveles, insignias, puntajes, cuenta regresiva, confeti ni mensajes que presionen ("no pierdas", "compartí ya"). La oferta SHALL decirse una sola vez por ticket o por cierre de mes.
+Ninguna parte de compartir el ahorro SHALL mostrar rachas, niveles, insignias, puntajes, cuenta regresiva, confeti ni mensajes que presionen ("no pierdas", "compartí ya"). La oferta SHALL decirse una sola vez por cierre de mes, y SHALL NOT aparecer al guardar un ticket.
 
 #### Scenario: La oferta no insiste
-- **GIVEN** la persona descartó la oferta de un ticket
-- **WHEN** vuelve a abrir Mis gastos
+- **GIVEN** la persona descartó la oferta del cierre de noviembre
+- **WHEN** vuelve a abrir Tu mes
 - **THEN** esa oferta no aparece otra vez
+
+#### Scenario: Ticket con mucho ahorro
+- **GIVEN** un ticket con $ 7.200 de ahorro
+- **WHEN** la persona lo guarda
+- **THEN** el resultado no ofrece compartir
 
 ### Requirement: Compartir en un toque, sin error si se cancela
 El botón SHALL abrir el menú de compartir del teléfono con la imagen. Donde el navegador no pueda compartir archivos, SHALL descargar la imagen y avisar "Imagen descargada". Si la persona cierra el menú, SHALL no mostrar ningún error. Si no se pudo armar la imagen, SHALL decirlo en una frase.

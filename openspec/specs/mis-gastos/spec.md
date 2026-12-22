@@ -537,12 +537,21 @@ Las barras de la vista Rubros SHALL crecer desde cero al entrar en pantalla y mo
 - **THEN** se despliegan los 4 rubros que agrupa, cada uno con su monto
 
 ### Requirement: Ticket leído
-Al guardar un gasto desde la foto de un ticket, Mis gastos SHALL mostrar durante unos segundos una animación de "ticket leído": las líneas del ticket aparecen una a una y cada producto vinculado con SEPA lleva una marca y su foto si la hay. Después SHALL quedar el resumen del ticket guardado. Con "Reducir movimiento" SHALL mostrarse directamente el resumen.
+Al guardar un gasto desde la foto de un ticket, Mis gastos SHALL mostrar una animación de "ticket leído" de 2 segundos como máximo, sea cual sea la cantidad de líneas: las líneas aparecen una a una y cada producto vinculado con SEPA lleva una marca y su foto si la hay. Un toque SHALL saltearla. Después SHALL quedar el resultado del ticket (capability `ahorro-por-ticket`), con cuántos productos se reconocieron. Con "Reducir movimiento" SHALL mostrarse directamente el resultado.
 
 #### Scenario: Ticket con 20 líneas, 15 vinculadas
 - **GIVEN** un ticket leído con 20 líneas, 15 vinculadas por código o por candidato
 - **WHEN** el usuario confirma y guarda
-- **THEN** ve las líneas aparecer, 15 con su marca de vinculado, y termina en el resumen con "15 de 20 productos reconocidos"
+- **THEN** ve las líneas aparecer, las vinculadas con su marca, y termina en el resultado con "15 de 20 productos reconocidos"
+
+#### Scenario: Ticket largo
+- **GIVEN** un ticket de 60 líneas
+- **WHEN** el usuario confirma y guarda
+- **THEN** a los 2 segundos ya está en el resultado
+
+#### Scenario: Saltear
+- **WHEN** el usuario toca la animación
+- **THEN** pasa directo al resultado
 
 ### Requirement: Del panel del mes a Tu mes
 El panel del mes de Mis gastos SHALL tener el enlace "Ver tu mes", que abre `/mes`. Debajo del panel, Mis gastos SHALL mostrar el cartel de socios fundadores, que también lleva a Tu mes. Mis gastos SHALL seguir mostrando lo que ya pasó (en qué gastaste y movimientos), y Tu mes, lo que viene.
