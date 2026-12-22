@@ -24,6 +24,8 @@ const router = createBrowserRouter([
         errorElement: <ErrorDeSeccion />,
         children: [
           { index: true, element: <PromosPage /> },
+          // Todo lo que el inicio del celular ya no muestra: ahorro, Hoy conviene y las promos.
+          { path: "ofertas", element: <PromosPage completa /> },
           // La canasta basica se retiro el 2026-10-08 (ver Presentacion.tsx). Los
           // links viejos llevan a Mi compra, que arranca desde la misma canasta del INDEC.
           { path: "canasta", element: <AMiCompra /> },

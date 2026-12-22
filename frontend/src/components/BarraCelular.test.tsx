@@ -62,23 +62,18 @@ const etiquetas = () =>
   [...contenedor.querySelectorAll('nav[aria-label="Secciones"] li')].map((li) => li.textContent?.replace(/\d+/g, "").trim());
 
 describe("BarraCelular", () => {
-  it("tiene Promos, Tarjeta, Anotar, Mi compra y Mis gastos, en ese orden, con la lectura de fotos apagada", async () => {
+  it("sin lectura de fotos no hay botón del medio: anotar vive en Mis gastos y Fitness", async () => {
     mostrar("/");
     await act(async () => {});
-    // arreglos-del-consejo: sin lectura de fotos, el boton no muestra una camara.
-    expect(etiquetas()).toEqual(["🔥Promos", "💳Tarjeta", "🧾Anotar", "🛒Mi compra", "💸Mis gastos"]);
+    expect(etiquetas()).toEqual(["🔥Promos", "💳Tarjeta", "🛒Mi compra", "💸Mis gastos"]);
   });
 
-  it("con la lectura de fotos prendida, el botón dice Ticket con la cámara", async () => {
+  it("con la lectura de fotos prendida, el botón del medio es Escanear", async () => {
     vi.mocked(obtenerEstadoGastos).mockResolvedValueOnce({ fotos: true });
     mostrar("/");
     await act(async () => {});
-    expect(etiquetas()[2]).toBe("📷Ticket");
-  });
-
-  it("el botón central lleva a cargar un gasto en Mis gastos", () => {
-    mostrar("/");
-    const boton = [...contenedor.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent?.includes("Anotar"))!;
+    expect(etiquetas()[2]).toBe("📷Escanear");
+    const boton = [...contenedor.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent?.includes("Escanear"))!;
     expect(boton.getAttribute("href")).toBe("/gastos?cargar=1");
   });
 

@@ -17,17 +17,17 @@ import { useVidriera } from "../contexto/useVidriera";
 */
 const VistaMapaPromos = lazy(() => import("../components/VistaMapaPromos"));
 
-function PromosPage() {
+/** completa: la pagina de Ofertas (/ofertas), con todo lo que la portada del celular ya no muestra. */
+function PromosPage({ completa = false }: { completa?: boolean }) {
   const [parametros] = useSearchParams();
   const conMapa = parametros.get("mapa") === "1";
   const vidriera = useVidriera(!conMapa);
   /*
-    En el celular la portada es la liviana (PortadaCelular) y lo de siempre queda
-    a un toque. La primera vez, ademas, la apertura.
+    En el celular el inicio es una sola pantalla (PortadaCelular) y lo demas vive
+    en /ofertas. La primera vez, ademas, la apertura. En la computadora no cambia.
   */
-  const celular = useEsCelular() && !conMapa;
+  const celular = useEsCelular() && !conMapa && !completa;
   const [sinApertura, setSinApertura] = useState(aperturaVista);
-  const [completa, setCompleta] = useState(false);
 
   /*
     Al abrir o cerrar el mapa, y al entrar por un link con el mapa abierto, se
@@ -90,18 +90,10 @@ function PromosPage() {
               }}
             />
           )}
-          <PortadaCelular {...vidriera} sinAvisos={completa} />
-          <button
-            type="button"
-            aria-expanded={completa}
-            onClick={() => setCompleta(!completa)}
-            className="mt-8 mb-14 w-full rounded-2xl border border-linea-fuerte bg-papel px-4 py-3.5 text-sm font-bold text-tinta"
-          >
-            {completa ? "Ocultar" : "Ver tu ahorro y todas las promos"}
-          </button>
+          <PortadaCelular {...vidriera} />
         </>
       )}
-      {(!celular || completa) && (
+      {!celular && (
         <Presentacion
           ofertas={!conMapa && <HoyConviene vidriera={vidriera.vidriera} />}
           enMedio={enMedio}
