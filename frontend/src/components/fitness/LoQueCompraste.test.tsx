@@ -150,15 +150,18 @@ describe("Del súper en Hoy", () => {
 });
 
 describe("al guardar un ticket", () => {
+  const resultado = () => document.querySelector('[role="dialog"][aria-label="Ticket leído"]')!;
+  beforeEach(() => void vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} })));
+  afterEach(() => void vi.unstubAllGlobals());
   it("dice cuántos quedaron listos y ofrece ir", async () => {
     await montar(<TicketRecienLeido gasto={ticket([linea("1", "Fideos"), linea("2", "Salsa"), linea(null, "Otro")])} onCerrar={() => {}} />);
-    expect(texto()).toContain("1 producto quedó listo para anotar en Fitness.");
-    expect(contenedor.querySelector("a")?.getAttribute("href")).toBe("/fitness?anotar=super");
+    expect(resultado().textContent).toContain("Anotar 1 producto en Fitness");
+    expect(resultado().querySelector("a")?.getAttribute("href")).toBe("/fitness?anotar=super");
   });
 
   it("un ticket de ferretería no dice nada de Fitness", async () => {
     await montar(<TicketRecienLeido gasto={ticket([linea(null, "Tornillos"), linea("9", "Cinta")])} onCerrar={() => {}} />);
-    expect(texto()).toContain("Ticket guardado");
-    expect(texto()).not.toContain("Fitness");
+    expect(resultado().textContent).toContain("Con esta foto quedó cargado tu gasto");
+    expect(resultado().textContent).not.toContain("Fitness");
   });
 });

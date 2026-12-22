@@ -10,6 +10,7 @@ import { achicarFoto } from "../utils/fotos";
 import { guardarConstantes, guardarGastos, hoyEnArgentina, leerGastos } from "../utils/gastos";
 import { MAXIMO_RUBROS, agregarRubro, guardarRubros, leerRubros } from "../utils/rubrosNoSuper";
 import type { Zona } from "../utils/zona";
+import { estadoDePuntos, sumarTicket } from "../api/puntos";
 import GastosPage from "./GastosPage";
 import { ContextoCuenta, CUENTA_APAGADA, type EstadoDeLaCuenta } from "../contexto/cuenta";
 
@@ -34,6 +35,10 @@ vi.mock("../api/client", () => ({
     })),
 }));
 vi.mock("../utils/fotos", () => ({ achicarFoto: vi.fn() }));
+vi.mock("../api/puntos", async (original) => {
+  const real = await original<typeof import("../api/puntos")>();
+  return { ...real, estadoDePuntos: vi.fn(real.estadoDePuntos), sumarTicket: vi.fn(real.sumarTicket) };
+});
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -917,16 +922,18 @@ describe("con otra cara", () => {
       await elegirFoto();
       await tocar("Está bien, guardar");
     }
-    const leido = () => contenedor.querySelector<HTMLElement>('section[aria-label="Ticket leído"]')!;
+    const leido = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Ticket leído"]')!;
+    const enPantalla = async (t: string) =>
+      act(async () => [...leido().querySelectorAll("button")].find((b) => b.textContent === t)!.click());
 
     it("aparecen las 20 líneas, 15 marcadas, y se saltea hasta el resumen", async () => {
       await guardarTicket();
       expect(leido().querySelectorAll("[data-linea]")).toHaveLength(20);
       expect(leido().querySelectorAll("[data-vinculado]")).toHaveLength(15);
-      await tocar("Saltear");
+      await enPantalla("Saltear");
       expect(texto(leido())).toContain("15 de 20 productos reconocidos");
       expect(leido().querySelectorAll("[data-linea]")).toHaveLength(0);
-      await tocar("Listo");
+      await enPantalla("Listo");
       expect(leido()).toBeNull();
     });
 
@@ -944,6 +951,110 @@ describe("con otra cara", () => {
       expect(leido().querySelectorAll("[data-linea]")).toHaveLength(0);
       expect(texto(leido())).toContain("15 de 20 productos reconocidos");
       vi.unstubAllGlobals();
+    });
+
+    it("Ver el gasto cierra la pantalla y abre ese movimiento", async () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+      await guardarTicket();
+      await enPantalla("Ver el gasto");
+      await act(async () => new Promise((r) => setTimeout(r, 10)));
+      expect(leido()).toBeNull();
+      expect(contenedor.querySelector<HTMLDetailsElement>(`#gasto-${leerGastos()[0].id} details`)!.open).toBe(true);
+      vi.unstubAllGlobals();
+    });
+  });
+
+  describe("los puntos en el resultado (resultado-del-ticket)", () => {
+    const NOMBRE = { singular: "punto Changuito", plural: "puntos Changuito" };
+    const activo = (si: boolean) => vi.mocked(estadoDePuntos).mockResolvedValue({ activo: si, nombre: NOMBRE } as Awaited<ReturnType<typeof estadoDePuntos>>);
+    const SUMA = { activo: true, suma: true, puntos: 7, doble: false } as unknown as Awaited<ReturnType<typeof sumarTicket>>;
+    const dialogo = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Ticket leído"]');
+    const listo = () => act(async () => [...dialogo()!.querySelectorAll("button")].find((b) => b.textContent === "Listo")!.click());
+    const renglon = () => contenedor.querySelector('#cargar-gasto [role="status"]')?.textContent ?? "";
+    const veces = (t: string) => texto(document.body).split(t).length - 1;
+
+    beforeEach(() => {
+      vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+      window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+      vi.mocked(leerTicket).mockResolvedValue({
+        legible: true, tipo: "super", ticket: { ...TICKET, cuit_comercio: "30-54808315-6", cae: "76123456789012" },
+        constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 },
+      });
+      activo(true);
+      vi.mocked(sumarTicket).mockResolvedValue(SUMA);
+    });
+    afterEach(() => {
+      vi.mocked(estadoDePuntos).mockReset();
+      vi.mocked(sumarTicket).mockReset();
+      vi.unstubAllGlobals();
+    });
+
+    async function guardar(otraVez = false) {
+      if (!otraVez) {
+        await act(async () => {
+          raiz.render(
+            <MemoryRouter>
+              <ContextoCuenta.Provider value={{ ...CUENTA_APAGADA, activo: true, cuenta: CON_CUENTA }}>
+                <ContextoZona.Provider value={estadoZona(null)}>
+                  <GastosPage />
+                </ContextoZona.Provider>
+              </ContextoCuenta.Provider>
+            </MemoryRouter>,
+          );
+        });
+      }
+      vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+      await tocar("Sacar foto del ticket");
+      await elegirFoto();
+      await tocar("Está bien, guardar");
+      if (otraVez && boton("Guardar igual")) await tocar("Guardar igual");
+    }
+    const CON_CUENTA = {
+      uid: "ro", nombre: "Ro", espacio: "p_ro", espacio_personal: "p_ro", hogar: null,
+      ultima_version: 0, ultima_vez: null, estudios: { acepta: false, version: null, fecha: null, vigente: false }, version_texto_estudios: "2026-12-04",
+    };
+
+    it("lo que sumó se ve en el resultado, y no se repite al cerrar", async () => {
+      await guardar();
+      expect(texto(dialogo()!)).toContain("+7 puntos Changuito");
+      expect(veces("+7 puntos Changuito")).toBe(1);
+      await listo();
+      expect(renglon()).toBe("");
+    });
+
+    it("lo que no sumó dice por qué", async () => {
+      vi.mocked(sumarTicket).mockResolvedValue({ activo: true, suma: false, mensaje: "Este ticket ya sumó." } as unknown as Awaited<ReturnType<typeof sumarTicket>>);
+      await guardar();
+      expect(texto(dialogo()!)).toContain("Este ticket ya sumó.");
+    });
+
+    it("con los puntos apagados no se lee la palabra puntos", async () => {
+      activo(false);
+      await guardar();
+      expect(texto(dialogo()!)).not.toMatch(/puntos/i);
+      expect(sumarTicket).not.toHaveBeenCalled();
+    });
+
+    it("si se cierra antes de la respuesta, el mensaje aparece junto al botón de la foto", async () => {
+      let responder!: (r: typeof SUMA) => void;
+      vi.mocked(sumarTicket).mockReturnValue(new Promise((r) => (responder = r)));
+      await guardar();
+      await listo();
+      await act(async () => responder(SUMA));
+      expect(renglon()).toBe("+7 puntos Changuito");
+    });
+
+    it("la respuesta del primer ticket no se muestra como del segundo", async () => {
+      let responderPrimero!: (r: typeof SUMA) => void;
+      vi.mocked(sumarTicket)
+        .mockReturnValueOnce(new Promise((r) => (responderPrimero = r)))
+        .mockReturnValueOnce(new Promise(() => {}));
+      await guardar();
+      await listo();
+      await guardar(true);
+      await act(async () => responderPrimero(SUMA));
+      expect(dialogo()).not.toBeNull();
+      expect(texto(dialogo()!)).not.toMatch(/puntos/i);
     });
   });
 });

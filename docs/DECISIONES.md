@@ -3619,3 +3619,13 @@ Saldo de puntos por persona con cuenta, **apagado** (`PUNTOS_ACTIVOS`) hasta que
 - **Pendiente legal:** vencimiento de los puntos, cierre de la app, intransferibilidad. La app no muestra vencimiento ni canje. Nombre final de los puntos: una sola constante (`NOMBRE_PUNTOS` en `api/puntos.py`).
 - **Medir antes de encender:** que el lector devuelva bien el CAE con tickets reales de varias cadenas (hoy cubierto solo con tests).
 - **Lo corregido a mano no infla los puntos:** la pantalla de revisión deja cambiar total y fecha. Para los puntos vale lo que leyó el ticket: el total puede bajar pero no subir, los descuentos son los leídos y entre dos fechas vale la más vieja; sin total leído no suma. Es un freno en la pantalla, no en el servidor: quien llame a la API a mano puede mandar otra cosa.
+
+## 2026-12-22 — El resultado del ticket a pantalla completa (openspec resultado-del-ticket)
+
+Al guardar un ticket de súper con foto, el resultado tapa la pantalla y se cierra con "Listo" o Escape.
+
+- **Lectura de 2 segundos como máximo** (antes casi 5), con 14 líneas animadas como tope. La comparación con la zona se espera 3 segundos más; si llega después, la cifra se actualiza sin repetir el brillo.
+- **Una sola celebración**, la del ahorro. Los puntos, con los puntos prendidos, se muestran con el número fijo, sin contar hacia arriba: su spec prohíbe celebrarlos.
+- **Sin "Compartir mi ahorro"** en el ticket (nada de compartir sin premio). Queda en el cierre de mes de Tu mes.
+- **Cada mensaje de puntos se ve en un solo lugar:** en el resultado de su gasto o, si se cerró antes de la respuesta, junto al botón de la foto.
+- **Medido** (build de producción, Chrome con la CPU 6 veces más lenta): el resultado no tiene cuadros de más de 50 ms; la lectura tiene algunos de 67 a 117 ms, y el toque en "guardar" tarda unos 250 ms, igual que antes de este cambio. Falta probar en un Android de gama baja.

@@ -6,17 +6,16 @@
 const CLAVE = "changuito.ofertas-descartadas";
 const TOPE = 12;
 
-type Descartadas = { meses: string[]; tickets: string[] };
+type Descartadas = { meses: string[] };
 
 function leer(): Descartadas {
   try {
     const x = JSON.parse(window.localStorage.getItem(CLAVE) ?? "{}");
     return {
       meses: Array.isArray(x.meses) ? x.meses.filter((v: unknown) => typeof v === "string") : [],
-      tickets: Array.isArray(x.tickets) ? x.tickets.filter((v: unknown) => typeof v === "string") : [],
     };
   } catch {
-    return { meses: [], tickets: [] };
+    return { meses: [] };
   }
 }
 
@@ -24,23 +23,10 @@ export function mesesDescartados(): string[] {
   return leer().meses;
 }
 
-export function ticketDescartado(id: string): boolean {
-  return leer().tickets.includes(id);
-}
-
 export function descartarMes(mes: string): void {
-  guardar("meses", mes);
-}
-
-export function descartarTicket(id: string): void {
-  guardar("tickets", id);
-}
-
-function guardar(tipo: keyof Descartadas, valor: string): void {
   try {
-    const d = leer();
-    d[tipo] = [...d[tipo].filter((v) => v !== valor), valor].slice(-TOPE);
-    window.localStorage.setItem(CLAVE, JSON.stringify(d));
+    const meses = [...leer().meses.filter((v) => v !== mes), mes].slice(-TOPE);
+    window.localStorage.setItem(CLAVE, JSON.stringify({ meses }));
   } catch {
     /* sin almacenamiento: se vuelve a ofrecer */
   }

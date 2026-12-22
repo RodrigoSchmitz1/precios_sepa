@@ -4,12 +4,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComparacionGuardada, Gasto, LineaGasto } from "../../types";
-import TicketRecienLeido from "./TicketRecienLeido";
+import TicketRecienLeido, { type PuntosDelTicket } from "./TicketRecienLeido";
+import { EVENTO_ELEGIR_ZONA } from "../../utils/eventoZona";
 
 /* El resultado despues de cada ticket (openspec ahorro-por-ticket). */
 
 const productos = vi.hoisted(() => ({ listos: [] as { tabla: boolean }[] }));
 vi.mock("../../utils/nutricionDeProductos", () => ({ useNutricionDeProductos: () => ({}) }));
+const vibrar = vi.hoisted(() => vi.fn());
+vi.mock("../../utils/app/vibrar", () => ({ vibrar }));
 vi.mock("../../utils/loQueCompraste", () => ({ idsComprados: () => [], loQueCompraste: () => productos.listos }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -29,9 +32,14 @@ const gasto = (extra: Partial<Gasto> = {}): Gasto => ({
 let contenedor: HTMLDivElement;
 let raiz: Root;
 
+function movimiento(reducido: boolean) {
+  vi.stubGlobal("matchMedia", () => ({ matches: reducido, addEventListener() {}, removeEventListener() {} }));
+}
+
 beforeEach(() => {
   productos.listos = [];
-  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  vibrar.mockClear();
+  movimiento(true);
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
   raiz = createRoot(contenedor);
@@ -40,68 +48,164 @@ beforeEach(() => {
 afterEach(() => {
   act(() => raiz.unmount());
   contenedor.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-async function ver(g: Gasto, props: { sinZona?: boolean; comparando?: boolean } = {}) {
+type Props = { sinZona?: boolean; comparando?: boolean; puntos?: PuntosDelTicket | null; onPuntosVistos?: () => void; onCerrar?: () => void };
+
+const capa = () => document.querySelector<HTMLElement>('[aria-label="Ticket leído"]')!;
+const leido = () => (capa().textContent ?? "").replace(/\u00a0/g, " ");
+const cifra = () => capa().querySelector("[data-ahorro]")?.textContent?.replace(/\u00a0/g, " ");
+const boton = (t: string) => [...capa().querySelectorAll("button")].find((b) => b.textContent === t)!;
+const pasar = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
+
+async function ver(g: Gasto, { onCerrar = () => {}, ...props }: Props = {}) {
   await act(async () =>
     raiz.render(
       <MemoryRouter>
-        <TicketRecienLeido gasto={g} {...props} onCerrar={() => {}} />
+        <TicketRecienLeido gasto={g} {...props} onCerrar={onCerrar} />
       </MemoryRouter>,
     ),
   );
-  return (contenedor.textContent ?? "").replace(/\u00a0/g, " ");
+  return leido();
 }
 
 describe("resultado después del ticket", () => {
   it("dice el ahorro con sus partes y cuánto menos salía en la más barata", async () => {
     const t = await ver(gasto());
-    expect(t).toContain("Ahorraste $ 5.000");
+    expect(t).toContain("Ahorraste$ 5.000");
     expect(t).toContain("Frente a Vea, la más cara de tu zona$ 3.500");
     expect(t).toContain("Promos de góndola$ 1.500");
     expect(t).toContain("En Coto este ticket te salía $ 2.300 menos");
     expect(t).toContain("12 de 15 productos del ticket");
-    expect(t).not.toMatch(/nivel|insignia|racha|felicit/i);
+    expect(t).toContain("A precio de lista, sin promos");
+    expect(capa().querySelectorAll("[data-barra]")).toHaveLength(3);
+    expect(t).not.toMatch(/nivel|insignia|racha|felicit|compartir/i);
   });
 
   it("si compró en la más barata lo dice", async () => {
     const t = await ver(gasto({ cadena: "COTO", cadenas_sepa: ["Coto"] }));
     expect(t).toContain("Compraste en la más barata de tu zona");
     expect(t).not.toContain("te salía");
+    expect(capa().querySelectorAll("[data-barra]")).toHaveLength(2);
   });
 
-  it("sin zona muestra las promos e invita a elegirla", async () => {
-    const t = await ver(gasto({ comparacion: undefined }), { sinZona: true });
-    expect(t).toContain("Ahorraste $ 1.500");
-    expect(t).toContain("Elegí tu zona");
+  it("sin ahorro muestra el total guardado, sin 'Ahorraste $ 0' ni festejo", async () => {
+    const sin = { ...comparacion, cara: { cadena: "Carrefour", total: 36000 } };
+    const t = await ver(gasto({ descuentos: [], comparacion: sin }));
+    expect(t).toContain("Ticket guardado$ 34.500");
+    expect(t).not.toContain("Ahorraste");
+    expect(t).toContain("te salía");
+    expect(vibrar).not.toHaveBeenCalled();
+  });
+
+  it("sin zona deja elegirla sin cerrar la pantalla", async () => {
+    const pedido = vi.fn();
+    const onCerrar = vi.fn();
+    window.addEventListener(EVENTO_ELEGIR_ZONA, pedido);
+    const t = await ver(gasto({ comparacion: undefined }), { sinZona: true, onCerrar });
+    expect(t).toContain("Ahorraste$ 1.500");
+    await act(async () => boton("Elegir mi zona").click());
+    expect(pedido).toHaveBeenCalledTimes(1);
+    expect(onCerrar).not.toHaveBeenCalled();
+    window.removeEventListener(EVENTO_ELEGIR_ZONA, pedido);
   });
 
   it("con comida dice que quedaron los gastos y las comidas; sin comida, solo el gasto", async () => {
     productos.listos = Array.from({ length: 9 }, () => ({ tabla: true }));
     const con = await ver(gasto());
-    expect(con).toContain("Con esta foto también quedaron tus gastos y tus comidas.");
-    expect(con).toContain("9 productos quedaron listos");
+    expect(con).toContain("Con esta foto también quedaron tus gastos y tus comidas");
+    expect(con).toContain("Anotar 9 productos en Fitness");
     productos.listos = [];
     const sin = await ver(gasto({ id: "otro" }));
-    expect(sin).toContain("Con esta foto quedó cargado tu gasto.");
+    expect(sin).toContain("Con esta foto quedó cargado tu gasto");
     expect(sin).not.toMatch(/Fitness|comidas/);
   });
 
-  it("ofrece compartir el ahorro del mes si el ticket llega al mínimo, y no insiste tras 'Ahora no'", async () => {
-    window.localStorage.clear();
-    const t = await ver(gasto());
-    expect(t).toContain("Este mes ya ahorraste $ 5.000");
-    expect(t).toContain("Compartir mi ahorro");
-    const ahoraNo = [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Ahora no")!;
-    await act(async () => ahoraNo.click());
-    expect(contenedor.textContent).not.toContain("Compartir mi ahorro");
-    expect(await ver(gasto())).not.toContain("Compartir mi ahorro");
+  it("sin puntos no dice nada de puntos; con puntos los dice y avisa que se vieron", async () => {
+    expect(await ver(gasto())).not.toMatch(/puntos/i);
+    const vistos = vi.fn();
+    const t = await ver(gasto(), { puntos: { texto: "+7 puntos Changuito", suma: true }, onPuntosVistos: vistos });
+    expect(t).toContain("+7 puntos Changuito");
+    expect(vistos).toHaveBeenCalled();
   });
 
-  it("con poco ahorro no ofrece compartir", async () => {
-    window.localStorage.clear();
-    const t = await ver(gasto({ id: "poco", comparacion: undefined }), { sinZona: true });
-    expect(t).not.toContain("Compartir mi ahorro");
+  it("cierra con Listo y con Escape, pero Escape es del selector de zona si está abierto", async () => {
+    const onCerrar = vi.fn();
+    await ver(gasto(), { onCerrar });
+    const escape = () => act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    const selector = document.body.appendChild(document.createElement("div"));
+    selector.setAttribute("role", "dialog");
+    await escape();
+    expect(onCerrar).not.toHaveBeenCalled();
+    selector.remove();
+    await escape();
+    await act(async () => boton("Listo").click());
+    expect(onCerrar).toHaveBeenCalledTimes(2);
+  });
+
+  it("toma el foco, deja el fondo quieto y lo devuelve todo al cerrarse", async () => {
+    const antes = document.body.appendChild(document.createElement("button"));
+    antes.focus();
+    await ver(gasto());
+    expect(document.activeElement?.textContent).toBe("Ahorraste");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    await act(async () => raiz.render(null));
+    expect(document.activeElement).toBe(antes);
+    expect(document.documentElement.style.overflow).toBe("");
+    antes.remove();
+  });
+});
+
+describe("las etapas del resultado", () => {
+  const largo = () => gasto({ lineas: Array.from({ length: 60 }, () => linea) });
+
+  beforeEach(() => {
+    movimiento(false);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+
+  it("un ticket de 60 líneas llega al resultado a los 2 segundos", async () => {
+    await ver(largo());
+    expect(leido()).toContain("Leyendo tu ticket");
+    await pasar(2000);
+    expect(leido()).toContain("Ahorraste");
+  });
+
+  it("se saltea con un toque", async () => {
+    await ver(largo());
+    await act(async () => boton("Saltear").click());
+    expect(leido()).toContain("Ahorraste");
+  });
+
+  it("si la comparación llega a tiempo, el ahorro aparece completo y vibra una vez", async () => {
+    await ver(gasto({ comparacion: undefined }), { comparando: true });
+    await pasar(2000);
+    expect(leido()).toContain("Comparando con los súper de tu zona…");
+    expect(cifra()).toBeUndefined();
+    await ver(gasto());
+    expect(cifra()).toBeDefined();
+    expect(vibrar).toHaveBeenCalledTimes(1);
+  });
+
+  it("si tarda, a los 3 segundos muestra lo que hay y después actualiza sin festejar de nuevo", async () => {
+    await ver(gasto({ comparacion: undefined }), { comparando: true });
+    await pasar(2000);
+    await pasar(3000);
+    expect(leido()).toContain("Ahorraste");
+    expect(leido()).toContain("Comparando con los súper de tu zona…");
+    const primera = capa().querySelector("[data-ahorro]");
+    await ver(gasto());
+    // La misma cifra en pantalla: su brillo no vuelve a arrancar.
+    expect(capa().querySelector("[data-ahorro]")).toBe(primera);
+    expect(vibrar).toHaveBeenCalledTimes(1);
+  });
+
+  it("con Reducir movimiento no hay lectura y la cifra ya está en su valor", async () => {
+    movimiento(true);
+    await ver(gasto());
+    expect(leido()).not.toContain("Leyendo tu ticket");
+    expect(cifra()).toBe("$ 5.000");
   });
 });
