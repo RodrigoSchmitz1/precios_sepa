@@ -14,14 +14,18 @@ import BotonMas from "./MenuMas";
 import AvisoDeshacer from "./AvisoDeshacer";
 import { HojaDatosAnonimos, LinkDatosAnonimos } from "./DatosAnonimos";
 import { SECCIONES } from "../utils/secciones";
+import { COMUNIDAD_VISIBLE } from "../utils/comunidad";
 import { useEsCelular } from "../contexto/useEsCelular";
 
 function Layout() {
   // Inicio (la portada del celular) lleva el encabezado sobre el violeta; el mapa es otra pantalla.
   const [parametros] = useSearchParams();
-  const enInicio = useLocation().pathname === "/" && parametros.get("mapa") !== "1";
+  const { pathname } = useLocation();
+  const enInicio = pathname === "/" && parametros.get("mapa") !== "1";
+  // Comunidad tambien empieza sobre el violeta y va de borde a borde en el celular.
+  const enComunidad = COMUNIDAD_VISIBLE && /^\/comunidad(\/|$)/.test(pathname);
   const celular = useEsCelular();
-  const sobreCampo = enInicio && celular;
+  const sobreCampo = (enInicio || enComunidad) && celular;
   return (
     <ProveedorZona>
     <ProveedorCuenta>

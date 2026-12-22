@@ -1,30 +1,8 @@
 /*
-  Comunidad (guia del rediseño): desafios de marcas. Todavia no hay ninguna marca,
-  asi que todo lo de aca es de ejemplo y la seccion solo se ve en desarrollo (o
-  compilando con VITE_COMUNIDAD=1). En produccion y en la app de Android no
-  aparece: no se muestran premios que no existen.
+  Comunidad (openspec comunidad-como-red-social). Todavia no hay ninguna marca,
+  asi que todo es de ejemplo y la seccion solo se ve en desarrollo (o compilando
+  con VITE_COMUNIDAD=1). En produccion y en la app de Android no aparece: no se
+  muestran premios que no existen. Las reglas y los ejemplos viven en
+  components/comunidad, para que no pesen en la primera descarga.
 */
 export const COMUNIDAD_VISIBLE = import.meta.env.DEV || import.meta.env.VITE_COMUNIDAD === "1";
-
-export type Desafio = {
-  id: string;
-  marca: string;
-  premio: string;
-  cupos: number;
-  cierra: string;
-  participan: number;
-};
-
-export const DESAFIOS_DE_EJEMPLO: Desafio[] = [
-  { id: "yerba", marca: "Yerba Ejemplo", premio: "Un año de yerba", cupos: 3, cierra: "15/01", participan: 128 },
-  { id: "aceite", marca: "Aceites Ejemplo", premio: "Kit de cocina", cupos: 5, cierra: "31/01", participan: 41 },
-  { id: "cafe", marca: "Café Ejemplo", premio: "Cafetera italiana", cupos: 10, cierra: "10/02", participan: 86 },
-  { id: "leche", marca: "Lácteos Ejemplo", premio: "Desayunos por un mes", cupos: 8, cierra: "28/02", participan: 19 },
-];
-
-export const ELEGIDOS_DE_EJEMPLO = [
-  { nombre: "Juli", ciudad: "Tandil", gano: "un año de yerba", color: "#c8ff4d" },
-  { nombre: "Marcos", ciudad: "Rosario", gano: "kit de cocina", color: "#ffb84d" },
-  { nombre: "Ana", ciudad: "Córdoba", gano: "cafetera italiana", color: "#9d8cff" },
-  { nombre: "Leo", ciudad: "Salta", gano: "desayunos por un mes", color: "#6fd8ff" },
-];

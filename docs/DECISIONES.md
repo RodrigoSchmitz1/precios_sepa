@@ -3681,3 +3681,16 @@ La maqueta de referencia es `docs/maquetas/fitness-estilo/`.
 - **El peso está cerrado** hasta que se toca "Tu peso": cerrado no hay ningún número, ni para el lector de pantalla. El aviso de ajuste de meta va adentro.
 - Quedan los gramos que sobran de hidratos, proteínas y grasas en Nutrientes ("+23 g"): la regla es sobre calorías y peso.
 - Sin medir: fluidez con la CPU frenada y en un teléfono.
+
+## 2026-12-22 — Comunidad como red social (openspec comunidad-como-red-social)
+
+La maqueta de referencia es `docs/maquetas/comunidad-estilo/index.html`. Sigue oculta en producción y todo es inventado, con la etiqueta "Ejemplo".
+
+- **Red social sin comentarios ni videos propios:** el video y la conversación quedan en Instagram y TikTok. Alojarlos exige moderación y un abogado.
+- **Tres solapas:** "Para vos" (solo lo que sube la gente), "Desafíos" y "Siguiendo".
+- **Se sigue solo a marcas,** no a personas: el aviso útil es que hay un premio nuevo.
+- **El servidor queda para después:** sin una marca no hay desafíos reales. Todo entra por `ProveedorComunidad`, en memoria; con la primera marca lo llena la API.
+- **Los avisos se ven dentro de la app:** no hay notificaciones con la app cerrada y los textos no las prometen.
+- **Distinto de la maqueta:** sin "Poner mi foto" (subir fotos quedó afuera) y las ofertas de una marca no dicen "cerca tuyo" (el precio es por cadena).
+- **Miniaturas, caras y premios quietos son imágenes** y no SVG en la página: abrir una pantalla pasaba los 100 ms. El premio que se arma al abrir el desafío queda en la página.
+- **Medido** (build de producción, Chrome en una PC con la CPU 6 veces más lenta, dos vueltas): la pared y el desplazamiento, sin cuadros de más de 33 ms. Cambiar de solapa, hasta 83 ms la primera vez. Abrir video o perfil, hasta 67 ms; abrir un desafío, 150 ms la primera vez y 67 la segunda; volver, hasta 117 ms. No cumple del todo el tope de 50 ms en listas ni el de 100 ms al abrir. Falta un teléfono real y Safari en un iPhone.
