@@ -126,7 +126,8 @@ describe("¿Qué ceno?", () => {
     await montar(<AyudanteDeFitness />);
     await tocar(boton("Preguntale a tu ayudante"));
     await tocar(boton("¿Qué ceno?"));
-    expect(texto()).toContain("Te quedan 600 kcal y 40 g de proteína");
+    expect(texto()).toContain("Ideas para la cena:");
+    expect(texto()).not.toMatch(/te quedan/i);
     const anotar = [...contenedor.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Anotar "))!;
     expect(anotar).toBeDefined();
     await tocar(anotar);

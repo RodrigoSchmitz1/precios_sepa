@@ -7,7 +7,6 @@ export type FuenteDeConsejo = { id: string; titulo: string; como: string; fuente
 
 export const COMO_SE_CALCULA: FuenteDeConsejo[] = [
   { id: "aliento", titulo: "Comer bien", como: "Si en 3 de los últimos 7 días anotaste menos que el mínimo de calorías de tu perfil (1.500 kcal para hombres, 1.200 para mujeres), no te felicito ni te propongo bajar: te aliento a comer bien.", fuente: "Mínimos de Objetivo y progreso" },
-  { id: "dia-alto", titulo: "Un día alto", como: "Si ayer cerraste 300 kcal o más arriba de tu meta, hoy no hay retos: arrancamos de nuevo.", fuente: "Tu meta de calorías" },
   { id: "proteina-cena", titulo: "Proteína en la cena", como: "Pasadas las 17, si no anotaste cena y te faltan 25 g o más de proteína para tu meta, te propongo hasta 3 opciones que lleguen: lo que comés seguido, menús que rinden y cortes con ensalada.", fuente: "Tu meta de proteína y las bases de nutrición (USDA)" },
   { id: "comida-floja", titulo: "Comida floja de proteína", como: "Si el desayuno o el almuerzo quedaron con menos del 60% de la proteína por comida (0,4 g por kilo, redondeado a 5 g, o 30 g sin peso), te sugiero con qué completar la próxima.", fuente: "Schoenfeld y Aragon (2018)" },
   { id: "verduras", titulo: "Verduras y fibra", como: "Desde las 16, si no anotaste ninguna verdura, o desde las 19 si llevás menos de 25 g de fibra.", fuente: "Referencia de 25 g de fibra por día" },

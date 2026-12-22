@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { PreguntaId } from "../../utils/ayudante/consejos";
 import { EVENTO_ABRIR_PANEL } from "../../utils/ayudante/desdeAlmacen";
 import AvisoDelAyudante from "./AvisoDelAyudante";
@@ -10,12 +10,12 @@ import { useEstadoAyudante } from "./useAyudante";
 /*
   Lo del ayudante que va en toda la pagina de Fitness (openspec ayudante-fitness):
   elegir la mascota la primera vez, la hoja con el consejo y las preguntas, y el
-  aviso al anotar. En Hoy se entra tocando al ayudante del panel; en las otras
-  pestanias (o sin mascota), con un boton.
+  aviso al anotar. En Hoy se entra desde el escenario (PanelConAyudante); en las
+  otras pestañas, con un boton al final.
 */
 
 
-export default function AyudanteDeFitness({ enHoy = false }: { enHoy?: boolean }) {
+export default function AyudanteDeFitness({ enHoy = false, children }: { enHoy?: boolean; children?: ReactNode }) {
   const [estado, cambiar] = useEstadoAyudante();
   const [panel, setPanel] = useState<{ pregunta?: PreguntaId; n: number } | null>(null);
   useEffect(() => {
@@ -27,13 +27,20 @@ export default function AyudanteDeFitness({ enHoy = false }: { enHoy?: boolean }
   const conMascota = estado.mascota === "gorila" || estado.mascota === "coneja";
   return (
     <>
-      {estado.mascota === null && <ElegirAyudante estado={estado} onGuardar={(mascota, apodo) => cambiar((e) => ({ ...e, mascota, apodo }))} />}
-      {estado.mascota !== null && !(enHoy && conMascota) && (
-        <button type="button" onClick={() => setPanel({ n: 1 })} aria-label="Preguntale a tu ayudante" className="flex items-center gap-3 w-full min-h-11 mb-3 px-3 py-1 rounded-2xl bg-papel border border-linea text-left">
-          {conMascota && <CaraDelAyudante estado={estado} humor="contenta" tamano={48} />}
-          <span className="text-sm font-bold text-tinta">Preguntale a tu ayudante</span>
-          <span className="ml-auto text-xs text-tinta-suave">¿Qué ceno? ¿Cómo voy?</span>
-        </button>
+      {estado.mascota === null && (
+        <div className="px-5 pt-4 sm:px-0 sm:pt-0">
+          <ElegirAyudante estado={estado} onGuardar={(mascota, apodo) => cambiar((e) => ({ ...e, mascota, apodo }))} />
+        </div>
+      )}
+      {children}
+      {estado.mascota !== null && !enHoy && (
+        <div className="px-5 sm:px-0">
+          <button type="button" onClick={() => setPanel({ n: 1 })} aria-label="Preguntale a tu ayudante" className="flex items-center gap-3 w-full min-h-11 mt-3 px-3 py-1 rounded-2xl bg-papel border border-linea text-left">
+            {conMascota && <CaraDelAyudante estado={estado} humor="contenta" tamano={48} />}
+            <span className="text-sm font-bold text-tinta">Preguntale a tu ayudante</span>
+            <span className="ml-auto text-xs text-tinta-suave">¿Qué ceno? ¿Cómo voy?</span>
+          </button>
+        </div>
       )}
       {panel && <HojaDelAyudante key={panel.n} pregunta={panel.pregunta} onCerrar={() => setPanel(null)} />}
       <AvisoDelAyudante />

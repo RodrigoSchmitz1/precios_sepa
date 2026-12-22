@@ -109,8 +109,8 @@ describe("Hoy: peso y objetivo", () => {
     await tocar(boton("Aceptar"));
     expect(leerMetas()).toMatchObject({ kcal: 2207, proteinas: 128 });
     expect(leerPerfil()).not.toBeNull();
-    // El día ya muestra la meta.
-    expect(texto()).toContain("2.207");
+    // Ya hay meta: la oferta de ponerla se va.
+    expect(texto()).not.toContain("Poner una meta diaria");
     expect(texto()).toContain("Hoy: 80 kg");
   });
 

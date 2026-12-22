@@ -9,6 +9,7 @@ import { nombreCategoria } from "../../utils/nombres";
 import { NUTRIENTES, cada100, formatearValor, precioDelNutriente } from "../../utils/nutricion";
 import { nombreLegible } from "../../utils/texto";
 import { FuenteNutricion } from "../NutricionDelProducto";
+import Plato from "./Plato";
 
 /*
   Los rankings de Alimentos (openspec nutricion-por-peso y seccion-fitness):
@@ -61,25 +62,41 @@ export default function RankingDeProductos({ nutriente, categoria, onCategoria }
   const liviana = nutriente === "proteina_liviana";
   const donde = conZona ? "de tu zona" : "en todo el país";
 
+  const precio = primero && !liviana ? primero.precio_nutriente : null;
   return (
-    <div>
-      <p className="text-sm font-semibold text-tinta mb-3" data-testid="frase-del-ranking">
-        {primero ? (
+    <div className="contents">
+      {/* La cifra del primero, en grande, sigue el rosa del buscador. */}
+      <div className={`fit-escena fit-alim fit-cifra order-2${primero ? " fit-con-primero" : ""}`}>
+        {primero && (
           <>
-            {textos.titular} {donde}: {nombreConTamano(primero)} en {primero.cadena},{" "}
-            <span className="text-marca">
-              {liviana || primero.precio_nutriente === null
-                ? `${formatearValor(primero.por_100)} ${textos.trae}`
-                : precioDelNutriente(primero.precio_nutriente, nutriente as Exclude<Nutriente, "proteina_liviana">)}
-            </span>
-          </>
-        ) : (
-          <>
-            {textos.titular} {donde}
+            <p className="fit-n fit-precio">{precio !== null ? formatearPesos(precio) : formatearValor(primero.por_100)}</p>
+            <p className="px-5 mt-2 font-bold">{precio !== null ? textos.cada : textos.trae}</p>
           </>
         )}
-      </p>
+        <p className="fit-frase" data-testid="frase-del-ranking">
+          {primero ? (
+            <>
+              {textos.titular} {donde}: {nombreConTamano(primero)} en {primero.cadena},{" "}
+              <span>
+                {liviana || primero.precio_nutriente === null
+                  ? `${formatearValor(primero.por_100)} ${textos.trae}`
+                  : precioDelNutriente(primero.precio_nutriente, nutriente as Exclude<Nutriente, "proteina_liviana">)}
+              </span>
+            </>
+          ) : (
+            <>
+              {textos.titular} {donde}
+            </>
+          )}
+        </p>
+        {primero && (
+          <div className="fit-premio">
+            <Plato key={primero.id_producto} id={primero.id_producto} />
+          </div>
+        )}
+      </div>
 
+      <div className="order-4 px-5 sm:px-1">
       <label className="block mb-4">
         <span className="block text-xs text-tinta-suave mb-1">Categoría</span>
         <select
@@ -106,12 +123,13 @@ export default function RankingDeProductos({ nutriente, categoria, onCategoria }
       )}
 
       {ranking && ranking.filas.length > 0 && (
-        <ol className="tarjeta divide-y divide-linea">
+        <ol>
           {ranking.filas.map((f) => {
             const tamano = formatearTamano(f.cantidad_normalizada, f.unidad_normalizada);
             return (
-              <li key={f.id_producto} className="px-4 py-3">
-                <div className="flex items-start justify-between gap-3">
+              <li key={f.id_producto} className="py-3 border-b border-linea">
+                <div className="flex items-center justify-between gap-3">
+                  <Plato id={f.id_producto} />
                   <Link to={`/mismo-producto?p=${encodeURIComponent(f.id_producto)}`} className="min-w-0 flex-1 py-0.5">
                     <span className="block text-sm font-semibold text-tinta break-words">
                       {nombreLegible(f.nombre ?? f.descripcion, f.marca)}
@@ -129,7 +147,7 @@ export default function RankingDeProductos({ nutriente, categoria, onCategoria }
                   <span className="shrink-0 text-right">
                     {f.precio_nutriente !== null && (
                       <>
-                        <span className="block numero text-base font-bold text-tinta">{formatearPesos(f.precio_nutriente)}</span>
+                        <span className="block fit-n text-2xl text-tinta">{formatearPesos(f.precio_nutriente)}</span>
                         <span className="block text-xs text-tinta-suave mb-1.5">{textos.cada}</span>
                       </>
                     )}
@@ -141,7 +159,7 @@ export default function RankingDeProductos({ nutriente, categoria, onCategoria }
                         onClick={() =>
                           agregar({ id_producto: f.id_producto, nombre: nombreConTamano(f), cantidad: 1, categoria: f.categoria ?? undefined })
                         }
-                        className="rounded-full border border-marca-borde text-marca text-xs px-3 py-1.5 hover:bg-marca-tenue transition-colors"
+                        className="min-h-9 rounded-full border border-marca-borde text-marca text-xs font-bold px-3 py-1.5 hover:bg-marca-tenue transition-colors"
                       >
                         Sumar
                       </button>
@@ -171,6 +189,7 @@ export default function RankingDeProductos({ nutriente, categoria, onCategoria }
           </p>
         </div>
       )}
+      </div>
     </div>
   );
 }

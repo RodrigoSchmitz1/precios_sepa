@@ -3,7 +3,7 @@ import { correrDia, type Anotacion, type ComidaGuardada, type Dias, type Momento
 import { EDAD_MINIMA, MINIMO_KCAL, tendencia, ultimaFecha, type Objetivo, type Perfil, type Pesos } from "../objetivo";
 import type { Bases } from "./bases";
 import type { FuentesDePrecio } from "./precios";
-import { DIAS_CON_POCO, EXCESO_DE_KCAL, PROTEINA_POR_COMIDA_SIN_PESO, PROTEINA_POR_KILO_Y_COMIDA, REDONDEO_DE_PROTEINA } from "./reglas";
+import { DIAS_CON_POCO, PROTEINA_POR_COMIDA_SIN_PESO, PROTEINA_POR_KILO_Y_COMIDA, REDONDEO_DE_PROTEINA } from "./reglas";
 
 /*
   Todo lo que saben las reglas del ayudante (openspec ayudante-fitness), junto en
@@ -72,10 +72,4 @@ export function comeMuyPoco(ctx: Ctx): boolean {
   const ayer = correrDia(ctx.hoy, -1);
   const pocos = diasAnotados(ctx, ayer).filter((f) => totalDe(ctx, f).kcal < ctx.minimoKcal);
   return pocos.length >= DIAS_CON_POCO;
-}
-
-/** El dia cerro 300 kcal o mas arriba de la meta. */
-export function diaAlto(ctx: Ctx, fecha: string): boolean {
-  const meta = ctx.metas.kcal;
-  return !!meta && del(ctx, fecha).length > 0 && totalDe(ctx, fecha).kcal >= meta + EXCESO_DE_KCAL;
 }

@@ -1,0 +1,22 @@
+@keyframes hoja-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes hoja-velo {
+  from {
+    opacity: 0;
+  }
+}
+.hoja-velo {
+  animation: hoja-velo 0.25s ease;
+}
+.hoja-panel {
+  animation: hoja-sube 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hoja-velo,
+  .hoja-panel {
+    animation: none;
+  }
+}

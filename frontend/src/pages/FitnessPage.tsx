@@ -1,9 +1,12 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useState, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router";
 import AyudanteDeFitness from "../components/ayudante/AyudanteDeFitness";
 import EsqueletoDeFitness from "../components/fitness/EsqueletoDeFitness";
 import { PESTANAS, pestanaDe } from "../components/fitness/pestanas";
 import { AL_TOCAR } from "../components/fitness/toque";
+import { ColorDeFitness } from "../components/fitness/colorDeFitness";
+import { cargarLetra } from "../components/fitness/letra";
+import "../components/fitness/fitness.css";
 
 /*
   Fitness (openspec seccion-fitness): una sola puerta para todo lo de comida.
@@ -18,33 +21,32 @@ const Alimentos = lazy(() => import("../components/fitness/Alimentos"));
 function FitnessPage() {
   const { pathname } = useLocation();
   const activa = pestanaDe(pathname);
+  // El color del texto sobre la pestaña abierta: las pestañas van encima.
+  const [sobre, setSobre] = useState("#17142e");
+  useEffect(cargarLetra, []);
   return (
-    <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-tinta mb-3">Fitness</h1>
-      <nav role="tablist" aria-label="Fitness" className="flex gap-1 p-1 mb-4 rounded-2xl bg-papel border border-linea">
-        {PESTANAS.map((p) => (
-          <Link
-            key={p.id}
-            to={p.ruta}
-            role="tab"
-            aria-selected={p.id === activa}
-            replace
-            className={`flex-1 grid place-items-center min-h-11 rounded-xl text-sm font-semibold ${AL_TOCAR} ${
-              p.id === activa ? "bg-tinta text-white" : "text-tinta-suave"
-            }`}
-          >
-            {p.texto}
-          </Link>
-        ))}
-      </nav>
-      <AyudanteDeFitness enHoy={activa === "hoy"} />
-      <div key={activa} className="aparece">
-        <Suspense fallback={<EsqueletoDeFitness />}>
-          {activa === "hoy" && <Hoy />}
-          {activa === "progreso" && <Progreso />}
-          {activa === "alimentos" && <Alimentos />}
-        </Suspense>
-      </div>
+    // En el celular va de borde a borde, pegado al encabezado.
+    <div className="fit-raiz max-w-2xl -mx-5 sm:mx-auto first:-mt-10 sm:first:mt-0">
+      <h1 className="sr-only">Fitness</h1>
+      <AyudanteDeFitness enHoy={activa === "hoy"}>
+        <nav role="tablist" aria-label="Fitness" className="fit-tabs" style={{ "--sobre-tabs": sobre } as CSSProperties}>
+          {PESTANAS.map((p) => (
+            <Link key={p.id} to={p.ruta} role="tab" aria-selected={p.id === activa} replace className={AL_TOCAR}>
+              {p.texto}
+            </Link>
+          ))}
+        </nav>
+        {/* Sin .aparece: un transform en los padres desacomoda las hojas. */}
+        <ColorDeFitness.Provider value={setSobre}>
+          <div key={activa}>
+            <Suspense fallback={<EsqueletoDeFitness pestana={activa} />}>
+              {activa === "hoy" && <Hoy />}
+              {activa === "progreso" && <Progreso />}
+              {activa === "alimentos" && <Alimentos />}
+            </Suspense>
+          </div>
+        </ColorDeFitness.Provider>
+      </AyudanteDeFitness>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { formatearNumero } from "../formato";
 import { normalizar } from "../texto";
 import { formatearValor } from "../nutricion";
 import { buscarAlimento, costoDeComer } from "./bases";
-import { comeMuyPoco, deMomento, del, diaAlto, totalDe, type Ctx } from "./contexto";
+import { comeMuyPoco, deMomento, del, totalDe, type Ctx } from "./contexto";
 import type { EstadoAyudante } from "./almacen";
 import { queComer, type Opcion } from "./opciones";
 import { precioDe } from "./precios";
@@ -113,19 +113,6 @@ function DIAS_CON_POCO_TEXTO(ctx: Ctx): number {
   }
   return n;
 }
-
-const unDiaAlto: Regla = {
-  id: "dia-alto",
-  prioridad: 70,
-  aplica: (ctx) => diaAlto(ctx, correrDia(ctx.hoy, -1)) && del(ctx, ctx.hoy).length === 0,
-  armar: (ctx) => ({
-    id: "dia-alto",
-    corto: "Hoy arrancamos de nuevo",
-    texto: variante(ctx, "dia-alto", ["Un día no cambia nada: hoy arrancamos de nuevo.", "Ayer ya fue: hoy sumamos un día más al plan."]),
-    dato: `Esta semana ya anotaste ${semana(ctx.dias, ctx.hoy, "kcal").anotados} ${semana(ctx.dias, ctx.hoy, "kcal").anotados === 1 ? "día" : "días"}`,
-    humor: "contenta",
-  }),
-};
 
 const proteinaEnLaCena: Regla = {
   id: "proteina-cena",
@@ -333,7 +320,7 @@ const costoDeLaSemanaRegla: Regla = {
   },
 };
 
-export const CATALOGO: Regla[] = [aliento, unDiaAlto, proteinaEnLaCena, comidaFloja, verduras, llenaPocasCalorias, semanaDeProteina, racha, ritmoDelPeso, costoDeLaSemanaRegla];
+export const CATALOGO: Regla[] = [aliento, proteinaEnLaCena, comidaFloja, verduras, llenaPocasCalorias, semanaDeProteina, racha, ritmoDelPeso, costoDeLaSemanaRegla];
 
 /** Se vio hace menos de 3 dias (y no hoy: hoy se sigue mostrando el mismo). */
 export function visto(estado: EstadoAyudante, id: string, hoy: string): boolean {

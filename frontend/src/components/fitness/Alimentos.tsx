@@ -5,7 +5,11 @@ import type { AlimentoFresco, CortesRespuesta, Nutriente } from "../../types";
 import { leerPropios } from "../../utils/comidasGuardadas";
 import { formatearValor } from "../../utils/nutricion";
 import { nombreLegible } from "../../utils/texto";
-import ChipFiltro from "../ChipFiltro";
+import { ChevronRight, Search } from "lucide-react";
+import Hoja from "../Hoja";
+import Icono from "../Icono";
+import Plato from "./Plato";
+import { useColorDeFitness } from "./colorDeFitness";
 import { type Alimento, deCorte, deFresco, dePropio, resumenDeAlimento } from "./datosDeAlimento";
 import { FILTROS, coincide } from "./filtros";
 import FichaDeAlimento from "./FichaDeAlimento";
@@ -27,6 +31,7 @@ type DelSuper = { id: string; nombre: string; kcal: number; proteinas: number };
 const RESULTADOS_DEL_SUPER = 6;
 
 export default function Alimentos() {
+  useColorDeFitness("#17142e");
   const [params, setParams] = useSearchParams();
   const consulta = params.get("q") ?? "";
   const filtro = FILTROS.some((f) => f.id === params.get("filtro")) ? (params.get("filtro") as string) : "proteina";
@@ -109,58 +114,61 @@ export default function Alimentos() {
 
   const elegido = abierto ? todos.find((a) => `${a.origen}:${a.clave}` === abierto) : undefined;
 
+  const ranking = !buscando ? RANKINGS[filtro] : undefined;
   return (
-    <div>
-      <input
-        type="search"
-        value={consulta}
-        onChange={(e) => {
-          setAbierto(null);
-          cambiar({ q: e.target.value });
-        }}
-        placeholder="Buscar pollo, banana, milanesa…"
-        aria-label="Buscar un alimento"
-        className="w-full rounded-2xl border border-linea-fuerte bg-papel px-4 py-3 text-base text-tinta"
-      />
+    <div className="flex flex-col">
+      <div className={`fit-escena fit-alim order-1 ${ranking ? "fit-sigue" : "pb-5"}`}>
+        <label className="fit-buscar mx-5 mt-3">
+          <Icono de={Search} />
+          <input
+            type="search"
+            value={consulta}
+            onChange={(e) => {
+              setAbierto(null);
+              cambiar({ q: e.target.value });
+            }}
+            placeholder="Pollo, banana, milanesa…"
+            aria-label="Buscar un alimento"
+          />
+        </label>
+      </div>
 
-      <div role="group" aria-label="Filtro" className="flex flex-wrap gap-2 my-3">
+      <div role="group" aria-label="Filtro" className="fit-filtros order-3">
         {FILTROS.map((f) => (
-          <ChipFiltro
+          <button
             key={f.id}
-            activo={!buscando && f.id === filtro}
-            texto={f.texto}
+            type="button"
+            aria-pressed={!buscando && f.id === filtro}
             onClick={() => {
               setAbierto(null);
               // Un filtro nuevo suelta la categoria: puede no tener productos de ese ranking.
               cambiar({ filtro: f.id, q: "", categoria: "" });
             }}
-          />
+          >
+            {f.texto}
+          </button>
         ))}
       </div>
 
-      {error && <p role="alert" className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">{error}</p>}
+      {error && <p role="alert" className="order-4 mx-5 sm:mx-1 text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">{error}</p>}
 
-      {!buscando && RANKINGS[filtro] && (
-        <RankingDeProductos nutriente={RANKINGS[filtro]} categoria={categoria} onCategoria={(c) => cambiar({ categoria: c })} />
-      )}
+      {ranking && <RankingDeProductos nutriente={ranking} categoria={categoria} onCategoria={(c) => cambiar({ categoria: c })} />}
 
       {(buscando || grupo) && (
-        <>
+        <div className="order-4 px-5 sm:px-1">
           {!buscando && !cortes && !error && frescos.length === 0 && <p className="text-sm text-tinta-suave">Cargando…</p>}
           {lista.length > 0 && (
-            <ul className="tarjeta divide-y divide-linea" aria-label="Alimentos">
+            <ul aria-label="Alimentos">
               {lista.map((a) => {
                 const id = `${a.origen}:${a.clave}`;
                 return (
                   <li key={id}>
-                    <button
-                      type="button"
-                      aria-expanded={abierto === id}
-                      onClick={() => setAbierto(abierto === id ? null : id)}
-                      className="w-full text-left px-4 py-3 min-h-11"
-                    >
-                      <span className="block text-sm font-semibold text-tinta break-words">{a.nombre}</span>
-                      <span className="block text-xs text-tinta-suave numero">{resumenDeAlimento(a)}</span>
+                    <button type="button" aria-haspopup="dialog" aria-expanded={abierto === id} onClick={() => setAbierto(id)} className="fit-fila">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold text-tinta break-words">{a.nombre}</span>
+                        <span className="block text-[13.5px] text-tinta-media numero">{resumenDeAlimento(a)}</span>
+                      </span>
+                      <Icono de={ChevronRight} />
                     </button>
                   </li>
                 );
@@ -170,17 +178,24 @@ export default function Alimentos() {
           {buscando && lista.length === 0 && !resultadosDelSuper?.filas.length && (
             <p className="text-sm text-tinta-media">{resultadosDelSuper || consulta.trim().length < 3 ? "No encontramos ese alimento." : "Buscando en el súper…"}</p>
           )}
-          {elegido && <FichaDeAlimento alimento={elegido} onCerrar={() => setAbierto(null)} />}
+          {elegido && (
+            <Hoja etiqueta={elegido.nombre} onCerrar={() => setAbierto(null)}>
+              <FichaDeAlimento alimento={elegido} onCerrar={() => setAbierto(null)} />
+            </Hoja>
+          )}
           {buscando && resultadosDelSuper && resultadosDelSuper.filas.length > 0 && (
             <>
-              <h3 className="text-sm font-bold text-tinta mt-4 mb-2 px-0.5">Del súper, con tabla</h3>
-              <ul className="tarjeta divide-y divide-linea">
+              <h3 className="text-[17px] font-extrabold text-tinta mt-5 mb-1">Del súper, con tabla</h3>
+              <ul>
                 {resultadosDelSuper.filas.map((f) => (
                   <li key={f.id}>
-                    <Link to={`/mismo-producto?p=${encodeURIComponent(f.id)}`} className="block px-4 py-3 min-h-11">
-                      <span className="block text-sm font-semibold text-tinta break-words">{f.nombre}</span>
-                      <span className="block text-xs text-tinta-suave numero">
-                        {formatearValor(f.kcal)} kcal · {formatearValor(f.proteinas)} g de proteína cada 100 g
+                    <Link to={`/mismo-producto?p=${encodeURIComponent(f.id)}`} className="fit-fila">
+                      <Plato id={f.id} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold text-tinta break-words">{f.nombre}</span>
+                        <span className="block text-[13.5px] text-tinta-media numero">
+                          {formatearValor(f.kcal)} kcal · {formatearValor(f.proteinas)} g de proteína cada 100 g
+                        </span>
                       </span>
                     </Link>
                   </li>
@@ -195,7 +210,7 @@ export default function Alimentos() {
               Cómo se calcula
             </Link>
           </p>
-        </>
+        </div>
       )}
     </div>
   );

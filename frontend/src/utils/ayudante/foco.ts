@@ -90,3 +90,15 @@ export function cumplimiento(ctx: Ctx, habito: Habito): { cumplidos: number; tra
   return { cumplidos, transcurridos, de: 7 };
 }
 
+
+export type DiaDelFoco = { fecha: string; hecho: boolean; hoy: boolean; futuro: boolean };
+
+/** Los 7 dias de esta semana: hecho es cumplir el habito o, sin habito, haber anotado. */
+export function diasDelFoco(dias: Record<string, Anotacion[]>, hoy: string, cumple?: (dia: Anotacion[]) => boolean): DiaDelFoco[] {
+  const lunes = lunesDe(hoy);
+  return Array.from({ length: 7 }, (_, i) => {
+    const fecha = correrDia(lunes, i);
+    const dia = dias[fecha] ?? [];
+    return { fecha, hecho: fecha <= hoy && dia.length > 0 && (cumple ? cumple(dia) : true), hoy: fecha === hoy, futuro: fecha > hoy };
+  });
+}

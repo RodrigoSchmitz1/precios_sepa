@@ -94,22 +94,6 @@ export function formatearKcal(kcal: number): string {
 
 export type Metas = { kcal?: number; proteinas?: number; hidratos?: number; grasas?: number };
 
-/** Una frase por cada meta puesta. Sin metas, ninguna: la pagina no recomienda. */
-export function frasesDeMeta(total: Valores, metas: Metas): string[] {
-  const frase = (meta: number, llevas: number, unidad: string, de: string) => {
-    const falta = Math.round((meta - llevas) * 10) / 10;
-    if (falta > 0) return `Te faltan ${formatearValor(falta)} ${unidad}`;
-    if (falta < 0) return `Te pasaste ${formatearValor(-falta)} ${unidad}`;
-    return `Llegaste a tu meta de ${de}`;
-  };
-  return [
-    ...(metas.proteinas ? [frase(metas.proteinas, total.proteinas, "g de proteína", "proteína")] : []),
-    ...(metas.kcal ? [frase(metas.kcal, Math.round(total.kcal), "kcal", "calorías")] : []),
-    ...(metas.hidratos ? [frase(metas.hidratos, total.hidratos, "g de hidratos", "hidratos")] : []),
-    ...(metas.grasas ? [frase(metas.grasas, total.grasas, "g de grasas", "grasas")] : []),
-  ];
-}
-
 /** De donde sale un valor, para mostrarlo junto a cada alimento. */
 export function fuenteDe(origen: "corte" | "fresco" | "sepa" | "propio" | "usuarios" | "estimado", personas = 1): string {
   if (origen === "estimado") return "Estimado por una IA: no es un valor de referencia";
@@ -273,7 +257,8 @@ export function fraseDeSemana(s: Semana, nutriente: Nutriente, meta?: number, cu
   const numero = (n: number) => (nutriente === "kcal" ? formatearNumero(n) : formatearValor(n));
   const dias = `${s.anotados} ${s.anotados === 1 ? "día anotado" : "días anotados"}`;
   let frase = `${cuando.charAt(0).toUpperCase()}${cuando.slice(1)} promediaste ${numero(redondo)} ${unidad}`;
-  if (meta) {
+  // Las calorias nunca se comparan con la meta (openspec fitness-progreso-y-cuidado).
+  if (meta && nutriente !== "kcal") {
     const diferencia = Math.round((meta - redondo) * 10) / 10;
     if (diferencia > 0) frase += `, ${numero(diferencia)} menos que tu meta`;
     else if (diferencia < 0) frase += `, ${numero(-diferencia)} más que tu meta`;

@@ -57,11 +57,10 @@ describe("¿Que ceno?", () => {
     const sin = menusQueRinden(ctxDe({ referencia: REFERENCIA }), "cena").find((o) => o.id === "milanesa-con-pure");
     expect(sin?.costo).toBeNull();
   });
-  it("responde por el boton con las kcal que quedan", () => {
+  it("responde por el boton con ideas, sin decir cuántas calorías quedan", () => {
     const ctx = ctxDe({ hora: 19, metas: { kcal: 2000, proteinas: 140 }, dias: dia("2026-12-16", comida("almuerzo", 100, 1400)) });
     const r = responder(ctx, "que-ceno");
-    expect(r.texto).toContain("600 kcal");
-    expect(r.texto).toContain("40 g de proteína");
+    expect(r.texto).toBe("Ideas para la cena:");
     expect(r.opciones?.length).toBeGreaterThan(0);
   });
 });
@@ -179,10 +178,10 @@ describe("cuidados", () => {
     const embarazo = ctxDe({ hora: 12, perfil: { ...PERFIL, embarazo_lactancia: true } });
     expect(elegirConsejo(embarazo, ESTADO_VACIO)?.id).not.toBe("llena-poco");
   });
-  it("despues de un dia alto no reta: sigue", () => {
-    const c = elegirConsejo(ctxDe({ hora: 9, metas: { kcal: 2000 }, dias: dia("2026-12-15", comida("cena", 50, 2300)) }), ESTADO_VACIO)!;
-    expect(c.id).toBe("dia-alto");
-    expect(c.texto).not.toMatch(/te pasaste|\bmal\b|culpa/i);
+  it("despues de un dia alto no hay consejo que hable de eso", () => {
+    const c = elegirConsejo(ctxDe({ hora: 9, metas: { kcal: 2000 }, dias: dia("2026-12-15", comida("cena", 50, 2300)) }), ESTADO_VACIO);
+    expect(c?.id).not.toBe("dia-alto");
+    expect(c?.texto ?? "").not.toMatch(/te pasaste|\bmal\b|culpa/i);
   });
 });
 

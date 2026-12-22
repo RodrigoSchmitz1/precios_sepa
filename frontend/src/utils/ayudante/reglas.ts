@@ -25,8 +25,6 @@ export const USUARIOS_PARA_MEDIANA = 5;
 export const DIAS_DE_PRECIOS_DE_USUARIOS = 30;
 /** Dias de la semana con menos calorias que el minimo para dejar de felicitar y alentar. */
 export const DIAS_CON_POCO = 3;
-/** Cuantas kcal sobre la meta es "un dia alto". */
-export const EXCESO_DE_KCAL = 300;
 export const FIBRA_DEL_DIA = 25;
 /** Fraccion de la proteina por comida debajo de la cual una comida es floja. */
 export const FRACCION_DE_COMIDA_FLOJA = 0.6;

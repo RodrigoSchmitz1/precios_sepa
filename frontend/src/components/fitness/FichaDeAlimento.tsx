@@ -17,7 +17,7 @@ export default function FichaDeAlimento({ alimento: a, onCerrar }: Props) {
   const conCascara = primera ? gramosConDesperdicio(primera.gramos, a.desperdicio) : null;
   const dondeAnotar = a.origen === "propio" ? `/fitness?propio=${encodeURIComponent(a.clave)}` : `/fitness?alimento=${encodeURIComponent(a.clave)}`;
   return (
-    <section aria-label={`Ficha de ${a.nombre}`} className="rounded-3xl bg-tinta text-white p-5 mt-4">
+    <section aria-label={`Ficha de ${a.nombre}`} className="bg-[#17142e] text-white p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold tracking-wider text-white/60 uppercase">{a.grupo}</p>

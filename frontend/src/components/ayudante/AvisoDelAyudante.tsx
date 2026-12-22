@@ -38,7 +38,7 @@ export default function AvisoDelAyudante() {
 
   if (!visible) return null;
   return (
-    <div role="status" className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] sm:bottom-6 sm:left-auto sm:right-6 sm:w-96 z-[1700] rounded-2xl bg-tinta text-white px-3 py-2 flex items-center gap-3 shadow-flotante">
+    <div role="status" className="fixed inset-x-3 bottom-[calc(84px+var(--alto-del-aviso,0px)+env(safe-area-inset-bottom))] sm:bottom-[calc(24px+var(--alto-del-aviso,0px))] sm:left-auto sm:right-6 sm:w-96 z-[1700] rounded-2xl bg-tinta text-white px-3 py-2 flex items-center gap-3 shadow-flotante">
       <CaraDelAyudante estado={estado} humor={visible.humor} tamano={44} />
       <span className="text-sm flex-1">{visible.texto}</span>
       <button type="button" onClick={() => setVisible(null)} aria-label="Cerrar el aviso" className="shrink-0 w-11 h-11 grid place-items-center text-lg text-white/80">

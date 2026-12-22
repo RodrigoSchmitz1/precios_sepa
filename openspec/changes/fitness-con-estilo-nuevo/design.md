@@ -48,7 +48,7 @@
 - **Batería y calor** → nada fuera de pantalla, y tras 60 s sin tocar deja los movimientos grandes y solo respira.
 - **Es un segundo tipo de letra para cifras** → solo en Fitness; el resto usa `cifra`.
 - **El color cambia mucho durante el día** → cada comida tiene siempre el mismo, y se repite en su disco y sus cartas.
-- **La licencia de las piezas de 21st** → confirmar en la página de cada una antes del deploy.
+- **La licencia de las piezas de 21st** → confirmada el 22-12 en la página de cada una: las dos son MIT. "3D Barbell Loader Hero", Emirhan Albayrak, https://21st.dev/@emiralbayrak038/components/barbell-loader; "Fan Deck Card", ham7a311, https://21st.dev/@ham7a311/components/fan-deck-card.
 
 ## Migration Plan
 

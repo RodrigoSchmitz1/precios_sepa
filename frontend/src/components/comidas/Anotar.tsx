@@ -1,4 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Barcode, History, Mic, Search, ShoppingBag, X } from "lucide-react";
+import Icono from "../Icono";
+import { colorDe } from "../fitness/comidaColor";
 import { buscarProductos, obtenerNutricionDelProducto, obtenerTablaDeUsuarios } from "../../api/client";
 import type { AlimentoFresco, Corte, CortesRespuesta, NutricionProducto, ProductoComparado, ProductoDetalle, TablaNutricional } from "../../types";
 import {
@@ -48,12 +51,13 @@ import ContarConPalabras from "./ContarConPalabras";
 import { ListaDeCompras, PorcionDelEnvase } from "./LoQueCompraste";
 import Recientes from "./Recientes";
 
-// El lector de codigos se descarga recien al tocar "Escanear".
+// El lector de codigos se descarga recien al tocar "Código".
 const Escaner = lazy(() => import("../Escaner"));
 
 /*
   El buscador para anotar (openspec registro-de-comidas): cortes, productos
   propios, productos del super con tabla y el escaner; despues, los gramos.
+  Va dentro de una hoja, con el color de la comida (fitness-con-estilo-nuevo).
 */
 
 const RESULTADOS_DEL_SUPER = 8;
@@ -95,7 +99,11 @@ type Props = {
   /** El momento elegido de entrada (el "+" de una tarjeta de Hoy); sin esto, el de la hora. */
   momentoInicial?: Momento;
   /** Abre en "Lo que compraste" o directo en el escaner (las acciones rapidas de Hoy). */
-  abrirEn?: "super" | "escanear" | "palabras";
+  abrirEn?: "super" | "palabras";
+  /** "Hablar", si el telefono puede escuchar. */
+  voz?: { escuchando: boolean; parcial: string; error: boolean; onTocar: (momento: Momento) => void };
+  /** "Repetir la cena de ayer", si corresponde a ese momento. */
+  repetirMomento?: (momento: Momento) => { texto: string; hacer: () => void } | null;
   /** Lo dictado al ayudante, para "Contar con palabras". */
   textoInicial?: string;
   /** Lo que salio de tus tickets (openspec del-ticket-al-plato). */
@@ -131,6 +139,8 @@ export default function Anotar({
   inicialPropio,
   momentoInicial,
   abrirEn,
+  voz,
+  repetirMomento,
   textoInicial,
   comprados = [],
   onYaNoTengo,
@@ -161,7 +171,7 @@ export default function Anotar({
             : { paso: "buscar" },
   );
   const [delSuper, setDelSuper] = useState<{ consulta: string; filas: DelSuper[]; error?: boolean } | null>(null);
-  const [escaneando, setEscaneando] = useState(abrirEn === "escanear");
+  const [escaneando, setEscaneando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const texto = normalizar(consulta);
@@ -201,10 +211,14 @@ export default function Anotar({
   const elegir = (elegido: Elegido) => setPaso({ paso: "gramos", elegido });
   const hoy = fechaLocal();
   const comprado = paso.paso === "compra" ? comprados.find((p) => p.clave === paso.clave) : undefined;
-  const seccion = useRef<HTMLElement>(null);
-  // "Del súper" abre aca: que se vea, aunque Hoy sea largo.
+  const lista = useRef<HTMLDivElement>(null);
+  const verLoComprado = () => {
+    setConsulta("");
+    lista.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  };
+  // "N productos quedaron listos" abre aca: que se vea la lista.
   useEffect(() => {
-    if (abrirEn === "super") seccion.current?.scrollIntoView?.({ block: "start" });
+    if (abrirEn === "super") lista.current?.scrollIntoView?.({ block: "start" });
   }, [abrirEn]);
 
   /** Un producto sin tabla oficial: la que coincidieron los usuarios, si las hay. */
@@ -238,14 +252,55 @@ export default function Anotar({
     await sinOficial(nombre, producto.id_producto);
   };
 
+  const color = colorDe(momento);
+  const repetir = repetirMomento?.(momento);
+
   return (
-    <section ref={seccion} aria-label="Anotar" className="tarjeta p-4">
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 className="text-lg font-bold text-tinta">Anotar</h2>
-        <button type="button" onClick={onCerrar} aria-label="Cerrar" className="w-11 h-11 grid place-items-center text-xl text-tinta-media">
-          ×
+    <section aria-label="Anotar">
+      <div className="fit-cabeza" style={{ "--c": color.color, "--t": color.tinta } as CSSProperties}>
+        <h2>{NOMBRE_DE_MOMENTO[momento]}</h2>
+        <button type="button" onClick={onCerrar} aria-label="Cerrar">
+          <Icono de={X} />
         </button>
+        {paso.paso === "buscar" && (
+          <label className="fit-buscar">
+            <Icono de={Search} />
+            <input type="search" value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Suprema, banana, yogur…" aria-label="Buscar un alimento" />
+          </label>
+        )}
       </div>
+
+      <div className="p-4">
+      {paso.paso === "buscar" && (
+        <div className="fit-modos mb-3">
+          <button type="button" onClick={() => setEscaneando(true)}>
+            <Icono de={Barcode} />
+            Código
+          </button>
+          {voz && (
+            <button type="button" aria-pressed={voz.escuchando} onClick={() => voz.onTocar(momento)}>
+              <Icono de={Mic} />
+              {voz.escuchando ? "Listo" : "Hablar"}
+            </button>
+          )}
+          {comprados.some((p) => p.tabla) && (
+            <button type="button" onClick={verLoComprado}>
+              <Icono de={ShoppingBag} />
+              Del súper
+            </button>
+          )}
+        </div>
+      )}
+      {voz?.escuchando && (
+        <p role="status" className="text-sm text-tinta bg-marca-tenue border border-linea rounded-lg px-3 py-2 mb-3">
+          {voz.parcial || "Te escucho… probá «anotá dos huevos» o «¿qué ceno?»"}
+        </p>
+      )}
+      {voz?.error && (
+        <p role="alert" className="text-sm text-alerta bg-alerta-tenue border border-alerta/20 rounded-lg px-3 py-2 mb-3">
+          No pudimos escuchar. Revisá el permiso del micrófono o usá el buscador.
+        </p>
+      )}
 
       {(paso.paso === "buscar" || paso.paso === "gramos" || paso.paso === "palabras" || paso.paso === "compra") && (
         <label className="block mb-3">
@@ -262,29 +317,18 @@ export default function Anotar({
 
       {paso.paso === "buscar" && (
         <>
-          <div className="flex gap-2 mb-2">
-            <input
-              type="search"
-              value={consulta}
-              onChange={(e) => setConsulta(e.target.value)}
-              placeholder="Suprema, banana, yogur…"
-              aria-label="Buscar un alimento"
-              className={`${CAMPO} min-w-0 flex-1`}
-            />
-            <button
-              type="button"
-              onClick={() => setEscaneando(true)}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-linea-fuerte px-3 min-h-11 text-sm font-bold text-tinta"
-            >
-              <span aria-hidden="true">📷</span> Escanear
+          {repetir && (
+            <button type="button" onClick={repetir.hacer} className="fit-linea mb-3">
+              {repetir.texto}
+              <Icono de={History} />
             </button>
-          </div>
+          )}
           {error && (
             <p role="alert" className="text-sm text-alerta mb-2">
               {error}
             </p>
           )}
-          <div className="max-h-[50vh] overflow-y-auto space-y-3">
+          <div ref={lista} className="space-y-3 scroll-mt-2">
             {!texto && (
               <>
                 <ListaDeCompras
@@ -461,6 +505,7 @@ export default function Anotar({
           <Escaner onCerrar={() => setEscaneando(false)} onLeido={(codigo, producto) => void leido(codigo, producto)} />
         </Suspense>
       )}
+      </div>
     </section>
   );
 }

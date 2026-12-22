@@ -68,9 +68,11 @@ async function montar(que: React.ReactNode, ruta = "/fitness") {
   });
 }
 
+/** Abre "Anotar" desde el disco de la cena. */
+const abrirCena = () => tocar([...contenedor.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Sumar a la cena"))!);
 const abrirDelSuper = async () => {
   await montar(<Hoy />);
-  await tocar(boton("Del súper"));
+  await abrirCena();
 };
 
 beforeEach(() => {
@@ -91,9 +93,8 @@ afterEach(() => {
 
 describe("Del súper en Hoy", () => {
   it("sin tickets no hay acción ni sección", async () => {
-    await montar(<Hoy />);
+    await abrirDelSuper();
     expect(boton("Del súper")).toBeUndefined();
-    await tocar(boton("Buscar"));
     expect(seccion()).toBeNull();
     expect(nutricionDeProductos).not.toHaveBeenCalled();
   });
@@ -119,8 +120,10 @@ describe("Del súper en Hoy", () => {
     const [a] = leerDias()[fechaLocal()];
     expect(a).toMatchObject({ gramos: 250, desde: "ticket", del_ticket: { gasto: "g1", renglon: 0 } });
     expect(a.momento).toBeTruthy();
+    await tocar(boton("Ver todo"));
     expect(texto()).toContain("precio de tu ticket, Coto, ayer");
-    await tocar(boton("Del súper"));
+    await abrirCena();
+    expect(boton("Del súper")).toBeDefined();
     expect(seccion()!.textContent).toContain("te queda la mitad");
   });
 

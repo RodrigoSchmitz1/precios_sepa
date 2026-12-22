@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Anotacion } from "./comidasGuardadas";
 import { aplicarEfectoAParte, coincidenciaDeSiempre, factoresDePorcion, sumarRazon, costoDeAnotacion, costoDeLaSemana, fraseDelCosto, conHueso, detalleDePagados, rindeDe, fraseDeCostoSemanal, gramosComprados, leerPrecioKg, UMBRAL_DE_PARCIAL } from "./comidas";
-import { aCada100, CANTIDADES, describirPorcion, formatearCantidad, gramosDeUnidades, frasesDeMeta, momentoPorHora, recientesYFrecuentes, semana, fraseDeSemana, copiarAnotaciones, fuenteDe, leerGramos, totalDelDia, valoresPorGramos, validarTabla } from "./comidas";
+import { aCada100, CANTIDADES, describirPorcion, formatearCantidad, gramosDeUnidades, momentoPorHora, recientesYFrecuentes, semana, fraseDeSemana, copiarAnotaciones, fuenteDe, leerGramos, totalDelDia, valoresPorGramos, validarTabla } from "./comidas";
 
 /* Las cuentas de Mis comidas (openspec registro-de-comidas). */
 
@@ -49,15 +49,6 @@ describe("cantidades", () => {
   });
 });
 
-describe("metas", () => {
-  const total = { kcal: 2100, proteinas: 100, hidratos: 0, grasas: 0 };
-  it("dice cuánto falta o se pasó", () => {
-    expect(frasesDeMeta(total, { proteinas: 140, kcal: 2000 })).toEqual(["Te faltan 40 g de proteína", "Te pasaste 100 kcal"]);
-    expect(frasesDeMeta(total, { proteinas: 100 })).toEqual(["Llegaste a tu meta de proteína"]);
-  });
-  it("sin metas no dice nada", () => expect(frasesDeMeta(total, {})).toEqual([]));
-});
-
 it("la fuente de una tabla de usuarios", () => {
   expect(fuenteDe("usuarios", 2)).toBe("Cargada por usuarios, coinciden 2 personas");
   expect(fuenteDe("usuarios", 1)).toBe("Cargada por usuarios, sin confirmar");
@@ -87,13 +78,6 @@ describe("anotar por unidad", () => {
     expect(describirPorcion("Lechuga", "1 hoja grande", 4)).toBe("4 hojas grandes");
     expect(describirPorcion("Durazno", "1 mediano", 1)).toBe("1 durazno mediano");
     expect(describirPorcion("Morrón rojo", "1 grande", 2)).toBe("2 morrones rojos grandes");
-  });
-});
-
-describe("metas de hidratos y grasas", () => {
-  it("dice cuánto falta o se pasó en los cuatro", () => {
-    const total = { kcal: 0, proteinas: 0, hidratos: 270, grasas: 40 };
-    expect(frasesDeMeta(total, { hidratos: 250, grasas: 60 })).toEqual(["Te pasaste 20 g de hidratos", "Te faltan 20 g de grasas"]);
   });
 });
 

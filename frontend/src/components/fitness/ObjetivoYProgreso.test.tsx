@@ -51,10 +51,12 @@ async function mostrar() {
       </MemoryRouter>,
     );
   });
+  // El peso esta cerrado hasta que se abre (openspec fitness-progreso-y-cuidado).
+  await tocar(contenedor.querySelector<HTMLButtonElement>('section[aria-label="Tu peso"] > button')!);
 }
 
 async function llenarPerfil(nacimiento: string) {
-  await tocar(boton("Poner mi objetivo"));
+  await tocar(boton("Mis metas y objetivo"));
   await escribir("sexo", "hombre");
   await escribir("nacimiento", nacimiento);
   await escribir("altura", "180");
@@ -124,7 +126,7 @@ describe("sugerencia de metas", () => {
 
   it("embarazo o lactancia tampoco recibe metas", async () => {
     await mostrar();
-    await tocar(boton("Poner mi objetivo"));
+    await tocar(boton("Mis metas y objetivo"));
     await escribir("sexo", "mujer");
     await escribir("nacimiento", String(anioDeHoy - 30));
     await escribir("altura", "165");
@@ -137,7 +139,7 @@ describe("sugerencia de metas", () => {
 
   it("pide los datos que faltan en vez de inventarlos", async () => {
     await mostrar();
-    await tocar(boton("Poner mi objetivo"));
+    await tocar(boton("Mis metas y objetivo"));
     await tocar(boton("Ver mis metas sugeridas"));
     expect(texto()).toContain("Elegí tu sexo");
   });
@@ -146,10 +148,11 @@ describe("sugerencia de metas", () => {
 describe("peso", () => {
   it("un segundo peso del mismo día reemplaza al primero", async () => {
     await mostrar();
+    await tocar(boton("Anotar el peso de hoy"));
     await escribir("peso", "80");
     await tocar(boton("Anotar peso"));
     expect(texto()).toContain("Hoy: 80 kg");
-    await tocar(boton("Cambiar"));
+    await tocar(boton("Hoy: 80 kg. Cambiar"));
     await escribir("peso", "79,6");
     await tocar(boton("Anotar peso"));
     expect(texto()).toContain("Hoy: 79,6 kg");
@@ -159,6 +162,7 @@ describe("peso", () => {
 
   it("un peso imposible no se guarda y dice el rango", async () => {
     await mostrar();
+    await tocar(boton("Anotar el peso de hoy"));
     await escribir("peso", "20");
     await tocar(boton("Anotar peso"));
     expect(texto()).toContain("El peso va de 30 a 300 kg");
@@ -172,7 +176,7 @@ describe("peso", () => {
     guardarPesos(pesos);
     guardarPerfil({ sexo: "hombre", nacimiento: anioDeHoy - 30, altura: 180, actividad: 2, objetivo: "bajar", peso_meta: 75 });
     await mostrar();
-    expect(texto()).toContain("kg de tendencia");
+    expect(texto()).toContain("kilos, promedio de tus últimos 7 pesos");
     expect(texto()).toContain("Objetivo: bajar a 75 kg");
     expect(texto()).toMatch(/Bajás 0,\d kg por semana\. A este ritmo llegás a 75 kg en \d+ semanas/);
     expect(contenedor.querySelector('[data-testid="linea-de-tendencia"]')).not.toBeNull();
@@ -183,7 +187,8 @@ describe("peso", () => {
     guardarPesos(Object.fromEntries(Array.from({ length: 15 }, (_, i) => [correrDia(hoy, i - 14), 80 + i * 0.1])));
     guardarPerfil({ sexo: "hombre", nacimiento: anioDeHoy - 30, altura: 180, actividad: 2, objetivo: "bajar", peso_meta: 75 });
     await mostrar();
-    expect(texto()).toContain("al revés de tu objetivo de bajar");
+    expect(texto()).toMatch(/Subís 0,\d kg por semana\./);
+    expect(texto()).not.toContain("al revés");
     expect(texto()).not.toContain("A este ritmo");
   });
 });

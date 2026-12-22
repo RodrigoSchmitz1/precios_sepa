@@ -3645,3 +3645,25 @@ La maqueta de referencia es `docs/maquetas/estilo/index.html`.
 - **Fallo anterior a este cambio:** el paso 4 de `ciclo.spec.ts` no encuentra la entidad del banco en la lista, también sin este cambio.
 - **Qué promos abren Inicio:** cada súper manda `destacadas`, aparte de las filas de Ofertas. Antes se ordenaban por cantidad de sucursales y Palermo abría con facturas al 25%, una valija y una impresora. Ahora va primero la compra semanal con respaldo, de a una y sin horario, por descuento, una por categoría y hasta dos por rubro. Sale del índice en memoria: sin consultas a BigQuery.
 - **"Solo por la tarde":** la leyenda "PANIF X TARDE" de Día es la única condición de horario que trae SEPA (medido en seis cadenas). La API la manda como `condicion` y se ve en la tarjeta y en la ficha.
+
+## 2026-12-22 — Fitness con el estilo nuevo (openspec fitness-con-estilo-nuevo)
+
+La maqueta de referencia es `docs/maquetas/fitness-estilo/`.
+
+- **La barra es el gráfico:** un disco por comida, más grande con más calorías. La última comida anotada da el color del fondo. Sin mascota queda la barra sola.
+- **Ayudantes:** marioneta 2D en WebGL 2 (`marioneta.js` y sus piezas, copiados tal cual de la maqueta). Se bajan solo las del ayudante elegido; mientras tanto, sin WebGL 2 o con error, se ve el dibujo de siempre.
+- **3D descartado:** se usa la marioneta sobre las ilustraciones que ya existen, así el personaje no cambia y no hace falta un motor 3D.
+- **"Código" en vez de "Escanear":** adentro de Fitness, para no confundirlo con Escanear de la barra de abajo, que lee tickets.
+- **Anotar se abre desde un disco** y va en una hoja común (`Hoja.tsx`), igual que el detalle de una comida y la ficha de un alimento.
+- **Contraste:** el violeta de la Cena es `#7055f5`, apenas más oscuro que el de la maqueta, para que el blanco encima llegue a 4,5.
+- **Sin medir:** la fluidez con la CPU frenada y en un teléfono.
+- **Lo que sigue:** `fitness-progreso-y-cuidado` reemplaza el Progreso de acá y saca "Te quedan" y "Te pasaste".
+
+## 2026-12-22 — Las calorías y el peso son datos, y Progreso nuevo (openspec fitness-progreso-y-cuidado)
+
+- **Regla de textos:** nunca se dice cuántas calorías faltan, sobran o se pasaron, ni hay porcentaje, color o festejo por llegar a la meta. La meta se ve como dato ("2.200, tu meta"). La proteína sí puede decir "Te faltan 30 g". `frontend/src/textosDeFitness.test.ts` falla si vuelve un texto así.
+- Se sacaron el consejo "Un día alto", "Te quedan…" de "¿Qué ceno?", "al revés de tu objetivo" y `frasesDeMeta`.
+- **Progreso** abre con el foco de la semana, sigue con la semana (una pila por día, un disco por comida) o el mes, lo más comido, la racha y el costo. Sin línea de meta.
+- **El peso está cerrado** hasta que se toca "Tu peso": cerrado no hay ningún número, ni para el lector de pantalla. El aviso de ajuste de meta va adentro.
+- Quedan los gramos que sobran de hidratos, proteínas y grasas en Nutrientes ("+23 g"): la regla es sobre calorías y peso.
+- Sin medir: fluidez con la CPU frenada y en un teléfono.

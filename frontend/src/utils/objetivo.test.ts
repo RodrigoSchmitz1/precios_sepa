@@ -100,7 +100,7 @@ describe("ritmo", () => {
 
   it("ritmo en contra: lo dice y no da fecha", () => {
     const f = fraseDeRitmo("bajar", 79, 0.3, 75, HOY);
-    expect(f).toBe("Subís 0,3 kg por semana, al revés de tu objetivo de bajar.");
+    expect(f).toBe("Subís 0,3 kg por semana.");
     expect(llegada(79, 75, 0.3, HOY)).toBeNull();
   });
 

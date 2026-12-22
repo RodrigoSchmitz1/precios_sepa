@@ -198,8 +198,8 @@ export function fraseDeRitmo(objetivo: Objetivo, actual: number, ritmoSemanal: n
   const verbo = ritmoSemanal < 0 ? "Bajás" : "Subís";
   const base = `${verbo} ${formatearNumero(redondear(abs, 1))} kg por semana`;
   const enContra = (objetivo === "bajar" && ritmoSemanal > 0) || (objetivo === "subir" && ritmoSemanal < 0);
-  if (enContra) return `${base}, al revés de tu objetivo de ${objetivo === "bajar" ? "bajar" : "subir"}.`;
-  if (pesoMeta === undefined || objetivo === "mantener") return `${base}.`;
+  // En contra del objetivo va el ritmo solo, sin señalarlo.
+  if (enContra || pesoMeta === undefined || objetivo === "mantener") return `${base}.`;
   const l = llegada(actual, pesoMeta, ritmoSemanal, hoy);
   if (!l) return `${base}.`;
   if (l.semanas === 0) return `${base}. Ya llegaste a ${kilos(pesoMeta)}.`;

@@ -107,12 +107,11 @@ function queCeno(ctx: Ctx): Respuesta {
   const kcalMax = quedanKcal === null ? KCAL_DE_CENA_SIN_META : quedanKcal > 0 ? quedanKcal : null;
   const proteinaMin = quedanProteina ?? ctx.proteinaPorComida;
   const { opciones, justo } = queComer(ctx, { momento: "cena", kcalMax, proteinaMin });
-  const queda = quedanKcal !== null && quedanKcal > 0 ? `Te quedan ${formatearNumero(Math.round(quedanKcal))} kcal${quedanProteina !== null ? ` y ${formatearValor(Math.round(quedanProteina))} g de proteína` : ""}. ` : "";
   const encabezado = opciones.length === 0
-    ? "No encontré una cena que entre en lo que te queda: probá algo liviano con proteína, como un huevo con ensalada."
+    ? "No encontré una cena para proponerte: probá algo liviano con proteína, como un huevo con ensalada."
     : justo
-      ? `${queda}Ideas para la cena:`
-      : `${queda}Ninguna llega justo a la proteína, pero estas se acercan:`;
+      ? "Ideas para la cena:"
+      : "Ninguna llega justo a la proteína, pero estas se acercan:";
   return {
     texto: encabezado,
     opciones,
@@ -124,7 +123,7 @@ function queCeno(ctx: Ctx): Respuesta {
 function comoVoy(ctx: Ctx): Respuesta {
   const kcal = semana(ctx.dias, ctx.hoy, "kcal");
   const proteina = semana(ctx.dias, ctx.hoy, "proteinas");
-  const lineas = [fraseDeSemana(kcal, "kcal", ctx.metas.kcal), fraseDeSemana(proteina, "proteinas", ctx.metas.proteinas)];
+  const lineas = [fraseDeSemana(kcal, "kcal"), fraseDeSemana(proteina, "proteinas", ctx.metas.proteinas)];
   const seguidos = diasSeguidos(ctx.dias, ctx.hoy);
   if (seguidos >= 2) lineas.push(`${seguidos} días seguidos anotando.`);
   const tend = tendencia(ctx.pesos);

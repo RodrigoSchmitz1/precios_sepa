@@ -1,4 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Camera } from "lucide-react";
+import Icono from "../Icono";
 import { leerTablaDelEnvase } from "../../api/client";
 import { achicarFoto } from "../../utils/fotos";
 import type { TablaNutricional, UmbralesTabla } from "../../types";
@@ -139,7 +141,14 @@ export default function FormularioProducto({ umbrales, inicial, onGuardar, onCan
         onClick={() => entrada.current?.click()}
         className="w-full rounded-xl border border-linea-fuerte text-sm font-bold text-tinta px-4 py-2.5 min-h-11 disabled:opacity-60"
       >
-        {leyendo ? "Leyendo la tabla…" : "📷 Sacar foto de la tabla"}
+        {leyendo ? (
+          "Leyendo la tabla…"
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <Icono de={Camera} tam={20} />
+            Sacar foto de la tabla
+          </span>
+        )}
       </button>
       {aviso && (
         <p role="status" className="text-sm text-tinta-suave">
