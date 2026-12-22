@@ -253,26 +253,68 @@
   }
 }
 
-/* El brillo del ahorro al guardar un ticket: una vez, 1,3 s en total. */
-@keyframes brillo-de-ahorro {
-  0% {
-    text-shadow: 0 0 0 transparent;
+/*
+  El resultado del ticket (openspec resultado-del-ticket): el papel que sale, las
+  partes que entran una despues de otra, las barras y una sola luz detras del
+  ahorro. Solo se animan transform y opacity, por los Android baratos.
+*/
+.papel-de-ticket {
+  --diente: 8px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--diente)) var(--diente) repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--diente)) no-repeat;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--diente)) var(--diente) repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--diente)) no-repeat;
+}
+.resultado-del-ticket :focus-visible {
+  outline-color: #fff;
+}
+@keyframes ticket-sale {
+  from {
+    transform: translateY(60vh);
   }
-  40% {
-    text-shadow: 0 0 18px rgb(143 245 214 / 0.7);
-    transform: scale(1.04);
+}
+.ticket-sale {
+  animation: ticket-sale 1.4s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+}
+.entra-parte {
+  animation: aparecer 0.4s ease-out both;
+}
+@keyframes barra-crece {
+  from {
+    transform: scaleX(0);
+  }
+}
+.barra-crece {
+  transform-origin: left;
+  animation: barra-crece 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes luz-de-ahorro {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  45% {
+    opacity: 1;
   }
   100% {
-    text-shadow: 0 0 0 transparent;
-    transform: none;
+    opacity: 0;
+    transform: scale(1.15);
   }
 }
-.brillo-de-ahorro {
-  transform-origin: left center;
-  animation: brillo-de-ahorro 1.1s ease-out 0.2s both;
+.luz-de-ahorro {
+  position: absolute;
+  left: -4rem;
+  top: 0.5rem;
+  width: 100%;
+  height: 11rem;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgb(143 245 214 / 0.5), transparent);
+  animation: luz-de-ahorro 1.2s ease-out 0.1s both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .brillo-de-ahorro {
+  .ticket-sale,
+  .entra-parte,
+  .barra-crece,
+  .luz-de-ahorro {
     animation: none;
   }
 }

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta: resultado del ticket</title>
+<meta name="claude:search" content="Maqueta interactiva de la pantalla que aparece al guardar un ticket de supermercado. Un teléfono muestra el ticket leído, el ahorro contando hacia arriba, barras por cadena, puntos y enlaces a gastos y comidas. Arriba se elige el caso y se repite la animación. Fondo índigo, papel blanco y verde menta.">
+<!--
+  OpenSpec resultado-del-ticket, tarea 1.1. Datos ficticios.
+  Partes adaptadas a HTML y a los tokens de frontend/src/index.css, desde el repo de Magic UI (MIT):
+  "Number Ticker" (la cifra) y "Blur Fade" (la entrada por partes, sin el desenfoque: pesa en un Android barato).
+  El ticket de papel y las barras son propios. Solo se animan transform y opacity.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+  :root{--panel:#14123a;--suave:#c5c8f0;--caro:#ffd0dc;--barato:#8ff5d6;--marca:#5b3df5;--tinta:#0f1530;--media:#4a5272;--linea:#d2d6e8}
+  *{box-sizing:border-box;margin:0;min-width:0}
+  html,body{height:100%}
+  body{font:500 16px/1.45 Manrope,system-ui,"Segoe UI",sans-serif;background:#dfe2ee;color:var(--tinta);display:flex;flex-direction:column;align-items:center;overflow:hidden}
+  button,summary{font:inherit;color:inherit;cursor:pointer}
+  button{border:0;padding:0;background:none;transition:transform .12s}
+  button:active{transform:scale(.97)}
+  :focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+  .tel :focus-visible{outline-color:#fff}
+  [hidden]{display:none!important}
+
+  /* Controles de la maqueta: no son parte de la app */
+  .mandos{width:100%;max-width:760px;padding:10px 12px;display:grid;gap:8px}
+  .casos{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  @media(min-width:480px){.casos{flex-wrap:wrap}}
+  .casos button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:#fff;font-size:14px;font-weight:700}
+  .casos button[aria-pressed=true]{background:var(--tinta);color:#fff}
+  .otros{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+  .otros button{min-height:36px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .otros label{display:flex;gap:8px;align-items:center;min-height:36px}
+  .otros input{width:18px;height:18px;accent-color:var(--marca)}
+
+  .tel{position:relative;flex:1;width:100%;overflow:hidden;background:#f4f5fb}
+  @media(min-width:480px){.tel{flex:0 1 760px;width:375px;border-radius:36px;margin-bottom:16px;box-shadow:0 20px 50px rgb(20 20 80/.25)}}
+
+  /* ---- La pantalla ---- */
+  .capa{position:absolute;inset:0;display:flex;flex-direction:column;color:#fff;background:radial-gradient(90% 50% at 85% 0,rgb(91 61 245/.45),transparent 70%),var(--panel)}
+  .cuerpo{flex:1;overflow-y:auto;padding:0 20px 20px;scrollbar-width:none}
+  .pie{padding:12px 20px max(16px,env(safe-area-inset-bottom));border-top:1px solid rgb(255 255 255/.12)}
+  .listo{width:100%;min-height:54px;border-radius:18px;background:#fff;color:var(--panel);font-weight:800;font-size:17px}
+
+  /* El ticket: papel que sale desde abajo mientras se lee */
+  .lectura{position:absolute;inset:0;overflow:hidden;padding:26px 34px 0;cursor:pointer}
+  .lectura h2{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}
+  .papel{background:#fff;color:var(--tinta);--d:8px;padding:22px 18px 26px;
+    -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/calc(2*var(--d)) var(--d) repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--d)) no-repeat;
+    mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/calc(2*var(--d)) var(--d) repeat-x,linear-gradient(#000 0 0) 0 0/100% calc(100% - var(--d)) no-repeat}
+  .lectura .papel{animation:sale 1.4s cubic-bezier(.3,.1,.3,1) both}
+  .papel h3{font-size:20px;font-weight:800;padding-bottom:10px;border-bottom:2px dashed var(--linea);margin-bottom:8px}
+  .papel li{list-style:none;display:flex;gap:10px;align-items:center;font-size:14px;line-height:1;padding:7px 0}
+  .papel li span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .papel ul{padding:0}
+  .papel svg{flex:none;width:18px;height:18px;color:#087f5b;animation:entra .25s both}
+  .papel li i{width:18px;flex:none}
+  .saltear{position:absolute;top:20px;right:34px;min-height:44px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  @keyframes sale{from{transform:translateY(90%)}}
+
+  /* El talon: lo que queda del ticket arriba del resultado */
+  .talon{margin:0 14px;padding:14px 16px 20px;display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+  .talon b{font-size:17px;font-weight:800}
+  .talon small{width:100%;font-size:13px;color:var(--media)}
+
+  .ahorro{position:relative;padding-top:22px}
+  .ahorro h2{font-size:18px;font-weight:700}
+  .cifra{position:relative;font-size:clamp(56px,19vw,72px);line-height:1.05;font-weight:800;letter-spacing:-.05em;color:var(--barato);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cifra.blanca{color:#fff}
+  .luz{position:absolute;left:-60px;top:-10px;width:380px;height:170px;background:radial-gradient(closest-side,rgb(143 245 214/.5),transparent);opacity:0;pointer-events:none}
+  .luz.va{animation:luz 1.2s ease-out .1s both}
+  @keyframes luz{0%{opacity:0;transform:scale(.6)}45%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+  .frase{text-wrap:balance;font-size:18px;line-height:1.3;font-weight:700;margin-top:8px}
+  .suave{color:var(--suave);font-size:14px}
+  .hueso{height:70px;width:230px;border-radius:16px;background:rgb(255 255 255/.16);margin:4px 0 10px;animation:late 1s ease-in-out infinite alternate}
+  @keyframes late{to{opacity:.45}}
+
+  .barras{display:grid;gap:6px;margin:16px 0 6px}
+  .barra{position:relative;height:42px}
+  .barra i{position:absolute;inset:0;border-radius:4px 12px 12px 4px;transform-origin:left;animation:crece .6s cubic-bezier(.2,.8,.2,1) both}
+  .barra p{position:relative;height:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;color:var(--tinta);font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .barra p span{overflow:hidden;text-overflow:ellipsis}
+  .barra p b{font-weight:800}
+  @keyframes crece{from{transform:scaleX(0)}}
+
+  summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  summary::-webkit-details-marker{display:none}
+  dl{display:grid;gap:8px;font-size:15px;margin-bottom:12px}
+  dl div{display:flex;justify-content:space-between;gap:16px}
+  dt{color:var(--suave)}dd{font-weight:700;white-space:nowrap}
+  .zona{width:100%;min-height:50px;margin:16px 0 8px;border-radius:16px;border:1.5px solid rgb(255 255 255/.5);font-weight:700}
+
+  .parte{border-top:1px solid rgb(255 255 255/.14);padding:16px 0;margin-top:8px}
+  .puntos{display:flex;gap:12px;align-items:center;font-size:18px;font-weight:800}
+  .puntos.no{font-size:15px;font-weight:500;color:var(--suave)}
+  .puntos svg,.fila svg{flex:none;width:24px;height:24px}
+  .parte h3{font-size:16px;font-weight:700}
+  .fila{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;text-align:left;font-weight:700;font-size:15px}
+  .fila span{flex:1}
+  .fila+.fila{border-top:1px solid rgb(255 255 255/.1)}
+
+  .aparece{animation:entra .4s ease-out both;animation-delay:calc(var(--n,0)*150ms)}
+  @keyframes entra{from{opacity:0;transform:translateY(8px)}}
+
+  /* Selector de zona y Mis gastos: solo para que la maqueta se pueda recorrer */
+  .telon{position:absolute;inset:0;background:rgb(0 0 0/.5);display:flex;align-items:flex-end}
+  .hoja{width:100%;background:#fff;color:var(--tinta);border-radius:26px 26px 0 0;padding:22px 20px;display:grid;gap:4px}
+  .hoja h2{font-size:20px;font-weight:800}
+  .hoja button{min-height:50px;text-align:left;font-weight:700;border-top:1px solid #e6e8f2}
+  .gastos{padding:28px 20px}
+  .gastos h2{font-size:28px;font-weight:800;letter-spacing:-.03em;margin-bottom:16px}
+  .mov{background:#fff;border-radius:20px;padding:16px;display:flex;justify-content:space-between;gap:12px;font-weight:700}
+  .mov.on{outline:2px solid var(--marca)}
+  .gastos p{margin-top:14px;font-size:14px;color:var(--media)}
+
+  .quieto *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<div class="mandos">
+  <div class="casos" id="casos" role="group" aria-label="Caso"></div>
+  <div class="otros">
+    <button id="repetir">Repetir animación</button>
+    <label><input type="checkbox" id="reducir"> Reducir movimiento</label>
+  </div>
+</div>
+<main class="tel" id="tel"></main>
+
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const pesos = (n) => "$ " + Math.round(n).toLocaleString("es-AR");
+  const trazo = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONO = {
+    tilde: trazo('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    punto: trazo('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+    aviso: trazo('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>'),
+    gasto: trazo('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5"/>'),
+    comida: trazo('<path d="M7 3v7M4 3v4a3 3 0 006 0V3M7 10v11M17 3c-2 1-3 4-3 7 0 2 1 3 3 3zm0 10v8"/>'),
+    ir: trazo('<path d="M9 5l7 7-7 7"/>'),
+  };
+
+  // [producto, importe, reconocido]
+  const LINEAS = [["Leche entera 1 L", 1890, 1], ["Yerba mate 1 kg", 4350, 1], ["Pan lactal", 2980, 1], ["Huevos x 12", 3400, 1], ["OF VARIOS 0231", 1250, 0], ["Queso cremoso", 4120, 1], ["Arroz largo fino 1 kg", 1740, 1], ["Fideos tirabuzón", 1190, 1], ["Tomate triturado", 1080, 1], ["Aceite de girasol", 2890, 1], ["Yogur natural", 1650, 1], ["BOLSA CAMISETA", 180, 0], ["Atún al natural", 2460, 1], ["Café molido 250 g", 5200, 1]];
+
+  const comparado = { cara: ["Vea", 39500], pagado: ["Carrefour", 36000], barata: ["Coto", 33700], de: [15, 18] };
+  const base = { cadena: "Carrefour", total: 41300, reconocidos: 15, gondola: 1500, banco: 2200, comparacion: comparado, comidas: 9, tarda: 1000 };
+  const CASOS = {
+    "Con comparación": base,
+    "Sin zona": { ...base, comparacion: null, sinZona: true },
+    "Sin ahorro": { ...base, cadena: "Vea", total: 39500, reconocidos: 18, gondola: 0, banco: 0, comparacion: { cara: ["Vea", 39500], pagado: ["Vea", 39500], barata: ["Coto", 33700], de: [18, 18] } },
+    "Con puntos": { ...base, puntos: "+7 puntos Changuito", suma: true },
+    "No sumó puntos": { ...base, puntos: "Este ticket no trae CUIT, comprobante y CAE legibles, así que no suma puntos Changuito." },
+    "La comparación tarda": { ...base, tarda: 6000 },
+  };
+
+  let actual = "Con comparación", relojes = [], cuadro = 0, cifra = 0;
+  const luego = (f, ms) => relojes.push(setTimeout(f, ms));
+  const quieto = () => $("#reducir").checked || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ahorroDe = (c, comp) => c.gondola + c.banco + (comp ? comp.cara[1] - comp.pagado[1] : 0);
+
+  function contar(hasta) {
+    cancelAnimationFrame(cuadro);
+    const el = $("#cifra"), desde = cifra;
+    if (!el) return;
+    if (quieto()) { cifra = hasta; el.textContent = pesos(hasta); return; }
+    let t0;
+    const paso = (t) => {
+      t0 ??= t;
+      const p = Math.min(1, (t - t0) / 900);
+      cifra = desde + (hasta - desde) * (1 - (1 - p) ** 3);
+      el.textContent = pesos(cifra);
+      if (p < 1) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+  }
+
+  function filas({ cara, pagado, barata }) {
+    const f = [[...cara, "--caro"], [...pagado, "#fff"], [...barata, "--barato"]];
+    if (cara[0] === pagado[0]) f.shift();
+    if (barata[0] === pagado[0]) f.pop();
+    return f;
+  }
+  const barras = (comp) => {
+    const f = filas(comp), max = Math.max(...f.map((x) => x[1]));
+    return `<div class="barras">${f.map(([n, v, c], i) => `<div class="barra" style="width:${(v / max) * 100}%"><i style="background:${c[0] === "-" ? `var(${c})` : c};animation-delay:${300 + i * 100}ms"></i><p><span>${n}${n === comp.pagado[0] ? ", tu ticket" : ""}</span><b>${pesos(v)}</b></p></div>`).join("")}</div>
+    <p class="suave">A precio de lista, sin promos</p>`;
+  };
+  const frase = ({ pagado, barata }) => barata[0] === pagado[0]
+    ? "Compraste en la más barata de tu zona para estos productos."
+    : `En ${barata[0]} este ticket te salía ${pesos(pagado[1] - barata[1])} menos`;
+
+  function detalle(c, comp) {
+    const partes = [comp && [`Frente a ${comp.cara[0]}, la más cara de tu zona`, comp.cara[1] - comp.pagado[1]], ["Promos de góndola", c.gondola], ["Tu banco o billetera", c.banco]].filter((p) => p && p[1] > 0);
+    return `<details><summary>¿Cómo se calcula?</summary>
+      ${partes.length ? `<dl>${partes.map(([a, b]) => `<div><dt>${a}</dt><dd>${pesos(b)}</dd></div>`).join("")}</dl>` : ""}
+      ${comp ? `<p class="suave">La diferencia sale de ${comp.de[0]} de ${comp.de[1]} productos del ticket, antes de descuentos, contra los precios de lista de hoy. Esos precios son por cadena para todo el país, no de una sucursal.</p>` : ""}</details>`;
+  }
+
+  // Lo que va debajo de la cifra: se completa solo cuando llega la comparacion.
+  function comparacion(c, comp, esperando) {
+    return comp ? `<p class="frase">${frase(comp)}</p>${barras(comp)}${detalle(c, comp)}`
+      : c.sinZona ? `<p class="frase">Falta comparar con los súper de tu zona</p><button class="zona" data-ir="zona">Elegir mi zona</button>${detalle(c, null)}`
+      : esperando ? `<p class="suave" role="status" style="margin-top:8px">Comparando con los súper de tu zona…</p>` : "";
+  }
+
+  function resultado(c, comp) {
+    const total = ahorroDe(c, comp);
+    cifra = 0;
+    $("#tel").innerHTML = `<section class="capa" role="dialog" aria-modal="true" aria-label="Ticket leído">
+      <div class="cuerpo">
+        <div class="papel talon aparece"><b>${c.cadena}</b><b>${pesos(c.total)}</b><small>${c.reconocidos} de 18 productos reconocidos</small></div>
+        <div class="ahorro aparece" style="--n:1">
+          ${total > 0 ? `<h2 tabindex="-1">Ahorraste</h2><div class="luz va"></div><p class="cifra" id="cifra">$ 0</p>`
+            : `<h2 tabindex="-1">Ticket guardado</h2><p class="cifra blanca">${pesos(c.total)}</p>`}
+          <div id="comp">${comparacion(c, comp, !comp)}</div>
+        </div>
+        ${c.puntos ? `<div class="parte puntos aparece ${c.suma ? "" : "no"}" style="--n:3">${c.suma ? ICONO.punto : ICONO.aviso}<p>${c.puntos}</p></div>` : ""}
+        <div class="parte aparece" style="--n:${c.puntos ? 4 : 3}">
+          <h3>Con esta foto también quedaron tus gastos y tus comidas</h3>
+          <button class="fila" data-ir="gasto">${ICONO.gasto}<span>Ver el gasto</span>${ICONO.ir}</button>
+          <button class="fila" data-ir="comidas">${ICONO.comida}<span>Anotar ${c.comidas} productos en Fitness</span>${ICONO.ir}</button>
+        </div>
+      </div>
+      <div class="pie"><button class="listo" data-ir="listo">Listo</button></div>
+    </section>`;
+    if (total > 0) contar(total);
+  }
+
+  function completar(c, comp) {
+    $("#comp").innerHTML = comparacion(c, comp);
+    contar(ahorroDe(c, comp)); // sube a la cifra nueva, sin otro brillo
+  }
+
+  function empezar() {
+    relojes.forEach(clearTimeout); relojes = [];
+    const c = CASOS[actual], inicio = Date.now();
+    document.body.classList.toggle("quieto", quieto());
+    let mostrado = false;
+    const seguir = () => {
+      if (mostrado) return;
+      mostrado = true;
+      const falta = c.sinZona ? 0 : c.tarda - (Date.now() - inicio);
+      if (falta <= 0) return resultado(c, c.comparacion);
+      const esperar = Math.min(falta, 3000);
+      $("#tel").innerHTML = `<section class="capa"><div class="cuerpo"><div class="papel talon"><b>${c.cadena}</b><b>${pesos(c.total)}</b><small>${c.reconocidos} de 18 productos reconocidos</small></div>
+        <div class="ahorro"><h2>Tu ahorro</h2><div class="hueso"></div><p class="suave" role="status">Comparando con los súper de tu zona…</p></div></div><div class="pie"><button class="listo" data-ir="listo">Listo</button></div></section>`;
+      luego(() => {
+        if (falta <= esperar) return resultado(c, c.comparacion);
+        resultado(c, null);
+        luego(() => completar(c, c.comparacion), falta - esperar);
+      }, esperar);
+    };
+    if (quieto()) return resultado(c, c.comparacion);
+    const paso = Math.min(90, 1400 / LINEAS.length), factor = c.cadena === "Vea" ? 0.92 : 1;
+    $("#tel").innerHTML = `<section class="capa"><div class="lectura" id="lectura"><h2>Leyendo tu ticket</h2>
+      <div class="papel"><h3>${c.cadena}</h3><ul>${LINEAS.map(([n, v, ok], i) => `<li>${ok || c.reconocidos === 18 ? ICONO.tilde.replace("<svg", `<svg style="animation-delay:${(i + 1) * paso}ms"`) : "<i></i>"}<span>${n}</span>${pesos(Math.round((v * factor) / 10) * 10)}</li>`).join("")}<li><i></i><span>y 4 más</span></li></ul></div>
+      <button class="saltear">Saltear</button></div></section>`;
+    $("#lectura").onclick = seguir;
+    luego(seguir, LINEAS.length * paso + 600);
+  }
+
+  $("#tel").addEventListener("click", (e) => {
+    const ir = e.target.closest("[data-ir]")?.dataset.ir;
+    if (!ir) return;
+    const c = CASOS[actual];
+    if (ir === "zona") {
+      $("#tel").insertAdjacentHTML("beforeend", `<div class="telon" id="telon"><div class="hoja" role="dialog" aria-label="Elegí tu zona"><h2>Elegí tu zona</h2>${["Lomas de Zamora", "Caballito", "La Plata"].map((z) => `<button data-ir="elegida">${z}</button>`).join("")}</div></div>`);
+    } else if (ir === "elegida") {
+      $("#telon").remove();
+      completar(c, comparado);
+    } else {
+      relojes.forEach(clearTimeout); relojes = [];
+      $("#tel").innerHTML = `<div class="gastos"><h2>${ir === "comidas" ? "Fitness" : "Mis gastos"}</h2>${ir === "comidas" ? `<div class="mov"><span>Lo que compraste</span><span>${c.comidas} productos</span></div>` : `<div class="mov ${ir === "gasto" ? "on" : ""}"><span>${c.cadena}</span><span>${pesos(c.total)}</span></div>`}<p>Acá sigue la pantalla de siempre, que este cambio no rediseña.</p></div>`;
+    }
+  });
+
+  $("#casos").innerHTML = Object.keys(CASOS).map((n) => `<button data-caso="${n}">${n}</button>`).join("");
+  const marcar = () => document.querySelectorAll("[data-caso]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.caso === actual));
+  $("#casos").addEventListener("click", (e) => {
+    const n = e.target.dataset.caso;
+    if (n) { actual = n; marcar(); empezar(); }
+  });
+  $("#repetir").onclick = $("#reducir").onchange = empezar;
+  marcar();
+  empezar();
+}
+</script>
+</body>
+</html>

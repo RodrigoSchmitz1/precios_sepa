@@ -38,15 +38,15 @@ Al guardar un ticket de súper desde foto, la app SHALL mostrar el resultado a p
 - **THEN** vuelve a Mis gastos con el ticket ya guardado
 
 ### Requirement: Un ticket, gastos y comidas
-Como última parte del resultado, la app SHALL decir que el gasto quedó en Mis gastos, con el súper, el total pagado, cuántos productos se reconocieron y un enlace para verlo en los movimientos. Cuando algún producto quedó listo para anotar en Fitness, SHALL decir cuántos y ofrecer anotarlos.
+Como última parte del resultado, la app SHALL decir que con esa foto quedó cargado el gasto, con un enlace para verlo en los movimientos. Cuando algún producto quedó listo para anotar en Fitness, SHALL decir que también quedaron las comidas, con cuántos productos, y ofrecer anotarlos.
 
 #### Scenario: Ticket con comida
 - **WHEN** 9 productos del ticket quedaron listos para Fitness
-- **THEN** lee "Quedó en tus gastos" y "9 productos listos para Fitness", cada uno con su enlace
+- **THEN** lee "Con esta foto también quedaron tus gastos y tus comidas", ve "9 productos" y el enlace a lo que compró
 
 #### Scenario: Ticket sin comida
 - **WHEN** ningún producto del ticket quedó listo para Fitness
-- **THEN** lee "Quedó en tus gastos" y no ve nada de Fitness ni de comidas
+- **THEN** lee que quedó cargado el gasto y no ve nada de Fitness ni de comidas
 
 #### Scenario: Ver el gasto
 - **WHEN** la persona toca el enlace del gasto

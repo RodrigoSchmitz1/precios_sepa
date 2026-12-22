@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { origenPublico } from "../utils/plataforma";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../api/client";
@@ -61,7 +61,7 @@ import CifraAnimada from "../components/paneles/CifraAnimada";
 import AnilloDeProgreso from "../components/paneles/AnilloDeProgreso";
 import BloquePlegado from "../components/paneles/BloquePlegado";
 import Esqueleto from "../components/paneles/Esqueleto";
-import TicketRecienLeido from "../components/gastos/TicketRecienLeido";
+import TicketRecienLeido, { type PuntosDelTicket } from "../components/gastos/TicketRecienLeido";
 import { avancePresupuesto, leerPresupuesto } from "../utils/presupuesto";
 import { reintegrosDelMes } from "../utils/reintegros";
 import { tuInflacion } from "../utils/tuInflacion";
@@ -490,6 +490,42 @@ function GastosPage() {
   // El ticket recien guardado, para "Ticket leido".
   const [recienLeido, setRecienLeido] = useState<Gasto | null>(null);
 
+  // Lo que los puntos dijeron (openspec resultado-del-ticket): cada mensaje se ve en un solo
+  // lugar, la pantalla del resultado de SU gasto o, si no se vio ahi, junto al boton de la foto.
+  const [puntosPorGasto, setPuntosPorGasto] = useState<Record<string, PuntosDelTicket>>({});
+  const [avisoDePuntos, setAvisoDePuntos] = useState<string | null>(null);
+  const [puntosVistos, setPuntosVistos] = useState<string[]>([]);
+  const recibirPuntos = (r: { idGasto: string; texto: string; suma: boolean } | null) => {
+    if (!r) return setAvisoDePuntos(null);
+    setPuntosPorGasto((antes) => ({ ...antes, [r.idGasto]: { texto: r.texto, suma: r.suma } }));
+    setAvisoDePuntos(r.idGasto);
+  };
+  const idLeido = recienLeido?.id;
+  const marcarPuntosVistos = useCallback(() => {
+    if (idLeido) setPuntosVistos((v) => (v.includes(idLeido) ? v : [...v, idLeido]));
+  }, [idLeido]);
+  const enLaPantalla = avisoDePuntos !== null && (avisoDePuntos === idLeido || puntosVistos.includes(avisoDePuntos));
+  const avisoVisible = avisoDePuntos !== null && !enLaPantalla ? puntosPorGasto[avisoDePuntos] : null;
+  // Lo que sumo se va solo; lo que no, se queda para leerlo.
+  const seVaSolo = avisoVisible?.suma === true;
+  useEffect(() => {
+    if (!seVaSolo) return;
+    const t = window.setTimeout(() => setAvisoDePuntos(null), 12_000);
+    return () => window.clearTimeout(t);
+  }, [seVaSolo, avisoDePuntos]);
+
+  // "Ver el gasto" desde el resultado: cierra, abre el movimiento y lo pone a la vista.
+  const verGasto = (id: string) => {
+    setRecienLeido(null);
+    window.setTimeout(() => {
+      const fila = document.getElementById(`gasto-${id}`);
+      const detalle = fila?.querySelector("details");
+      if (detalle) detalle.open = true;
+      fila?.scrollIntoView?.({ block: "center" });
+      fila?.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+    }, 0);
+  };
+
   const guardar = (sinPago: Gasto, entidad?: string, opciones?: OpcionesAlGuardar) => {
     // Con que pagaste (diseno-v2): el ahorro del banco se calcula ahora y queda guardado.
     const pago = entidad && estadoPromos && estadoPromos !== "error" ? pagoConTope(sinPago, entidad) : undefined;
@@ -759,7 +795,9 @@ function GastosPage() {
             gasto={gastos.find((g) => g.id === recienLeido.id) ?? recienLeido}
             sinZona={!zona}
             comparando={comparando}
-            gastos={gastos}
+            puntos={puntosPorGasto[recienLeido.id] ?? null}
+            onPuntosVistos={marcarPuntosVistos}
+            onVerGasto={() => verGasto(recienLeido.id)}
             onCerrar={() => setRecienLeido(null)}
           />
         )}
@@ -782,6 +820,8 @@ function GastosPage() {
             onCambiarRubros={cambiarRubros}
             onGuardar={guardar}
             onPuntos={() => setRevisionPuntos((r) => r + 1)}
+            onResultadoDePuntos={recibirPuntos}
+            mensajePuntos={avisoVisible?.texto ?? null}
             onAnotarAMano={(leido) => {
               setSemilla(leido ?? null);
               setAnotando(true);
@@ -827,7 +867,7 @@ function GastosPage() {
                 <h3 className="mt-4 mb-1 text-xs font-bold uppercase tracking-wide text-tinta-suave">{encabezadoDeDia(dia.fecha, hoy)}</h3>
                 <ul className="divide-y divide-linea">
                   {dia.gastos.map((g) => (
-                    <li key={g.id}>
+                    <li key={g.id} id={`gasto-${g.id}`}>
                       <TicketGuardado
                         gasto={g}
                         coberturaMinima={coberturaMinima}

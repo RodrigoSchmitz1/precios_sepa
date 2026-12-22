@@ -1,22 +1,20 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { descartarMes, descartarTicket, mesesDescartados, ticketDescartado } from "./ofertasDescartadas";
+import { descartarMes, mesesDescartados } from "./ofertasDescartadas";
 
 describe("ofertas descartadas", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("recuerda un mes y un ticket", () => {
+  it("recuerda un mes", () => {
     descartarMes("2026-11");
-    descartarTicket("t1");
     expect(mesesDescartados()).toEqual(["2026-11"]);
-    expect(ticketDescartado("t1")).toBe(true);
-    expect(ticketDescartado("t2")).toBe(false);
   });
 
   it("guarda solo los ultimos 12", () => {
-    for (let i = 0; i < 15; i++) descartarTicket(`t${i}`);
-    expect(ticketDescartado("t0")).toBe(false);
-    expect(ticketDescartado("t14")).toBe(true);
+    for (let i = 1; i <= 15; i++) descartarMes(`mes-${i}`);
+    expect(mesesDescartados()).toHaveLength(12);
+    expect(mesesDescartados()).not.toContain("mes-3");
+    expect(mesesDescartados()).toContain("mes-15");
   });
 
   it("no rompe si el almacenamiento falla", () => {

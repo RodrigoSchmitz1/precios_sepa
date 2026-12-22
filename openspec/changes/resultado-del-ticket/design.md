@@ -22,7 +22,7 @@ Motivación en `proposal.md`. Lo que condiciona el diseño:
 
 - Una ruta propia para el resultado, o volver a abrirlo después de cerrarlo: el detalle ya está en los movimientos.
 - Que "atrás" cierre la pantalla: hoy ninguna capa de la app lo hace y conviene resolverlo para todas juntas. El ticket ya está guardado, así que no se pierde nada.
-- Sumar colores, letras o curvas: salen de `estilo-nuevo-e-inicio`.
+- Cambiar los tokens de color, la tipografía o los radios.
 
 ## Decisions
 
@@ -36,15 +36,15 @@ Motivación en `proposal.md`. Lo que condiciona el diseño:
 
 **5. Los puntos no cuentan hacia arriba.** La guía sugiere "números que cuentan" para ahorro y puntos, pero también dice que la única celebración es la del ahorro, y la spec de puntos prohíbe celebrarlos. La línea de puntos entra igual que el resto, con el número fijo.
 
-**6. Barras con HTML y CSS, sin librería.** Son dos o tres valores ya guardados en `gasto.comparacion` (`cara`, `pagado`, `barata`). El largo es `total / máximo`, desde cero, y se anima con `scaleX`. Como los totales suelen parecerse, las barras se van a ver parecidas: es correcto, y el monto va escrito al lado. No se recorta el eje para exagerar la diferencia. Una función pura arma las filas y resuelve el caso de la cadena del ticket repetida, con `esCadenaDelTicket`. Colores de la maqueta: la más cara en índigo claro, tu compra en blanco y la más barata en lima. Debajo, siempre a la vista, "A precio de lista, sin promos": lo que pagaste puede ser menos que tu barra.
+**6. Barras con HTML y CSS, sin librería.** Son dos o tres valores ya guardados en `gasto.comparacion` (`cara`, `pagado`, `barata`). El largo es `total / máximo`, desde cero, y se anima con `scaleX`. Como los totales suelen parecerse, las barras se van a ver parecidas: es correcto, y el monto va escrito al lado. No se recorta el eje para exagerar la diferencia. Una función pura arma las filas y resuelve el caso de la cadena del ticket repetida, con `esCadenaDelTicket`. Los colores son los que ya significan caro y barato sobre fondo oscuro.
 
-**7. La animación de lectura reparte su tiempo.** El paso entre líneas es `min(90 ms, 1.400 ms / líneas animadas)`, con un tope de 14 líneas animadas y 600 ms de cierre. Cuando el resultado está listo, el papel baja en 560 ms con `transform` y los renglones se van con un fundido. Mientras se espera la comparación, el papel ya bajó y arriba se ve el esqueleto. Los tests leen la misma constante de duración total.
+**7. La animación de lectura reparte su tiempo.** El paso entre líneas es `min(90 ms, 1.400 ms / líneas animadas)`, con un tope de 14 líneas animadas y 600 ms de cierre. Los tests leen la misma constante de duración total.
 
-**8. Fondo oscuro en los dos modos.** Arriba va el color `panel` pleno, sin el brillo de `panel-oscuro`, y abajo el papel blanco del ticket, también en modo oscuro: un ticket es blanco. Marca el momento como distinto y no hace falta duplicar la paleta. Sin vidrio esmerilado, que la guía reserva a la barra.
+**8. Fondo oscuro en los dos modos.** Se usa `panel-oscuro` a pantalla completa, como en los paneles personales: marca el momento como distinto y no hace falta duplicar la paleta. Los textos usan los colores que ya cubre `contraste.test.ts`. Sin vidrio esmerilado, que la guía reserva a la barra.
 
-**9. La maqueta manda en lo visual.** Se copian de `docs/maquetas/estilo/index.html` medidas, textos, orden y tiempos, no el código. No hace falta copiar piezas de 21st.dev. Los productos, montos y puntos de la maqueta son de ejemplo.
+**9. Primero una maqueta.** Rodrigo pidió partir de componentes de 21st.dev y ver antes de implementar. La maqueta va en `docs/maquetas/resultado-del-ticket.html` y define la composición; las reglas de este documento no dependen de ella. La cuota gratis es de 2 copias de código por día, así que se elige mirando y se copia solo la pieza elegida.
 
-**10. Motion para la secuencia, en el mismo trozo diferido que el resultado.** Se carga al tocar Escanear, así ya está cuando se guarda. Si no llegó, el resultado se muestra sin animar. La cifra sigue con `useNumeroQueCuenta`.
+**10. Maqueta aprobada por Rodrigo (22-12-2026).** Se aprobó `docs/maquetas/resultado-del-ticket.html` sin cambios. En lugar de 21st.dev, que la red de la sesión bloqueaba, la cifra que cuenta y la entrada por partes se adaptaron de Magic UI (MIT); el ticket de papel, el talón y las barras son propios. De la maqueta salen: el ticket de papel que sube durante la lectura con "Saltear" arriba a la derecha, el talón con cadena y total arriba del resultado, y "Listo" blanco fijo abajo.
 
 ## Risks / Trade-offs
 

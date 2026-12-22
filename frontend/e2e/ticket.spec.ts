@@ -36,6 +36,8 @@ test("cargar una foto de ticket, revisarla y guardarla", async ({ page }) => {
   const guardar = page.getByRole("button", { name: "Está bien, guardar" })
   await expect(guardar).toBeInViewport({ ratio: 1 })
   await guardar.click()
+  await page.getByRole("button", { name: "Saltear" }).click()
+  await page.getByRole("button", { name: "Listo" }).click()
 
   await expect(page.getByRole("region", { name: "Resumen del mes" })).toContainText("4.954")
   const movimientos = page.getByRole("region", { name: /Movimientos/ })
@@ -71,6 +73,8 @@ test("corregir un renglón y correr los nombres antes de guardar", async ({ page
 
   await expect(renglones.nth(0)).toContainText("YERBA DE PRUEBA")
   await page.getByRole("button", { name: "Está bien, guardar" }).click()
+  await page.getByRole("button", { name: "Saltear" }).click()
+  await page.getByRole("button", { name: "Listo" }).click()
   await expect(page.getByRole("region", { name: /Movimientos/ })).toContainText(`${LINEAS} productos · ticket`)
 })
 
@@ -97,13 +101,17 @@ test("al guardar dice cuánto ahorraste y Tu mes lo suma", async ({ page }) => {
   await page.getByRole("button", { name: "Está bien, guardar" }).click()
 
   // Tres productos a $ 2.500 en Disco contra $ 4.954 del ticket.
-  const resultado = page.getByRole("region", { name: "Ticket leído" })
+  const resultado = page.getByRole("dialog", { name: "Ticket leído" })
   await expect(resultado).toContainText("Con esta foto")
-  await expect(resultado).toContainText("Frente a Disco, la más cara de tu zona")
   await expect(resultado).toContainText(/este ticket te salía|más barat/)
   await resultado.getByText("¿Cómo se calcula?").click()
+  await expect(resultado).toContainText("Frente a Disco, la más cara de tu zona")
   await revisarPantalla(vigia, "Resultado del ticket")
-  const ahorro = (await resultado.getByText("Ahorraste").locator("span").first().textContent())!
+  // La cifra sube contando: se lee cuando llegó, o sea cuando dejó de cambiar.
+  const cifra = resultado.locator("[data-ahorro]")
+  await page.waitForTimeout(1500)
+  const ahorro = (await cifra.textContent())!
+  await resultado.getByRole("button", { name: "Listo" }).click()
 
   await page.getByRole("region", { name: "Resumen del mes" }).getByRole("link", { name: /Ver tu mes/ }).click()
   const seccion = page.getByRole("region", { name: "Changuito te ayudó a ahorrar" })
