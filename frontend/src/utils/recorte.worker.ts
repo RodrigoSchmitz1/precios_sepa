@@ -51,7 +51,9 @@ const responder = (r: RespuestaDeRecorte) => (self as unknown as { postMessage: 
 self.onmessage = async ({ data: { id, url } }: MessageEvent<PedidoDeRecorte>) => {
   let foto: Blob;
   try {
-    const respuesta = await fetch(url);
+    // Con la web y la API en direcciones distintas (la app, desarrollo), la cache puede tener la
+    // foto que pidio un <img>, sin permiso para leerla: ahi se pide de nuevo.
+    const respuesta = await fetch(url).catch(() => fetch(url, { cache: "reload" }));
     if (!respuesta.ok) return responder({ id, foto: null, hayQueReintentar: respuesta.status !== 404 });
     foto = await respuesta.blob();
   } catch {

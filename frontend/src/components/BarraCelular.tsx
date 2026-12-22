@@ -36,7 +36,11 @@ function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
   // Ofertas es la segunda parte de Promos: deja marcada esa seccion.
   const { pathname } = useLocation();
   // Y Tarjetas es la otra pestaña de Gastos (openspec gastos-y-tarjetas-con-estilo-nuevo).
-  const enOfertas = (pathname === "/ofertas" && seccion.ruta === "/") || (pathname === "/tarjeta" && seccion.ruta === "/gastos");
+  // Y el detalle de un producto se abre desde Mi compra (openspec mi-compra-con-buscar).
+  const enOfertas =
+    (pathname === "/ofertas" && seccion.ruta === "/") ||
+    (pathname === "/tarjeta" && seccion.ruta === "/gastos") ||
+    (pathname === "/mismo-producto" && seccion.ruta === "/lista");
   return (
     <li>
       <NavLink

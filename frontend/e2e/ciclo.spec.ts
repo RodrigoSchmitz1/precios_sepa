@@ -41,30 +41,45 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
   await test.step("2. armar una lista escribiendo 5 productos", async () => {
     await page.goto("/lista")
     await revisarPantalla(vigia, "Mi compra vacia")
-    await page.getByRole("textbox", { name: "Escribí lo que falta" }).fill("leche, fideos, yerba, aceite, arroz")
-    await page.getByRole("button", { name: "Sumar", exact: true }).click()
+    await page.getByRole("button", { name: /Yerba, leche, jabón/ }).click()
+    await revisarPantalla(vigia, "Buscar sin nada escrito")
+    await page.getByRole("searchbox", { name: "Buscar un producto" }).fill("leche, fideos, yerba, aceite, arroz")
+    await page.getByRole("button", { name: "Anotar los 5 productos" }).click()
     await expect(page.getByText("Anotamos 5 cosas")).toBeVisible()
   })
 
+  const donde = page.getByRole("dialog", { name: "¿Dónde la comprás?" })
+
   await test.step("3. ver dónde conviene la compra", async () => {
-    await expect(page.getByRole("heading", { name: "Dónde te conviene la compra" })).toBeVisible()
-    await expect(page.getByLabel("Dónde te conviene").first()).toContainText(/\$\s?[\d.]+\s*en \S/)
-    await page.getByRole("button", { name: /Dónde comprarla cerca/ }).click()
-    await expect(page.getByRole("group", { name: "Paradas" }).getByRole("button", { name: /1 súper.*\$/s })).toBeVisible()
+    const respuesta = page.getByRole("button", { name: /Te conviene \S.*\$\s?[\d.]+/ })
+    await expect(respuesta).toBeVisible()
     await revisarPantalla(vigia, "Mi compra con la comparacion")
+    await respuesta.click()
+    await expect(donde).toBeVisible()
+    await revisarPantalla(vigia, "Dónde la comprás")
   })
 
   await test.step("4. ver con qué tarjeta pagar", async (paso) => {
     paso.skip(!tarjeta, "ninguna promo bancaria con reintegro valió en lo que va del mes")
-    await page.getByRole("button", { name: "Marcar", exact: true }).click()
+    await donde.getByRole("button", { name: "Marcar", exact: true }).click()
     const mias = page.getByRole("group", { name: "Mis tarjetas" })
     await mias.getByRole("button", { name: tarjeta!.entidad, exact: true }).click()
     await revisarPantalla(vigia, "Mis tarjetas")
     await mias.getByRole("button", { name: "Listo" }).click()
-    await expect(page.getByText("Calculado con tus tarjetas")).toBeVisible()
+    await expect(donde.getByText("Calculado con tus tarjetas")).toBeVisible()
     // Hoy o el dia de la semana que valga: Mi compra nombra la tarjeta.
-    await expect(page.getByRole("region", { name: "Tu lista" }).getByText(tarjeta!.entidad).first()).toBeVisible()
+    await expect(donde.getByText(tarjeta!.entidad).first()).toBeVisible()
     await revisarPantalla(vigia, "Mi compra con tarjeta")
+  })
+
+  await test.step("4b. en el súper: tachar, volver y seguir", async () => {
+    await page.goto("/lista?super=1")
+    const primero = page.getByRole("checkbox").first()
+    await primero.click()
+    await expect(primero).toBeChecked()
+    await revisarPantalla(vigia, "En el súper")
+    await page.getByRole("button", { name: "Atrás" }).click()
+    await expect(page.getByRole("button", { name: /Seguir en el súper/ })).toBeVisible()
   })
 
   await test.step("5. anotar el gasto con el medio de pago", async () => {

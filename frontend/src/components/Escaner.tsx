@@ -51,9 +51,11 @@ type Props = {
   /** Para quien solo quiere saber que se leyo (Mis comidas): recibe el codigo y
    *  el producto, o null si no esta en SEPA, en lugar de la ficha de aca. */
   onLeido?: (codigo: string, producto: ProductoDetalle | null) => void;
+  /** Mi compra: con un codigo conocido se abre su ficha. */
+  onEncontrado?: (idProducto: string) => void;
 };
 
-export default function Escaner({ onCerrar, onLeido }: Props) {
+export default function Escaner({ onCerrar, onLeido, onEncontrado }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<Estado>({ paso: "camara" });
   const [escrito, setEscrito] = useState("");
@@ -63,6 +65,7 @@ export default function Escaner({ onCerrar, onLeido }: Props) {
     setEstado({ paso: "buscando", codigo });
     const producto = await resolverCodigo(codigo, obtenerProducto);
     if (onLeido) return onLeido(codigo, producto);
+    if (onEncontrado && producto) return onEncontrado(producto.id_producto);
     setEstado(producto ? { paso: "encontrado", producto } : { paso: "no-esta", codigo });
   };
 
@@ -165,7 +168,7 @@ export default function Escaner({ onCerrar, onLeido }: Props) {
         {estado.paso === "no-esta" && (
           <div role="alert" className="text-sm text-tinta">
             <p>El código {estado.codigo} no figura en los precios de SEPA.</p>
-            <Link to="/mismo-producto" onClick={onCerrar} className="inline-block mt-2 font-bold text-marca underline underline-offset-2">
+            <Link to="/lista?buscar=" onClick={onCerrar} className="inline-block mt-2 font-bold text-marca underline underline-offset-2">
               Buscarlo por nombre
             </Link>
           </div>

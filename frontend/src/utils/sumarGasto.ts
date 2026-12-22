@@ -33,3 +33,9 @@ export function sumarGastoDesdeAfuera(gasto: Gasto, cuenta: EstadoCuenta | null,
   if (cuenta) marcarPendientes([{ espacio: cuenta.espacio, id: final.id, tipo: "gasto", borrado: false }]);
   return { ok: true, gasto: final };
 }
+
+/** "Deshacer" de "Termine la compra": saca los gastos recien sumados, tambien de la cuenta. */
+export function quitarGastos(ids: string[], cuenta: EstadoCuenta | null): void {
+  guardarGastos(leerGastos().filter((g) => !ids.includes(g.id)));
+  if (cuenta) marcarPendientes(ids.map((id) => ({ espacio: cuenta.espacio, id, tipo: "gasto", borrado: true })));
+}

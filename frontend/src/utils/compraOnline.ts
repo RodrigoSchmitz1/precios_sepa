@@ -118,7 +118,7 @@ export function gastoDeCompraOnline(
   };
 }
 
-/** Si el gasto trae productos (ticket leido o compra online confirmada). */
+/** Si el gasto trae productos (ticket leido, compra online confirmada o "Termine la compra"). */
 export function conProductos(g: Gasto): boolean {
-  return g.origen === "foto" || g.origen === "online";
+  return g.origen === "foto" || g.origen === "online" || g.lineas.length > 0;
 }

@@ -1,0 +1,637 @@
+/*
+  Mi compra (openspec mi-compra-con-buscar), sobre la maqueta
+  docs/maquetas/compra-estilo. La escena amarilla queda igual en modo oscuro;
+  cambia lo de abajo.
+*/
+.compra {
+  --sol: #ffc62e;
+  --noche: #14122b;
+  --marca-texto: #4a2de0;
+}
+@media (prefers-color-scheme: dark) {
+  .compra {
+    --marca-texto: #ab9cff;
+  }
+}
+
+.escena {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 12px;
+  background: #ffc62e;
+  color: #14122b;
+  contain: layout paint;
+}
+.escena :focus-visible {
+  outline-color: #14122b;
+}
+.donde {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  padding: 6px 20px 0;
+  text-align: left;
+  outline-offset: -4px;
+}
+.donde .frase {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.donde .total {
+  display: flex;
+  margin: 8px 0 10px -4px;
+  font-size: clamp(76px, 27vw, 106px);
+}
+.pastilla {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: #14122b;
+  color: #c8ff4d;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pastilla.lisa {
+  color: #fff;
+}
+.escena h1.vacio {
+  max-width: 8ch;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+/* ---- el changuito ---- */
+/* La respuesta se lee siempre: lo que asoma del changuito pasa por detras. */
+.donde {
+  position: relative;
+  z-index: 1;
+}
+
+.carro-caja {
+  --k: 1;
+  position: relative;
+  height: calc(250px * var(--k));
+  margin-top: 2px;
+}
+@media (max-height: 780px) {
+  .carro-caja {
+    --k: 0.84;
+  }
+}
+@media (max-height: 700px) {
+  .carro-caja {
+    --k: 0.7;
+  }
+}
+.en-super .carro-caja {
+  --k: 0.68;
+}
+@media (max-height: 700px) {
+  .en-super .carro-caja {
+    --k: 0.5;
+  }
+}
+.carro {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 390px;
+  height: 250px;
+  margin-left: -195px;
+  scale: var(--k);
+  transform-origin: 50% 100%;
+}
+.carro svg {
+  position: absolute;
+  inset: 0;
+  width: 390px;
+  height: 250px;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.cosas {
+  position: absolute;
+  inset: 0;
+}
+.cosa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.cosa img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.cosa.entera img {
+  padding: 4px;
+  border-radius: 8px;
+  background: #fff;
+}
+.cosa.paquete {
+  overflow: hidden;
+  padding: 3px;
+  border: 3px solid #fff;
+  border-radius: 8px;
+  background: #5b3df5;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* ---- la lista ---- */
+.cuerpo-compra {
+  padding: 16px 20px 28px;
+}
+.buscar {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--color-papel-hundido);
+  font-weight: 600;
+}
+.buscar > button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 56px;
+  color: var(--marca-texto);
+}
+.buscar > button.campo {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  justify-content: flex-start;
+  width: auto;
+  padding-left: 16px;
+  color: var(--color-tinta-media);
+  font-size: 16px;
+}
+.titulo-compra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 66px;
+  padding-top: 22px;
+}
+.titulo-compra h2 {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.accion-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--marca-texto);
+  font-weight: 700;
+}
+.desliza {
+  display: flex;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 2px 20px 4px;
+  overflow-x: auto;
+  scroll-padding: 20px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.suelto {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  align-self: flex-start;
+  width: 98px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  scroll-snap-align: start;
+}
+.suelto > .marco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 98px;
+  margin-bottom: 7px;
+  border-radius: 16px;
+  background: var(--color-papel-hundido);
+}
+.suelto .mas {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--color-marca);
+  color: #fff;
+}
+.suelto .nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.ren {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  border-top: 1px solid var(--color-linea);
+}
+.ren:first-child {
+  border-top: 0;
+}
+.ren .prod {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 76px;
+  line-height: 1.25;
+  text-align: left;
+}
+.ren .datos {
+  min-width: 0;
+}
+.ren b {
+  display: block;
+  font-weight: 700;
+}
+.ren small {
+  display: block;
+  margin-top: 1px;
+  color: var(--color-tinta-media);
+  font-size: 14px;
+}
+.ren small.promo {
+  color: var(--color-tinta);
+  font-weight: 700;
+}
+.mas-menos {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 13px;
+  background: var(--color-papel-hundido);
+  font-weight: 800;
+}
+.mas-menos button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+}
+.mas-menos span {
+  min-width: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- botones ---- */
+.boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 54px;
+  border-radius: 15px;
+  background: var(--color-marca);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  transition: scale 0.14s var(--sale);
+}
+.boton.suave {
+  background: var(--color-papel-hundido);
+  color: var(--color-tinta);
+}
+.boton:active,
+.suelto:active,
+.agrega:active {
+  scale: 0.97;
+}
+.pie-compra {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  padding: 10px 20px;
+  border-top: 1px solid var(--color-linea);
+  background: var(--color-papel);
+}
+@media (max-width: 639px) {
+  .pie-compra {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .en-super .pie-compra {
+    bottom: 0;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ---- en el super ---- */
+.en-super .escena {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.llevas {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.llevas .cifra {
+  display: flex;
+  margin: 6px 0 0 -3px;
+  font-size: 66px;
+}
+.gondola {
+  padding: 18px 0 4px;
+  color: var(--color-tinta-media);
+  font-size: 14px;
+  font-weight: 700;
+}
+.tacha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  border-top: 1px solid var(--color-linea);
+  line-height: 1.2;
+  text-align: left;
+}
+.gondola + .tacha {
+  border-top: 0;
+}
+.tacha .hueco {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2.5px solid var(--color-tinta-media);
+  border-radius: 11px;
+  color: transparent;
+}
+.tacha .txt {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.tacha small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-tinta-media);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.tacha .cifra {
+  flex: none;
+  font-size: 30px;
+}
+.tacha[aria-checked="true"] .hueco {
+  border-color: var(--color-marca);
+  background: var(--color-marca);
+  color: #fff;
+}
+.tacha[aria-checked="true"] .nombre {
+  text-decoration: line-through 2px;
+}
+.tacha[aria-checked="true"] :is(.txt, .cifra) {
+  color: var(--color-tinta-media);
+}
+.tacha[aria-checked="true"] .mini {
+  opacity: 0.35;
+}
+.mini {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 58px;
+}
+
+.corre {
+  position: relative;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--color-papel-hundido);
+  font-weight: 800;
+  touch-action: pan-y;
+}
+.corre .lleno {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: var(--color-marca);
+  transform: translateX(calc(-100% + 60px + var(--x, 0px)));
+}
+.corre p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-left: 52px;
+}
+.corre button {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: #fff;
+  color: #4a2de0;
+  cursor: grab;
+  touch-action: none;
+  transform: translateX(var(--x, 0px));
+}
+.corre.suelta :is(.lleno, button) {
+  transition: transform 0.4s var(--sale);
+}
+
+/* ---- las hojas y la busqueda ---- */
+.tira {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  margin-bottom: 7px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--color-papel-hundido);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+.tira .cifra {
+  flex: none;
+  font-size: 33px;
+}
+.tira small {
+  display: block;
+  color: var(--color-tinta-media);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tira[aria-pressed="true"],
+.tira.gana {
+  background: #5b3df5;
+  color: #fff;
+}
+:is(.tira[aria-pressed="true"], .tira.gana) small {
+  color: #e4defd;
+}
+.tira.finita {
+  min-height: 46px;
+  margin-bottom: 5px;
+}
+.tira.finita .cifra {
+  font-size: 27px;
+}
+.solapas {
+  display: flex;
+  gap: 18px;
+  margin: 4px 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.solapas button {
+  flex: none;
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  color: var(--color-tinta-media);
+  font-weight: 700;
+}
+.solapas button[aria-pressed="true"] {
+  border-color: var(--color-marca);
+  color: var(--color-tinta);
+}
+.bolsa {
+  margin-bottom: 10px;
+  padding: 14px 16px 12px;
+  border-radius: 20px;
+  background: #ffc62e;
+  color: #14122b;
+}
+.bolsa + .bolsa {
+  background: #5b3df5;
+  color: #fff;
+}
+.bolsa .fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 19px;
+  font-weight: 800;
+}
+.bolsa .cifra {
+  font-size: 42px;
+}
+.gano {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 14px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #c8ff4d;
+  color: #14122b;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.gano .cifra {
+  font-size: 44px;
+}
+.pantalla-buscar {
+  position: fixed;
+  inset: 0;
+  z-index: 1350;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+.agrega {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--color-marca);
+  color: #fff;
+  font-weight: 800;
+}
+.agrega.ya {
+  background: #ffc62e;
+  color: #14122b;
+}
+
+/* ---- la computadora: el changuito y la respuesta quietos, la lista al lado ---- */
+@media (min-width: 1024px) {
+  .compra.dos-columnas {
+    display: grid;
+    grid-template-columns: 420px minmax(0, 560px);
+    gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .compra.dos-columnas > .escena {
+    position: sticky;
+    top: 92px;
+    border-radius: 28px;
+    padding-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corre.suelta :is(.lleno, button),
+  .boton {
+    transition: none;
+  }
+}

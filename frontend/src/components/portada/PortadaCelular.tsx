@@ -153,7 +153,7 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
   function buscar(e: FormEvent) {
     e.preventDefault();
     const consulta = texto.trim();
-    if (consulta.length >= 2) navegar(`/mismo-producto?q=${encodeURIComponent(consulta)}`);
+    if (consulta.length >= 2) navegar(`/lista?buscar=${encodeURIComponent(consulta)}`);
   }
 
   /* La bienvenida se retira y se descuenta su alto en el mismo cuadro, para que nada salte. */

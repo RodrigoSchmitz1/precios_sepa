@@ -9,11 +9,10 @@ import { ahorroDelMes } from "../utils/ahorroDelMes";
 import { cifraDeAhorro } from "../utils/cifraDeAhorro";
 import { formatearPesos } from "../utils/formato";
 import { hoyEnArgentina } from "../utils/gastos";
-import { vistaDeLista } from "../utils/listaEnZona";
+import { cifraDeVista, vistaDeLista } from "../utils/listaEnZona";
 import { cambioDeLaSemana, guardarRegistroSemana, huellaDeLista, leerRegistroSemana, lunesDe, registrarSemana } from "../utils/listaSemana";
 import { leerGastosPropios } from "../utils/tuMes";
 import { cadenasVisibles } from "../utils/zona";
-import { BotonVerEjemplo } from "./EjemploDeCompra";
 import PreguntaZona from "./PreguntaZona";
 
 /*
@@ -22,7 +21,7 @@ import PreguntaZona from "./PreguntaZona";
   utils/cifraDeAhorro.
 */
 function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefined }) {
-  const { lista, esEjemplo } = useLista();
+  const { lista } = useLista();
   const { zona, lista: zonaLista } = useZona();
   const cadenasZona = zona?.cadenas ?? [];
   // Sin zona no se cotiza: no se nombra una cadena del pais.
@@ -31,7 +30,8 @@ function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefin
   const cotizacion = useCotizacionLista(clave);
   const vista = cotizacion && zona ? vistaDeLista(cotizacion, cadenasVisibles(zona)) : null;
   // Si ningun producto se vende cerca, la vista es la del pais: aca no se compara.
-  const deLaZona = vista ? (vista.alcance === "zona" ? vista.completas : []) : null;
+  // La misma regla que Mi compra: asi nombran el mismo super.
+  const deLista = cotizacion && vista?.alcance === "zona" ? cifraDeVista(cotizacion, vista) : null;
   const hoy = hoyEnArgentina();
   const mes = hoy.slice(0, 7);
   const cifra = cifraDeAhorro({
@@ -39,14 +39,14 @@ function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefin
     zonaSabida: Boolean(zonaLista),
     cadenasZona: zona ? zona.cadenas : null,
     hayLista: lista.length > 0,
-    completas: deLaZona,
+    completas: vista ? (deLista?.mismos ?? []) : null,
+    conviene: deLista?.barata.cadena,
     canasta,
   });
 
-  const barata = deLaZona && deLaZona.length > 0 ? deLaZona.reduce((a, b) => (b.total < a.total ? b : a)) : null;
-  // La semana se compara solo con la lista propia: el ejemplo no es "tu lista".
+  const barata = deLista?.barata ?? null;
   const actual =
-    barata && !esEjemplo
+    barata
       ? { semana: lunesDe(hoy), huella: huellaDeLista(lista, cadenasZona), cadena: barata.cadena, total: barata.total }
       : null;
   const cambio = actual ? cambioDeLaSemana(leerRegistroSemana(), actual) : null;
@@ -60,7 +60,6 @@ function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefin
     return (
       <Tarjeta>
         <PreguntaZona className="!border-0 !p-0 !bg-transparent" texto="Elegí tu zona y te decimos cuánto podés ahorrar." />
-        {lista.length === 0 && <BotonVerEjemplo claro className="mt-2" />}
       </Tarjeta>
     );
   }
@@ -74,8 +73,7 @@ function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefin
     </p>
   );
   const sinLista = (
-    <div className="mt-1 flex flex-wrap items-center gap-x-3">
-      <BotonVerEjemplo claro />
+    <div className="mt-1">
       <Accion a="/lista" texto="Armar mi compra" />
     </div>
   );
@@ -112,8 +110,8 @@ function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefin
         ? cifra.categorias
           ? `Por semana, ${cifra.categorias.comparadas} de las ${cifra.categorias.total} categorías de la canasta básica de un adulto`
           : "La canasta básica de un adulto por semana"
-        : esEjemplo ? `Una compra de ejemplo de ${productos}` : `Tus ${productos}`;
-    const verbo = (cifra.base === "lista" && !esEjemplo && n > 1) || cifra.categorias ? "salen" : "sale";
+        : `Tus ${productos}`;
+    const verbo = (cifra.base === "lista" && n > 1) || cifra.categorias ? "salen" : "sale";
     return (
       <Tarjeta>
         <Cifra antes="Esta semana podés ahorrar" monto={cifra.monto} despues="en tu zona" />
@@ -138,12 +136,12 @@ function CifraDeAhorro({ canasta }: { canasta: CanastaPorCadena | null | undefin
       ) : (
         <>
           <p className="text-sm text-tinta-media">
-            {esEjemplo ? "Una compra de ejemplo de " : "Tus "}
+            Tus{" "}
             {productos}
             {barata ? (
               <>
                 {" "}
-                {esEjemplo || n === 1 ? "sale" : "salen"} <span className="numero">{formatearPesos(barata.total)}</span> en{" "}
+                {n === 1 ? "sale" : "salen"} <span className="numero">{formatearPesos(barata.total)}</span> en{" "}
                 <strong>{barata.cadena}</strong>.
               </>
             ) : (

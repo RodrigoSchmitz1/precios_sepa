@@ -20,7 +20,11 @@ import { useBienvenida } from "../utils/bienvenida";
 function Layout() {
   // Inicio (la portada del celular) lleva el encabezado sobre el violeta; el mapa es otra pantalla.
   const [parametros] = useSearchParams();
-  const enInicio = useLocation().pathname === "/" && parametros.get("mapa") !== "1";
+  const { pathname } = useLocation();
+  const enInicio = pathname === "/" && parametros.get("mapa") !== "1";
+  // Mi compra va de borde a borde; "En el super" (/lista?super=1), ademas, sin barra ni encabezado.
+  const enCompra = pathname === "/lista";
+  const enElSuper = enCompra && parametros.get("super") === "1";
   const celular = useEsCelular();
   const sobreCampo = enInicio && celular;
   const bienvenida = useBienvenida();
@@ -31,7 +35,7 @@ function Layout() {
     <ProveedorSincronizar>
     <div className="min-h-screen bg-lienzo">
       {/* Con la bienvenida a la vista, fuera de la pantalla, del teclado y de los lectores. */}
-      <header className={`sticky top-0 z-20 ${bienvenida === "tapa" ? "invisible " : ""}${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
+      <header className={`sticky top-0 z-20 ${enElSuper ? "max-sm:hidden " : ""}${bienvenida === "tapa" ? "invisible " : ""}${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
         {/*
           El logo va pegado al borde izquierdo y no alineado con la columna de
           texto: un logo centrado en el contenedor del contenido se lee como un
@@ -99,8 +103,8 @@ function Layout() {
       </header>
 
       {/* Inicio va de borde a borde: el violeta sigue al encabezado. */}
-      <main className={sobreCampo ? "pb-4" : "py-10 px-5"}>
-        {bienvenida === "no" && (
+      <main className={sobreCampo ? "pb-4" : enCompra ? "sm:px-5 sm:py-8" : "py-10 px-5"}>
+        {bienvenida === "no" && !enElSuper && (
           <>
             <AvisoDeLaApp />
             <AvisoZona />
@@ -117,12 +121,12 @@ function Layout() {
         </Suspense>
       </main>
 
-      <BarraCelular />
+      {!enElSuper && <BarraCelular />}
       <AvisoDeshacer />
       <AvisoDelHogar />
       <HojaDatosAnonimos />
 
-      <footer className="mt-16 bg-papel pb-20 sm:pb-0">
+      <footer className={`bg-papel ${enElSuper ? "hidden" : enCompra ? "pb-20 sm:mt-16 sm:pb-0" : "mt-16 pb-20 sm:pb-0"}`}>
         <div className="max-w-5xl mx-auto px-5 py-6 text-xs text-tinta-suave">
           Datos del{" "}
           <a

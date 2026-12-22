@@ -21,7 +21,6 @@
 */
 import type { Gasto, ItemLista } from "../types";
 import { guardarLista, leerLista, MAXIMO_PEDIDO, MAXIMO_UNIDADES, sumarListas } from "./lista";
-import { guardarMarcaEjemplo, leerMarcaEjemplo } from "./ejemploDeCompra";
 import { leerGastos, guardarGastos } from "./gastos";
 import { guardarFundador, leerFundador, leerGastosPropios, registrarFundador } from "./tuMes";
 import { guardarRubros, leerRubros, type RubroNoSuper } from "./rubrosNoSuper";
@@ -204,13 +203,7 @@ function publicarLista(lista: ItemLista[]): void {
 function aplicarALista(registros: RegistroApi[], reemplazar: boolean, pendientes: Set<string>): void {
   const llegan = registros.filter((r) => r.tipo === "item_lista" && !pendientes.has(`item_lista|${r.id}`));
   if (llegan.length === 0 && !reemplazar) return;
-  // La compra de ejemplo no se mezcla: lo primero que llega del hogar la reemplaza.
-  const esEjemplo = leerMarcaEjemplo() === "activo";
-  if (esEjemplo) {
-    if (!llegan.some((r) => !r.borrado)) return;
-    guardarMarcaEjemplo("hecho");
-  }
-  const locales = esEjemplo ? [] : leerLista();
+  const locales = leerLista();
   const mapa = new Map(
     (reemplazar ? locales.filter((i) => pendientes.has(`item_lista|${idRegistro(i.id_producto)}`)) : locales).map((i) => [i.id_producto, i]),
   );
@@ -236,16 +229,8 @@ function juntarListas(registros: RegistroApi[], espacio: string, manda: boolean)
     else mapa.delete(r.id.slice(2));
   }
   const remota = [...mapa.values()].sort(porOrden);
-  const esEjemplo = leerMarcaEjemplo() === "activo";
-  const propia = esEjemplo ? [] : leerLista();
+  const propia = leerLista();
   guardarListaEn({ espacio });
-  if (esEjemplo) {
-    if (remota.length > 0) {
-      guardarMarcaEjemplo("hecho");
-      publicarLista(remota);
-    }
-    return 0;
-  }
   let junta: ItemLista[];
   let pendientes: Pendiente[];
   if (manda) {

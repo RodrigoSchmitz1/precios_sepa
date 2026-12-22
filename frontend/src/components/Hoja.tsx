@@ -25,6 +25,8 @@ export default function Hoja({ titulo, onCerrar, children }: { titulo: string; o
     const app = document.getElementById("root");
     const raiz = document.documentElement;
     const scroll = raiz.style.overflow;
+    // Encima de la busqueda, que ya lo dejo quieto, no se suelta al cerrar.
+    const estaba = app?.hasAttribute("inert");
     app?.setAttribute("inert", "");
     raiz.style.overflow = "hidden";
     if (!panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
@@ -32,7 +34,7 @@ export default function Hoja({ titulo, onCerrar, children }: { titulo: string; o
     window.addEventListener("keydown", alTeclear);
     return () => {
       window.removeEventListener("keydown", alTeclear);
-      app?.removeAttribute("inert");
+      if (!estaba) app?.removeAttribute("inert");
       raiz.style.overflow = scroll;
       if (antes?.isConnected) antes.focus({ preventScroll: true });
     };

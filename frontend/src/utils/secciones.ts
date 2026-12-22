@@ -6,11 +6,12 @@
   La barra del celular (openspec estilo-nuevo-e-inicio): Inicio, Gastos, el
   boton de escanear en el centro, Fitness y Mi compra. Con Comunidad visible,
   Comunidad ocupa el lugar de Mi compra, que pasa a "Mas". Tarjetas y Buscar
-  estan en "Mas", arriba a la derecha. Ver docs/DECISIONES.md.
+ estan en "Mas", arriba a la derecha. Buscar vive adentro de Mi compra
+  (openspec mi-compra-con-buscar). Ver docs/DECISIONES.md.
 */
 
 import {
-  CalendarDays, ChartColumn, CreditCard, Flame, Handshake, House, Info, Lock, Salad, Search, ShoppingCart, Tag, Wallet,
+  CalendarDays, ChartColumn, CreditCard, Flame, Handshake, House, Info, Lock, Salad, ShoppingCart, Tag, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { COMUNIDAD_VISIBLE } from "./comunidad";
@@ -20,7 +21,6 @@ export type Seccion = { ruta: string; nombre: string; corto: string; icono: Luci
 /** El menu de arriba, en la computadora: todas las secciones. */
 export const SECCIONES: Seccion[] = [
   { ruta: "/", nombre: "Promos", corto: "Promos", icono: Flame },
-  { ruta: "/mismo-producto", nombre: "Mismo producto", corto: "Buscar", icono: Search },
   { ruta: "/fitness", nombre: "Fitness", corto: "Fitness", icono: Salad },
   { ruta: "/lista", nombre: "Mi compra", corto: "Mi compra", icono: ShoppingCart },
   { ruta: "/gastos", nombre: "Mis gastos", corto: "Mis gastos", icono: Wallet },
@@ -49,7 +49,6 @@ export function menuMas(conComunidad: boolean): Seccion[] {
   return [
     { ruta: "/mes", nombre: "Tu mes", corto: "Tu mes", icono: CalendarDays },
     { ruta: "/tarjeta", nombre: "Tarjetas", corto: "Tarjetas", icono: CreditCard },
-    { ruta: "/mismo-producto", nombre: "Buscar", corto: "Buscar", icono: Search },
     ...(conComunidad ? [MI_COMPRA] : []),
     { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: Tag },
     { ruta: "/inflacion", nombre: "Inflación", corto: "Inflación", icono: ChartColumn },

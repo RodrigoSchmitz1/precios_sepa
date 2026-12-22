@@ -39,6 +39,8 @@ export function cifraDeAhorro(d: {
   hayLista: boolean;
   /** Cadenas de la zona con toda la lista; null mientras llega; [] si no hay. */
   completas: Total[] | null;
+  /** La cadena que conviene en Mi compra: de ahi parte la cuenta con lista. */
+  conviene?: string;
   /** La canasta de la zona; undefined mientras llega; null si no hay. */
   canasta: CanastaPorCadena | null | undefined;
 }): CifraDeAhorro {
@@ -49,7 +51,7 @@ export function cifraDeAhorro(d: {
 
   if (d.hayLista) {
     if (d.completas === null) return { tipo: "cargando" };
-    return comparar("lista", d.completas, 1);
+    return comparar("lista", d.completas, 1, d.conviene);
   }
   if (d.canasta === undefined) return { tipo: "cargando" };
   // Con precios del pais no se puede decir "en tu zona".
@@ -61,11 +63,11 @@ export function cifraDeAhorro(d: {
     : cifra;
 }
 
-function comparar(base: "lista" | "canasta", totales: Total[], divisor: number): CifraDeAhorro {
+function comparar(base: "lista" | "canasta", totales: Total[], divisor: number, conviene?: string): CifraDeAhorro {
   const orden = [...totales].sort((a, b) => a.total - b.total || a.cadena.localeCompare(b.cadena));
   if (orden.length < 2) return { tipo: "sin_cifra" };
   const enLaSemana = (t: Total) => ({ cadena: t.cadena, total: Math.round(t.total / divisor) });
-  const barata = enLaSemana(orden[0]);
+  const barata = enLaSemana(orden.find((t) => t.cadena === conviene) ?? orden[0]);
   const cara = enLaSemana(orden[orden.length - 1]);
   const monto = cara.total - barata.total;
   return monto >= 1 ? { tipo: "podes", base, monto, barata, cara } : { tipo: "sin_cifra" };
