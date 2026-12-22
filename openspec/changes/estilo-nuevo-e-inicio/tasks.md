@@ -43,4 +43,4 @@ Antes de empezar: abrir `docs/maquetas/estilo/index.html` a 375 px, tocar todo y
 ## Workflow follow-up
 
 - Commit, push y deploy, solo con el OK de Rodrigo. Agregar los archivos por nombre, nunca `git add` entero.
-- Seguir con `resultado-del-ticket`, que usa esta base.
+- Seguir con `ticket-con-estilo-nuevo`, que usa esta base.

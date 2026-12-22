@@ -19,7 +19,7 @@ La app se lee como hecha con una plantilla: unos 165 emojis en 55 archivos hacen
 
 Fuera de alcance:
 
-- El resultado del ticket: va en `resultado-del-ticket`, después de este.
+- El resultado del ticket: ya funciona (`resultado-del-ticket`) y su estilo va en `ticket-con-estilo-nuevo`, después de este.
 - Gastos, Fitness, Comunidad, Tu mes y las demás pantallas por dentro. Heredan color, encabezado y barra.
 - La portada de la computadora, `/ofertas` y la apertura, salvo el color pleno que heredan.
 - Prender la lectura de fotos en producción.
