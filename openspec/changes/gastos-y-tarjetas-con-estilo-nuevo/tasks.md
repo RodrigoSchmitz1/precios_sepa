@@ -40,9 +40,9 @@ Antes de empezar: `estilo-nuevo-e-inicio` tiene que estar en un commit. Crear un
 
 ## 5. Cierre
 
-- [ ] 5.1 Unir `main` en el worktree. Verificar que no quedan conflictos
-- [ ] 5.2 Correr en paralelo `npm test`, `npm run lint` y `npm run build` en `frontend`. Verificar que terminan sin errores y que Motion no está en el paquete inicial
-- [ ] 5.3 Actualizar los e2e `ciclo` y `hogar`. Verificar que pasan en Chrome y WebKit, con la revisión de accesibilidad
+- [x] 5.1 Unir `main` en el worktree. Verificar que no quedan conflictos
+- [x] 5.2 Correr en paralelo `npm test`, `npm run lint` y `npm run build` en `frontend`. Verificar que terminan sin errores y que Motion no está en el paquete inicial
+- [x] 5.3 Actualizar los e2e `ciclo` y `hogar`. Verificar que pasan en Chrome y WebKit, con la revisión de accesibilidad
 - [ ] 5.4 Medir abrir una lámina, cambiar de mes y girar la rueda con la CPU frenada 6 veces. Verificar que no hay cuadros de más de 50 ms, o usar la salida de `design.md`
 - [ ] 5.5 Comparar con la maqueta a 375 y 414 px, claro y oscuro, a 360 × 640 y en la computadora. Verificar que no hay desplazamiento horizontal ni errores de consola
 - [ ] 5.6 Registrar en `docs/DECISIONES.md` la pila, la regla de solo súper, la rueda, el banco de la tarjeta y las pestañas. Verificar que la entrada nombra este change

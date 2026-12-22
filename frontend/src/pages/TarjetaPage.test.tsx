@@ -59,7 +59,7 @@ const ZONA: EstadoZona = {
 };
 /** Las columnas de los meses, como las lee el lector de pantalla. */
 const meses = () => [...contenedor.querySelectorAll<HTMLButtonElement>('ul[aria-label="Meses"] button')];
-const nombresDeMeses = () => meses().map((b) => b.getAttribute("aria-label")!.replace(/\s+/g, " "));
+const nombresDeMeses = () => meses().map((b) => b.getAttribute("aria-label")!.replace(/^.*? · /, "").replace(/\s+/g, " "));
 const altos = () => meses().map((b) => [...b.querySelectorAll("[data-alto]")].reduce((s, e) => s + Number(e.getAttribute("data-alto")), 0));
 const cifra = () => (contenedor.querySelector("[data-total]")!.textContent ?? "").replace(/\s+/g, " ");
 

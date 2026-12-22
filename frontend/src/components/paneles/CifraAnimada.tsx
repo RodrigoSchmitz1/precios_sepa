@@ -15,7 +15,8 @@ export default function CifraAnimada({ valor, clave, formato = formatearPesos }:
   const { ref, animar, visible } = useAlVerse(clave);
   const reducido = useMovimientoReducido();
   const [tramo, setTramo] = useState({ de: 0, a: valor, cambios: 0 });
-  if (tramo.a !== valor) setTramo({ de: tramo.a, a: valor, cambios: tramo.cambios + 1 });
+  // El cuerpo de la cifra sale del texto final: desde un valor mas largo no corre, se saldria de la pantalla.
+  if (tramo.a !== valor) setTramo({ de: formato(tramo.a).length > formato(valor).length ? valor : tramo.a, a: valor, cambios: tramo.cambios + 1 });
   const [avance, setAvance] = useState({ cambios: 0, fraccion: 0 });
 
   const corre = tramo.cambios === 0 ? animar : !reducido && typeof IntersectionObserver !== "undefined";

@@ -73,16 +73,18 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
 
   await test.step("6. ver el reintegro pendiente y marcarlo", async (paso) => {
     paso.skip(!tarjeta, "sin promo con reintegro no hay reintegro que esperar")
+    await page.getByRole("button", { name: /Te tienen que devolver/ }).click()
     const reintegros = page.getByRole("region", { name: "Te tienen que devolver" })
     await expect(reintegros).toContainText(tarjeta!.entidad)
     await expect(reintegros).not.toContainText("Ya te llegó.")
     await reintegros.getByRole("button", { name: "Ya me llegó" }).click()
     await expect(reintegros).toContainText("Ya te llegó.")
     await revisarPantalla(vigia, "Reintegro marcado")
+    await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).click()
   })
 
   await test.step("7. cargar un presupuesto y verlo", async () => {
-    await page.locator("summary").filter({ hasText: "Presupuesto del mes" }).click()
+    await page.locator("summary").filter({ hasText: "Gastos fijos, rubros y presupuesto" }).click()
     await page.getByRole("button", { name: "Ponerte un presupuesto para el mes" }).click()
     await page.getByLabel("Presupuesto del mes").and(page.locator("input")).fill("300000")
     await page.getByRole("button", { name: "Guardar" }).click()
@@ -91,23 +93,25 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
     await revisarPantalla(vigia, "Presupuesto")
   })
 
-  await test.step("8. anotar un consumo en 6 cuotas y verlo en Lo que viene", async () => {
+  await test.step("8. anotar una compra en 6 cuotas y verla en los meses", async () => {
     await page.goto("/tarjeta")
     await revisarPantalla(vigia, "Tarjeta vacia")
     await page.getByRole("button", { name: "Cargar mi tarjeta" }).click()
     await revisarPantalla(vigia, "Tarjeta, la primera")
     await page.getByLabel("¿Cómo le decís a tu tarjeta?").fill("Visa de prueba")
     await page.getByRole("button", { name: "Agregar mi tarjeta" }).click()
-    await page.getByRole("button", { name: "+ Anotar un consumo" }).click()
+    await page.getByRole("button", { name: "Anotar una compra" }).click()
     await page.getByLabel("¿Dónde o qué compraste?").fill("Heladera")
     await page.getByLabel("Monto total").fill("600000")
-    await page.getByLabel("Cuotas").selectOption("6")
+    await page.getByRole("dialog").getByLabel("Cuotas").selectOption("6")
     await revisarPantalla(vigia, "Anotar un consumo")
     await page.getByRole("button", { name: "Guardar" }).click()
-    const viene = page.getByRole("region", { name: "Lo que viene" })
-    await expect(viene.getByRole("list", { name: "Meses" }).getByRole("listitem").filter({ hasText: "100.000" })).toHaveCount(6)
-    await expect(viene).toContainText("Heladera · cuota 1 de 6")
-    await revisarPantalla(vigia, "Lo que viene")
+    const meses = page.getByRole("list", { name: "Meses" })
+    await expect(meses.getByRole("button", { name: /100\.000/ })).toHaveCount(6)
+    const cuotas = page.getByRole("list", { name: /^Cuotas de/ })
+    await expect(cuotas).toContainText("Heladera")
+    await expect(cuotas).toContainText("cuota 1 de 6")
+    await revisarPantalla(vigia, "Tarjetas con la compra")
   })
 
   expect(escrituras(), "pedidos que escriben en el servidor").toEqual([])

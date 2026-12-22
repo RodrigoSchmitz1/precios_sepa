@@ -53,17 +53,20 @@ export default function Meses({ meses, mesActual, elegido, onElegir }: { meses: 
       {meses.map((m) => {
         const nombre = nombreDelMes(m.mes, anio);
         const este = m.mes === elegido;
+        const soloDolares = m.pesos <= 0 && m.dolares > 0;
+        const corto = nombre.slice(0, 3);
         return (
           <li key={m.mes} className="min-w-0 max-w-14 flex-1">
             <button
               type="button"
               aria-pressed={este}
-              aria-label={`${nombre}: ${pesosYDolares(m.pesos, m.dolares)}`}
+              // Empieza por lo que se ve, para que quien dicta "feb" lo encuentre.
+              aria-label={`${soloDolares ? "US$ " : ""}${corto} · ${nombre}: ${pesosYDolares(m.pesos, m.dolares)}`}
               onClick={() => onElegir(m.mes)}
               className={`flex w-full flex-col items-stretch justify-end gap-[2px] rounded-lg px-[1px] pt-1 pb-1.5 ${este ? "bg-white/15" : ""}`}
               style={{ minHeight: ALTO_DE_MESES + 30 }}
             >
-              {m.pesos <= 0 && m.dolares > 0 && (
+              {soloDolares && (
                 <span data-solo-dolares className="text-center text-[10px] font-extrabold">
                   US$
                 </span>
@@ -72,7 +75,7 @@ export default function Meses({ meses, mesActual, elegido, onElegir }: { meses: 
                 const alto = Math.max(4, Math.round((b.monto / maximo) * ALTO_DE_MESES));
                 return <span key={b.clave} data-bloque={b.clave} data-alto={alto} className="block rounded-[4px]" style={{ height: alto, background: b.color }} />;
               })}
-              <span className={`mt-1 block text-center text-[11px] capitalize ${este ? "font-extrabold" : "font-semibold text-white/80"}`}>{nombre.slice(0, 3)}</span>
+              <span className={`mt-1 block text-center text-[11px] capitalize ${este ? "font-extrabold" : "font-semibold text-white/80"}`}>{corto}</span>
             </button>
           </li>
         );
