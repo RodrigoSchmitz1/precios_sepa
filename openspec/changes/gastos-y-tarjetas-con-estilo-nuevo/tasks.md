@@ -4,23 +4,23 @@ Antes de empezar: `estilo-nuevo-e-inicio` tiene que estar en un commit. Crear un
 
 ## 1. Preparar
 
-- [ ] 1.1 Pasar la lógica de `GastosPage` a un hook, sin cambiar lo que se ve. Verificar que `GastosPage.test.tsx` y `hogar.test.tsx` pasan sin tocarlos
-- [ ] 1.2 Hoja común con foco, Escape, "atrás" y página quieta; si Fitness ya la unió, usar esa. Verificar con tests foco de ida y vuelta, Escape, "atrás" y tocar afuera con algo escrito
-- [ ] 1.3 Cifra que entra siempre en un renglón. Verificar con tests de $ 0 a $ 99.999.999, y en el navegador a 360 px
-- [ ] 1.4 Mirar en 21st.dev la licencia de "Web3 Bento", "Hover Stack", "3D Card Carousel" y "Holo Card". Verificar que el crédito queda en el código
+- [x] 1.1 Pasar la lógica de `GastosPage` a un hook, sin cambiar lo que se ve. Verificar que `GastosPage.test.tsx` y `hogar.test.tsx` pasan sin tocarlos
+- [x] 1.2 Hoja común con foco, Escape, "atrás" y página quieta; si Fitness ya la unió, usar esa. Verificar con tests foco de ida y vuelta, Escape, "atrás" y tocar afuera con algo escrito
+- [x] 1.3 Cifra que entra siempre en un renglón. Verificar con tests de $ 0 a $ 99.999.999, y en el navegador a 360 px
+- [x] 1.4 Mirar en 21st.dev la licencia de "Web3 Bento", "Hover Stack", "3D Card Carousel" y "Holo Card". Verificar que el crédito queda en el código
 
 ## 2. Mis gastos
 
-- [ ] 2.1 Función que arma las láminas: agrupar, tope de 8, partes y colores. Verificar con tests los escenarios de "La pila de rubros" y "Hasta ocho láminas", que suma el total y que no repite color
-- [ ] 2.2 Colores de las láminas en `index.css`. Verificar con `contraste.test.ts` 4,5:1 o más en todos
-- [ ] 2.3 La pila: abrir, cerrar, crecer y achicarse. Verificar con tests una sola abierta, teclado, borrar el último gasto de un rubro y "Reducir movimiento"
-- [ ] 2.4 Lo de adentro: movimientos, presupuesto, lo que más compraste, productos y "Otros rubros". Verificar con tests que editar, repetir, borrar y cambiar quién pagó siguen andando desde una lámina
-- [ ] 2.5 Mes, total, variación, "Ver tu mes" e indicadores. Verificar con tests un mes salteado, presupuesto cerca y pasado, y reintegro vencido
-- [ ] 2.6 "Por día" con el color de cada rubro, y "Ver el gasto" desde el ticket. Verificar con tests los dos
-- [ ] 2.7 `AnotarMonto` en la hoja con iconos, y la carga por foto sin cambios. Verificar con tests anotar, repetir, fijo, otro mes y `?cargar=1` con fotos prendidas y apagadas
-- [ ] 2.8 Saldo del hogar con la barra, para dos o más miembros. Verificar con tests a mano, uno debe, varios deben y un ex miembro
-- [ ] 2.9 Filas del final con todo lo que hoy está suelto. Verificar con una lista contra `GastosPage` en `main` que no falta ninguna función ni aviso
-- [ ] 2.10 Ejemplo, vacío, "Solo míos" y esqueletos con la forma nueva. Verificar con tests los cuatro, y que al cargar no salta el contenido
+- [x] 2.1 Función que arma las láminas: agrupar, tope de 8, partes y colores. Verificar con tests los escenarios de "La pila de rubros" y "Hasta ocho láminas", que suma el total y que no repite color
+- [x] 2.2 Colores de las láminas en `index.css`. Verificar con `contraste.test.ts` 4,5:1 o más en todos
+- [x] 2.3 La pila: abrir, cerrar, crecer y achicarse. Verificar con tests una sola abierta, teclado, borrar el último gasto de un rubro y "Reducir movimiento"
+- [x] 2.4 Lo de adentro: movimientos, presupuesto, lo que más compraste, productos y "Otros rubros". Verificar con tests que editar, repetir, borrar y cambiar quién pagó siguen andando desde una lámina
+- [x] 2.5 Mes, total, variación, "Ver tu mes" e indicadores. Verificar con tests un mes salteado, presupuesto cerca y pasado, y reintegro vencido
+- [x] 2.6 "Por día" con el color de cada rubro, y "Ver el gasto" desde el ticket. Verificar con tests los dos
+- [x] 2.7 `AnotarMonto` en la hoja con iconos, y la carga por foto sin cambios. Verificar con tests anotar, repetir, fijo, otro mes y `?cargar=1` con fotos prendidas y apagadas
+- [x] 2.8 Saldo del hogar con la barra, para dos o más miembros. Verificar con tests a mano, uno debe, varios deben y un ex miembro
+- [x] 2.9 Filas del final con todo lo que hoy está suelto. Verificar con una lista contra `GastosPage` en `main` que no falta ninguna función ni aviso
+- [x] 2.10 Ejemplo, vacío, "Solo míos" y esqueletos con la forma nueva. Verificar con tests los cuatro, y que al cargar no salta el contenido
 
 ## 3. Tarjetas
 

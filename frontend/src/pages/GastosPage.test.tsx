@@ -1466,3 +1466,120 @@ describe("la comparación guardada con cada ticket (ahorro-por-ticket)", () => {
     expect(leerGastos()[0].comparacion?.cara.total).toBe(39500);
   });
 });
+
+describe("la pila y el panel (gastos-y-tarjetas-con-estilo-nuevo)", () => {
+  const hoy = () => hoyEnArgentina();
+  const mesAntes = (cuantos: number) => {
+    const [a, m] = hoy().split("-").map(Number);
+    return new Date(Date.UTC(a, m - 1 - cuantos, 10)).toISOString().slice(0, 10);
+  };
+  const aMano = (id: string, rubro: string, total: number, resto: Partial<Gasto> = {}): Gasto => ({
+    id, origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha: hoy(), comprobante: null, total, lineas: [], descuentos: [], creado: 1, rubro, descripcion: `Gasto ${id}`, ...resto,
+  });
+  const lamina = (clave: string) => contenedor.querySelector<HTMLElement>(`[data-lamina="${clave}"]`);
+  const cabeza = (clave: string) => lamina(clave)!.querySelector<HTMLButtonElement>(":scope > button")!;
+  const abrir = (clave: string) => act(async () => cabeza(clave).click());
+  const abiertas = () => contenedor.querySelectorAll('[data-lamina] > button[aria-expanded="true"]').length;
+  const tocarEnLamina = (clave: string, nombre: string) =>
+    act(async () => [...lamina(clave)!.querySelectorAll("button")].find((b) => b.textContent === nombre)!.click());
+  const dos = () => guardarGastos([aMano("a", "alquiler", 300000), aMano("b", "servicios", 100000)]);
+
+  it("hay una sola abierta, y volver a tocar la cierra", async () => {
+    dos();
+    await mostrar();
+    expect(abiertas()).toBe(0);
+    await abrir("rubro:alquiler");
+    await abrir("rubro:servicios");
+    expect(abiertas()).toBe(1);
+    expect(cabeza("rubro:servicios").getAttribute("aria-expanded")).toBe("true");
+    await abrir("rubro:servicios");
+    expect(abiertas()).toBe(0);
+  });
+
+  it("cada lámina se abre con un botón, así anda con el teclado, y lo cerrado no se puede tocar", async () => {
+    dos();
+    await mostrar();
+    const boton = cabeza("rubro:alquiler");
+    expect(boton.tagName).toBe("BUTTON");
+    const adentro = document.getElementById(boton.getAttribute("aria-controls")!)!;
+    expect(adentro.hasAttribute("inert")).toBe(true);
+    await abrir("rubro:alquiler");
+    expect(adentro.hasAttribute("inert")).toBe(false);
+  });
+
+  it("con Reducir movimiento no hay transición", async () => {
+    dos();
+    await mostrar();
+    expect(lamina("rubro:alquiler")!.className).toContain("motion-reduce:transition-none");
+  });
+
+  it("borrar el último gasto de un rubro saca su lámina", async () => {
+    dos();
+    await mostrar();
+    await abrir("rubro:servicios");
+    await tocarEnLamina("rubro:servicios", "Borrar este gasto");
+    await tocarEnLamina("rubro:servicios", "Sí, borrar");
+    expect(lamina("rubro:servicios")).toBeNull();
+    expect(lamina("rubro:alquiler")).toBeTruthy();
+  });
+
+  it("desde la lámina se edita y se repite un gasto", async () => {
+    dos();
+    await mostrar();
+    await abrir("rubro:servicios");
+    await tocarEnLamina("rubro:servicios", "Editar este gasto");
+    escribir(camposDe("details form")[2], "120.000");
+    await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
+    expect(leerGastos().find((g) => g.id === "b")!.total).toBe(120000);
+    await tocarEnLamina("rubro:servicios", "Repetir hoy");
+    expect(camposDe()[0].value).toBe("Gasto b");
+    expect(rubroElegido()).toBe("Servicios");
+  });
+
+  it("cambiar de mes deja la pila cerrada y saltea los meses sin gastos", async () => {
+    guardarGastos([aMano("a", "alquiler", 300000), aMano("v", "alquiler", 250000, { fecha: mesAntes(3) })]);
+    await mostrar();
+    await abrir("rubro:alquiler");
+    await act(async () => contenedor.querySelector<HTMLButtonElement>('[aria-label="Mes anterior"]')!.click());
+    expect(abiertas()).toBe(0);
+    expect(texto(contenedor)).toContain("gastaste $ 250.000");
+    expect(contenedor.querySelector<HTMLButtonElement>('[aria-label="Mes anterior"]')!.disabled).toBe(true);
+  });
+
+  it("por día, cada movimiento lleva la raya del color de su lámina", async () => {
+    dos();
+    await mostrar();
+    const tonoDeLamina = (clave: string) => [...lamina(clave)!.classList].find((c) => c.startsWith("tono-"))!;
+    const esperados = [tonoDeLamina("rubro:alquiler"), tonoDeLamina("rubro:servicios")];
+    await tocar("Por día");
+    const rayas = ["a", "b"].map((id) => [...contenedor.querySelector(`#gasto-${id} [data-raya]`)!.classList].find((c) => c.startsWith("tono-")));
+    expect(rayas).toEqual(esperados);
+  });
+
+  it("la hoja de anotar guarda, se cierra y el gasto aparece en su lámina", async () => {
+    dos();
+    await mostrar();
+    await tocar("Anotar");
+    escribir(camposDe()[0], "Edenor");
+    escribir(camposDe()[2], "8.000");
+    await elegirRubro("Transporte");
+    await act(async () => contenedor.querySelector<HTMLButtonElement>(`${HOJA} button[type="submit"]`)!.click());
+    expect(contenedor.querySelector(HOJA)).toBeNull();
+    expect(lamina("rubro:transporte")).toBeTruthy();
+  });
+
+  it("?cargar=1 con las fotos prendidas muestra la carga por foto y no abre la hoja", async () => {
+    dos();
+    await act(async () => {
+      raiz.render(
+        <MemoryRouter initialEntries={["/gastos?cargar=1"]}>
+          <ContextoZona.Provider value={estadoZona(ZONA)}>
+            <GastosPage />
+          </ContextoZona.Provider>
+        </MemoryRouter>,
+      );
+    });
+    expect(boton("Sacar foto del ticket")).toBeTruthy();
+    expect(contenedor.querySelector(HOJA)).toBeNull();
+  });
+});
