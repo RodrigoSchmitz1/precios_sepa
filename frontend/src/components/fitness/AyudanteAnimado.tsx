@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
 import type { Escena, Placa } from "./marioneta/marioneta.js";
+import { EVENTO_FELICITAR } from "../../utils/ayudante/aliento";
 
 /*
   El ayudante animado sosteniendo la barra (openspec fitness-con-estilo-nuevo).
@@ -41,13 +42,13 @@ export default function AyudanteAnimado({ quien, placas, dibujo, onGolpe, onEsce
     relojes.current.forEach((r) => window.clearTimeout(r));
     relojes.current = [];
   };
-  const festejar = (g: Escena, espera: number) =>
+  const festejar = (g: Escena, espera: number, felicita = false) =>
     luego(espera, () => {
       g.levantar(true);
       luego(1900, () => {
         if (ahora.current.sostenido) return;
         g.levantar(false);
-        luego(900, () => g.alAzar());
+        luego(900, () => (felicita ? g.felicitar() : g.alAzar()));
       });
     });
 
@@ -95,6 +96,14 @@ export default function AyudanteAnimado({ quien, placas, dibujo, onGolpe, onEsce
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [escena]);
 
+  // Anotar una caminata o una corrida tambien se festeja.
+  useEffect(() => {
+    if (!escena) return;
+    const felicitar = () => escena.felicitar();
+    window.addEventListener(EVENTO_FELICITAR, felicitar);
+    return () => window.removeEventListener(EVENTO_FELICITAR, felicitar);
+  }, [escena]);
+
   // Anotar tiene prioridad sobre cualquier movimiento.
   const firma = placas.map((p) => p.id).join("|");
   const firmaPuesta = useRef(firma);
@@ -109,7 +118,7 @@ export default function AyudanteAnimado({ quien, placas, dibujo, onGolpe, onEsce
     frenar();
     if (reducido) return escena.cargar(P);
     luego(260, () => escena.cargar(P));
-    if (subio) festejar(escena, 1300);
+    if (subio) festejar(escena, 1300, true);
     else if (!ahora.current.sostenido) escena.levantar(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firma, escena]);

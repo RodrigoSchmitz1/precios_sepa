@@ -4,6 +4,7 @@
   con el almacenamiento lleno localStorage tira excepcion: ahi queda en memoria
   mientras dure la visita y la pagina lo avisa.
 */
+import { esActividad, MAXIMO_POR_MES, type Actividad } from "./actividad";
 import type { TablaNutricional } from "../types";
 import { borrarAyudante } from "./ayudante/almacen";
 import type { Metas, Razones } from "./comidas";
@@ -13,6 +14,7 @@ import {
   ID_PORCIONES,
   ID_PERFIL,
   idDeDia,
+  idDeMesDeActividad,
   idDeMesDePeso,
   idDeGuardada,
   idDePropio,
@@ -30,6 +32,7 @@ const CLAVE_GUARDADAS = "changuito.comidas.guardadas.v1";
 const CLAVE_PORCIONES = "changuito.comidas.porciones.v1";
 const CLAVE_TU_PRECIO = "changuito.comidas.tu-precio.v1";
 const CLAVE_PESOS = "changuito.fitness.pesos.v1";
+const CLAVE_ACTIVIDADES = "changuito.fitness.actividades.v1";
 const CLAVE_PERFIL = "changuito.fitness.perfil.v1";
 const CLAVE_AJUSTE_DESCARTADO = "changuito.fitness.ajuste-descartado.v1";
 const CLAVE_AYUDANTE = "changuito.ayudante.v1";
@@ -220,6 +223,32 @@ export function anotarPeso(fecha: string, kg: number): boolean {
   return guardarPesos({ ...leerPesos(), [fecha]: kg });
 }
 
+/** Las caminatas y corridas (openspec caminatas-y-corridas). El registro de la cuenta es de un mes. */
+export const leerActividades = (): Actividad[] => leer<Actividad[]>(CLAVE_ACTIVIDADES, Array.isArray, []).filter(esActividad);
+
+export function actividadesPorMes(actividades: Actividad[]): Map<string, Actividad[]> {
+  const meses = new Map<string, Actividad[]>();
+  for (const a of actividades) {
+    const id = idDeMesDeActividad(a.fecha.slice(0, 7));
+    meses.set(id, [...(meses.get(id) ?? []), a]);
+  }
+  return meses;
+}
+
+export function guardarActividades(actividades: Actividad[], marcar = true): boolean {
+  if (marcar) marcarCambios(actividadesPorMes(leerActividades()), actividadesPorMes(actividades), "actividad");
+  return escribir(CLAVE_ACTIVIDADES, actividades);
+}
+
+/** Anota una, o dice por que no. */
+export function anotarActividad(nueva: Omit<Actividad, "id">): { guardado: boolean } | { motivo: string } {
+  const todas = leerActividades();
+  if (todas.filter((a) => a.fecha.slice(0, 7) === nueva.fecha.slice(0, 7)).length >= MAXIMO_POR_MES) return { motivo: `Podés anotar hasta ${MAXIMO_POR_MES} por mes.` };
+  return { guardado: guardarActividades([...todas, { ...nueva, id: nuevoId() }]) };
+}
+
+export const borrarActividad = (id: string) => guardarActividades(leerActividades().filter((a) => a.id !== id));
+
 /** "Dejarla": el aviso de ajuste no vuelve hasta que pase un tiempo. Guarda la fecha. */
 export const ajusteDescartadoEl = () => leer<string | null>(CLAVE_AJUSTE_DESCARTADO, (x) => typeof x === "string", null);
 export const descartarAjuste = (fecha: string) => escribir(CLAVE_AJUSTE_DESCARTADO, fecha);
@@ -300,13 +329,14 @@ export function borrarTodo(): void {
     guardarPropios([]);
     guardarComidasGuardadas([]);
     guardarPesos({});
+    guardarActividades([]);
     guardarPerfil(null);
     borrarAyudante();
     marcarPendientesComidas([{ id: ID_METAS, tipo: "comidas_metas", borrado: true }]);
     pedirBorrarTodoEnLaCuenta(true);
   }
   memoria.clear();
-  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR, CLAVE_PESOS, CLAVE_PERFIL, CLAVE_AJUSTE_DESCARTADO, CLAVE_AYUDANTE, "changuito.ya-no-tengo.v1"]) {
+  for (const clave of [CLAVE, CLAVE_METAS, CLAVE_PORCIONES, CLAVE_PROPIOS, CLAVE_ESTADOS, CLAVE_GUARDADAS, CLAVE_TU_PRECIO, CLAVE_AVISO_COMPARTIR, CLAVE_PESOS, CLAVE_ACTIVIDADES, CLAVE_PERFIL, CLAVE_AJUSTE_DESCARTADO, CLAVE_AYUDANTE, "changuito.ya-no-tengo.v1"]) {
     try {
       window.localStorage.removeItem(clave);
     } catch {

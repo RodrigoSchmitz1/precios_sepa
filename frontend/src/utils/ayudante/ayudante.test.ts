@@ -143,7 +143,7 @@ describe("elegidor", () => {
 describe("reaccion al anotar", () => {
   it("festeja si llega a la proteina por comida", () => {
     const r = reaccionAlAnotar(ctxDe({ dias: dia("2026-12-16", comida("almuerzo", 34)) }), "almuerzo");
-    expect(r?.texto).toBe("¡34 g de proteína en el almuerzo, bien ahí!");
+    expect(r?.texto).toBe("¡34 g de proteína en el almuerzo, sos un crack!");
     expect(r?.humor).toBe("festejando");
   });
   it("sugiere con que completar si no llega", () => {

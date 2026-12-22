@@ -56,7 +56,7 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosAc
     parrafos: [
       "Lo que anotás en Mis comidas (tus comidas de cada día, tus metas, tus productos y tus comidas guardadas) queda en tu teléfono. Sin cuenta no sale de ahí.",
       "Con cuenta, se copia además a tu espacio personal en el servidor de Changuito (Firestore de Google, en Estados Unidos), para que no lo pierdas si cambiás de teléfono. Lo ves solo vos: no se copia nunca al espacio de tu hogar, no lo ven sus miembros y no se mezcla con tus gastos.",
-      "Tu peso, tu objetivo y tu perfil (sexo, año de nacimiento, altura y nivel de actividad; y si estás embarazada o en lactancia, solo si lo marcás) son datos de salud: los usamos para sugerirte metas y mostrarte tu progreso. Quedan en tu teléfono y, con cuenta, solo en tu espacio personal: nunca en el de un hogar, y nadie más los ve. No los usamos para nada más ni los compartimos.",
+      "Tu peso, tus caminatas y corridas, tu objetivo y tu perfil (sexo, año de nacimiento, altura y nivel de actividad; y si estás embarazada o en lactancia, solo si lo marcás) son datos de salud: los usamos para sugerirte metas y mostrarte tu progreso. Quedan en tu teléfono y, con cuenta, solo en tu espacio personal: nunca en el de un hogar, y nadie más los ve. No los usamos para nada más ni los compartimos.",
       "Con \"Borrar todo lo de Mis comidas\" se borra de tu teléfono y de tu cuenta. Con \"Borrar mi cuenta\" se borra junto con el resto.",
       ...(cuentasActivas ? [] : [NO_ACTIVA]),
     ],

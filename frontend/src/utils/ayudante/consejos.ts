@@ -130,8 +130,8 @@ const proteinaEnLaCena: Regla = {
       corto: `Te faltan ${g(falta)} de proteína`,
       // Si ninguna opcion llega sola, no se promete que la cena cubra todo.
       texto: justo
-        ? variante(ctx, "proteina-cena", [`Te faltan ${g(falta)} de proteína: la cena es el momento de sumarlos.`, `Con la cena podés llegar: faltan ${g(falta)} de proteína.`])
-        : `Te faltan ${g(falta)} de proteína: una buena cena suma una parte grande.`,
+        ? variante(ctx, "proteina-cena", [`¡Vas muy bien! La cena es el momento de sumar los ${g(falta)} de proteína que faltan.`, `¡Ya casi! Con la cena podés llegar: faltan ${g(falta)} de proteína.`])
+        : `¡Buen día de registro! Faltan ${g(falta)} de proteína y una buena cena suma una parte grande.`,
       dato: `Llevás ${g(totalDe(ctx, ctx.hoy).proteinas)} de ${g(ctx.metas.proteinas as number)}`,
       humor: "pensando",
       opciones,
@@ -154,8 +154,8 @@ const comidaFloja: Regla = {
       id: "comida-floja",
       corto: "Sumá proteína en la próxima",
       texto: variante(ctx, "comida-floja", [
-        `${cap(NOMBRE_DEL_MOMENTO[momento] ?? "la comida")} quedó con ${g(proteinas)} de proteína: en la próxima, ${idea}.`,
-        `Para la próxima comida: ${idea} y llegás mejor a tu meta.`,
+        `¡Bien por anotar! ${cap(NOMBRE_DEL_MOMENTO[momento] ?? "la comida")} tuvo ${g(proteinas)} de proteína: en la próxima, ${idea}.`,
+        `¡Vos podés! Para la próxima comida, ${idea} y llegás mejor a tu meta.`,
       ]),
       dato: `${g(proteinas)} de ${g(ctx.proteinaPorComida)} por comida`,
       humor: "alentando",
@@ -254,8 +254,8 @@ const verduras: Regla = {
       id: "verduras",
       corto: sinVerdura ? "Sumá una verdura" : "Sumá algo de fibra",
       texto: sinVerdura
-        ? variante(ctx, "verduras-sin", ["Hoy todavía no anotaste verduras: una ensalada en la cena te suma fibra y llena.", "Todavía no hay verduras en tu día: con una ensalada o una sopa lo arreglás fácil."])
-        : variante(ctx, "verduras-fibra", ["Vas con poca fibra hoy: sumá una verdura o una fruta.", "Una fruta o una verdura más y cerrás el día con más fibra."]),
+        ? variante(ctx, "verduras-sin", ["¡Venís bien! Una ensalada en la cena te suma fibra y llena.", "¡Dale que sale! Con una ensalada o una sopa sumás tus verduras de hoy."])
+        : variante(ctx, "verduras-fibra", ["¡Buen día! Una verdura o una fruta más y lo cerrás todavía mejor.", "¡Ya casi! Una fruta o una verdura más y cerrás el día con más fibra."]),
       dato: `${g(fibraDe(lista))} de fibra hoy, la referencia son ${FIBRA_DEL_DIA} g`,
       humor: "contenta",
       acciones: [{ tipo: "alimentos", texto: "Ver alimentos" }],

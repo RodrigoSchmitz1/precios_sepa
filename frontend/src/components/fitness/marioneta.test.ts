@@ -59,16 +59,24 @@ const crear = async (quien: "gorila" | "coneja") => {
 };
 
 describe.each(["gorila", "coneja"] as const)("los movimientos de %s", (quien) => {
-  it("son nueve y todos se dibujan", async () => {
+  it("son los de su personaje y todos se dibujan", async () => {
     const g = await crear(quien);
     const ids = gestosDe(quien).map(([id]) => id);
-    expect(ids).toHaveLength(9);
+    expect(ids).toHaveLength(quien === "coneja" ? 9 : 8);
     for (const id of ids) {
       corridos.length = 0;
       g.hacer(id);
       avanzar(200);
       expect(new Set(corridos)).toEqual(new Set([id]));
     }
+    g.soltar();
+  });
+
+  it("para felicitar la coneja manda un corazón y el gorila hace un mortal", async () => {
+    const g = await crear(quien);
+    g.felicitar();
+    avanzar(200);
+    expect(new Set(corridos)).toEqual(new Set([quien === "coneja" ? "corazon" : "vuelta"]));
     g.soltar();
   });
 
