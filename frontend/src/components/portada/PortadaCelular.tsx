@@ -5,7 +5,10 @@ import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
 import { useZona } from "../../contexto/zona";
 import type { EstadoVidriera } from "../../contexto/useVidriera";
 import type { PromoVidriera } from "../../types";
+import { ahorroDelMes } from "../../utils/ahorroDelMes";
 import { formatearPesos } from "../../utils/formato";
+import { hoyEnArgentina } from "../../utils/gastos";
+import { leerGastosPropios } from "../../utils/tuMes";
 import { EVIDENCIA } from "../../utils/evidencia";
 import { etiquetaMayorista } from "../../utils/mayoristas";
 import { TEXTO_TIENDA_ONLINE } from "../../utils/origenPrecio";
@@ -19,7 +22,7 @@ const PROMOS_A_LA_VISTA = 3;
   La portada liviana del celular: buscador, los supermercados en una fila y solo
   las promos del elegido. Los datos son los de la vidriera (useVidriera).
 */
-export default function PortadaCelular({ vidriera, error, sinAvisos = false }: EstadoVidriera & { sinAvisos?: boolean }) {
+export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
   const { zona } = useZona();
   const navegar = useNavigate();
   const [texto, setTexto] = useState("");
@@ -51,12 +54,11 @@ export default function PortadaCelular({ vidriera, error, sinAvisos = false }: E
         </button>
       </form>
 
-      {/* Con la portada completa abierta, tus avisos ya estan ahi abajo. */}
-      {!sinAvisos && (
-        <div className="mt-4">
-          <BloqueAvisos zona={zona} />
-        </div>
-      )}
+      <LineaDeAhorro />
+
+      <div className="mt-4">
+        <BloqueAvisos zona={zona} />
+      </div>
 
       {error && <p className="mt-4 text-sm text-alerta">No se pudieron cargar las promos: {error}</p>}
       {!vidriera && !error && <p role="status" className="mt-4 text-sm text-tinta-suave">Cargando promos…</p>}
@@ -92,7 +94,29 @@ export default function PortadaCelular({ vidriera, error, sinAvisos = false }: E
           </Link>
         </section>
       )}
+
+      <Link to="/ofertas" viewTransition className="mt-6 mb-6 block rounded-2xl border border-linea-fuerte bg-papel px-4 py-3.5 text-center text-sm font-bold text-tinta">
+        Todas las ofertas →
+      </Link>
     </div>
+  );
+}
+
+/* Tu ahorro en una linea: lo de tus tickets del mes si ya hay, o la pregunta. El detalle esta en /ofertas. */
+function LineaDeAhorro() {
+  const mes = hoyEnArgentina().slice(0, 7);
+  const ahorrado = ahorroDelMes(leerGastosPropios().filter((g) => g.fecha.startsWith(mes))).total;
+  return (
+    <Link to="/ofertas" viewTransition className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-ahorro-tenue px-4 text-sm font-bold text-tinta">
+      {ahorrado > 0 ? (
+        <span>
+          Este mes ahorraste <strong className="numero text-ahorro">{formatearPesos(Math.round(ahorrado))}</strong>
+        </span>
+      ) : (
+        <span>¿Cuánto podés ahorrar esta semana?</span>
+      )}
+      <span aria-hidden="true" className="text-ahorro">→</span>
+    </Link>
   );
 }
 
