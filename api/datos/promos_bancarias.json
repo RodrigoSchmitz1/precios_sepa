@@ -559,10 +559,61 @@
       "rubros": null,
       "acumula": "no_se_sabe",
       "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-22",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=maxi",
+      "revisada": "2026-12-22",
+      "nota": "con dinero en cuenta"
+    },
+    {
+      "id": "carrefour-maxi-mercado-pago-lunes-2026-12",
+      "cadenas": [
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Mercado Pago",
+      "medio": "billetera",
+      "dias": [
+        "lunes"
+      ],
+      "porcentaje": 10,
+      "tipo": "descuento",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-21",
       "vigente_hasta": "2026-12-31",
       "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=maxi",
-      "revisada": "2026-12-13",
-      "nota": "con dinero en cuenta"
+      "revisada": "2026-12-22",
+      "nota": "con dinero en cuenta; con algunas exclusiones"
+    },
+    {
+      "id": "carrefour-maxi-credito-carrefour-lunes-martes-2026-12",
+      "cadenas": [
+        "Maxi (Carrefour)"
+      ],
+      "entidad": "Carrefour Banco (Tarjeta de Crédito)",
+      "medio": "credito",
+      "dias": [
+        "lunes",
+        "martes"
+      ],
+      "porcentaje": 15,
+      "tipo": "descuento",
+      "canal": "sucursal",
+      "tope": null,
+      "tope_periodo": null,
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no",
+      "vigente_desde": "2026-12-01",
+      "vigente_hasta": "2026-12-31",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=maxi",
+      "revisada": "2026-12-22",
+      "nota": "con algunas exclusiones; no vale con billeteras digitales"
     },
     {
       "id": "coto-modo-martes-2026-12",
