@@ -7,6 +7,7 @@ export function aclaracionesDeCompra(promo: PromoVidriera, tiendaOnline: Readonl
   return [
     etiquetaMayorista(promo),
     tiendaOnline.has(promo.cadena) ? TEXTO_TIENDA_ONLINE : null,
+    promo.condicion ?? null,
     promo.requiere_compra_multiple ? "llevando varios" : null,
   ].filter((a): a is string => !!a);
 }

@@ -19,6 +19,13 @@ export default function SupersEnFila({ cadenas, actual, alElegir }: { cadenas: s
     return () => window.removeEventListener("resize", medir);
   }, []);
 
+  // Al volver con un super del final elegido, la fila arranca donde se ve.
+  useLayoutEffect(() => {
+    const caja = fila.current;
+    const boton = caja?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (caja && boton) caja.scrollLeft = boton.offsetLeft - (caja.clientWidth - boton.offsetWidth) / 2;
+  }, []);
+
   useLayoutEffect(() => {
     const boton = fila.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (boton) setRaya({ x: boton.offsetLeft, ancho: boton.offsetWidth });

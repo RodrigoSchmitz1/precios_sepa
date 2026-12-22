@@ -9,12 +9,16 @@ import SupersEnFila from "./SupersEnFila";
 import { cargarFicha, fichaCargada, FichaDePromo } from "./cargarFicha";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
 import { useZona } from "../../contexto/zona";
+import type { FilaDeCadena } from "../../types";
 import type { EstadoVidriera } from "../../contexto/useVidriera";
 import { aclaracionesDeCompra } from "../../utils/aclaracionesDePromo";
+import { recordarSuper, superElegido } from "../../utils/superElegido";
 import { slugRubro } from "../../utils/rubros";
 
 /** Cuantas promos del super elegido se ven en Inicio; el resto, en su pagina. */
 const PROMOS_A_LA_VISTA = 6;
+
+const promosDeInicio = (c: FilaDeCadena) => (c.destacadas ?? c.promos).slice(0, PROMOS_A_LA_VISTA);
 
 const CARRUSEL = "flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 pt-2.5 pb-1 [scrollbar-width:none]";
 
@@ -63,7 +67,7 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
   const tiendaOnline = useCadenasTiendaOnline();
   const navegar = useNavigate();
   const [texto, setTexto] = useState("");
-  const [elegida, setElegida] = useState("");
+  const [elegida, setElegida] = useState(superElegido);
   const cadenas = vidriera?.cadenas ?? [];
   // Al cambiar de zona puede no estar mas la elegida: se muestra la primera.
   const actual = cadenas.find((c) => c.cadena === elegida) ?? cadenas[0];
@@ -73,7 +77,7 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
   const tocada = (useLocation().state as { cadena?: string } | null)?.cadena;
   // Primero la del super desde el que se toco: el mismo producto puede estar en promo en varios.
   const enOrden = [...cadenas].sort((a, b) => Number(b.cadena === (tocada ?? actual?.cadena)) - Number(a.cadena === (tocada ?? actual?.cadena)));
-  const abierta = ver ? enOrden.flatMap((c) => c.promos).find((p) => p.id_producto === ver) ?? null : null;
+  const abierta = ver ? enOrden.flatMap(promosDeInicio).find((p) => p.id_producto === ver) ?? null : null;
 
   // Motion se baja cuando el navegador queda libre, despues de pintar Inicio.
   const [precargada, setPrecargada] = useState(false);
@@ -88,6 +92,11 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
     const espera = window.setTimeout(bajar, 1500);
     return () => window.clearTimeout(espera);
   }, []);
+
+  function elegir(cadena: string) {
+    recordarSuper(cadena);
+    setElegida(cadena);
+  }
 
   function buscar(e: FormEvent) {
     e.preventDefault();
@@ -130,10 +139,10 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
 
       {actual && (
         <section aria-label="Promos por supermercado">
-          <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={setElegida} />
+          <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={elegir} />
           {/* La clave es la cadena: al cambiar, la fila arranca desde la primera. */}
           <ul key={actual.cadena} aria-label={`Promos de ${actual.cadena}`} className={`${CARRUSEL}${elegida ? " entra-fila" : ""}`}>
-            {actual.promos.slice(0, PROMOS_A_LA_VISTA).map((p, i) => (
+            {promosDeInicio(actual).map((p, i) => (
               <PromoDeInicio key={`${p.id_producto}-${i}`} promo={p} aclaraciones={aclaracionesDeCompra(p, tiendaOnline)} primera={i < 2} alTocar={() => setCrece(fichaCargada())} />
             ))}
           </ul>

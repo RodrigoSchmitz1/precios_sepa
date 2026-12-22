@@ -77,7 +77,7 @@ def nombre_de_rubro(slug: str) -> str:
 
 # Lo que algunas cadenas cargan en el campo de marca cuando no hay marca.
 # Igual que NO_SON_MARCAS en frontend/src/utils/texto.ts.
-_NO_SON_MARCAS = {"sin marca", "s/m", "generico", "generica", "varios", "varias", "otros", "otras"}
+_NO_SON_MARCAS = {"sin marca", "s/m", "s/d", "generico", "generica", "varios", "varias", "otros", "otras"}
 
 
 def _capitalizar(palabra: str) -> str:

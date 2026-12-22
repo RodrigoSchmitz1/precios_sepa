@@ -77,7 +77,7 @@ class PuntosBase(unittest.TestCase):
 class TestReglas(unittest.TestCase):
     def test_marca_normalizada(self):
         self.assertEqual(puntos.normalizar_marca("  Mate  Ñandú "), "MATE NANDU")
-        for malo in (None, "", "Sin marca", "S/M", 5):
+        for malo in (None, "", "Sin marca", "S/M", "S/D", 5):
             self.assertIsNone(puntos.normalizar_marca(malo))
 
     def test_los_productos_de_una_marca_suman_a_la_marca(self):

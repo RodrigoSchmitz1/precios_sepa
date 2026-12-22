@@ -707,7 +707,12 @@ export type ResultadoDondeComprar = {
 export type PromoVidriera = PromoMapa & {
   requiere_compra_multiple: boolean;
   vigente_hasta: string | null;
+  /** Lo que pide la leyenda ademas de comprar el producto: "solo por la tarde". */
+  condicion?: string;
 };
+
+/** destacadas: las de Inicio del celular. Opcional: una API anterior no las manda. */
+export type FilaDeCadena = { cadena: string; cantidad: number; promos: PromoVidriera[]; destacadas?: PromoVidriera[]; mayorista?: boolean };
 
 /** La portada de Promos (openspec promos-navegables-y-mes-en-gastos). */
 export type Vidriera = {
@@ -718,7 +723,7 @@ export type Vidriera = {
   fuertes: PromoVidriera[];
   categorias: { rubro: string; slug: string; cantidad: number; promos: PromoVidriera[] }[];
   /** mayorista: la fila es de un mayorista (va despues de las de super). */
-  cadenas: { cadena: string; cantidad: number; promos: PromoVidriera[]; mayorista?: boolean }[];
+  cadenas: FilaDeCadena[];
   poco_informan: string[];
   sucursales: Record<string, SucursalMapa>;
 };
