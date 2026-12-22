@@ -9,6 +9,8 @@ import Carrusel from "../components/tarjeta/Carrusel";
 import TarjetaDibujada from "../components/tarjeta/TarjetaDibujada";
 import { TARJETA_DE_EJEMPLO, consumosDeEjemplo } from "../utils/tarjetaDeEjemplo";
 import { useCuenta } from "../contexto/cuenta";
+import { usePromosBancarias } from "../contexto/usePromosBancarias";
+import { entidadesDePromos } from "../utils/promosBancarias";
 import { gastoAMano, gastoNoSuper, hoyEnArgentina, leerGastos, nuevoId } from "../utils/gastos";
 import { sumarGastoDesdeAfuera } from "../utils/sumarGasto";
 import { guardarTarjeta, leerTarjeta, MAXIMO_CONSUMOS, proximosPagos, type DatosTarjeta } from "../utils/tarjetaCredito";
@@ -31,6 +33,8 @@ export default function TarjetaPage() {
   // Los ids de Mis gastos, para saber que consumo ya esta ahi (se relee al sumar).
   const [idsGastos, setIdsGastos] = useState(() => new Set(leerGastos().map((g) => g.id)));
   const { activo, cuenta } = useCuenta();
+  const estadoPromos = usePromosBancarias();
+  const entidades = estadoPromos && estadoPromos !== "error" ? entidadesDePromos(estadoPromos.promos) : [];
 
   const hoy = hoyEnArgentina();
   const mesActual = hoy.slice(0, 7);
@@ -42,10 +46,10 @@ export default function TarjetaPage() {
     setSinGuardar(!guardarTarjeta(nuevos));
   };
 
-  const agregarTarjeta = (nombre: string, cierre: number, vence?: number) => {
+  const agregarTarjeta = (nombre: string, cierre: number, vence?: number, entidad?: string) => {
     const id = nuevoId();
     setCargandoPrimera(false);
-    actualizar({ ...datos, tarjetas: [...tarjetas, { id, nombre, cierre, ...(vence ? { vence } : {}) }], ultima_tarjeta: datos.ultima_tarjeta ?? id });
+    actualizar({ ...datos, tarjetas: [...tarjetas, { id, nombre, cierre, ...(vence ? { vence } : {}), ...(entidad ? { entidad } : {}) }], ultima_tarjeta: datos.ultima_tarjeta ?? id });
   };
 
   const anotar = (d: DatosConsumo) => {
@@ -107,7 +111,7 @@ export default function TarjetaPage() {
               <h2 id="titulo-primera" className="text-lg font-bold text-tinta mb-3">
                 Tu primera tarjeta
               </h2>
-              <AgregarTarjeta primera onAgregar={agregarTarjeta} onCancelar={() => setCargandoPrimera(false)} />
+              <AgregarTarjeta primera entidades={entidades} onAgregar={agregarTarjeta} onCancelar={() => setCargandoPrimera(false)} />
             </section>
           ) : (
             <button type="button" onClick={() => setCargandoPrimera(true)} className="w-full fondo-marca text-white font-bold rounded-2xl min-h-12 px-5 mb-6">
@@ -173,6 +177,7 @@ export default function TarjetaPage() {
           )}
 
           <TusTarjetas
+            entidades={entidades}
             tarjetas={tarjetas}
             consumosPorTarjeta={consumosPorTarjeta}
             onAgregar={agregarTarjeta}

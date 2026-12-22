@@ -24,8 +24,8 @@ Antes de empezar: `estilo-nuevo-e-inicio` tiene que estar en un commit. Crear un
 
 ## 3. Tarjetas
 
-- [ ] 3.1 `entidad` opcional en la tarjeta, con la propuesta por nombre en el formulario. Verificar con tests guardado viejo, coincide, no coincide y sacarla
-- [ ] 3.2 Funciones para el mes de entrada, cuándo se paga lo de hoy y la promo de la tarjeta. Verificar con tests el día de cierre, cierre 31 en meses cortos, fin de año, sin vencimiento, promo de otro día, vencida, de débito y de otro plan
+- [x] 3.1 `entidad` opcional en la tarjeta, con la propuesta por nombre en el formulario. Verificar con tests guardado viejo, coincide, no coincide y sacarla
+- [x] 3.2 Funciones para el mes de entrada, cuándo se paga lo de hoy y la promo de la tarjeta. Verificar con tests el día de cierre, cierre 31 en meses cortos, fin de año, sin vencimiento, promo de otro día, vencida, de débito y de otro plan
 - [ ] 3.3 La rueda, el dorso y su versión sin movimiento. Verificar con tests una, dos y tres tarjetas, teclado y puntos, y en el navegador que deslizar hacia abajo desplaza la página
 - [ ] 3.4 Los meses en bloques y recorrerlos con el dedo. Verificar con tests dólares, mes solo en dólares, más compras de las que entran, 12 meses y todas juntas
 - [ ] 3.5 `AnotarConsumo` en la hoja, y los bloques nuevos al guardar. Verificar con tests cuotas, repetido, corregir el mes y el tope de 2.000

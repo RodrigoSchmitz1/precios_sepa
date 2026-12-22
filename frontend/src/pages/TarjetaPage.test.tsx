@@ -11,6 +11,13 @@ import TarjetaPage from "./TarjetaPage";
 
 vi.mock("../utils/gastos", async (original) => ({ ...(await original<object>()), hoyEnArgentina: () => "2026-12-15" }));
 
+vi.mock("../api/client", async (original) => ({
+  ...(await original<object>()),
+  obtenerPromosBancarias: vi.fn(() =>
+    Promise.resolve({ promos: [{ entidad: "Naranja X" }, { entidad: "Banco Ciudad" }], revisadas_hasta: null }),
+  ),
+}));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const VISA: TarjetaCredito = { id: "visa", nombre: "Visa Galicia", cierre: 25 };
@@ -325,5 +332,45 @@ describe("Sumar a Mis gastos", () => {
     await mostrar();
     await abrir("Netflix");
     expect(botones("Sumar a Mis gastos")).toHaveLength(0);
+  });
+});
+
+describe("el banco de la tarjeta (gastos-y-tarjetas-con-estilo-nuevo)", () => {
+  const banco = () => campo("Banco o billetera") as unknown as HTMLSelectElement;
+  const cargarPrimera = async (nombre: string) => {
+    await mostrar();
+    await tocar("Cargar mi tarjeta");
+    await act(async () => escribir(campo("¿Cómo le decís a tu tarjeta?"), nombre));
+  };
+
+  it("lo propone si el nombre coincide, y se guarda", async () => {
+    await cargarPrimera("naranja x");
+    expect(banco().value).toBe("Naranja X");
+    await tocar("Agregar mi tarjeta");
+    expect(leerTarjeta().tarjetas[0].entidad).toBe("Naranja X");
+  });
+
+  it("si no coincide queda sin elegir", async () => {
+    await cargarPrimera("Visa Galicia");
+    expect(banco().value).toBe("");
+    await tocar("Agregar mi tarjeta");
+    expect(leerTarjeta().tarjetas[0]).not.toHaveProperty("entidad");
+  });
+
+  it("la persona lo puede sacar antes de guardar", async () => {
+    await cargarPrimera("naranja x");
+    await act(async () => escribir(banco(), ""));
+    await tocar("Agregar mi tarjeta");
+    expect(leerTarjeta().tarjetas[0]).not.toHaveProperty("entidad");
+  });
+
+  it("una tarjeta que ya existía se ve igual y puede sumarlo", async () => {
+    guardarTarjeta({ tarjetas: [{ id: "n", nombre: "Naranja X", cierre: 25 }], consumos: [] });
+    await mostrar();
+    await abrir("Tus tarjetas");
+    expect(banco().value).toBe("");
+    await act(async () => escribir(banco(), "Banco Ciudad"));
+    await tocar("Guardar cambios");
+    expect(leerTarjeta().tarjetas[0]).toMatchObject({ nombre: "Naranja X", entidad: "Banco Ciudad" });
   });
 });
