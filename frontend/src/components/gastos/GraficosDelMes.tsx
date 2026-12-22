@@ -2,6 +2,7 @@ import type { TramoSemana, FilaResumen } from "../../utils/resumenGastos";
 import { colorDeCadena, inicialDeCadena } from "../../utils/colorDeCadena";
 import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { iconoDeRubro } from "../../utils/iconosRubro";
+import Icono from "../Icono";
 import { useAlVerse } from "../../contexto/useAlVerse";
 import BarraAnimada from "../paneles/BarraAnimada";
 
@@ -48,7 +49,7 @@ export function BarrasRubros({
         const contenido = (
           <>
             <span aria-hidden="true" className="w-9 h-9 rounded-xl grid place-items-center bg-papel-hundido text-lg shrink-0">
-              {iconoDeRubro(f.nombre)}
+              <Icono de={iconoDeRubro(f.nombre)} />
             </span>
             <span className="flex-1 min-w-0">
               <span className="flex items-baseline justify-between gap-2 text-sm">

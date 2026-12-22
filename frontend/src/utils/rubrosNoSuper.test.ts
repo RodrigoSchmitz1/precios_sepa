@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Tag } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { filasGastos } from "./excelGastos";
 import { gastoNoSuper, tituloDelGasto } from "./gastos";
@@ -49,7 +50,7 @@ describe("tus rubros", () => {
     guardarRubros(lista);
     expect(lista.at(-2)).toEqual({ clave: "propio-x1", nombre: "Gimnasio", icono: "🏋️" });
     expect(lista.at(-1)!.clave).toBe("otros");
-    expect(iconoDeRubro("Gimnasio")).toBe("🏋️");
+    expect(iconoDeRubro("Gimnasio")).toBe(Tag);
     let llena = leerRubros();
     for (let i = llena.length; i < MAXIMO_RUBROS; i++) llena = agregarRubro(llena, `R${i}`, "🧾", `n${i}`)!;
     expect(agregarRubro(llena, "Uno más", "🧾")).toBeNull();

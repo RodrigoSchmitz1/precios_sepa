@@ -34,9 +34,9 @@ Antes de empezar: `estilo-nuevo-e-inicio` tiene que estar en un commit. Crear un
 
 ## 4. Entre las dos
 
-- [ ] 4.1 Pestañas, nombre "Tarjetas" y "Gastos" marcado en la barra. Verificar con tests "atrás", enlace directo y qué queda marcado
-- [ ] 4.2 Sacar los archivos de las dos pantallas de la lista de `emojis.test.ts`, menos `utils/rubrosNoSuper.ts` y los del ticket. Verificar que el test pasa
-- [ ] 4.3 "US" en la letra de `index.html`. Verificar en el navegador que "US$ 20" se dibuja con esa letra
+- [x] 4.1 Pestañas, nombre "Tarjetas" y "Gastos" marcado en la barra. Verificar con tests "atrás", enlace directo y qué queda marcado
+- [x] 4.2 Sacar los archivos de las dos pantallas de la lista de `emojis.test.ts`, menos `utils/rubrosNoSuper.ts` y los del ticket. Verificar que el test pasa
+- [x] 4.3 "US" en la letra de `index.html`. Verificar en el navegador que "US$ 20" se dibuja con esa letra
 
 ## 5. Cierre
 

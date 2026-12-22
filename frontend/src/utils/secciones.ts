@@ -5,7 +5,7 @@
 
   La barra del celular (openspec estilo-nuevo-e-inicio): Inicio, Gastos, el
   boton de escanear en el centro, Fitness y Mi compra. Con Comunidad visible,
-  Comunidad ocupa el lugar de Mi compra, que pasa a "Mas". Tarjeta y Buscar
+  Comunidad ocupa el lugar de Mi compra, que pasa a "Mas". Tarjetas y Buscar
   estan en "Mas", arriba a la derecha. Ver docs/DECISIONES.md.
 */
 
@@ -24,7 +24,7 @@ export const SECCIONES: Seccion[] = [
   { ruta: "/fitness", nombre: "Fitness", corto: "Fitness", icono: Salad },
   { ruta: "/lista", nombre: "Mi compra", corto: "Mi compra", icono: ShoppingCart },
   { ruta: "/gastos", nombre: "Mis gastos", corto: "Mis gastos", icono: Wallet },
-  { ruta: "/tarjeta", nombre: "Tarjeta", corto: "Tarjeta", icono: CreditCard },
+  { ruta: "/tarjeta", nombre: "Tarjetas", corto: "Tarjetas", icono: CreditCard },
   { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: Tag },
   { ruta: "/inflacion", nombre: "Inflación", corto: "Inflación", icono: ChartColumn },
 ];
@@ -48,7 +48,7 @@ export const RUTA_CARGAR_TICKET = "/gastos?cargar=1";
 export function menuMas(conComunidad: boolean): Seccion[] {
   return [
     { ruta: "/mes", nombre: "Tu mes", corto: "Tu mes", icono: CalendarDays },
-    { ruta: "/tarjeta", nombre: "Tarjeta", corto: "Tarjeta", icono: CreditCard },
+    { ruta: "/tarjeta", nombre: "Tarjetas", corto: "Tarjetas", icono: CreditCard },
     { ruta: "/mismo-producto", nombre: "Buscar", corto: "Buscar", icono: Search },
     ...(conComunidad ? [MI_COMPRA] : []),
     { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: Tag },
@@ -59,7 +59,7 @@ export function menuMas(conComunidad: boolean): Seccion[] {
 }
 export const MENU_MAS = menuMas(COMUNIDAD_VISIBLE);
 
-/** "Mas" queda marcado cuando la pagina abierta es una de las suyas. */
+/** "Mas" queda marcado cuando la pagina abierta es una de las suyas. Tarjetas no: ahi se marca Gastos. */
 export function rutaDeMas(pathname: string): boolean {
-  return MENU_MAS.some((s) => pathname === s.ruta || pathname.startsWith(s.ruta + "/"));
+  return MENU_MAS.some((s) => s.ruta !== "/tarjeta" && (pathname === s.ruta || pathname.startsWith(s.ruta + "/")));
 }

@@ -12,7 +12,6 @@ const TODAVIA_CON_EMOJIS: string[] = [
   "components/BotonAvisame.tsx",
   "components/BotonDeTicket.tsx",
   "components/BotonEscanear.tsx",
-  "components/ConfirmarCompraOnline.tsx",
   "components/DatosAnonimos.tsx",
   "components/EmpezarConCanastaBasica.tsx",
   "components/LlevarAlSuper.tsx",
@@ -37,7 +36,6 @@ const TODAVIA_CON_EMOJIS: string[] = [
   "utils/cifrasPortada.ts",
   "utils/compartir.ts",
   "utils/fueraDelSuper.ts",
-  "utils/iconosRubro.ts",
   "utils/rubrosNoSuper.ts",
   "utils/tuMes.ts",
 ];
