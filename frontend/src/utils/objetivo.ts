@@ -32,6 +32,8 @@ export type Pesos = Record<string, number>;
 // ---------------------------------------------------------------------------
 export const FACTORES_DE_ACTIVIDAD = [1.2, 1.375, 1.55, 1.725, 1.9] as const;
 export const NOMBRES_DE_ACTIVIDAD = ["Sedentaria", "Liviana", "Moderada", "Intensa", "Muy intensa"] as const;
+/** Cuanto es cada una, en el mismo orden. */
+export const DETALLE_DE_ACTIVIDAD = ["casi sin ejercicio", "1 a 3 días por semana", "3 a 5 días por semana", "6 o 7 días por semana", "2 entrenos por día"] as const;
 export const AJUSTE_POR_OBJETIVO: Record<Objetivo, number> = { bajar: 0.8, mantener: 1, subir: 1.1 };
 export const MINIMO_KCAL: Record<Sexo, number> = { hombre: 1500, mujer: 1200 };
 export const PROTEINA_POR_KILO = 1.6;
