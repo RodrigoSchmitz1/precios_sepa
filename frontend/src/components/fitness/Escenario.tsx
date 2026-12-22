@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { Plus, UserRoundPen } from "lucide-react";
 import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
 import { useNumeroQueCuenta } from "../../contexto/useNumeroQueCuenta";
 import { formatearKcal, MOMENTOS, NOMBRE_DE_MOMENTO, totalDelDia, type Metas } from "../../utils/comidas";
 import { type Anotacion, type Dias, type Momento } from "../../utils/comidasGuardadas";
+import { elegirOtroAyudante } from "../../utils/ayudante/desdeAlmacen";
 import PanelConAyudante from "../ayudante/PanelConAyudante";
 import Icono from "../Icono";
 import { COLOR, colorDe, momentoDe, placasDe, ultimoMomento } from "./comidaColor";
@@ -86,6 +87,9 @@ export default function Escenario({ anotaciones, fecha, dias, metas, esHoy, list
     <section aria-label="Total del día" className="fit-escena fit-hoy" style={{ "--fondo": base, "--sobre": sobre } as CSSProperties}>
       {base !== fondo && <div className="fit-ola" style={{ background: fondo }} onAnimationEnd={() => setBase(fondo)} />}
       {children}
+      <button type="button" className="fit-cambiar" aria-label="Cambiar mascota o apodo" title="Cambiar mascota o apodo" onClick={elegirOtroAyudante}>
+        <Icono de={UserRoundPen} />
+      </button>
       <p className={`fit-n fit-kcal${texto.length > 5 ? " fit-larga" : ""}`} style={{ fontVariationSettings: letraDe(visto.total, metas.kcal) }}>
         {texto}
         <span className="sr-only"> kcal</span>

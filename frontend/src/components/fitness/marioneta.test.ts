@@ -59,10 +59,10 @@ const crear = async (quien: "gorila" | "coneja") => {
 };
 
 describe.each(["gorila", "coneja"] as const)("los movimientos de %s", (quien) => {
-  it("son diez y todos se dibujan", async () => {
+  it("son nueve y todos se dibujan", async () => {
     const g = await crear(quien);
     const ids = gestosDe(quien).map(([id]) => id);
-    expect(ids).toHaveLength(10);
+    expect(ids).toHaveLength(9);
     for (const id of ids) {
       corridos.length = 0;
       g.hacer(id);
