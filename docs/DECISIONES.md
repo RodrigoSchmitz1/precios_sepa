@@ -3645,3 +3645,17 @@ La maqueta de referencia es `docs/maquetas/estilo/index.html`.
 - **Fallo anterior a este cambio:** el paso 4 de `ciclo.spec.ts` no encuentra la entidad del banco en la lista, también sin este cambio.
 - **Qué promos abren Inicio:** cada súper manda `destacadas`, aparte de las filas de Ofertas. Antes se ordenaban por cantidad de sucursales y Palermo abría con facturas al 25%, una valija y una impresora. Ahora va primero la compra semanal con respaldo, de a una y sin horario, por descuento, una por categoría y hasta dos por rubro. Sale del índice en memoria: sin consultas a BigQuery.
 - **"Solo por la tarde":** la leyenda "PANIF X TARDE" de Día es la única condición de horario que trae SEPA (medido en seis cadenas). La API la manda como `condicion` y se ve en la tarjeta y en la ficha.
+
+## 2026-12-22 — Gastos y Tarjetas con el estilo nuevo (openspec gastos-y-tarjetas-con-estilo-nuevo)
+
+La maqueta de referencia es `docs/maquetas/gastos-estilo/index.html`.
+
+- **La pila:** los rubros del mes son láminas del mismo alto que solo se corren con `transform`; la altura de la página cambia una vez por toque. Hasta 8 láminas, el súper siempre violeta y el lima reservado para el ahorro.
+- **Regla de solo súper:** si el único rubro del mes es el súper, la pila se abre por categorías. Sin eso, el caso más común sería un rectángulo violeta.
+- **La rueda:** tarjetas sobre un cilindro en CSS 3D. El resorte es propio (`requestAnimationFrame`) y no de Motion como decía el diseño: es un solo número el que se anima y no hacía falta bajar la librería. Con dos tarjetas se repiten, y las copias no existen para el lector de pantalla.
+- **Banco de la tarjeta:** `entidad`, opcional. Se propone por el nombre y solo cuenta si se guarda. Sirve para mostrar una promo de crédito; no se mezcla con "Mis tarjetas" de las promos.
+- **Pestañas:** Gastos y Tarjetas son dos direcciones (`/gastos`, `/tarjeta`). En la barra del celular, las dos marcan Gastos.
+- **Emojis:** iconos Lucide por rubro. El que la persona eligió para un rubro propio se guarda como antes y se ve en "Tus rubros".
+- **Accesibilidad:** el nombre de cada mes empieza por lo que se ve ("feb · febrero 2027: ...").
+- **Medido** (build de producción, Chromium sin pantalla, CPU 6 veces más lenta, dos vueltas): el movimiento corre, pero hay un cuadro lento al tocar. Abrir una lámina, de 67 a 217 ms; girar la rueda, de 50 a 133 ms; cambiar de mes, hasta 50 ms. No cumple el tope de 50 ms y no se aplicó la salida del diseño (sacar el movimiento) porque la demora está en el toque y no en la animación. Falta probar en un Android barato.
+- **Fallo anterior a este cambio:** el paso 4 de `ciclo.spec.ts` (Mi compra no nombra la entidad) sigue igual.
