@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TONOS } from "../../utils/laminas";
-import { FONDOS_DE_TARJETA } from "../tarjeta/colores";
+import { COLORES_DE_TARJETA } from "../tarjeta/colores";
 
 /* Contraste AA del texto sobre panel-oscuro (tarea 1.3), con los colores de index.css. */
 
@@ -30,8 +30,8 @@ const brillo = mezclar([91, 61, 245], token("panel"), 0.45);
 const baldosa = mezclar([255, 255, 255], brillo, 0.08);
 
 describe("tarjetas dibujadas", () => {
-  it.each(FONDOS_DE_TARJETA)("el blanco al 85 %% sobre %s llega a AA", (de, a) => {
-    for (const fondo of [hex(de), hex(a)]) expect(contraste(mezclar([255, 255, 255], fondo, 0.85), fondo)).toBeGreaterThanOrEqual(4.5);
+  it.each(COLORES_DE_TARJETA)("el blanco sobre la tarjeta %s llega a AA", (color) => {
+    expect(contraste([255, 255, 255], hex(color))).toBeGreaterThanOrEqual(4.5);
   });
 });
 

@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { CreditCard } from "lucide-react";
 import ComoSeCalcula from "../paneles/ComoSeCalcula";
-import Icono from "../Icono";
 import { proponerEntidad } from "../../utils/tarjetaDePromo";
 import { CIERRE_POR_DEFECTO, LARGO_NOMBRE_TARJETA, type TarjetaCredito } from "../../utils/tarjetaCredito";
 
@@ -183,7 +181,7 @@ function FilaTarjeta({
   );
 }
 
-/** Las tarjetas, plegadas: se abren para renombrar, cambiar el cierre, sacar o sumar otra. */
+/** Las tarjetas: renombrar, cambiar el cierre o el banco, sacar o sumar otra. */
 export default function TusTarjetas({
   entidades = [],
   tarjetas,
@@ -201,10 +199,7 @@ export default function TusTarjetas({
 }) {
   const [agregando, setAgregando] = useState(false);
   return (
-    <details className="tarjeta p-4 mb-6">
-      <summary className="cursor-pointer font-bold text-tinta min-h-11 flex items-center">
-        <Icono de={CreditCard} className="mr-2" /> Tus tarjetas <span className="ml-1 font-normal text-tinta-media">({tarjetas.map((t) => t.nombre).join(", ")})</span>
-      </summary>
+    <div>
       <ul className="mt-1">
         {tarjetas.map((t) => (
           <FilaTarjeta entidades={entidades} key={`${t.id}-${t.nombre}-${t.cierre}-${t.vence}-${t.entidad}`} tarjeta={t} consumos={consumosPorTarjeta.get(t.id) ?? 0} onCambiar={onCambiar} onSacar={() => onSacar(t.id)} />
@@ -226,6 +221,6 @@ export default function TusTarjetas({
           + Agregar otra tarjeta
         </button>
       )}
-    </details>
+    </div>
   );
 }

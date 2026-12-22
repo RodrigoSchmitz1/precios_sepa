@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { formatearPesos, porcentajeEntero } from "../../utils/formato";
 import type { Lamina } from "../../utils/laminas";
+import { anchoDeCifra } from "../../utils/anchoDeCifra";
 
 /*
   La pila de laminas (openspec gastos-y-tarjetas-con-estilo-nuevo): una por
@@ -102,9 +103,9 @@ export default function Pila({ laminas, abierta, onAbrir, dentro }: {
               aria-expanded={esta}
               aria-controls={id}
               onClick={() => alTocar(l.clave)}
-              className="flex w-full items-start justify-between gap-3 px-5 py-[15px] text-left -outline-offset-4"
+              className="@container flex w-full items-start justify-between gap-3 px-5 py-[15px] text-left -outline-offset-4"
             >
-              <span className="min-w-0">
+              <span className="min-w-[7rem] flex-1">
                 <span className="block text-[17px] font-extrabold leading-tight tracking-[-0.01em] break-words">{l.nombre}</span>
                 <span className="block text-[13px] font-semibold">
                   {porcentajeEntero(l.parte)}
@@ -112,7 +113,8 @@ export default function Pila({ laminas, abierta, onAbrir, dentro }: {
                     ` · ${l.gastos.length} ${l.tipo === "super" ? (l.gastos.length === 1 ? "compra" : "compras") : l.gastos.length === 1 ? "gasto" : "gastos"}`}
                 </span>
               </span>
-              <span className="cifra pt-[3px] !leading-[0.8]" style={{ fontSize: Math.round(32 + Math.sqrt(l.parte) * 40) }}>
+              <span className="cifra pt-[3px] !leading-[0.8]" // El nombre se queda con su lugar: la cifra usa a lo sumo lo que sobra.
+                style={{ fontSize: `min(${Math.round(32 + Math.sqrt(l.parte) * 40)}px, calc((100cqw - 7.75rem) / ${anchoDeCifra(formatearPesos(l.total))}))` }}>
                 {formatearPesos(l.total)}
               </span>
             </button>

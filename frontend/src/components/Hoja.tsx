@@ -44,7 +44,7 @@ export default function Hoja({ titulo, onCerrar, children }: { titulo: string; o
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[1200] flex flex-col justify-end">
+    <div className="fixed inset-0 z-[1400] flex flex-col justify-end">
       <div data-afuera className="telon absolute inset-0 bg-[rgb(10_8_35/0.6)]" onClick={afuera} />
       <div
         ref={panel}

@@ -4,6 +4,7 @@ import { leerRubros } from "../../utils/rubrosNoSuper";
 import { nombreDelMes, ultimaCuota, type ConsumoTarjeta, type TarjetaCredito } from "../../utils/tarjetaCredito";
 import AnotarConsumo, { type DatosConsumo } from "./AnotarConsumo";
 import { importe } from "./formato";
+import { colorDeCompra } from "./colorDeCompra";
 
 /*
   Un consumo anotado: se abre para editarlo, borrarlo o sumarlo a Mis gastos
@@ -21,6 +22,7 @@ export default function ConsumoGuardado({
   onEditar,
   onBorrar,
   onSumar,
+  cuota,
 }: {
   consumo: ConsumoTarjeta;
   tarjetas: TarjetaCredito[];
@@ -31,6 +33,8 @@ export default function ConsumoGuardado({
   onBorrar: () => void;
   /** rubro: null para el super. Devuelve un error para mostrar, o null si entro. */
   onSumar: (rubro: string | null) => string | null;
+  /** En la lista de un mes: que cuota se paga ahi. Sin esto, la compra entera. */
+  cuota?: { numero: number; monto: number };
 }) {
   const [editando, setEditando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
@@ -41,22 +45,34 @@ export default function ConsumoGuardado({
   const ultima = ultimaCuota(consumo);
 
   return (
-    <li className="tarjeta">
+    <li className="border-t border-linea first:border-0">
       <details>
-        <summary className="cursor-pointer list-none px-4 py-3 min-h-11 flex justify-between gap-3">
-          <span className="min-w-0">
-            <span className="block font-semibold text-tinta truncate">{consumo.comercio}</span>
-            <span className="block text-xs text-tinta-media">
-              {fechaEnPalabras(consumo.fecha)}
+        <summary className="cursor-pointer list-none py-3 min-h-14 flex items-center justify-between gap-3">
+          <span aria-hidden="true" className="w-2.5 shrink-0 self-stretch rounded" style={{ background: colorDeCompra(consumo.id) }} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-tinta truncate">{consumo.comercio}</span>
+            <span className="block text-[13px] font-semibold text-tinta-media">
+              {cuota
+                ? consumo.cuotas > 1
+                  ? `cuota ${cuota.numero} de ${consumo.cuotas}`
+                  : "1 pago"
+                : `${fechaEnPalabras(consumo.fecha)}${consumo.cuotas > 1 ? ` · ${consumo.cuotas} cuotas` : ""}`}
               {tarjetas.length > 1 && tarjeta && ` · ${tarjeta.nombre}`}
-              {consumo.cuotas > 1 ? ` · ${consumo.cuotas} cuotas` : ""}
               {enMisGastos && <span className="ml-1 font-semibold text-ahorro">· En Mis gastos</span>}
             </span>
+            {cuota && consumo.cuotas > 1 && (
+              <span role="img" aria-label={`Cuota ${cuota.numero} de ${consumo.cuotas}`} className="mt-1.5 flex gap-[2px]">
+                {Array.from({ length: consumo.cuotas }, (_, i) => (
+                  <i key={i} className={`h-1.5 flex-1 rounded-sm ${i < cuota.numero - 1 ? "bg-tinta-media" : i === cuota.numero - 1 ? "bg-marca" : "bg-linea-fuerte"}`} />
+                ))}
+              </span>
+            )}
           </span>
-          <span className="numero shrink-0 font-bold text-tinta">{importe(consumo.total, consumo.moneda)}</span>
+          <span className="cifra shrink-0 text-[27px] text-tinta">{cuota ? importe(cuota.monto, consumo.moneda) : importe(consumo.total, consumo.moneda)}</span>
         </summary>
-        <div className="px-4 pb-4 text-sm text-tinta">
+        <div className="pb-4 text-sm text-tinta">
           <p className="text-tinta-media">
+            {cuota && `Total ${importe(consumo.total, consumo.moneda)}, comprado el ${fechaEnPalabras(consumo.fecha)}. `}
             {consumo.cuotas > 1
               ? `Cuotas de ${nombreDelMes(consumo.primera_cuota, anioActual)} a ${nombreDelMes(ultima, anioActual)}.`
               : `Se paga en ${nombreDelMes(consumo.primera_cuota, anioActual)}.`}
@@ -82,10 +98,10 @@ export default function ConsumoGuardado({
                       <label className="grid gap-1 text-sm text-tinta-media">
                         ¿En qué lo anotamos?
                         <select value={rubro} onChange={(e) => setRubro(e.target.value)} className="campo">
-                          <option value={SUPER}>🛒 Súper</option>
+                          <option value={SUPER}>Súper</option>
                           {leerRubros().map((r) => (
                             <option key={r.clave} value={r.clave}>
-                              {r.icono} {r.nombre}
+                              {r.nombre}
                             </option>
                           ))}
                         </select>

@@ -27,7 +27,6 @@ const TODAVIA_CON_EMOJIS: string[] = [
   "components/comidas/FormularioProducto.tsx",
   "components/gastos/CargarTicket.tsx",
   "components/gastos/TicketDeComercio.tsx",
-  "components/tarjeta/ConsumoGuardado.tsx",
   "pages/InflacionPage.tsx",
   "pages/ListaPage.tsx",
   "pages/MismoProductoPage.tsx",

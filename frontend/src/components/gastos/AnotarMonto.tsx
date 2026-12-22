@@ -136,7 +136,7 @@ export default function AnotarMonto({
           <CampoMonto
             valor={montoTexto}
             onCambiar={setMontoTexto}
-            className="cifra w-full min-w-0 border-0 border-b-[3px] border-linea bg-transparent pb-1 text-[64px] text-tinta outline-none placeholder:text-tinta-suave/50 focus:border-marca"
+            className="cifra w-full min-w-0 border-0 border-b-[3px] border-linea bg-transparent pb-1 !text-[64px] text-tinta outline-none placeholder:text-tinta-suave/50 focus:border-marca"
             placeholder={recuerdo?.total != null ? formatearPesos(recuerdo.total) : "$ 25.000"}
           />
         </label>
