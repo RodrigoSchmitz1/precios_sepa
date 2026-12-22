@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
-import Hoja from "../Hoja";
+import Hoja from "../HojaDeFitness";
 import Icono from "../Icono";
 import CaraDelAyudante from "../ayudante/CaraDelAyudante";
 import { useCtx, useEstadoAyudante } from "../ayudante/useAyudante";

@@ -58,7 +58,7 @@ function ordenar(mapa: Map<string, number>): FilaResumen[] {
   lineas (un ticket con lineas que faltan, o un gasto anotado a mano) va a
   "Sin detalle".
 */
-function categoriasDeGasto(gasto: Gasto): Map<string, number> {
+export function categoriasDeGasto(gasto: Gasto): Map<string, number> {
   const mapa = new Map<string, number>();
   if (!esDelSuper(gasto)) {
     mapa.set(`${PREFIJO_NO_SUPER}${gasto.rubro}`, gasto.total);

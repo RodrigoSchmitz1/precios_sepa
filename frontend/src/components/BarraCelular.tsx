@@ -33,7 +33,9 @@ const CLASE_BOTON = "flex flex-col items-center justify-end gap-0.5 min-h-14 w-f
 
 function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
   // Ofertas es la segunda parte de Promos: deja marcada esa seccion.
-  const enOfertas = useLocation().pathname === "/ofertas" && seccion.ruta === "/";
+  const { pathname } = useLocation();
+  // Y Tarjetas es la otra pestaña de Gastos (openspec gastos-y-tarjetas-con-estilo-nuevo).
+  const enOfertas = (pathname === "/ofertas" && seccion.ruta === "/") || (pathname === "/tarjeta" && seccion.ruta === "/gastos");
   return (
     <li>
       <NavLink

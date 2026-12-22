@@ -52,7 +52,7 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
   if (paso === "guardada") {
     return (
       <p role="status" className="mb-5 rounded-2xl bg-ahorro-tenue px-4 py-3 text-sm text-tinta">
-        ✅ Guardamos tu compra online en Mis gastos.
+        Guardamos tu compra online en Mis gastos.
       </p>
     );
   }
@@ -96,7 +96,7 @@ export default function ConfirmarCompraOnline({ onGuardar }: Props) {
   return (
     <section aria-labelledby="titulo-compra-online" className="mb-5 rounded-2xl border border-marca/30 bg-marca-tenue p-4">
       <h2 id="titulo-compra-online" className="text-base font-bold text-tinta">
-        🛒 ¿Hiciste la compra en {compra.sitio}?
+        ¿Hiciste la compra en {compra.sitio}?
       </h2>
       <p className="text-sm text-tinta-media mt-0.5">
         {n} {n === 1 ? "producto" : "productos"} · <span className="numero">{formatearPesos(compra.total)}</span> estimado.

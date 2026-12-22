@@ -3,12 +3,14 @@ import { cotizarLista } from "../../api/client";
 import { useZona } from "../../contexto/zona";
 import type { Gasto } from "../../types";
 import { compararTicket, itemsDelTicket, type Comparacion } from "../../utils/comparacionTicket";
-import { formatearPesos, porcentajeEntero } from "../../utils/formato";
+import { fechaCorta, formatearPesos, porcentajeEntero } from "../../utils/formato";
 import { ahorroDelBanco } from "../../utils/ahorroDelMes";
 import { nombreCategoria } from "../../utils/nombres";
-import { InicialDeCadena } from "./GraficosDelMes";
+import { Clock, Smartphone } from "lucide-react";
+import Icono from "../Icono";
+import type { Tono } from "../../utils/laminas";
 import { conProductos } from "../../utils/compraOnline";
-import { esDelSuper, iconoRubroNoSuper, puedeEditarseAMano, tituloDelGasto } from "../../utils/gastos";
+import { esDelSuper, puedeEditarseAMano, tituloDelGasto } from "../../utils/gastos";
 import AnotarMonto, { type OpcionesAlGuardar } from "./AnotarMonto";
 import { textoQuienPago, type QuienPagoValor } from "../../utils/reparto";
 import type { Miembro } from "../../utils/saldoHogar";
@@ -32,6 +34,8 @@ export default function TicketGuardado({
   onEditar,
   onRepetir,
   conHogar = true,
+  enLamina = false,
+  tono,
 }: {
   gasto: Gasto;
   /** La regla que mando la API al leer un ticket; null: no se compara. */
@@ -52,11 +56,16 @@ export default function TicketGuardado({
   onRepetir?: () => void;
   /** false: la edicion no pregunta quien pago (gastos personales). */
   conHogar?: boolean;
+  /** Dentro de una lamina de color: con la fecha y con el texto del color de la lamina. */
+  enLamina?: boolean;
+  /** La raya del rubro, en la vista por dia. */
+  tono?: Tono;
 }) {
   const { zona } = useZona();
   const [comparacion, setComparacion] = useState<Comparacion | "cargando" | "error" | null>(null);
   const [confirmar, setConfirmar] = useState(false);
   const [editando, setEditando] = useState(false);
+  const suave = enLamina ? "" : "text-tinta-media";
   const editable = !!onEditar && puedeEditarseAMano(gasto);
   const ahorro = gasto.descuentos.reduce((s, d) => s + d.importe, 0);
 
@@ -81,52 +90,56 @@ export default function TicketGuardado({
   };
 
   return (
-    <details className="py-2" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && cotizar()}>
-      {/* Un movimiento como en una app de gastos (mis-gastos-como-app): la fecha la da el encabezado del dia. */}
-      <summary className="flex items-center gap-3 min-h-12 cursor-pointer list-none">
-        {esDelSuper(gasto) ? (
-          <InicialDeCadena cadena={gasto.cadena} />
-        ) : (
-          <span aria-hidden="true" className="w-10 h-10 rounded-xl grid place-items-center bg-papel-hundido text-lg shrink-0">
-            {iconoRubroNoSuper(gasto.rubro!)}
-          </span>
-        )}
+    <details className={enLamina ? "border-t-[1.5px] border-[color-mix(in_srgb,var(--sobre)_22%,transparent)]" : "py-1"} onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && cotizar()}>
+      {/* Un movimiento como en una app de gastos (mis-gastos-como-app). Por dia, la fecha la
+          da el encabezado y el color del rubro va en la raya; en una lamina, el fondo ya es el color. */}
+      <summary className="flex items-center gap-3 min-h-[62px] cursor-pointer list-none">
+        {tono && <span aria-hidden="true" data-raya className={`tono-${tono} w-2.5 shrink-0 self-stretch rounded bg-[var(--c)]`} />}
         <span className="flex-1 min-w-0">
-          <span className="block text-base font-semibold text-tinta truncate">{tituloDelGasto(gasto)}</span>
-          <span className="block text-xs text-tinta-suave">
+          <span className="block text-base font-bold truncate">{tituloDelGasto(gasto)}</span>
+          <span className={`block text-[13px] font-semibold ${suave}`}>
+            {enLamina && `${fechaCorta(gasto.fecha)} · `}
             {gasto.fijo
               ? "fijo · se anota solo cada mes"
               : !esDelSuper(gasto)
               ? `${gasto.origen === "foto" ? "foto" : "a mano"} · no es del súper`
               : gasto.origen === "mano"
               ? "a mano"
-              : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ${gasto.origen === "online" ? "🛒 compra online" : "ticket"}`}
-            {gasto.pago && ` · 💳 ${gasto.pago.entidad}`}
+              : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ${gasto.origen === "online" ? "compra online" : "ticket"}`}
+            {gasto.pago && ` · ${gasto.pago.entidad}`}
           </span>
-          {miembros && textoQuienPago(gasto, miembros) && <span className="block text-xs font-semibold text-tinta-media">{textoQuienPago(gasto, miembros)}</span>}
-          {gasto.solo_en_telefono && <span className="block text-xs font-semibold text-tinta-suave">📱 Solo en este teléfono</span>}
-          {sinSubir && !gasto.solo_en_telefono && <span className="block text-xs font-semibold text-alerta">⏳ Sin subir</span>}
+          {miembros && textoQuienPago(gasto, miembros) && <span className={`block text-[13px] font-semibold ${suave}`}>{textoQuienPago(gasto, miembros)}</span>}
+          {gasto.solo_en_telefono && (
+            <span className={`flex items-center gap-1 text-[13px] font-semibold ${suave}`}>
+              <Icono de={Smartphone} tam={14} /> Solo en este teléfono
+            </span>
+          )}
+          {sinSubir && !gasto.solo_en_telefono && (
+            <span className={`flex items-center gap-1 text-[13px] font-bold ${enLamina ? "" : "text-alerta"}`}>
+              <Icono de={Clock} tam={14} /> Sin subir
+            </span>
+          )}
         </span>
         <span className="text-right min-w-0 max-w-[55%]">
-          <span className="block text-base font-bold text-tinta numero">{formatearPesos(gasto.total)}</span>
-          {ahorro > 0 && <span className="block text-xs font-semibold text-ahorro numero">−{formatearPesos(ahorro)} en promos</span>}
+          <span className="cifra block text-[28px]">{formatearPesos(gasto.total)}</span>
+          {ahorro > 0 && <span className={`block text-xs font-semibold numero ${enLamina ? "" : "text-ahorro"}`}>−{formatearPesos(ahorro)} en promos</span>}
           {ahorroDelBanco(gasto) > 0 && (
-            <span className="block text-xs font-semibold text-marca numero">
+            <span className={`block text-xs font-semibold numero ${enLamina ? "" : "text-marca"}`}>
               −{formatearPesos(ahorroDelBanco(gasto))} con tu banco{gasto.pago!.tipo === "reintegro" ? " (reintegro)" : ""}
             </span>
           )}
           {gasto.pago && gasto.pago.ahorro > 0 && ahorroDelBanco(gasto) === 0 && (
-            <span className="block text-xs font-semibold text-tinta-suave">el reintegro no llegó</span>
+            <span className={`block text-xs font-semibold ${suave}`}>el reintegro no llegó</span>
           )}
           {comparacionDelMes?.estado === "ok" && !comparacionDelMes.esLaMisma && comparacionDelMes.diferencia >= 1 && (
-            <span className="block text-xs font-semibold text-marca numero">
+            <span className={`block text-xs font-semibold numero ${enLamina ? "" : "text-marca"}`}>
               en {comparacionDelMes.cadena}: −{formatearPesos(comparacionDelMes.diferencia)}
             </span>
           )}
         </span>
       </summary>
 
-      <div className="pt-3">
+      <div className={enLamina ? "en-papel mb-3 rounded-2xl bg-papel p-3 text-tinta" : "pt-3"}>
         {conProductos(gasto) && coberturaMinima != null && <BloqueComparacion comparacion={comparacion} coberturaMinima={coberturaMinima} />}
         {gasto.lineas.length > 0 && (
           <ul className="mt-3 divide-y divide-linea">

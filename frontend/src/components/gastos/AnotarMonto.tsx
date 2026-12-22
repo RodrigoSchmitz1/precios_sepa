@@ -1,8 +1,10 @@
 import { useId, useMemo, useState } from "react";
+import { Camera } from "lucide-react";
 import type { Gasto } from "../../types";
+import Icono from "../Icono";
 import { editarGastoAMano, gastoAMano, gastoNoSuper, hoyEnArgentina } from "../../utils/gastos";
 import { SUPER, memoriaDeGastos, recuerdoDe, textoDelGasto, ultimosParaRepetir } from "../../utils/memoriaDeGastos";
-import { iconoRubroNoSuper, leerRubros, nombreRubroNoSuper } from "../../utils/rubrosNoSuper";
+import { leerRubros, nombreRubroNoSuper } from "../../utils/rubrosNoSuper";
 import { formatearPesos } from "../../utils/formato";
 import { leerMonto, montoParaEscribir } from "./monto";
 import CampoMonto from "./CampoMonto";
@@ -41,6 +43,7 @@ export default function AnotarMonto({
   semilla,
   gastos = [],
   conHogar = true,
+  onFoto,
 }: {
   /** entidad: con que se pago, si se eligio (diseno-v2). */
   onGuardar: (g: Gasto, entidad?: string, opciones?: OpcionesAlGuardar) => void;
@@ -53,6 +56,8 @@ export default function AnotarMonto({
   gastos?: Gasto[];
   /** false: no se pregunta quien pago (los gastos personales, fuera del hogar). */
   conHogar?: boolean;
+  /** Con la lectura de fotos prendida, la hoja ofrece cargarlo desde una foto. */
+  onFoto?: () => void;
 }) {
   const base = gasto ?? semilla;
   const [tipo, setTipo] = useState<string>(base?.rubro ?? SUPER);
@@ -94,32 +99,28 @@ export default function AnotarMonto({
 
   const descripcion = esSuper ? null : textoLimpio.slice(0, 60) || null;
 
+  const chip = (valor: string, nombre: string) => (
+    <button
+      key={valor}
+      type="button"
+      aria-pressed={tipo === valor}
+      onClick={() => setTipo(valor)}
+      className={`min-h-11 rounded-xl px-3.5 text-sm font-bold ${tipo === valor ? "fondo-marca text-white" : "bg-papel-hundido text-tinta"}`}
+    >
+      {nombre}
+    </button>
+  );
+
   return (
-    <section className={gasto ? "mt-3" : "tarjeta p-5 sm:p-6 mb-6"}>
-      {gasto ? (
-        <h3 className="text-base font-bold text-tinta mb-3">Editar el gasto</h3>
-      ) : (
-        <h2 className="text-lg font-bold text-tinta mb-3">Anotar un gasto</h2>
-      )}
-      {paraRepetir.length > 0 && (
-        <div className="mb-3">
-          <p className="text-sm text-tinta-media mb-2">Repetir</p>
-          <div className="flex flex-wrap gap-2">
-            {paraRepetir.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => repetir(g)}
-                className="rounded-full border border-linea bg-papel min-h-10 px-3 text-sm text-tinta text-left max-w-full truncate hover:border-marca"
-              >
-                {g.rubro ? iconoRubroNoSuper(g.rubro) : "🛒"} {textoDelGasto(g) || nombreRubroNoSuper(g.rubro!)} · <span className="numero">{formatearPesos(g.total)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+    <section className={gasto ? "mt-3" : ""} aria-label={gasto ? "Editar el gasto" : "Anotar un gasto"}>
+      {gasto && <h3 className="text-base font-bold text-tinta mb-3">Editar el gasto</h3>}
+      {onFoto && (
+        <button type="button" onClick={onFoto} className="mb-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-marca-tenue text-sm font-bold text-marca">
+          <Icono de={Camera} tam={20} /> Cargar desde una foto
+        </button>
       )}
       <form
-        className="grid gap-3 sm:grid-cols-3"
+        className="grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (!completo) return;
@@ -130,7 +131,16 @@ export default function AnotarMonto({
           else onGuardar({ ...gastoNoSuper(tipo, fecha, monto!, descripcion), ...quien.valor }, undefined, repite ? { fijo: true } : undefined);
         }}
       >
-        <label className="grid gap-1 text-sm text-tinta-media sm:col-span-3">
+        <label className="grid gap-1 text-sm text-tinta-media">
+          Monto
+          <CampoMonto
+            valor={montoTexto}
+            onCambiar={setMontoTexto}
+            className="cifra w-full min-w-0 border-0 border-b-[3px] border-linea bg-transparent pb-1 !text-[64px] text-tinta outline-none placeholder:text-tinta-suave/50 focus:border-marca"
+            placeholder={recuerdo?.total != null ? formatearPesos(recuerdo.total) : "$ 25.000"}
+          />
+        </label>
+        <label className="grid gap-1 text-sm text-tinta-media">
           ¿Dónde o en qué?
           <input
             list={idSugerencias}
@@ -144,48 +154,51 @@ export default function AnotarMonto({
             {sugerencias.map((s) => <option key={s} value={s} />)}
           </datalist>
         </label>
-        <label className="grid gap-1 text-sm text-tinta-media">
-          Rubro
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="campo">
-            {tipo === "" && <option value="" disabled>Elegí el rubro</option>}
-            <option value={SUPER}>🛒 Súper</option>
-            {rubroSacado && <option value={rubroSacado}>{nombreRubroNoSuper(rubroSacado)}</option>}
-            {rubros.map((r) => (
-              <option key={r.clave} value={r.clave}>
-                {r.icono} {r.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+        {paraRepetir.length > 0 && (
+          <div role="group" aria-label="Repetir">
+            <p className="text-sm text-tinta-media mb-1.5">Repetir</p>
+            <div className="flex flex-wrap gap-2">
+              {paraRepetir.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => repetir(g)}
+                  className="min-h-11 max-w-full truncate rounded-xl border border-linea px-3 text-left text-sm font-semibold text-tinta"
+                >
+                  {textoDelGasto(g) || nombreRubroNoSuper(g.rubro!)} · <span className="numero">{formatearPesos(g.total)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div role="group" aria-label="Rubro">
+          <p className="text-sm text-tinta-media mb-1.5">{tipo === "" ? "Elegí el rubro" : "Rubro"}</p>
+          <div className="flex flex-wrap gap-2">
+            {chip(SUPER, "Súper")}
+            {rubroSacado && chip(rubroSacado, nombreRubroNoSuper(rubroSacado))}
+            {rubros.map((r) => chip(r.clave, r.nombre))}
+          </div>
+        </div>
         <label className="grid gap-1 text-sm text-tinta-media">
           Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="campo" />
         </label>
-        <label className="grid gap-1 text-sm text-tinta-media">
-          Monto
-          <CampoMonto
-            valor={montoTexto}
-            onCambiar={setMontoTexto}
-            className="campo numero"
-            placeholder={recuerdo?.total != null ? formatearPesos(recuerdo.total) : "$ 25.000"}
-          />
-        </label>
         {esSuper && <ConQuePagaste valor={entidad} onCambiar={setEntidad} />}
         {quien.valor && <QuienPago miembros={quien.miembros} valor={quien.valor} onCambiar={quien.setValor} problema={quien.problema} />}
         {!gasto && !esSuper && (
-          <label className="sm:col-span-3 flex items-center gap-2 text-sm text-tinta min-h-11">
+          <label className="flex items-center gap-2 text-sm text-tinta min-h-11">
             <input type="checkbox" checked={repite} onChange={(e) => setRepite(e.target.checked)} className="w-5 h-5 shrink-0" />
             Se repite todos los meses
           </label>
         )}
         {gasto?.fijo && (
-          <label className="sm:col-span-3 flex items-center gap-2 text-sm text-tinta min-h-11">
+          <label className="flex items-center gap-2 text-sm text-tinta min-h-11">
             <input type="checkbox" checked={enAdelante} onChange={(e) => setEnAdelante(e.target.checked)} className="w-5 h-5 shrink-0" />
             Usar este monto de acá en adelante
           </label>
         )}
-        <div className="sm:col-span-3 flex flex-wrap gap-2">
-          <button type="submit" disabled={!completo} className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-5 disabled:opacity-50">
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" disabled={!completo} className="fondo-marca min-h-[54px] flex-1 rounded-[14px] px-5 text-[17px] font-extrabold text-white disabled:opacity-50">
             Guardar
           </button>
           <button type="button" onClick={onCancelar} className="text-tinta-media font-semibold min-h-12 px-3">

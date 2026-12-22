@@ -40,6 +40,7 @@ test("cargar una foto de ticket, revisarla y guardarla", async ({ page }) => {
   await page.getByRole("button", { name: "Listo" }).click()
 
   await expect(page.getByRole("region", { name: "Resumen del mes" })).toContainText("4.954")
+  await page.getByRole("button", { name: "Por día" }).click()
   const movimientos = page.getByRole("region", { name: /Movimientos/ })
   await expect(movimientos).toContainText(`${LINEAS} productos · ticket`)
   await movimientos.locator("summary").first().click()
@@ -75,6 +76,7 @@ test("corregir un renglón y correr los nombres antes de guardar", async ({ page
   await page.getByRole("button", { name: "Está bien, guardar" }).click()
   await page.getByRole("button", { name: "Saltear" }).click()
   await page.getByRole("button", { name: "Listo" }).click()
+  await page.getByRole("button", { name: "Por día" }).click()
   await expect(page.getByRole("region", { name: /Movimientos/ })).toContainText(`${LINEAS} productos · ticket`)
 })
 

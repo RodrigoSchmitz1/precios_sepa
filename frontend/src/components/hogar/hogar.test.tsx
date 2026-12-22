@@ -327,6 +327,21 @@ describe("Saldo del hogar", () => {
     expect(texto()).toContain("Están a mano");
     expect(texto()).toContain("Sofía le debe $ 12.300 a Rodrigo");
   });
+
+  it("la barra reparte el mes según lo que puso cada uno", async () => {
+    await mostrar(<TarjetaSaldo gastos={gastos} pagos={[]} miembros={[RO, SO]} mes="2026-12" onSaldar={() => undefined} />);
+    const partes = [...document.querySelectorAll<HTMLElement>("[data-barra] > div")];
+    expect(partes.map((p) => p.style.flexGrow)).toEqual(["40000", "15400"]);
+  });
+
+  it("si varios deben, cada pago tiene su Saldamos, y quien ya no está sigue en la cuenta", async () => {
+    const tres = [RO, SO, { uid: "ju", nombre: "Juli", ex: true }];
+    const reparto = { ro: 1, so: 1, ju: 1 };
+    await mostrar(<TarjetaSaldo gastos={[{ ...g("ro", 30000, "2026-12-02"), reparto }]} pagos={[]} miembros={tres} mes="2026-12" onSaldar={() => undefined} />);
+    expect(texto()).toContain("Sofía le paga $ 10.000 a Rodrigo");
+    expect(texto()).toContain("Juli le paga $ 10.000 a Rodrigo");
+    expect([...document.querySelectorAll("button")].filter((b) => b.textContent === "Saldamos")).toHaveLength(2);
+  });
 });
 
 describe("Excel con hogar", () => {

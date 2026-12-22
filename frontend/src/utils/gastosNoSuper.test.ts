@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { House, ShoppingCart, Tag } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Gasto, LineaGasto } from "../types";
 import { compraHabitual } from "./compraHabitual";
@@ -77,9 +78,9 @@ describe("gastos que no son del súper", () => {
 describe("ícono de los rubros de afuera", () => {
   it("cada rubro con su ícono, sin pisar Otros del súper", async () => {
     const { iconoDeRubro } = await import("./iconosRubro");
-    expect(iconoDeRubro("Alquiler y expensas")).toBe("🏠");
-    expect(iconoDeRubro("Otros")).toBe("🛒");
-    expect(iconoDeRubro("Otros gastos")).toBe("🧾");
+    expect(iconoDeRubro("Alquiler y expensas")).toBe(House);
+    expect(iconoDeRubro("Otros")).toBe(ShoppingCart);
+    expect(iconoDeRubro("Otros gastos")).toBe(Tag);
   });
 });
 

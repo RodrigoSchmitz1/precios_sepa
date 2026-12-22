@@ -11,6 +11,8 @@ import { fraseDeLoQuePuso, frasesDelSaldo, saldoDelHogar, saldoDelMes, type Miem
   lo de los meses anteriores y se salda con "Saldamos", y el del mes elegido,
   con lo que puso cada uno y lo que le tocaba. Saldar no cambia el del mes.
 */
+const TONOS_DE_MIEMBRO = ["violeta", "rosa", "turquesa", "amarillo", "celeste", "coral"] as const;
+
 export default function TarjetaSaldo({
   gastos,
   pagos,
@@ -31,36 +33,48 @@ export default function TarjetaSaldo({
   const loQuePuso = fraseDeLoQuePuso(delMes);
   const nombre = (uid: string) => miembros.find((m) => m.uid === uid)?.nombre ?? "Ex miembro";
 
+  // Quien puso algo en el mes, mas los miembros activos: la barra muestra la parte de cada uno.
+  const enLaBarra = delMes.miembros.filter((m) => m.puso > 0);
+
   return (
-    <section aria-labelledby="titulo-saldo" className="tarjeta p-5 sm:p-6 mb-4">
-      <h2 id="titulo-saldo" className="text-base font-bold text-tinta mb-2">
-        Saldo del hogar
-      </h2>
+    <section aria-label="Saldo del hogar" className="mt-6 mb-4">
       {acumulado.aMano ? (
-        <p className="text-lg font-bold text-ahorro">Están a mano</p>
+        <h2 className="text-[21px] font-extrabold tracking-[-0.025em] text-tinta">Están a mano</h2>
       ) : (
         <ul className="grid gap-3">
           {acumulado.pagos.map((p, i) => (
             <li key={`${p.de}-${p.a}`}>
-              <p className="text-lg font-bold text-tinta numero">{frasesAcumulado[i]}</p>
+              <h2 className="text-[21px] font-extrabold leading-tight tracking-[-0.025em] text-tinta numero">{frasesAcumulado[i]}</h2>
               <Saldamos sugerido={p} nombre={nombre} onSaldar={onSaldar} />
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-1 text-xs text-tinta-suave">Suma todos los meses y los pagos entre ustedes.</p>
+      <p className="mt-1 text-xs text-tinta-media">Suma todos los meses y los pagos entre ustedes.</p>
 
-      <div className="mt-4 pt-4 border-t border-linea">
-        <h3 className="text-sm font-bold text-tinta">En {mesEnPalabras(`${mes}-01`)}</h3>
-        {loQuePuso ? (
-          <>
-            <p className="mt-1 text-sm text-tinta-media numero">{loQuePuso}</p>
-            <p className="mt-1 text-sm font-semibold text-tinta numero">{frasesDelSaldo(delMes).join(" · ")}</p>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-tinta-media">Todavía no hay gastos del hogar este mes.</p>
-        )}
-      </div>
+      <h3 className="mt-4 text-sm font-bold text-tinta">En {mesEnPalabras(`${mes}-01`)}</h3>
+      {loQuePuso ? (
+        <>
+          {miembros.length > 1 && enLaBarra.length > 0 && (
+            <div aria-hidden="true" data-barra className="mt-2 flex flex-wrap gap-0.5 overflow-hidden rounded-xl">
+              {enLaBarra.map((m, i) => (
+                <div
+                  key={m.uid}
+                  className={`tono-${TONOS_DE_MIEMBRO[i % TONOS_DE_MIEMBRO.length]} flex min-h-[54px] items-center justify-between gap-2 bg-[var(--c)] px-3 text-sm font-bold text-[color:var(--sobre)]`}
+                  style={{ flex: `${m.puso} 1 9rem` }}
+                >
+                  <span className="min-w-0 truncate">{m.nombre}</span>
+                  <span className="cifra text-[25px]">{formatearPesos(m.puso)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-2 text-sm text-tinta-media numero">{loQuePuso}</p>
+          <p className="mt-1 text-sm font-semibold text-tinta numero">{frasesDelSaldo(delMes).join(" · ")}</p>
+        </>
+      ) : (
+        <p className="mt-1 text-sm text-tinta-media">Todavía no hay gastos del hogar este mes.</p>
+      )}
     </section>
   );
 }
@@ -77,7 +91,7 @@ function Saldamos({ sugerido, nombre, onSaldar }: { sugerido: PagoSugerido; nomb
           setTexto(montoParaEscribir(sugerido.monto));
           setAbierto(true);
         }}
-        className="mt-2 bg-ahorro text-white font-bold rounded-2xl min-h-11 px-4"
+        className="mt-2 min-h-[54px] w-full rounded-[14px] bg-papel-hundido px-4 text-[17px] font-extrabold text-tinta"
       >
         Saldamos
       </button>

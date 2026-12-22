@@ -1,83 +1,97 @@
 // @vitest-environment jsdom
-import { act, useState } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { useHoja } from "../contexto/useHoja";
 import Hoja from "./Hoja";
-
-/* La hoja comun (openspec fitness-con-estilo-nuevo). */
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-let contenedor: HTMLDivElement;
-let raiz: Root;
-
-beforeEach(() => {
-  contenedor = document.createElement("div");
-  document.body.appendChild(contenedor);
-  raiz = createRoot(contenedor);
-});
-
-afterEach(() => {
-  act(() => raiz.unmount());
-  contenedor.remove();
-});
-
-function Prueba({ dos = false }: { dos?: boolean }) {
-  const [abierta, setAbierta] = useState(false);
-  const [otra, setOtra] = useState(false);
+function Pantalla() {
+  const { hoja, abrir, cerrar } = useHoja();
+  const navegar = useNavigate();
   return (
     <>
-      <button onClick={() => setAbierta(true)}>abrir</button>
-      {abierta && (
-        <Hoja etiqueta="Prueba" onCerrar={() => setAbierta(false)}>
-          <button onClick={() => dos && setOtra(true)}>primero</button>
-          <button>último</button>
-          {otra && (
-            <Hoja etiqueta="Encima" onCerrar={() => setOtra(false)}>
-              <button>adentro</button>
-            </Hoja>
-          )}
+      <button onClick={() => abrir("anotar")}>Anotar</button>
+      <button onClick={() => navegar(-1)}>Atrás</button>
+      <button onClick={cerrar}>Cerrar de afuera</button>
+      {hoja === "anotar" && (
+        <Hoja titulo="Anotar un gasto" onCerrar={cerrar}>
+          <input aria-label="Monto" />
+          <input type="date" aria-label="Fecha" defaultValue="2026-12-22" />
         </Hoja>
       )}
     </>
   );
 }
 
-const boton = (nombre: string) => [...contenedor.querySelectorAll("button")].find((b) => b.textContent === nombre)!;
-const tocar = (b: HTMLElement) =>
-  act(async () => {
-    b.focus();
-    b.click();
+let contenedor: HTMLDivElement;
+let raiz: Root;
+beforeEach(() => {
+  contenedor = document.createElement("div");
+  document.body.appendChild(contenedor);
+  raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter initialEntries={["/", "/gastos"]} initialIndex={1}><Pantalla /></MemoryRouter>));
+});
+afterEach(() => {
+  act(() => raiz.unmount());
+  contenedor.remove();
+});
+
+const boton = (nombre: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === nombre || b.getAttribute("aria-label") === nombre)!;
+const tocar = (nombre: string) => act(() => boton(nombre).click());
+const dialogo = () => document.querySelector('[role="dialog"]');
+const afuera = () => act(() => document.querySelector<HTMLElement>("[data-afuera]")!.click());
+const abrir = () => {
+  boton("Anotar").focus();
+  tocar("Anotar");
+};
+function escribir(valor: string) {
+  const campo = document.querySelector<HTMLInputElement>('input[aria-label="Monto"]')!;
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  act(() => {
+    setter.call(campo, valor);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
   });
-const tecla = (key: string, shiftKey = false) => act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, cancelable: true })));
-const dialogos = () => contenedor.querySelectorAll('[role="dialog"]');
+}
 
-describe("Hoja", () => {
-  it("toma el foco, lo atrapa y lo devuelve al cerrar con Escape; la página queda quieta", async () => {
-    await act(async () => raiz.render(<Prueba />));
-    await tocar(boton("abrir"));
-    expect(document.activeElement).toBe(dialogos()[0]);
-    expect(document.body.style.overflow).toBe("hidden");
-
-    boton("último").focus();
-    await tecla("Tab");
-    expect(document.activeElement).toBe(boton("primero"));
-    await tecla("Tab", true);
-    expect(document.activeElement).toBe(boton("último"));
-
-    await tecla("Escape");
-    expect(dialogos()).toHaveLength(0);
-    expect(document.activeElement).toBe(boton("abrir"));
-    expect(document.body.style.overflow).toBe("");
+describe("la hoja", () => {
+  it("toma el foco, deja la página quieta y lo devuelve al cerrar", () => {
+    abrir();
+    expect(dialogo()!.contains(document.activeElement)).toBe(true);
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    tocar("Cerrar");
+    expect(dialogo()).toBeNull();
+    expect(document.activeElement).toBe(boton("Anotar"));
+    expect(document.documentElement.style.overflow).toBe("");
   });
 
-  it("con una hoja encima, Escape cierra solo la de arriba", async () => {
-    await act(async () => raiz.render(<Prueba dos />));
-    await tocar(boton("abrir"));
-    await tocar(boton("primero"));
-    expect(dialogos()).toHaveLength(2);
-    await tecla("Escape");
-    expect(dialogos()).toHaveLength(1);
-    expect(document.body.style.overflow).toBe("hidden");
+  it("se cierra con Escape", () => {
+    abrir();
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(dialogo()).toBeNull();
+  });
+
+  it("se cierra con atrás", () => {
+    abrir();
+    tocar("Atrás");
+    expect(dialogo()).toBeNull();
+  });
+
+  it("tocar afuera la cierra solo si no hay nada escrito (la fecha no cuenta)", () => {
+    abrir();
+    escribir("100");
+    afuera();
+    expect(dialogo()).not.toBeNull();
+    escribir("");
+    afuera();
+    expect(dialogo()).toBeNull();
+  });
+
+  it("cerrar sin una hoja abierta no sale de la pantalla", () => {
+    tocar("Cerrar de afuera");
+    abrir();
+    expect(dialogo()).not.toBeNull();
   });
 });

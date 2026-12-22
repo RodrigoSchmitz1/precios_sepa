@@ -557,3 +557,94 @@ body .leaflet-container {
     animation: none;
   }
 }
+
+/* La hoja que sube desde abajo (openspec gastos-y-tarjetas-con-estilo-nuevo). */
+@keyframes hoja-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+.hoja {
+  animation: hoja-sube 0.4s var(--hoja);
+}
+.telon {
+  animation: telon-entra 0.25s ease-out;
+}
+@keyframes telon-entra {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hoja,
+  .telon {
+    animation: none;
+  }
+}
+
+/*
+  Las laminas de Mis gastos (openspec gastos-y-tarjetas-con-estilo-nuevo): un
+  color por rubro, con su texto. Iguales en modo oscuro; el contraste se calcula
+  en components/paneles/contraste.test.ts. Fuera de @theme: se arman por nombre.
+*/
+:root {
+  --color-lamina-violeta: #5b3df5;
+  --color-sobre-lamina-violeta: #ffffff;
+  --color-lamina-amarillo: #ffc83d;
+  --color-sobre-lamina-amarillo: #14122b;
+  --color-lamina-celeste: #6cc8ff;
+  --color-sobre-lamina-celeste: #14122b;
+  --color-lamina-coral: #ff7a59;
+  --color-sobre-lamina-coral: #14122b;
+  --color-lamina-rosa: #ff9ed2;
+  --color-sobre-lamina-rosa: #14122b;
+  --color-lamina-turquesa: #35d0ba;
+  --color-sobre-lamina-turquesa: #14122b;
+  --color-lamina-lila: #ab9cff;
+  --color-sobre-lamina-lila: #14122b;
+  --color-lamina-arena: #e8d9b5;
+  --color-sobre-lamina-arena: #14122b;
+}
+.tono-violeta {
+  --c: var(--color-lamina-violeta);
+  --sobre: var(--color-sobre-lamina-violeta);
+}
+.tono-amarillo {
+  --c: var(--color-lamina-amarillo);
+  --sobre: var(--color-sobre-lamina-amarillo);
+}
+.tono-celeste {
+  --c: var(--color-lamina-celeste);
+  --sobre: var(--color-sobre-lamina-celeste);
+}
+.tono-coral {
+  --c: var(--color-lamina-coral);
+  --sobre: var(--color-sobre-lamina-coral);
+}
+.tono-rosa {
+  --c: var(--color-lamina-rosa);
+  --sobre: var(--color-sobre-lamina-rosa);
+}
+.tono-turquesa {
+  --c: var(--color-lamina-turquesa);
+  --sobre: var(--color-sobre-lamina-turquesa);
+}
+.tono-lila {
+  --c: var(--color-lamina-lila);
+  --sobre: var(--color-sobre-lamina-lila);
+}
+.tono-arena {
+  --c: var(--color-lamina-arena);
+  --sobre: var(--color-sobre-lamina-arena);
+}
+.lamina {
+  background: var(--c);
+  color: var(--sobre);
+}
+.lamina :focus-visible {
+  outline-color: var(--sobre);
+}
+/* Lo que se despliega dentro de una lamina vuelve al papel, con su foco de siempre. */
+.lamina .en-papel :focus-visible {
+  outline-color: var(--color-marca);
+}

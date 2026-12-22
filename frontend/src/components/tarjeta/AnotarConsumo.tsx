@@ -71,8 +71,9 @@ export default function AnotarConsumo({
   const datos = (): DatosConsumo => ({ tarjeta, fecha, comercio: comercio.trim(), moneda, total: monto!, cuotas, primera_cuota: primera! });
 
   return (
-    <section className={consumo ? "mt-3" : "tarjeta p-5 sm:p-6 mb-6"}>
-      {consumo ? <h3 className="text-base font-bold text-tinta mb-3">Editar el consumo</h3> : <h2 className="text-lg font-bold text-tinta mb-3">Anotar un consumo</h2>}
+    // Uno nuevo se anota en una hoja, que ya trae su titulo.
+    <section className={consumo ? "mt-3" : ""}>
+      {consumo && <h3 className="text-base font-bold text-tinta mb-3">Editar el consumo</h3>}
       <form
         className="grid gap-3 sm:grid-cols-2"
         onSubmit={(e) => {

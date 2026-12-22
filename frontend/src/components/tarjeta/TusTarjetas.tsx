@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ComoSeCalcula from "../paneles/ComoSeCalcula";
+import { proponerEntidad } from "../../utils/tarjetaDePromo";
 import { CIERRE_POR_DEFECTO, LARGO_NOMBRE_TARJETA, type TarjetaCredito } from "../../utils/tarjetaCredito";
 
 /*
@@ -35,18 +36,44 @@ function SelectorVence({ valor, onCambiar }: { valor: number | undefined; onCamb
   );
 }
 
+/** Opcional: el banco de las promos cargadas, para ver su promo del super. */
+function SelectorEntidad({ valor, onCambiar, entidades }: { valor: string; onCambiar: (e: string) => void; entidades: string[] }) {
+  // El que ya tenia la tarjeta se sigue viendo aunque hoy no tenga promos cargadas.
+  const opciones = valor && !entidades.includes(valor) ? [valor, ...entidades] : entidades;
+  if (opciones.length === 0) return null;
+  return (
+    <label className="grid gap-1 text-sm text-tinta-media col-span-full">
+      Banco o billetera (opcional)
+      <select value={valor} onChange={(e) => onCambiar(e.target.value)} className="campo">
+        <option value="">Sin elegir</option>
+        {opciones.map((e) => (
+          <option key={e} value={e}>
+            {e}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export type AlAgregarTarjeta = (nombre: string, cierre: number, vence?: number, entidad?: string) => void;
+
 /** Alta de una tarjeta: nombre y cierre (25 si no se elige). */
-export function AgregarTarjeta({ onAgregar, onCancelar, primera }: { onAgregar: (nombre: string, cierre: number, vence?: number) => void; onCancelar?: () => void; primera?: boolean }) {
+export function AgregarTarjeta({ onAgregar, onCancelar, primera, entidades = [] }: { onAgregar: AlAgregarTarjeta; onCancelar?: () => void; primera?: boolean; entidades?: string[] }) {
   const [nombre, setNombre] = useState("");
   const [cierre, setCierre] = useState(CIERRE_POR_DEFECTO);
   const [vence, setVence] = useState<number>();
+  // Mientras la persona no lo toque, el banco sigue al nombre.
+  const [elegida, setElegida] = useState<string | null>(null);
+  const entidad = elegida ?? proponerEntidad(nombre, entidades) ?? "";
   return (
     <form
       className="grid gap-3 sm:grid-cols-[1fr_auto]"
       onSubmit={(e) => {
         e.preventDefault();
         if (!nombre.trim()) return;
-        onAgregar(nombre.trim(), cierre, vence);
+        onAgregar(nombre.trim(), cierre, vence, entidad || undefined);
+        setElegida(null);
         setNombre("");
         setCierre(CIERRE_POR_DEFECTO);
         setVence(undefined);
@@ -64,6 +91,7 @@ export function AgregarTarjeta({ onAgregar, onCancelar, primera }: { onAgregar: 
         Día de vencimiento (opcional)
         <SelectorVence valor={vence} onCambiar={setVence} />
       </label>
+      <SelectorEntidad valor={entidad} onCambiar={setElegida} entidades={entidades} />
       <div className="sm:col-span-2">
         <p className="text-xs text-tinta-media">No te pedimos el número de la tarjeta.</p>
         <ComoSeCalcula>
@@ -85,11 +113,13 @@ export function AgregarTarjeta({ onAgregar, onCancelar, primera }: { onAgregar: 
 }
 
 function FilaTarjeta({
+  entidades,
   tarjeta,
   consumos,
   onCambiar,
   onSacar,
 }: {
+  entidades: string[];
   tarjeta: TarjetaCredito;
   consumos: number;
   onCambiar: (t: TarjetaCredito) => void;
@@ -99,7 +129,10 @@ function FilaTarjeta({
   const [cierre, setCierre] = useState(tarjeta.cierre);
   const [vence, setVence] = useState(tarjeta.vence);
   const [confirmar, setConfirmar] = useState(false);
-  const cambio = nombre.trim() !== "" && (nombre.trim() !== tarjeta.nombre || cierre !== tarjeta.cierre || vence !== tarjeta.vence);
+  const [entidad, setEntidad] = useState(tarjeta.entidad ?? "");
+  const cambio =
+    nombre.trim() !== "" &&
+    (nombre.trim() !== tarjeta.nombre || cierre !== tarjeta.cierre || vence !== tarjeta.vence || entidad !== (tarjeta.entidad ?? ""));
   return (
     <li className="py-3 border-b border-linea last:border-0">
       <div className="grid gap-2 grid-cols-[1fr_auto]">
@@ -115,6 +148,7 @@ function FilaTarjeta({
           Vencimiento
           <SelectorVence valor={vence} onCambiar={setVence} />
         </label>
+        <SelectorEntidad valor={entidad} onCambiar={setEntidad} entidades={entidades} />
       </div>
       {confirmar ? (
         <div className="mt-2 rounded-2xl bg-papel-hundido p-3 text-sm text-tinta">
@@ -134,7 +168,7 @@ function FilaTarjeta({
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           {cambio && (
-            <button type="button" onClick={() => onCambiar({ ...tarjeta, nombre: nombre.trim(), cierre, vence })} className="font-bold text-marca min-h-11 px-1">
+            <button type="button" onClick={() => onCambiar({ ...tarjeta, nombre: nombre.trim(), cierre, vence, entidad: entidad || undefined })} className="font-bold text-marca min-h-11 px-1">
               Guardar cambios
             </button>
           )}
@@ -147,36 +181,36 @@ function FilaTarjeta({
   );
 }
 
-/** Las tarjetas, plegadas: se abren para renombrar, cambiar el cierre, sacar o sumar otra. */
+/** Las tarjetas: renombrar, cambiar el cierre o el banco, sacar o sumar otra. */
 export default function TusTarjetas({
+  entidades = [],
   tarjetas,
   consumosPorTarjeta,
   onAgregar,
   onCambiar,
   onSacar,
 }: {
+  entidades?: string[];
   tarjetas: TarjetaCredito[];
   consumosPorTarjeta: Map<string, number>;
-  onAgregar: (nombre: string, cierre: number, vence?: number) => void;
+  onAgregar: AlAgregarTarjeta;
   onCambiar: (t: TarjetaCredito) => void;
   onSacar: (id: string) => void;
 }) {
   const [agregando, setAgregando] = useState(false);
   return (
-    <details className="tarjeta p-4 mb-6">
-      <summary className="cursor-pointer font-bold text-tinta min-h-11 flex items-center">
-        💳 Tus tarjetas <span className="ml-1 font-normal text-tinta-media">({tarjetas.map((t) => t.nombre).join(", ")})</span>
-      </summary>
+    <div>
       <ul className="mt-1">
         {tarjetas.map((t) => (
-          <FilaTarjeta key={`${t.id}-${t.nombre}-${t.cierre}-${t.vence}`} tarjeta={t} consumos={consumosPorTarjeta.get(t.id) ?? 0} onCambiar={onCambiar} onSacar={() => onSacar(t.id)} />
+          <FilaTarjeta entidades={entidades} key={`${t.id}-${t.nombre}-${t.cierre}-${t.vence}-${t.entidad}`} tarjeta={t} consumos={consumosPorTarjeta.get(t.id) ?? 0} onCambiar={onCambiar} onSacar={() => onSacar(t.id)} />
         ))}
       </ul>
       {agregando ? (
         <div className="mt-3">
           <AgregarTarjeta
-            onAgregar={(n, c, v) => {
-              onAgregar(n, c, v);
+            entidades={entidades}
+            onAgregar={(n, c, v, e) => {
+              onAgregar(n, c, v, e);
               setAgregando(false);
             }}
             onCancelar={() => setAgregando(false)}
@@ -187,6 +221,6 @@ export default function TusTarjetas({
           + Agregar otra tarjeta
         </button>
       )}
-    </details>
+    </div>
   );
 }

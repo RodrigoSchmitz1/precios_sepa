@@ -6,7 +6,7 @@ import { leerPropios } from "../../utils/comidasGuardadas";
 import { formatearValor } from "../../utils/nutricion";
 import { nombreLegible } from "../../utils/texto";
 import { ChevronRight, Search } from "lucide-react";
-import Hoja from "../Hoja";
+import Hoja from "../HojaDeFitness";
 import Icono from "../Icono";
 import Plato from "./Plato";
 import { useColorDeFitness } from "./colorDeFitness";

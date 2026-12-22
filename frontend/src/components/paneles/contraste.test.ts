@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FONDOS_DE_TARJETA } from "../tarjeta/colores";
+import { TONOS } from "../../utils/laminas";
+import { COLORES_DE_TARJETA } from "../tarjeta/colores";
 
 /* Contraste AA del texto sobre panel-oscuro (tarea 1.3), con los colores de index.css. */
 
@@ -29,8 +30,8 @@ const brillo = mezclar([91, 61, 245], token("panel"), 0.45);
 const baldosa = mezclar([255, 255, 255], brillo, 0.08);
 
 describe("tarjetas dibujadas", () => {
-  it.each(FONDOS_DE_TARJETA)("el blanco al 85 %% sobre %s llega a AA", (de, a) => {
-    for (const fondo of [hex(de), hex(a)]) expect(contraste(mezclar([255, 255, 255], fondo, 0.85), fondo)).toBeGreaterThanOrEqual(4.5);
+  it.each(COLORES_DE_TARJETA)("el blanco sobre la tarjeta %s llega a AA", (color) => {
+    expect(contraste([255, 255, 255], hex(color))).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -64,5 +65,11 @@ describe("colores del estilo nuevo (estilo-nuevo-e-inicio)", () => {
 
   it.each([false, true])("el blanco sobre la marca plena y el campo llega a AA (oscuro: %s)", (oscuro) => {
     for (const fondo of ["marca", "campo"]) expect(contraste([255, 255, 255], enModo(fondo, oscuro))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("láminas de Mis gastos (gastos-y-tarjetas-con-estilo-nuevo)", () => {
+  it.each(TONOS)("el texto sobre %s llega a AA", (tono) => {
+    expect(contraste(token(`sobre-lamina-${tono}`), token(`lamina-${tono}`))).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -109,7 +109,13 @@ describe("BarraCelular", () => {
     expect(mas.getAttribute("aria-current")).toBe("page");
   });
 
-  it.each(["/mismo-producto", "/tarjeta"])("en %s queda marcado Más, y la sección no está en la barra", (ruta) => {
+  it("en /tarjeta queda marcado Gastos y no Más", () => {
+    mostrar("/tarjeta");
+    expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
+    expect(contenedor.querySelector('nav[aria-label="Secciones"] a[href="/gastos"]')!.className).toContain("text-marca");
+  });
+
+  it.each(["/mismo-producto"])("en %s queda marcado Más, y la sección no está en la barra", (ruta) => {
     mostrar(ruta);
     expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBe("page");
     expect([...contenedor.querySelectorAll('nav[aria-label="Secciones"] a')].some((a) => a.getAttribute("href") === ruta)).toBe(false);

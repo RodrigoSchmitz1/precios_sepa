@@ -1,86 +1,70 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import "./hoja.css";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import Icono from "./Icono";
 
 /*
-  La hoja que sube desde abajo (openspec fitness-con-estilo-nuevo): la usan el
-  ayudante, Anotar, el detalle de un alimento y la ficha. Atrapa el foco y lo
-  devuelve al cerrar, se cierra con Escape y deja la pagina quieta atras. Si hay
-  una encima de otra, solo responde la de arriba. Va en el mismo lugar del arbol
-  (sin portal): no puede haber un transform en sus padres.
+  La hoja que sube desde abajo (openspec gastos-y-tarjetas-con-estilo-nuevo):
+  una sola para anotar un gasto, anotar una compra y los reintegros. Se monta
+  solo abierta. Lo de atras queda quieto, el foco vuelve a donde estaba, y se
+  cierra con su boton, Escape, "atras" (ver useHoja) o tocando afuera si no hay
+  nada escrito.
 */
+const ESCRITURA = 'textarea, input:not([type="date"]):not([type="checkbox"]):not([type="radio"])';
 
-const FOCO = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]):not(.hidden), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-const pila: symbol[] = [];
-let desbordeDeAntes = "";
-
-type Props = { etiqueta: string; onCerrar: () => void; children: ReactNode; className?: string };
-
-export default function Hoja({ etiqueta, onCerrar, children, className = "bg-lienzo" }: Props) {
+export default function Hoja({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
-  const cerrar = useRef(onCerrar);
-  // Se lee al montar, antes de que un autoFocus de adentro lo cambie.
-  const antes = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
+  const idTitulo = useId();
+  const alCerrar = useRef(onCerrar);
+  useEffect(() => {
+    alCerrar.current = onCerrar;
+  });
 
   useEffect(() => {
-    cerrar.current = onCerrar;
-  }, [onCerrar]);
-
-  useEffect(() => {
-    const yo = Symbol();
-    const anterior = antes.current;
-    pila.push(yo);
-    if (pila.length === 1) {
-      desbordeDeAntes = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-    }
-    const caja = panel.current!;
-    if (!caja.contains(document.activeElement)) caja.focus({ preventScroll: true });
-
-    const alApretar = (e: KeyboardEvent) => {
-      if (pila.at(-1) !== yo) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        cerrar.current();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const todos = [...caja.querySelectorAll<HTMLElement>(FOCO)];
-      const primero = todos[0];
-      const ultimo = todos.at(-1);
-      if (!primero || !ultimo) return e.preventDefault();
-      const ahora = document.activeElement;
-      const afuera = !caja.contains(ahora) || ahora === caja;
-      if (e.shiftKey && (ahora === primero || afuera)) {
-        e.preventDefault();
-        ultimo.focus();
-      } else if (!e.shiftKey && (ahora === ultimo || !caja.contains(ahora))) {
-        e.preventDefault();
-        primero.focus();
-      }
-    };
-    window.addEventListener("keydown", alApretar);
+    const antes = document.activeElement as HTMLElement | null;
+    const app = document.getElementById("root");
+    const raiz = document.documentElement;
+    const scroll = raiz.style.overflow;
+    app?.setAttribute("inert", "");
+    raiz.style.overflow = "hidden";
+    if (!panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && alCerrar.current();
+    window.addEventListener("keydown", alTeclear);
     return () => {
-      window.removeEventListener("keydown", alApretar);
-      pila.splice(pila.indexOf(yo), 1);
-      if (pila.length === 0) document.body.style.overflow = desbordeDeAntes;
-      if (anterior instanceof HTMLElement && anterior.isConnected) anterior.focus({ preventScroll: true });
+      window.removeEventListener("keydown", alTeclear);
+      app?.removeAttribute("inert");
+      raiz.style.overflow = scroll;
+      if (antes?.isConnected) antes.focus({ preventScroll: true });
     };
   }, []);
 
-  return (
-    <div className="hoja-velo fixed inset-0 z-[1600] flex flex-col justify-end sm:justify-center sm:items-center bg-tinta/40" onClick={onCerrar}>
+  const afuera = () => {
+    const escrito = [...(panel.current?.querySelectorAll<HTMLInputElement>(ESCRITURA) ?? [])].some((c) => c.value.trim() !== "");
+    if (!escrito) alCerrar.current();
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[1400] flex flex-col justify-end">
+      <div data-afuera className="telon absolute inset-0 bg-[rgb(10_8_35/0.6)]" onClick={afuera} />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label={etiqueta}
+        aria-labelledby={idTitulo}
         tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        className={`hoja-panel w-full sm:max-w-lg max-h-[86dvh] overflow-y-auto overscroll-contain rounded-t-[30px] sm:rounded-3xl outline-none pb-[env(safe-area-inset-bottom)] ${className}`}
+        className="hoja relative mx-auto flex max-h-[92dvh] w-full max-w-3xl flex-col rounded-t-[26px] bg-papel text-tinta outline-none"
       >
-        {children}
+        <div className="flex items-center justify-between pl-5 pr-2 pt-2.5">
+          <h2 id={idTitulo} className="text-[19px] font-extrabold tracking-[-0.02em]">
+            {titulo}
+          </h2>
+          <button type="button" onClick={() => alCerrar.current()} aria-label="Cerrar" className="grid size-11 place-items-center">
+            <Icono de={X} />
+          </button>
+        </div>
+        <div className="overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

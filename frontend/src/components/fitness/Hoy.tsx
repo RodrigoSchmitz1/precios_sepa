@@ -5,7 +5,7 @@ import { obtenerCortes, obtenerFrutasYVerduras, obtenerPlatos } from "../../api/
 import Anotar from "../comidas/Anotar";
 import { GuardarComida } from "../comidas/ComidasGuardadas";
 import AnotarPeso from "./AnotarPeso";
-import Hoja from "../Hoja";
+import Hoja from "../HojaDeFitness";
 import Icono from "../Icono";
 import { useDictado } from "../../contexto/useDictado";
 import { entenderPedido } from "../../utils/ayudante/voz";

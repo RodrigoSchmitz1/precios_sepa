@@ -1,7 +1,7 @@
 import type { PreguntaId } from "../../utils/ayudante/consejos";
 import { abrirPanelDelAyudante } from "../../utils/ayudante/desdeAlmacen";
 import { leerDias, leerMetas } from "../../utils/comidasGuardadas";
-import Hoja from "../Hoja";
+import Hoja from "../HojaDeFitness";
 import GloboDeHoy from "./GloboDeHoy";
 import PanelDelAyudante from "./PanelDelAyudante";
 
