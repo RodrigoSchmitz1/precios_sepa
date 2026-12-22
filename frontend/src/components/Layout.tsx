@@ -15,6 +15,7 @@ import AvisoDeshacer from "./AvisoDeshacer";
 import { HojaDatosAnonimos, LinkDatosAnonimos } from "./DatosAnonimos";
 import { SECCIONES } from "../utils/secciones";
 import { useEsCelular } from "../contexto/useEsCelular";
+import { useBienvenida } from "../utils/bienvenida";
 
 function Layout() {
   // Inicio (la portada del celular) lleva el encabezado sobre el violeta; el mapa es otra pantalla.
@@ -22,13 +23,15 @@ function Layout() {
   const enInicio = useLocation().pathname === "/" && parametros.get("mapa") !== "1";
   const celular = useEsCelular();
   const sobreCampo = enInicio && celular;
+  const bienvenida = useBienvenida();
   return (
     <ProveedorZona>
     <ProveedorCuenta>
     <ProveedorLista>
     <ProveedorSincronizar>
     <div className="min-h-screen bg-lienzo">
-      <header className={`sticky top-0 z-20 ${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
+      {/* Con la bienvenida a la vista, fuera de la pantalla, del teclado y de los lectores. */}
+      <header className={`sticky top-0 z-20 ${bienvenida === "tapa" ? "invisible " : ""}${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
         {/*
           El logo va pegado al borde izquierdo y no alineado con la columna de
           texto: un logo centrado en el contenedor del contenido se lee como un
@@ -97,8 +100,12 @@ function Layout() {
 
       {/* Inicio va de borde a borde: el violeta sigue al encabezado. */}
       <main className={sobreCampo ? "pb-4" : "py-10 px-5"}>
-        <AvisoDeLaApp />
-        <AvisoZona />
+        {bienvenida === "no" && (
+          <>
+            <AvisoDeLaApp />
+            <AvisoZona />
+          </>
+        )}
         <Suspense
           fallback={
             <p role="status" className="max-w-4xl mx-auto text-sm text-tinta-suave py-10 text-center">

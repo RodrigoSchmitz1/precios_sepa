@@ -704,6 +704,9 @@ export type ResultadoDondeComprar = {
 
 /** Una promo de la vidriera: trae solo su sucursal mas cercana (o la primera,
  *  sin zona) y en cuantas sucursales esta. */
+/** La pagina de un super. Opcionales: una API anterior no manda la condicion. */
+export type PromoDeSuper = PromoMapa & Partial<Pick<PromoVidriera, "requiere_compra_multiple" | "vigente_hasta" | "condicion">>;
+
 export type PromoVidriera = PromoMapa & {
   requiere_compra_multiple: boolean;
   vigente_hasta: string | null;

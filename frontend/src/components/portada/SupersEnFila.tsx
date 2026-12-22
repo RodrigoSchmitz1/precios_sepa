@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /*
-  Los super de la zona en fila, con una raya que se mueve hasta el elegido
+  Los super de la zona en fila, sobre el violeta, con una raya que se mueve hasta el elegido
   (openspec estilo-nuevo-e-inicio). La raya mide 100 px y se estira con scale:
   asi solo se anima transform.
 */
@@ -32,7 +32,7 @@ export default function SupersEnFila({ cadenas, actual, alElegir }: { cadenas: s
   }, [actual, firma, medida]);
 
   return (
-    <div ref={fila} role="group" aria-label="Supermercados" className="relative mt-3 flex gap-[22px] overflow-x-auto px-5 [scrollbar-width:none]">
+    <div ref={fila} role="group" aria-label="Supermercados" className="relative flex shrink-0 gap-[22px] overflow-x-auto px-5 [scrollbar-width:none]">
       {cadenas.map((cadena) => (
         <button
           key={cadena}
@@ -42,7 +42,7 @@ export default function SupersEnFila({ cadenas, actual, alElegir }: { cadenas: s
             alElegir(cadena);
             e.currentTarget.scrollIntoView?.({ block: "nearest", inline: "center" });
           }}
-          className={`shrink-0 whitespace-nowrap min-h-12 text-[17px] font-extrabold transition-colors ${cadena === actual ? "text-tinta" : "text-tinta-media"}`}
+          className={`shrink-0 whitespace-nowrap min-h-12 text-[17px] font-extrabold transition-opacity focus-visible:outline-lima ${cadena === actual ? "" : "opacity-85"}`}
         >
           {cadena}
         </button>
@@ -50,7 +50,7 @@ export default function SupersEnFila({ cadenas, actual, alElegir }: { cadenas: s
       {raya && (
         <span
           aria-hidden="true"
-          className="absolute left-0 bottom-1 h-1 w-[100px] origin-left bg-marca transition-transform duration-[280ms] ease-[var(--mueve)] motion-reduce:transition-none"
+          className="absolute left-0 bottom-1 h-1 w-[100px] origin-left bg-current transition-transform duration-[280ms] ease-[var(--mueve)] motion-reduce:transition-none"
           style={{ transform: `translateX(${raya.x}px) scaleX(${raya.ancho / 100})` }}
         />
       )}

@@ -5,19 +5,27 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContextoZona, type EstadoZona } from "../../contexto/zona";
 import type { PromoVidriera, Vidriera } from "../../types";
-import { aperturaVista, recordarApertura } from "../../utils/apertura";
+import { aperturaVista } from "../../utils/apertura";
 import Apertura from "./Apertura";
 import PortadaCelular from "./PortadaCelular";
+import ProveedorLista from "../ProveedorLista";
 import { mesEnPalabras } from "../../utils/formato";
 import { gastoAMano, guardarGastos, hoyEnArgentina } from "../../utils/gastos";
 
-vi.mock("../../api/client", () => ({ obtenerPromosDeProductos: vi.fn(), obtenerLugares: vi.fn(() => Promise.resolve([])) }));
+vi.mock("../../api/client", () => ({
+  obtenerPromosDeProductos: vi.fn(),
+  obtenerLugares: vi.fn(() => Promise.resolve([])),
+  obtenerEstadoSenales: vi.fn(() => Promise.resolve({ activas: false })),
+  enviarSenales: vi.fn(),
+}));
 vi.mock("../BloqueAvisos", () => ({ default: () => null }));
 vi.mock("../../contexto/useCadenasTiendaOnline", () => ({ useCadenasTiendaOnline: () => new Set<string>() }));
 vi.mock("../../api/puntos", () => ({ estadoDePuntos: vi.fn(() => Promise.resolve({ activo: false })), misPuntos: vi.fn() }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let estadoDeBienvenida = "no";
+vi.mock("../../utils/bienvenida", () => ({ marcarBienvenida: (e: string) => (estadoDeBienvenida = e) }));
 let contenedor: HTMLDivElement;
 let raiz: Root;
 beforeEach(() => {
@@ -48,7 +56,9 @@ function pintar({ v = vidriera, error = null, zona = {} }: { v?: Vidriera | null
     raiz.render(
       <MemoryRouter>
         <ContextoZona.Provider value={{ zona: null, lista: true, ...zona } as unknown as EstadoZona}>
-          <PortadaCelular vidriera={v} error={error} />
+          <ProveedorLista>
+            <PortadaCelular vidriera={v} error={error} />
+          </ProveedorLista>
         </ContextoZona.Provider>
       </MemoryRouter>,
     ),
@@ -56,7 +66,6 @@ function pintar({ v = vidriera, error = null, zona = {} }: { v?: Vidriera | null
 }
 const texto = () => (contenedor.textContent ?? "").replace(/\s/g, " ");
 const ZONA = { nombre: "Colegiales" } as EstadoZona["zona"];
-const unaCadena = (promos: PromoVidriera[]) => ({ cadenas: [{ cadena: "Coto", cantidad: promos.length, promos }] }) as unknown as Vidriera;
 
 describe("Inicio: la frase del ahorro", () => {
   it("con ahorro en el mes, la cifra y de cuántos tickets sale", () => {
@@ -64,7 +73,7 @@ describe("Inicio: la frase del ahorro", () => {
     const pago = { entidad: "Galicia", tipo: "descuento" as const, porcentaje: 20, ahorro: 11700 };
     guardarGastos([1, 2].map((n) => ({ ...gastoAMano("Coto", hoy, 60000, n), pago })));
     pintar();
-    expect(texto()).toContain(`En ${mesEnPalabras(hoy)} ahorraste$ 23.400en 2 tickets`);
+    expect(texto()).toContain(`En ${mesEnPalabras(hoy)} ahorrasteen 2 tickets$ 23.400`);
     expect(texto()).not.toContain("puntos");
   });
 
@@ -85,40 +94,109 @@ describe("Inicio: la frase del ahorro", () => {
   });
 });
 
-describe("Inicio: las promos", () => {
-  it("muestra hasta 6, con foto, descuento, precios y enlace a la ficha", () => {
-    pintar({ v: unaCadena(Array.from({ length: 8 }, (_, i) => promo("Coto", `77${i}`))) });
-    expect(contenedor.querySelectorAll("li")).toHaveLength(6);
-    expect(contenedor.querySelector("li img")?.getAttribute("src")).toContain("/fotos/770");
-    expect(texto()).toContain("−30%");
-    expect(texto()).toContain("$ 700$ 1.000");
-    expect(contenedor.querySelector('li a[href="/?ver=770"]')).not.toBeNull();
+const arriba = () => contenedor.querySelector('[role="group"][aria-roledescription="carrusel"]')!;
+const tarjetas = () => [...contenedor.querySelectorAll("li")];
+const visible = () => (contenedor.querySelector('section[aria-label="Promos por supermercado"]')?.textContent ?? "").replace(/\s/g, " ");
+const seis = (cadena: string, desde: number) => Array.from({ length: 6 }, (_, i) => promo(cadena, `77${desde + i}000000`));
+const conDestacadas = (destacadas: PromoVidriera[], promos: PromoVidriera[]) =>
+  ({ cadenas: [{ cadena: "Coto", cantidad: promos.length, promos, destacadas }] }) as unknown as Vidriera;
+
+describe("Inicio: las destacadas", () => {
+  it("la primera en grande, con su foto, precios y enlace a la ficha; las otras esperan al costado", () => {
+    pintar({ v: conDestacadas(seis("Coto", 0), []) });
+    expect(visible()).toContain("30% de descuento. Antes $ 1.000");
+    expect(visible()).toContain("$ 700");
+    const enlaces = [...arriba().querySelectorAll("a")];
+    expect(enlaces).toHaveLength(6);
+    expect(enlaces.filter((a) => a.tabIndex === 0).map((a) => a.getAttribute("href"))).toEqual(["/?ver=770000000"]);
+    expect(enlaces[0].querySelector("img")?.getAttribute("src")).toContain("/fotos/770000000?lado=480");
   });
 
-  it("sin foto va un ícono en el mismo recuadro", () => {
-    pintar({ v: unaCadena([promo("Coto", "77")]) });
-    act(() => contenedor.querySelector("li img")!.dispatchEvent(new Event("error")));
-    expect(contenedor.querySelector("li img")).toBeNull();
-    expect(contenedor.querySelector("li [data-plato] svg")).not.toBeNull();
+  it("se pasa con los botones y con las flechas, no sale de la primera ni de la última, y lo anuncia", () => {
+    pintar({ v: conDestacadas([promo("Coto", "77001"), { ...promo("Coto", "77002"), precio_promo: 500 }], []) });
+    const actual = () => [...arriba().querySelectorAll("a")].find((a) => a.tabIndex === 0)!.getAttribute("href");
+    const anuncio = () => contenedor.querySelector('[aria-live="polite"]')!.textContent!.replace(/\s/g, " ");
+    const tecla = (key: string) => act(() => void arriba().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+    expect(anuncio()).toBe("");
+    act(() => boton("Anterior").click());
+    expect(actual()).toBe("/?ver=77001");
+    act(() => boton("Siguiente").click());
+    expect(actual()).toBe("/?ver=77002");
+    expect(anuncio()).toContain("30% de descuento, $ 500. 2 de 2.");
+    tecla("ArrowRight");
+    expect(actual()).toBe("/?ver=77002");
+    tecla("ArrowLeft");
+    expect(actual()).toBe("/?ver=77001");
+  });
+
+  it("agrega a la compra y, al volver a tocar, saca", () => {
+    pintar({ v: conDestacadas([promo("Coto", "77001")], []) });
+    const lista = () => localStorage.getItem("changuito.lista") ?? Object.values({ ...localStorage }).join("");
+    act(() => boton("Agregar").click());
+    expect(lista()).toContain("77001");
+    act(() => boton("Agregada").click());
+    expect(lista()).not.toContain("77001");
+  });
+
+  it("dice mayorista, llevando varios, la condición y hasta cuándo sin abrirla", () => {
+    const p = { ...promo("Coto", "77001"), mayorista: true, unidades_bulto: 6, requiere_compra_multiple: true, condicion: "solo por la tarde", vigente_hasta: "2026-12-31" };
+    pintar({ v: conDestacadas([p], []) });
+    expect(visible()).toContain("hasta el 31/12 · mayorista · bulto de 6 · solo por la tarde · llevando varios");
+  });
+
+  it("si la foto falla va un ícono y se puede agregar igual", () => {
+    pintar({ v: conDestacadas([promo("Coto", "77001")], []) });
+    act(() => arriba().querySelector("img")!.dispatchEvent(new Event("error")));
+    expect(arriba().querySelector("img")).toBeNull();
+    expect(arriba().querySelector("[data-figurita] svg")).not.toBeNull();
+    expect(boton("Agregar")).toBeTruthy();
+  });
+
+  it("si ninguna puede tener foto, sube la primera con el ícono y las demás van en tarjetas", () => {
+    const pesadas = [promo("Coto", "2000000000017"), promo("Coto", "2000000000024")];
+    pintar({ v: conDestacadas(pesadas, []) });
+    expect(arriba().querySelector("img")).toBeNull();
+    expect(arriba().querySelector("[data-figurita] svg")).not.toBeNull();
+    expect(tarjetas()).toHaveLength(1);
   });
 
   it("sin código no se presenta como algo que se abre", () => {
-    pintar({ v: unaCadena([{ ...promo("Coto", "Pan suelto"), id_producto: null }]) });
-    expect(texto()).toContain("Pan suelto");
-    expect(contenedor.querySelector("li a, li button")).toBeNull();
+    pintar({ v: conDestacadas([{ ...promo("Coto", "Pan suelto"), id_producto: null }], []) });
+    expect(visible()).toContain("Pan suelto");
+    expect(arriba().querySelector("a")).toBeNull();
+    expect(boton("Agregar")).toBeUndefined();
+  });
+});
+
+describe("Inicio: las tarjetas de abajo", () => {
+  it("hasta 6 más, sin repetir las de arriba, con foto, descuento, precios y enlace", () => {
+    pintar({ v: conDestacadas([promo("Coto", "77001")], [promo("Coto", "77001"), ...seis("Coto", 1), promo("Coto", "77900")]) });
+    expect(tarjetas()).toHaveLength(6);
+    expect(texto()).toContain("Más promos de Coto");
+    expect(tarjetas()[0].querySelector("img")?.getAttribute("src")).toMatch(/\/fotos\/771000000$/);
+    expect(tarjetas()[0].textContent!.replace(/\s/g, " ")).toContain("−30%");
+    expect(tarjetas()[0].querySelector('a[href="/?ver=771000000"]')).not.toBeNull();
   });
 
-  it("dice mayorista y llevando varios sin abrirla", () => {
-    pintar({ v: unaCadena([{ ...promo("Coto", "77"), mayorista: true, unidades_bulto: 6, requiere_compra_multiple: true }]) });
-    expect(contenedor.querySelector("li")!.textContent).toContain("mayorista · bulto de 6 · llevando varios");
+  it("sin foto va un ícono en el mismo recuadro", () => {
+    pintar({ v: conDestacadas([promo("Coto", "77001")], [promo("Coto", "77002")]) });
+    act(() => tarjetas()[0].querySelector("img")!.dispatchEvent(new Event("error")));
+    expect(tarjetas()[0].querySelector("img")).toBeNull();
+    expect(tarjetas()[0].querySelector("[data-plato] svg")).not.toBeNull();
+  });
+
+  it("sin más promos no hay fila, pero sí los enlaces", () => {
+    pintar({ v: conDestacadas([promo("Coto", "77001")], [promo("Coto", "77001")]) });
+    expect(texto()).not.toContain("Más promos");
+    expect(contenedor.querySelector('a[href="/promos/super/coto"]')).not.toBeNull();
   });
 });
 
 describe("Inicio: carga, error y sin promos", () => {
-  it("cargando muestra la forma de las tarjetas", () => {
+  it("cargando muestra la forma de lo que viene, con el buscador", () => {
     pintar({ v: null });
     expect(contenedor.querySelector('[role="status"]')?.textContent).toBe("Cargando promos…");
-    expect(contenedor.querySelector('[role="status"] .w-\\[172px\\]')).not.toBeNull();
+    expect(contenedor.querySelector('[role="search"]')).not.toBeNull();
   });
 
   it("con error lo dice y deja ir a Ofertas", () => {
@@ -133,45 +211,15 @@ describe("Inicio: carga, error y sin promos", () => {
   });
 });
 
-describe("Portada del celular", () => {
-  it("muestra las promos de un solo súper y cambia al tocar otro", () => {
-    act(() =>
-      raiz.render(
-        <MemoryRouter>
-          <ContextoZona.Provider value={{ zona: null, lista: true } as unknown as EstadoZona}>
-            <PortadaCelular vidriera={vidriera} error={null} />
-          </ContextoZona.Provider>
-        </MemoryRouter>,
-      ),
-    );
-    expect(contenedor.textContent).toContain("Yerba de prueba");
-    expect(contenedor.textContent).not.toContain("Aceite de prueba");
-    act(() => [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Dia")!.click());
-    expect(contenedor.textContent).toContain("Aceite de prueba");
+describe("Inicio: el súper elegido", () => {
+  it("muestra las de un solo súper y cambia al tocar otro", () => {
+    pintar();
+    expect(texto()).toContain("Yerba de prueba");
+    expect(texto()).not.toContain("Aceite de prueba");
+    act(() => boton("Dia").click());
+    expect(texto()).toContain("Aceite de prueba");
+    expect(texto()).not.toContain("Yerba de prueba");
     expect(contenedor.querySelector('a[href="/promos/super/dia"]')).not.toBeNull();
-  });
-
-  it("la apertura se puede saltar y se recuerda", () => {
-    const cerrar = vi.fn(recordarApertura);
-    expect(aperturaVista()).toBe(false);
-    act(() => raiz.render(<Apertura alCerrar={cerrar} />));
-    act(() => [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Saltar")!.click());
-    expect(cerrar).toHaveBeenCalled();
-    expect(aperturaVista()).toBe(true);
-  });
-});
-
-describe("Inicio: las destacadas y el súper elegido", () => {
-  it("muestra las destacadas de la API y no las de la fila", () => {
-    const v = { cadenas: [{ cadena: "Coto", cantidad: 2, promos: [promo("Coto", "Criollitos")], destacadas: [promo("Coto", "Zanahoria")] }] } as unknown as Vidriera;
-    pintar({ v });
-    expect(texto()).toContain("Zanahoria");
-    expect(texto()).not.toContain("Criollitos");
-  });
-
-  it("dice la condición de la promo en la tarjeta", () => {
-    pintar({ v: unaCadena([{ ...promo("Coto", "Chipá"), condicion: "solo por la tarde" }]) });
-    expect(texto()).toContain("solo por la tarde");
   });
 
   it("al salir y volver sigue el súper elegido", () => {
@@ -182,5 +230,39 @@ describe("Inicio: las destacadas y el súper elegido", () => {
     pintar();
     expect(boton("Dia").getAttribute("aria-pressed")).toBe("true");
     expect(texto()).toContain("Aceite de prueba");
+  });
+});
+
+describe("La bienvenida", () => {
+  const montar = (alLlegar = vi.fn(), alTerminar = vi.fn()) => {
+    window.scrollTo = vi.fn();
+    act(() => raiz.render(<Apertura inicio={{ current: null }} alLlegar={alLlegar} alTerminar={alTerminar} />));
+    return { alLlegar, alTerminar };
+  };
+
+  it("oculta la navegación mientras se ve y la devuelve al irse", () => {
+    montar();
+    expect(estadoDeBienvenida).toBe("tapa");
+    act(() => raiz.render(null));
+    expect(estadoDeBienvenida).toBe("no");
+  });
+
+  it("saltar avisa que se llegó y, cuando el desplazamiento termina, se retira", () => {
+    vi.useFakeTimers();
+    const { alLlegar, alTerminar } = montar();
+    act(() => boton("Saltar").click());
+    expect(alLlegar).toHaveBeenCalled();
+    expect(alTerminar).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(200));
+    expect(alTerminar).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("irse antes de terminar no la da por vista", () => {
+    const { alLlegar, alTerminar } = montar();
+    act(() => raiz.render(null));
+    expect(alLlegar).not.toHaveBeenCalled();
+    expect(alTerminar).not.toHaveBeenCalled();
+    expect(aperturaVista()).toBe(false);
   });
 });

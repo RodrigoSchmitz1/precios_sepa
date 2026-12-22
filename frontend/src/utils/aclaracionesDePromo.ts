@@ -1,9 +1,11 @@
-import type { PromoVidriera } from "../types";
+import type { PromoMapa, PromoVidriera } from "../types";
 import { etiquetaMayorista } from "./mayoristas";
 import { TEXTO_TIENDA_ONLINE } from "./origenPrecio";
 
-/** Lo que cambia la compra de una promo de Inicio: de donde sale y como se compra. */
-export function aclaracionesDeCompra(promo: PromoVidriera, tiendaOnline: ReadonlySet<string>): string[] {
+type ConCondiciones = Pick<PromoMapa, "cadena" | "mayorista" | "unidades_bulto"> & Partial<Pick<PromoVidriera, "condicion" | "requiere_compra_multiple">>;
+
+/** Lo que cambia la compra de una promo en tarjeta: de donde sale y como se compra. */
+export function aclaracionesDeCompra(promo: ConCondiciones, tiendaOnline: ReadonlySet<string>): string[] {
   return [
     etiquetaMayorista(promo),
     tiendaOnline.has(promo.cadena) ? TEXTO_TIENDA_ONLINE : null,

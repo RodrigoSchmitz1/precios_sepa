@@ -4,10 +4,9 @@ import HoyConviene from "../components/HoyConviene";
 import Presentacion from "../components/Presentacion";
 import { FilasDeVidriera, PromosDelDia } from "../components/VidrieraPromos";
 import PromosBancariasHoy from "../components/PromosBancariasHoy";
-import Apertura from "../components/portada/Apertura";
 import PortadaCelular from "../components/portada/PortadaCelular";
 import { useEsCelular } from "../contexto/useEsCelular";
-import { aperturaVista, recordarApertura } from "../utils/apertura";
+import { aperturaVista } from "../utils/apertura";
 import { useVidriera } from "../contexto/useVidriera";
 
 /*
@@ -24,7 +23,7 @@ function PromosPage({ completa = false }: { completa?: boolean }) {
   const vidriera = useVidriera(!conMapa);
   /*
     En el celular el inicio es una sola pantalla (PortadaCelular) y lo demas vive
-    en /ofertas. La primera vez, ademas, la apertura, salvo con el enlace a una
+    en /ofertas. La primera vez, ademas, la bienvenida al comienzo, salvo con el enlace a una
     promo: la ficha deja quieto lo de atras y no se podria cerrar. En la computadora no cambia.
   */
   const celular = useEsCelular() && !conMapa && !completa;
@@ -81,19 +80,7 @@ function PromosPage({ completa = false }: { completa?: boolean }) {
       tarjetas por fila.
     */
     <div className="max-w-6xl mx-auto">
-      {celular && (
-        <>
-          {!sinApertura && (
-            <Apertura
-              alCerrar={() => {
-                recordarApertura();
-                setSinApertura(true);
-              }}
-            />
-          )}
-          <PortadaCelular {...vidriera} />
-        </>
-      )}
+      {celular && <PortadaCelular {...vidriera} bienvenida={!sinApertura} alPasarBienvenida={() => setSinApertura(true)} />}
       {!celular && (
         <Presentacion
           ofertas={!conMapa && <HoyConviene vidriera={vidriera.vidriera} />}

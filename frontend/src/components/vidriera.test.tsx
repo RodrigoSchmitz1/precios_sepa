@@ -307,6 +307,50 @@ describe("Página de un súper (promos-de-un-super)", () => {
     expect(texto(contenedor)).toContain("No hay promos de Día cerca de Caballito, CABA hoy");
   });
 
+  describe("en el celular, en tarjetas (inicio-con-promos-destacadas)", () => {
+    beforeEach(() => {
+      vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("max-width"), addEventListener() {}, removeEventListener() {} }));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const PROMOS = [
+      promo("l1", { condicion: "solo por la tarde", requiere_compra_multiple: true } as Partial<PromoVidriera>),
+      promo("a1", { rubro: "Almacen", categoria: "Aceites", total_sucursales: 1, descuento_pct: 50 } as Partial<PromoVidriera>),
+    ];
+
+    it("foto, precios, dónde, hasta cuándo, respaldo y lo que cambia la compra", async () => {
+      vi.mocked(obtenerPromosDeUnSuper).mockResolvedValue(respuesta(PROMOS));
+      await mostrar("/promos/super/dia");
+      await esperarPedido();
+      const tarjetas = [...contenedor.querySelectorAll("ul.grid-cols-2 > li")];
+      expect(tarjetas).toHaveLength(2);
+      expect(tarjetas[0].querySelector("img")?.getAttribute("src")).toContain("/fotos/l1");
+      expect(tarjetas[0].querySelector('a[href="/mismo-producto?p=l1"]')).not.toBeNull();
+      const t = texto(tarjetas[0]);
+      expect(t).toContain("$ 700$ 1.000");
+      expect(t).toContain("solo por la tarde · llevando varios");
+      expect(t).toContain("en 8 sucursales · hasta el 30/11");
+      expect(texto(tarjetas[1])).toContain("Rivadavia 5000 · Caballito");
+    });
+
+    it("los filtros y los órdenes siguen, y Avisame no abre el producto", async () => {
+      vi.mocked(obtenerPromosDeUnSuper).mockResolvedValue(respuesta(PROMOS));
+      await mostrar("/promos/super/dia");
+      await esperarPedido();
+      const nombres = () => [...contenedor.querySelectorAll("ul.grid-cols-2 > li")].map((li) => li.querySelector("img")!.getAttribute("src")!.split("/").pop());
+      await act(async () => boton("Mayor descuento")!.click());
+      expect(nombres()).toEqual(["l1", "a1"]);
+      await act(async () => boton("En más sucursales")!.click());
+      await act(async () => boton("Almacén · 1")!.click());
+      expect(nombres()).toEqual(["a1"]);
+      const avisame = boton("Avisame")!;
+      expect(avisame.closest("a")).toBeNull();
+      await act(async () => avisame.click());
+      expect(boton("Te avisamos")).toBeTruthy();
+      expect(texto(contenedor)).toContain("Promos de Día");
+    });
+  });
+
   describe("al bajar, la lista sigue sola", () => {
     let avisar: ((entradas: { isIntersecting: boolean }[]) => void) | null = null;
     beforeEach(() => {

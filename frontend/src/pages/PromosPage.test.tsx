@@ -9,7 +9,9 @@ import PromosPage from "./PromosPage";
 
 vi.mock("../contexto/useVidriera", () => ({ useVidriera: () => ({ vidriera: null, error: null }) }));
 vi.mock("../contexto/useEsCelular", () => ({ useEsCelular: () => true }));
-vi.mock("../components/portada/PortadaCelular", () => ({ default: () => <p>Inicio</p> }));
+vi.mock("../components/portada/PortadaCelular", () => ({
+  default: ({ bienvenida }: { bienvenida?: boolean }) => <p aria-label={bienvenida ? "Bienvenida a Changuito" : "Inicio"}>Inicio</p>,
+}));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -60,6 +60,67 @@ class Falsa:
         return [p for p in self.pedidos if texto in p]
 
 
+class TestFotoMediana(unittest.TestCase):
+    """openspec inicio-con-promos-destacadas: el parametro lado."""
+
+    C = "7790070433114"
+
+    def setUp(self):
+        fotos.vaciar_cache_para_tests()
+        self.cliente = TestClient(main.app)
+
+    def test_sin_lado_160_y_con_lado_480_la_mediana(self):
+        falsa = Falsa({CARREFOUR: catalogo(self.C)})
+        fotos.foto(self.C, falsa)
+        fotos.foto(self.C, falsa, lado=480)
+        fotos.foto(self.C, falsa, lado=480)
+        imagenes = falsa.de("vteximg")
+        self.assertEqual(len(imagenes), 2)
+        self.assertIn("914012-160-160/", imagenes[0])
+        self.assertIn("914012-480-480/", imagenes[1])
+
+    def test_un_archivo_con_enie_se_pide_codificado(self):
+        url = fotos.miniatura_vtex("https://dia.vteximg.com.br/arquivos/ids/1/Piña.jpg", 480)
+        self.assertEqual(url, "https://dia.vteximg.com.br/arquivos/ids/1-480-480/Pi%C3%B1a.jpg")
+
+    def test_el_endpoint_pasa_el_lado(self):
+        with mock.patch.object(fotos, "foto", return_value=JPEG) as foto:
+            self.assertEqual(self.cliente.get(f"/api/fotos/{self.C}").status_code, 200)
+            self.assertEqual(self.cliente.get(f"/api/fotos/{self.C}?lado=480").status_code, 200)
+        self.assertEqual([c.kwargs["lado"] for c in foto.call_args_list], [160, 480])
+
+    def test_otro_lado_es_422_y_no_consulta_a_nadie(self):
+        with mock.patch.object(fotos, "foto") as foto:
+            r = self.cliente.get(f"/api/fotos/{self.C}?lado=3000")
+        self.assertEqual(r.status_code, 422)
+        foto.assert_not_called()
+
+    def test_no_tiene_vale_para_los_dos_lados(self):
+        falsa = Falsa(off_con_foto=False)
+        self.assertEqual(fotos.foto(self.C, falsa, lado=480), fotos.SIN_FOTO)
+        pedidos = len(falsa.pedidos)
+        self.assertEqual(fotos.foto(self.C, falsa), fotos.SIN_FOTO)
+        self.assertEqual(fotos.foto(self.C, falsa, lado=480), fotos.SIN_FOTO)
+        self.assertEqual(len(falsa.pedidos), pedidos)
+
+    def test_lo_que_se_pesa_no_se_busca(self):
+        falsa = Falsa()
+        self.assertEqual(fotos.foto("2000000000017", falsa, lado=480), fotos.SIN_FOTO)
+        self.assertEqual(falsa.pedidos, [])
+
+    def test_las_medianas_tienen_su_tope(self):
+        codigos = ["7790000000001", "7790000000002", "7790000000003"]
+        falsa = Falsa()
+        with mock.patch.object(fotos, "TOPE_MEDIANAS", 2):
+            for c in codigos:
+                fotos.foto(c, falsa, lado=480)
+            pedidos = len(falsa.pedidos)
+            fotos.foto(codigos[2], falsa, lado=480)
+            self.assertEqual(len(falsa.pedidos), pedidos)
+            fotos.foto(codigos[0], falsa, lado=480)
+            self.assertGreater(len(falsa.pedidos), pedidos)
+
+
 class TestFotos(unittest.TestCase):
     def setUp(self):
         fotos.vaciar_cache_para_tests()

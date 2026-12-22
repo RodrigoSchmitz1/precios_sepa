@@ -3681,3 +3681,16 @@ La maqueta de referencia es `docs/maquetas/fitness-estilo/`.
 - **El peso está cerrado** hasta que se toca "Tu peso": cerrado no hay ningún número, ni para el lector de pantalla. El aviso de ajuste de meta va adentro.
 - Quedan los gramos que sobran de hidratos, proteínas y grasas en Nutrientes ("+23 g"): la regla es sobre calorías y peso.
 - Sin medir: fluidez con la CPU frenada y en un teléfono.
+
+## 2026-12-22 — Inicio con promos destacadas (openspec inicio-con-promos-destacadas)
+
+La maqueta de referencia es `docs/maquetas/inicio-estilo/index.html`.
+
+- **El efecto va en pocas promos:** hasta 6 destacadas del súper elegido caen y rebotan. Las tarjetas de abajo y "Ver todo lo de…" no se mueven solas.
+- **El ahorro pasa a una fila** debajo del buscador; la primera pantalla es la de la promo.
+- **El recorte se hace en el teléfono** (`utils/recorte.ts`, en un Web Worker). Ante la duda, la foto va entera sobre una tarjeta blanca. En una muestra de 53 destacadas de seis zonas: 29 recortadas, sin cortes ni huecos a la vista, y 24 con tarjeta blanca, la mayoría por un cartel que llega a una esquina.
+- **La bienvenida es el comienzo de la página** (`Apertura.tsx`): se retira cuando la promo quedó en su lugar, sin que la página salte.
+- **"Ver todo lo de…" se abre sin transición de pantalla:** con ella, WebKit cerraba la página al entrar a las tarjetas en dos columnas.
+- **Medido** con la CPU frenada 6 veces y el build de producción: bienvenida y pasar promos, sin cuadros de más de 50 ms; cambiar de súper, hasta 100 ms; abrir la ficha, hasta 133 ms. Que caigan dos en vez de tres no lo mejoró, así que caen tres.
+- **Peso:** la descarga inicial creció unos 6,4 KB comprimidos, arriba de los 5 KB que pedía el cambio.
+- **Sin medir:** un teléfono real y la inercia de iPhone.
