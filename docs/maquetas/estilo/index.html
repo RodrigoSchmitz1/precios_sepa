@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Muestra de estilo de Changuito</title>
+<meta name="claude:search" content="Maqueta navegable de la app Changuito en tamaño de celular: la pantalla de Inicio con promos por supermercado y el resultado de escanear un ticket. Se tocan las promos, se cambia de súper y se prueban casos y modo oscuro. Fondo violeta, cifras condensadas en verde lima y un ticket de papel.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap">
+<style>
+/*
+  Muestra de estilo (2026-12-22): Inicio y resultado del ticket. No es codigo de la app.
+  Un gesto propio: la cifra con letra de cartel de supermercado y el ticket de papel.
+  Paleta: violeta pleno, tinta, blanco y lima solo para lo que se ahorra. Sin degrades.
+*/
+:root{color-scheme:light dark;--mesa:light-dark(#dcd8ec,#0a0914);--mesa-tinta:light-dark(#17142e,#efedff);
+  --sale:cubic-bezier(.23,1,.32,1);--mueve:cubic-bezier(.77,0,.175,1);--hoja:cubic-bezier(.32,.72,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--mesa);color:var(--mesa-tinta);font:500 16px/1.4 Manrope,system-ui,sans-serif}
+button,a,summary{font:inherit;color:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,#5b3df5);outline-offset:2px}
+.cifra{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:.86;white-space:nowrap}
+
+/* ---- la mesa: el telefono y los controles ---- */
+main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:30px;line-height:1.08;letter-spacing:-.03em;font-weight:800;margin:0 0 20px;text-wrap:balance}
+#panel fieldset{border:0;padding:0;margin:0 0 18px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:light-dark(#fff,#211e3d);font-size:14px;font-weight:700}
+.ops button[aria-pressed=true]{background:#5b3df5;color:#fff}
+#panel p{font-size:13px;margin:0;max-width:32ch}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+  --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--plato:#eeebf8;--marca:#5b3df5;--marca-texto:#4a2de0;--campo:#5b3df5;--lima:#c8ff4d;--noche:#14123a;
+  background:var(--papel);color:var(--tinta)}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--plato:#e6e2f4;--marca-texto:#ab9cff;--campo:#4529cf;--foco:#c8ff4d}
+.capa{position:absolute;inset:0;overflow:hidden}
+
+/* ---- inicio ---- */
+#inicio{display:flex;flex-direction:column}
+#rueda{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px;scrollbar-width:none}
+#rueda::-webkit-scrollbar,#promos::-webkit-scrollbar,#supers::-webkit-scrollbar{display:none}
+.campo{background:var(--campo);color:#fff;padding:12px 20px 18px;--foco:#c8ff4d}
+.arriba{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.arriba button{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700}
+.arriba .yo{width:44px;justify-content:center;border-radius:50%;background:rgb(255 255 255/.16)}
+.ahorro{display:block;width:100%}
+.ahorro span{display:block;font-size:18px;font-weight:600}
+.ahorro .cifra{font-size:92px;color:var(--lima);margin:6px 0 4px -2px}
+.ahorro small{font-size:15px;font-weight:600;color:#e4deff}
+.invita{font-size:27px;line-height:1.14;font-weight:800;letter-spacing:-.03em;text-wrap:balance;margin:0 0 16px}
+.lima{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;background:var(--lima);color:#14122b;font-weight:800}
+.buscar{display:flex;align-items:center;gap:10px;margin-top:20px;background:#fff;color:#14122b;border-radius:14px;padding:0 14px;height:52px}
+.buscar input{flex:1;border:0;background:none;font:600 16px Manrope,sans-serif;color:inherit;outline:0;height:100%}
+.buscar input::placeholder{color:#625e7c}.buscar:focus-within{outline:3px solid var(--lima)}
+#supers{position:relative;display:flex;gap:22px;overflow-x:auto;padding:0 20px;margin-top:12px;scrollbar-width:none}
+#supers button{flex:none;min-height:48px;font-weight:800;font-size:17px;color:var(--media);transition:color .18s ease}
+#supers button[aria-selected=true]{color:var(--tinta)}
+#raya{position:absolute;left:0;bottom:4px;height:4px;width:100px;background:var(--marca);transform-origin:0 50%;transition:transform .28s var(--mueve)}
+#promos{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:20px;padding:10px 20px 4px;scrollbar-width:none}
+.promo{flex:none;width:172px;scroll-snap-align:start;transition:transform .14s var(--sale)}
+.promo:active{transform:scale(.97)}
+.plato{position:relative;display:grid;place-items:center;background:var(--plato);border-radius:18px;height:172px;overflow:hidden}
+.plato img{width:136px;height:136px;object-fit:contain;mix-blend-mode:multiply}
+.baja{position:absolute;left:0;top:14px;background:var(--lima);color:#14122b;padding:7px 11px 5px 10px;font-size:28px;border-radius:0 8px 8px 0}
+.promo b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:600;line-height:1.28;margin:11px 0 7px;height:2.56em}
+.precio{display:flex;align-items:flex-end;gap:8px}.precio .cifra{font-size:40px}.precio s{font-size:14px;color:var(--media);line-height:1.1}
+.fila{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 40px);margin:12px 20px 0;min-height:48px;border-top:1px solid var(--linea);font-weight:700}
+
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:relative;z-index:1}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end;transition:transform .14s var(--sale)}
+#barra button:active{transform:scale(.95)}
+#barra [aria-current]{color:var(--marca-texto)}#barra [aria-current] svg{fill:color-mix(in srgb,currentColor 22%,transparent)}
+#barra .escanear{color:var(--tinta)}#barra .escanear i{display:grid;place-items:center;width:62px;height:62px;border-radius:20px;background:var(--marca);color:#fff;margin-top:-14px;box-shadow:0 0 0 5px var(--papel)}
+.escanear svg{width:30px;height:30px}
+
+/* ---- producto: la tarjeta que crece ---- */
+#producto{background:var(--papel);z-index:2;visibility:hidden;display:flex;flex-direction:column}
+#producto .plato{height:292px;border-radius:0;flex:none}#producto .plato img{width:204px;height:204px}
+#producto .baja{top:auto;bottom:22px;font-size:44px;padding:10px 16px 7px 20px}
+.volver{position:absolute;left:14px;top:16px;z-index:1;width:48px;height:48px;border-radius:50%;background:#fff;color:#14122b;display:grid;place-items:center}
+.cuerpo{flex:1;overflow-y:auto;padding:20px 20px 12px}.cuerpo h2{font-size:21px;line-height:1.2;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.cuerpo .precio .cifra{font-size:76px}.cuerpo .precio s{font-size:16px}.cuerpo h3{font-size:16px;margin:24px 0 8px}
+.lugar{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:1px solid var(--linea);font-weight:600}.lugar .cifra{font-size:27px}
+.nota{font-size:13px;color:var(--media);margin:10px 0 0}
+.pie{padding:12px 20px 20px;background:var(--papel)}
+.boton{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border-radius:14px;background:var(--marca);color:#fff;font-weight:800;font-size:17px;transition:transform .14s var(--sale)}
+.boton:active,.lima:active{transform:scale(.97)}
+
+/* ---- ticket ---- */
+#ticket{background:var(--noche);color:#fff;z-index:3;visibility:hidden;--foco:#c8ff4d}
+#ticket .rollo{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;scrollbar-width:none}
+#ticket[data-paso=leyendo] .rollo{overflow:hidden}
+.leyendo{position:absolute;left:24px;right:24px;top:30px;font-size:21px;font-weight:800;letter-spacing:-.02em;margin:0;display:flex;justify-content:space-between;align-items:center}
+.leyendo button{font-size:14px;font-weight:700;min-height:44px;padding-left:16px;letter-spacing:0}
+.noche{padding:30px 24px 26px;flex:none}.noche h2{font-size:21px;font-weight:800;letter-spacing:-.02em;margin:0;outline:0}
+.noche .total{font-size:124px;color:var(--lima);margin:10px 0 12px -3px;transform-origin:0 60%}.noche .total.neutra{color:#fff;font-size:104px}
+.frase{font-size:18px;font-weight:600;line-height:1.35;margin:0 0 18px;text-wrap:balance}
+.barras{display:grid;gap:6px}.barras div{display:flex;justify-content:space-between;align-items:center;height:42px;padding:0 12px;border-radius:6px;font-weight:700;font-size:15px;transform-origin:0 50%}
+.barras .cifra{font-size:27px}.barras .cara{background:#47428a}.barras .tuya{background:#fff;color:#14122b}.barras .barata{background:var(--lima);color:#14122b}
+#ticket .escala{margin:8px 0 0;font-size:13px;color:#d3cff2}#ticket details{margin-top:0;font-size:14px;color:#d3cff2}#ticket summary{min-height:44px;display:flex;align-items:center;gap:4px;list-style:none;cursor:pointer;font-weight:700}#ticket summary::-webkit-details-marker{display:none}
+#ticket summary svg{width:18px;height:18px;transition:transform .18s var(--sale)}#ticket details[open] summary svg{transform:rotate(180deg)}
+.parte{display:flex;justify-content:space-between;padding:4px 0;color:#fff;font-weight:600}#ticket details p{margin:8px 0 0}
+.papel{position:relative;flex:1 0 auto;margin-top:8px;background:#fdfdfb;color:#17152b;padding:18px 24px 20px;display:flex;flex-direction:column;--foco:#5b3df5}
+.papel::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:8px;margin-bottom:-1px;background:conic-gradient(from 135deg at 50% 0,#fdfdfb 90deg,#0000 0) 0 0/16px 8px repeat-x}
+.papel::after{content:"";position:absolute;left:0;right:0;top:100%;height:900px;background:#fdfdfb}
+#lineas{position:absolute;inset:18px 24px auto;z-index:1;margin:0;padding:0;list-style:none}
+#lineas li{display:flex;align-items:center;gap:10px;height:42px;border-bottom:1px dashed #d8d6e2;font-weight:600;font-size:14px}
+#lineas img{width:32px;height:32px;object-fit:contain}#lineas span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#lineas .cifra{font-size:21px}#lineas svg{width:18px;height:18px;color:#0a7a56;stroke-width:3}
+.queda{display:flex;align-items:center;gap:14px;min-height:62px;width:100%;border-bottom:1px dashed #cfccdc}
+.queda div{flex:1;font-weight:700;line-height:1.25}.queda small{display:block;font-size:14px;font-weight:500;color:#5a5674}.queda>svg:last-child{color:#5a5674}
+.listo{margin:auto -24px -20px;padding:14px 24px 20px;position:sticky;bottom:0;background:#fdfdfb;z-index:1}
+.oculto{opacity:0;pointer-events:none}
+
+@media(hover:hover) and (pointer:fine){.boton:hover{background:#4a2de0}.promo:hover img{transform:scale(1.04)}.promo img{transition:transform .2s var(--sale)}}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#17142e;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}
+  #tel{width:100%;height:calc(100dvh - 44px);border-radius:0;box-shadow:none}}
+@media(min-width:761px){#panel summary{display:none}}
+@media(max-width:360px){.noche .total{font-size:104px}.ahorro .cifra{font-size:78px}}
+@media(max-height:760px){.campo{padding-block:10px 16px}.arriba{margin-bottom:10px}.buscar{margin-top:14px}.plato{height:150px}.noche{padding-top:22px}.noche .total{font-size:104px;margin-block:6px 8px}.barras div{height:36px}}
+</style>
+</head>
+<body>
+<main>
+  <section id="panel">
+    <h1>Changuito: muestra de estilo</h1>
+    <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+      <fieldset><legend>Inicio</legend><div class="ops" id="op-inicio"></div></fieldset>
+      <fieldset><legend>Resultado del ticket</legend><div class="ops" id="op-ticket"></div></fieldset>
+      <fieldset><legend>Puntos</legend><div class="ops" id="op-puntos"></div></fieldset>
+      <fieldset><legend>Apariencia</legend><div class="ops" id="op-tema"></div></fieldset>
+      <p class="largo">Los precios y las fotos son de la app. El ticket, el ahorro del mes y los puntos son de ejemplo.</p>
+    </details>
+  </section>
+
+  <div id="tel">
+    <div class="capa" id="inicio">
+      <div id="rueda">
+        <div class="campo">
+          <div class="arriba"><button id="zona"></button><button class="yo" aria-label="Tu perfil y más"></button></div>
+          <div id="mensaje"></div>
+          <label class="buscar"><span id="lupa"></span><input id="q" type="search" enterkeyhint="search" placeholder="Buscá yerba, aceite, leche…" aria-label="Buscar un producto"></label>
+        </div>
+        <div id="supers" role="tablist" aria-label="Supermercados"></div>
+        <div id="promos" role="tabpanel" aria-label="Promos del súper"></div>
+        <button class="fila"><span id="todas"></span></button>
+      </div>
+      <nav id="barra" aria-label="Secciones"></nav>
+    </div>
+    <div class="capa" id="producto" role="dialog" aria-modal="true" aria-label="Producto" inert></div>
+    <div class="capa" id="ticket" role="dialog" aria-modal="true" aria-label="Resultado del ticket" inert></div>
+  </div>
+</main>
+
+<script>
+{
+const $ = (s, d = document) => d.querySelector(s);
+const pesos = n => '$ ' + Math.round(n).toLocaleString('es-AR');
+const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SALE = 'cubic-bezier(.23,1,.32,1)', MUEVE = 'cubic-bezier(.77,0,.175,1)', HOJA = 'cubic-bezier(.32,.72,0,1)';
+
+// Iconos de Lucide (ISC): un solo set, un solo grosor.
+const TRAZOS = {
+  casa: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  gastos: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  escanear: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
+  fitness: '<path d="M19.496 12a2.5 2.5 0 0 0 .399-2.214A2 2 0 0 0 20.32 6.5 2 2 0 0 0 19 3a2 2 0 0 0-1.5.68 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 12l4-4"/><path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z"/><path d="M7 21h10"/><path d="M9.85 6.907A3.5 3.5 0 0 0 5.05 12"/>',
+  compra: '<path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>',
+  lupa: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  lugar: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  baja: '<path d="m6 9 6 6 6-6"/>', sigue: '<path d="m9 18 6-6-6-6"/>', si: '<path d="M20 6 9 17l-5-5"/>', atras: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', mas: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  yo: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  puntos: '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"/><path d="M15 6h1v4"/><path d="m6.134 14.768.866-.5 2 3.464"/><circle cx="16" cy="8" r="6"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${TRAZOS[n]}</svg>`;
+
+// Promos y precios de la app, 22/12/2026. [codigo, nombre, promo, lista, precio de lista en otros super]
+const PROMOS = {
+  Market: [
+    ['7790742363206', 'Leche larga vida liviana La Serenísima 1 L', 1970, 3200, { Coto: 1970, Vea: 2890, Carrefour: 3030, 'Día': 3030 }],
+    ['7791720032671', 'Pan de campo multicereal Classic 330 g', 3290, 4319],
+    ['7791720040867', 'Pan para pebetes Bulnez 250 g', 2190, 2890],
+    ['7791720049679', 'Langostinos pelados Huella Natural 250 g', 9999, 12499],
+  ],
+  'Día': [
+    ['7792180132383', 'Medialuna de manteca', 465, 620], ['8480017302977', 'Chipá', 390, 520],
+    ['8480017327499', 'Flautita', 510, 680], ['8480017216229', 'Criollitos salados', 345, 460],
+  ],
+  Carrefour: [
+    ['7791720031827', 'Jabón líquido para ropa Carrefour Expert 3 L', 7990, 11290],
+    ['7793551001987', 'Aceitunas negras Marvavic 80 g', 2530, 3160],
+    ['7791720030653', 'Lavavajilla con colágeno Essential 1,25 L', 3290, 3990],
+    ['7791720040829', 'Pan de salvado Bulnez 600 g', 4099, 4899],
+  ],
+  'La Anónima': [
+    ['7798338291070', 'Crema para cocinar Las Tres Niñas 200 ml', 2512.5, 3350, { Carrefour: 3200, Coto: 3200 }],
+    ['7898953990157', 'Cerveza Estrella Galicia Lager 473 ml', 3150, 4200, { Market: 3700, Carrefour: 3800, Coto: 3900 }],
+    ['7613034155030', 'Cereal Trix 330 g', 7440, 9300, { Coto: 8177.99, Carrefour: 8179, Vea: 8590, Disco: 8700, Jumbo: 8800 }],
+  ],
+};
+// Un ticket de ejemplo con precios de lista reales. [codigo, nombre, Carrefour, Vea, Disco, comida]
+const LINEAS = [
+  ['7793704000928', 'Yerba Playadito 1 kg', 5209, 4990, 5384, 1], ['7790060023684', 'Aceite Cocinero 1,5 L', 6925, 6190, 7150, 1],
+  ['7790742335609', 'Leche La Serenísima 1 L', 3200, 3390, 3450, 1], ['7790070336316', 'Tallarines Matarazzo', 2199, 1790, 2350, 1],
+  ['7790070433114', 'Arroz Gallo 500 g', 1700, 1890, 1900, 1], ['7790895000997', 'Coca-Cola 2,25 L', 6350, 5950, 6350, 1],
+  ['7790742625304', 'Dulce de leche 400 g', 4175, 4190, 4500, 1], ['7793360000157', 'Puré de tomate Salsati', 1600, 1590, 1800, 1],
+  ['7790150006320', 'Café La Virginia 250 g', 7289, 7490, 7950, 1], ['7790250015857', 'Papel higiénico Higienol', 6200, 5190, 6650, 0],
+  ['7790990003022', 'Detergente Magistral 300 ml', 3400, 3890, 3750, 0], ['7790070562258', 'Harina Favorita 1 kg', 1299, 1190, 1350, 1],
+  ['7793046008415', 'Mermelada Dulcor 454 g', 2745, 2890, 2950, 1], ['7790040377806', 'Criollitas x 3', 2200, 2290, 2300, 1],
+  ['7790580138868', 'Puré de tomate La Campagnola', 1405, 1190, 1475, 1],
+];
+const suma = i => LINEAS.reduce((s, l) => s + l[i], 0);
+const CARREFOUR = suma(2), VEA = suma(3), DISCO = suma(4), GONDOLA = 2100, COMIDAS = LINEAS.filter(l => l[5]).length;
+const foto = id => `fotos/${id}.jpg`;
+
+const estado = { inicio: 'ahorro', ticket: 'comparado', puntos: 'si', tema: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', super: 'Market' };
+
+/* ---- Inicio ---- */
+function mensaje() {
+  const con = estado.inicio === 'ahorro';
+  $('#zona').innerHTML = ic('lugar') + (con ? 'Colegiales' : 'Elegí tu barrio') + ic('baja');
+  $('#mensaje').innerHTML = con
+    ? `<button class="ahorro"><span>En diciembre ahorraste</span><div class="cifra">${pesos(23400)}</div><small>en 4 tickets${estado.puntos === 'si' ? ' · 184 puntos' : ''}</small></button>`
+    : `<p class="invita">Decinos tu barrio y te mostramos dónde sale menos.</p><button class="lima">${ic('lugar')}Usar mi ubicación</button>`;
+  const b = $('#mensaje .lima'); if (b) b.onclick = () => elegir('inicio', 'ahorro');
+}
+function supers() {
+  $('#supers').innerHTML = Object.keys(PROMOS).map(s => `<button role="tab" aria-selected="${s === estado.super}">${s}</button>`).join('') + '<span id="raya"></span>';
+  for (const b of $('#supers').querySelectorAll('button')) b.onclick = () => {
+    estado.super = b.textContent;
+    for (const o of $('#supers').querySelectorAll('button')) o.setAttribute('aria-selected', o === b);
+    raya(); promos(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: quieto() ? 'auto' : 'smooth' });
+    if (!quieto()) $('#promos').animate([{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: SALE });
+  };
+  raya();
+}
+function raya() { const b = $('#supers [aria-selected=true]'); $('#raya').style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth / 100})`; }
+const baja = p => '−' + Math.round((1 - p[2] / p[3]) * 100) + '%';
+function promos() {
+  $('#promos').innerHTML = PROMOS[estado.super].map((p, i) => `<button class="promo" data-i="${i}"><div class="plato"><img src="${foto(p[0])}" alt=""><span class="baja cifra">${baja(p)}</span></div><b>${p[1]}</b><div class="precio"><span class="cifra">${pesos(p[2])}</span><s>${pesos(p[3])}</s></div></button>`).join('');
+  $('#promos').scrollLeft = 0;
+  $('#todas').innerHTML = `Ver todo lo de ${estado.super}`;
+  for (const b of $('#promos').children) b.onclick = () => abrirProducto(b, PROMOS[estado.super][b.dataset.i]);
+}
+$('.fila').insertAdjacentHTML('beforeend', ic('sigue'));
+$('.yo').innerHTML = ic('yo'); $('#lupa').innerHTML = ic('lupa'); $('#lupa').style.display = 'flex';
+$('#barra').innerHTML = [['casa', 'Inicio'], ['gastos', 'Gastos'], ['escanear', 'Escanear'], ['fitness', 'Fitness'], ['compra', 'Mi compra']]
+  .map(([i, t]) => i === 'escanear' ? `<button class="escanear"><i>${ic(i)}</i>${t}</button>` : `<button ${i === 'casa' ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
+$('.escanear').onclick = abrirTicket;
+
+/* ---- La tarjeta que crece hasta ser la pantalla ---- */
+let origen = null;
+const rect = e => { const a = e.getBoundingClientRect(), t = $('#tel').getBoundingClientRect(); return { x: a.left - t.left, y: a.top - t.top, w: a.width, h: a.height }; };
+function mostrar(capa, si) { capa.style.visibility = si ? 'visible' : 'hidden'; capa.inert = !si; $('#inicio').inert = si; }
+function movimiento(alReves) {
+  const capa = $('#producto'), t = $('#tel'), p = rect($('.plato', origen)), f = rect($('img', origen)), g = $('.plato img', capa);
+  const G = { x: (t.clientWidth - 204) / 2, y: (292 - 204) / 2, w: 204 };
+  const recorte = [{ clipPath: `inset(${p.y}px ${t.clientWidth - p.x - p.w}px ${t.clientHeight - p.y - p.h}px ${p.x}px round 18px)` }, { clipPath: 'inset(0 0 0 0 round 0)' }];
+  const imagen = [{ transform: `translate(${f.x + f.w / 2 - G.x - G.w / 2}px,${f.y + f.h / 2 - G.y - G.w / 2}px) scale(${f.w / G.w})` }, { transform: 'none' }];
+  const o = { duration: alReves ? 300 : 420, easing: HOJA, direction: alReves ? 'reverse' : 'normal', fill: 'both' };
+  g.animate(imagen, o);
+  return capa.animate(recorte, o);
+}
+function abrirProducto(b, p) {
+  origen = b;
+  const capa = $('#producto'), otros = p[4] && Object.entries(p[4]).sort((a, c) => a[1] - c[1]);
+  capa.innerHTML = `<button class="volver" aria-label="Volver a Inicio">${ic('atras')}</button><div class="plato"><img src="${foto(p[0])}" alt=""><span class="baja cifra">${baja(p)}</span></div>
+    <div class="cuerpo"><h2>${p[1]}</h2><div class="precio"><span class="cifra">${pesos(p[2])}</span><s>${pesos(p[3])}</s></div><p class="nota">Promo de ${estado.super}</p>
+    ${otros ? `<h3>En otros súper</h3>${otros.map(([c, n]) => `<div class="lugar">${c}<span class="cifra">${pesos(n)}</span></div>`).join('')}<p class="nota">A precio de lista, sin promos.</p>` : ''}</div>
+    <div class="pie"><button class="boton">${ic('mas')}Agregar a mi compra</button></div>`;
+  mostrar(capa, true);
+  $('.volver', capa).onclick = cerrarProducto;
+  $('.boton', capa).onclick = e => { e.currentTarget.innerHTML = ic('si') + 'En tu compra'; };
+  if (!quieto()) { movimiento(false); $('.cuerpo', capa).animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 140, easing: SALE, fill: 'backwards' }); }
+  $('.volver', capa).focus({ preventScroll: true });
+}
+function cerrarProducto() {
+  const fin = () => { mostrar($('#producto'), false); origen.focus({ preventScroll: true }); };
+  if (quieto()) return fin();
+  movimiento(true).finished.then(fin);
+}
+
+/* ---- El ticket ---- */
+let vuelta = 0;
+function abrirTicket() {
+  const v = ++vuelta, capa = $('#ticket'), caso = estado.ticket, conAhorro = caso !== 'sin-ahorro', tienda = conAhorro ? 'Carrefour' : 'Disco', col = conAhorro ? 2 : 4;
+  const base = conAhorro ? CARREFOUR : DISCO, pago = base - (conAhorro ? GONDOLA : 0);
+  capa.dataset.paso = 'leyendo';
+  capa.innerHTML = `<div class="rollo"><div class="noche"></div><div class="papel"><ul id="lineas" aria-hidden="true">${LINEAS.map(l => `<li><img src="${foto(l[0])}" alt=""><span>${l[1]}</span><b class="cifra">${pesos(l[col])}</b>${ic('si')}</li>`).join('')}</ul>
+    <div class="resto" style="display:contents">
+      ${estado.puntos === 'si' ? `<div class="queda">${ic('puntos')}<div>${conAhorro ? '+50 puntos Changuito' : 'Este ticket no suma puntos'}<small>${conAhorro ? 'Ya tenés 234' : 'No se lee el CAE'}</small></div></div>` : ''}
+      <button class="queda">${ic('gastos')}<div>Quedó en tus gastos<small>${tienda}, ${pesos(pago)} · ${LINEAS.length} de ${LINEAS.length} productos reconocidos</small></div>${ic('sigue')}</button>
+      <button class="queda">${ic('fitness')}<div>${COMIDAS} productos listos para Fitness<small>Anotá lo que comas con un toque</small></div>${ic('sigue')}</button>
+      <div class="listo"><button class="boton">Listo</button></div></div></div></div>
+    <p class="leyendo" role="status"><span>Leyendo tu ticket…</span><button>Saltear</button></p>`;
+  const noche = $('.noche', capa), papel = $('.papel', capa), lineas = $('#lineas'), resto = $('.resto', capa), leyendo = $('.leyendo', capa);
+  resultado(noche, caso, tienda);
+  mostrar(capa, true);
+  $('.listo button', capa).onclick = cerrarTicket;
+  const hijos = [...noche.children, ...resto.children];
+  if (quieto()) { lineas.remove(); leyendo.remove(); capa.dataset.paso = 'resultado'; $('h2', noche).focus(); return; }
+  for (const h of hijos) h.classList.add('oculto');
+  // El papel sale de abajo, se lee, y vuelve a bajar: queda como la parte de abajo del resultado.
+  const sube = -(papel.offsetTop - 92);
+  capa.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 380, easing: HOJA });
+  papel.style.transform = `translateY(${sube}px)`;
+  [...lineas.children].forEach((li, i) => li.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 240 + i * 90, easing: SALE, fill: 'backwards' }));
+  const seguir = () => {
+    if (v !== vuelta || capa.dataset.paso === 'resultado') return;
+    clearTimeout(reloj); capa.dataset.paso = 'resultado'; leyendo.remove();
+    lineas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).finished.then(() => lineas.remove());
+    papel.style.transform = '';
+    papel.animate([{ transform: `translateY(${sube}px)` }, { transform: 'none' }], { duration: 560, easing: MUEVE });
+    hijos.forEach((h, i) => { h.classList.remove('oculto'); h.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 300 + i * 55, easing: SALE, fill: 'backwards' }); });
+    noche.querySelectorAll('.barras div').forEach((b, i) => b.animate([{ transform: 'scaleX(.3)' }, { transform: 'none' }], { duration: 520, delay: 460 + i * 70, easing: SALE, fill: 'backwards' }));
+    const n = $('.total', noche);
+    if (conAhorro) contar(n, 0, +n.dataset.n, 900, 320, () => n.animate([{ textShadow: '0 0 0 #c8ff4d00', transform: 'none' }, { textShadow: '0 0 26px #c8ff4d99', transform: 'scale(1.035)' }, { textShadow: '0 0 0 #c8ff4d00', transform: 'none' }], { duration: 420, easing: 'ease-out' }));
+    $('h2', noche).focus({ preventScroll: true });
+  };
+  const reloj = setTimeout(seguir, 2000);
+  leyendo.querySelector('button').onclick = seguir; lineas.onclick = seguir; leyendo.querySelector('button').focus({ preventScroll: true });
+}
+function contar(el, de, a, ms, espera, fin) {
+  const v = vuelta, t0 = performance.now() + espera; el.textContent = pesos(de);
+  const paso = t => { if (v !== vuelta) return; const k = Math.min(Math.max((t - t0) / ms, 0), 1); el.textContent = pesos(de + (a - de) * (1 - (1 - k) ** 4)); k < 1 ? requestAnimationFrame(paso) : fin && fin(); };
+  requestAnimationFrame(paso);
+}
+function resultado(noche, caso, tienda) {
+  const barras = l => `<div class="barras">${l.map(([c, n, k]) => `<div class="${k}" style="width:${n / l[0][1] * 100}%"><span>${c}</span><span class="cifra">${pesos(n)}</span></div>`).join('')}</div><p class="escala">A precio de lista, sin promos.</p>`;
+  const detalle = (partes, como) => `<details><summary>De dónde sale ${ic('baja')}</summary>${partes.map(([a, n]) => `<div class="parte"><span>${a}</span><span>${pesos(n)}</span></div>`).join('')}<p>${como}</p></details>`;
+  const COMO = `Compara los ${LINEAS.length} productos del ticket con los precios de lista de hoy, que son por cadena para todo el país.`;
+  if (caso === 'sin-zona') noche.innerHTML = `<h2 tabindex="-1">Ahorraste</h2><div class="total cifra" data-n="${GONDOLA}">${pesos(GONDOLA)}</div><p class="frase">En promos de Carrefour. ¿Querés saber si en tu barrio salía menos?</p><button class="lima">${ic('lugar')}Elegir mi barrio</button>`;
+  else if (caso === 'sin-ahorro') noche.innerHTML = `<h2 tabindex="-1">Ticket guardado</h2><div class="total neutra cifra" data-n="${DISCO}">${pesos(DISCO)}</div><p class="frase">En Vea este ticket te salía ${pesos(DISCO - VEA)} menos.</p>${barras([['Disco, tu compra', DISCO, 'tuya'], ['Vea, la más barata', VEA, 'barata']])}${detalle([], COMO)}`;
+  else noche.innerHTML = `<h2 tabindex="-1">Ahorraste</h2><div class="total cifra" data-n="${DISCO - CARREFOUR + GONDOLA}">${pesos(DISCO - CARREFOUR + GONDOLA)}</div><p class="frase">En Vea este ticket te salía ${pesos(CARREFOUR - VEA)} menos.</p>${barras([['Disco, la más cara', DISCO, 'cara'], ['Carrefour, tu compra', CARREFOUR, 'tuya'], ['Vea, la más barata', VEA, 'barata']])}${detalle([['Frente a Disco', DISCO - CARREFOUR], ['Promos de góndola', GONDOLA]], COMO)}`;
+  const z = $('.lima', noche);
+  if (z) z.onclick = () => { estado.ticket = 'comparado'; opciones(); resultado(noche, 'comparado', tienda); const n = $('.total', noche); if (!quieto()) contar(n, GONDOLA, +n.dataset.n, 700, 0); $('h2', noche).focus({ preventScroll: true }); };
+}
+function cerrarTicket() {
+  vuelta++;
+  const capa = $('#ticket'), fin = () => { mostrar(capa, false); $('.escanear').focus({ preventScroll: true }); };
+  if (quieto()) return fin();
+  capa.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 280, easing: HOJA }).finished.then(fin);
+}
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#ticket').inert) cerrarTicket(); else if (!$('#producto').inert) cerrarProducto(); });
+
+/* ---- Controles de la maqueta ---- */
+const OPS = { inicio: { ahorro: 'Con ahorro', nueva: 'Primera vez' }, ticket: { comparado: 'Con ahorro', 'sin-zona': 'Sin barrio', 'sin-ahorro': 'Sin ahorro' }, puntos: { si: 'Prendidos', no: 'Apagados' }, tema: { light: 'Clara', dark: 'Oscura' } };
+function opciones() {
+  for (const k in OPS) {
+    $('#op-' + k).innerHTML = Object.entries(OPS[k]).map(([v, t]) => `<button data-v="${v}" aria-pressed="${estado[k] === v}">${t}</button>`).join('');
+    for (const b of $('#op-' + k).children) b.onclick = () => elegir(k, b.dataset.v);
+  }
+}
+function elegir(k, v) {
+  estado[k] = v; opciones(); mensaje(); $('#tel').dataset.t = estado.tema;
+  if (innerWidth <= 760) $('#casos').open = false;
+  if (k === 'ticket') { if (!$('#producto').inert) mostrar($('#producto'), false); abrirTicket(); }
+  else if (k === 'inicio' && !$('#ticket').inert) cerrarTicket();
+}
+if (innerWidth <= 760) $('#casos').open = false;
+$('#tel').dataset.t = estado.tema; opciones(); mensaje(); supers(); promos();
+document.fonts?.ready.then(raya); addEventListener('resize', raya);
+if (location.hash === '#ticket') abrirTicket();
+}
+</script>
+</body>
+</html>
