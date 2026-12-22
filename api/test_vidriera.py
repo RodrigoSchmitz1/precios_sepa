@@ -15,9 +15,11 @@ from fastapi.testclient import TestClient
 import main
 from mapa_promos import (
     MAXIMO_POR_CADENA_FUERTES,
+    PROMOS_DESTACADAS,
     PROMOS_POR_FILA,
     armar_indice,
     buscar,
+    condicion_de,
     slug_rubro,
     vidriera,
 )
@@ -195,6 +197,59 @@ class TestFilas(unittest.TestCase):
         r = vidriera(self.indice, *CENTRO, hoy=HOY)
         for f in r["fuertes"]:
             self.assertIn(str(f["sucursales"][0]), r["sucursales"])
+
+
+class TestDestacadas(unittest.TestCase):
+    """Las promos de Inicio del celular, por super (openspec estilo-nuevo-e-inicio)."""
+
+    def de_dia(self, promos):
+        # Relleno para que Dia pase el minimo de promos por sucursal y tenga fila.
+        relleno = [promo(f"r{n}", 5.0, TODAS_DIA, rubro="No alimentario") for n in range(60)]
+        r = vidriera(armar_indice(SUCURSALES, promos + relleno), *CENTRO, hoy=HOY)
+        return next(c for c in r["cadenas"] if c["cadena"] == "Dia")["destacadas"], r
+
+    def ids(self, promos):
+        return [p["id_producto"] for p in self.de_dia(promos)[0]]
+
+    def test_manda_el_descuento_y_no_en_cuantas_sucursales_esta(self):
+        ids = self.ids([promo("criollitos", 25.0, TODAS_DIA, categoria="Pan"), promo("zanahoria", 54.0, TODAS_DIA[:3], rubro="Verduleria y frutas")])
+        self.assertEqual(ids[:2], ["zanahoria", "criollitos"])
+        self.assertEqual(len(ids), PROMOS_DESTACADAS)
+
+    def test_la_valija_va_despues_de_la_comida(self):
+        ids = self.ids([promo("valija", 70.0, TODAS_DIA, rubro="No alimentario"), promo("leche", 15.0, TODAS_DIA)])
+        self.assertEqual(ids[:2], ["leche", "valija"])
+
+    def test_las_que_piden_algo_mas_van_despues(self):
+        ids = self.ids([
+            promo("2x1", 50.0, TODAS_DIA, categoria="A", requiere_compra_multiple=True),
+            promo("de tarde", 60.0, TODAS_DIA, categoria="B", rubro="Panaderia", leyenda="25% de descuento. 25% PANIF X TARDE - Vigencia: Desde el 10/11/2026 hasta el 30/11/2026"),
+            promo("dudosa", 65.0, TODAS_DIA, categoria="C", rubro="Lacteos", evidencia="sin_verificar"),
+            promo("leche", 15.0, TODAS_DIA, categoria="D", rubro="Lacteos"),
+        ])
+        self.assertEqual(ids[:4], ["leche", "dudosa", "de tarde", "2x1"])
+
+    def test_variadas_y_si_faltan_se_completa(self):
+        # Seis vinos con mas descuento no tapan a la leche ni al pan.
+        vinos = [promo(f"vino{n}", 60.0 - n, TODAS_DIA, rubro="Bebidas", categoria="Vinos") for n in range(6)]
+        ids = self.ids(vinos + [promo("leche", 20.0, TODAS_DIA, rubro="Lacteos"), promo("pan", 15.0, TODAS_DIA, rubro="Panaderia")])
+        self.assertEqual(ids, ["vino0", "vino1", "vino2", "vino3", "leche", "pan"])
+
+    def test_un_producto_una_sola_vez_con_su_mejor_promo(self):
+        destacadas, _ = self.de_dia([promo("aceite", 20.0, TODAS_DIA), promo("aceite", 35.0, TODAS_DIA[:3])])
+        self.assertEqual([p["descuento_pct"] for p in destacadas if p["id_producto"] == "aceite"], [35.0])
+
+    def test_sus_sucursales_estan_en_la_tabla(self):
+        destacadas, r = self.de_dia([promo("zanahoria", 54.0, ["15-7", "15-6"])])
+        self.assertTrue(all(str(p["sucursales"][0]) in r["sucursales"] for p in destacadas))
+
+    def test_la_condicion_se_dice(self):
+        self.assertEqual(condicion_de("25% de descuento. 25% PANIF X TARDE - Vigencia"), "solo por la tarde")
+        for leyenda in ("40% ELVIVE - Vigencia", "INFUSION TARDES X 25", None, ""):
+            self.assertIsNone(condicion_de(leyenda))
+        destacadas, _ = self.de_dia([promo("chipa", 25.0, TODAS_DIA, leyenda="25% PANIF X TARDE"), promo("leche", 20.0, TODAS_DIA, categoria="Leche")])
+        self.assertEqual({p["id_producto"]: p.get("condicion") for p in destacadas if p["id_producto"] in ("chipa", "leche")},
+                         {"chipa": "solo por la tarde", "leche": None})
 
 
 class TestFiltroDeRubro(unittest.TestCase):

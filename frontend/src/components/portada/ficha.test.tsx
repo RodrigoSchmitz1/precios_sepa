@@ -48,6 +48,7 @@ function Espia() {
 
 beforeEach(async () => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.mocked(obtenerProducto).mockReset().mockResolvedValue(PRECIOS as never);
   await import("./FichaDePromo");
   contenedor = document.createElement("div");

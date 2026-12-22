@@ -58,4 +58,4 @@ export function nombreLegible(descripcion: string, marca: string | null): string
 }
 
 /** Lo que algunas cadenas cargan en el campo de marca cuando no hay marca. */
-const NO_SON_MARCAS = new Set(["sin marca", "s/m", "generico", "generica", "varios", "varias", "otros", "otras"]);
+const NO_SON_MARCAS = new Set(["sin marca", "s/m", "s/d", "generico", "generica", "varios", "varias", "otros", "otras"]);

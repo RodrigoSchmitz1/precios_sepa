@@ -46,7 +46,7 @@ describe("nombreLegible", () => {
   });
 
   it("no agrega lo que las cadenas cargan cuando no hay marca", () => {
-    for (const marca of ["SIN MARCA", "s/m", "Generico", "VARIOS", null, ""]) {
+    for (const marca of ["SIN MARCA", "s/m", "S/D", "Generico", "VARIOS", null, ""]) {
       expect(nombreLegible("TOMATE PERITA", marca)).toBe("Tomate perita");
     }
   });

@@ -83,7 +83,7 @@ proveedor_indice: Callable[[], dict] = lambda: {}
 # ---------------------------------------------------------------------------
 # Reglas puras
 # ---------------------------------------------------------------------------
-_GENERICAS = {"SIN MARCA", "S/M", "SM", "GENERICO", "GENERICA", "NULL", "NONE", "MARCA PROPIA", "OTROS", "OTRAS", "VARIOS", "VARIAS"}
+_GENERICAS = {"SIN MARCA", "S/M", "S/D", "SM", "GENERICO", "GENERICA", "NULL", "NONE", "MARCA PROPIA", "OTROS", "OTRAS", "VARIOS", "VARIAS"}
 # La razon social (S.A., S.R.L., S.A.C.I.F.I.A., LTDA...) no es parte de la marca, vaya donde vaya:
 # "MOLINO CAÑUELAS S.A.C.I.F.I.A. ACEITES" y "MOLINO CAÑUELAS S.A.C.I.F.I.A." son MOLINO CAÑUELAS.
 # Se corta desde la primera sociedad en adelante (nunca antes de la primera palabra).

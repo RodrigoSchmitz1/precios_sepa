@@ -22,6 +22,7 @@ let contenedor: HTMLDivElement;
 let raiz: Root;
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   contenedor = document.createElement("div");
   document.body.appendChild(contenedor);
   raiz = createRoot(contenedor);
@@ -157,5 +158,29 @@ describe("Portada del celular", () => {
     act(() => [...contenedor.querySelectorAll("button")].find((b) => b.textContent === "Saltar")!.click());
     expect(cerrar).toHaveBeenCalled();
     expect(aperturaVista()).toBe(true);
+  });
+});
+
+describe("Inicio: las destacadas y el súper elegido", () => {
+  it("muestra las destacadas de la API y no las de la fila", () => {
+    const v = { cadenas: [{ cadena: "Coto", cantidad: 2, promos: [promo("Coto", "Criollitos")], destacadas: [promo("Coto", "Zanahoria")] }] } as unknown as Vidriera;
+    pintar({ v });
+    expect(texto()).toContain("Zanahoria");
+    expect(texto()).not.toContain("Criollitos");
+  });
+
+  it("dice la condición de la promo en la tarjeta", () => {
+    pintar({ v: unaCadena([{ ...promo("Coto", "Chipá"), condicion: "solo por la tarde" }]) });
+    expect(texto()).toContain("solo por la tarde");
+  });
+
+  it("al salir y volver sigue el súper elegido", () => {
+    pintar();
+    act(() => boton("Dia").click());
+    act(() => raiz.unmount());
+    raiz = createRoot(contenedor);
+    pintar();
+    expect(boton("Dia").getAttribute("aria-pressed")).toBe("true");
+    expect(texto()).toContain("Aceite de prueba");
   });
 });

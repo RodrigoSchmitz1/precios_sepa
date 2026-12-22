@@ -24,10 +24,11 @@ function PromosPage({ completa = false }: { completa?: boolean }) {
   const vidriera = useVidriera(!conMapa);
   /*
     En el celular el inicio es una sola pantalla (PortadaCelular) y lo demas vive
-    en /ofertas. La primera vez, ademas, la apertura. En la computadora no cambia.
+    en /ofertas. La primera vez, ademas, la apertura, salvo con el enlace a una
+    promo: la ficha deja quieto lo de atras y no se podria cerrar. En la computadora no cambia.
   */
   const celular = useEsCelular() && !conMapa && !completa;
-  const [sinApertura, setSinApertura] = useState(aperturaVista);
+  const [sinApertura, setSinApertura] = useState(() => aperturaVista() || parametros.has("ver"));
 
   /*
     Al abrir o cerrar el mapa, y al entrar por un link con el mapa abierto, se

@@ -9,6 +9,7 @@ import sys
 import unicodedata
 from array import array
 from collections import Counter
+from functools import lru_cache
 from itertools import groupby, islice, repeat
 
 from mismo_producto import con_todas, nombre_para_mostrar, normalizar, palabras_de_producto, variantes_buscadas
@@ -458,6 +459,13 @@ PROMOS_FUERTES = 8
 MAXIMO_POR_CADENA_FUERTES = 3
 PROMOS_POR_FILA = 4
 
+# Las de Inicio del celular, por super (openspec estilo-nuevo-e-inicio): lo que
+# se compra todas las semanas, con el mejor descuento y variado. En mas
+# sucursales no alcanza para abrir la app: el 22-12, en Palermo, Dia abria con
+# cuatro facturas al 25% y Carrefour con una valija y una impresora.
+PROMOS_DESTACADAS = 6
+DESTACADAS_POR_RUBRO = 2
+
 # Sin zona, la vidriera muestra solo la compra semanal (openspec
 # arreglos-del-consejo): un panel de mica o un aire acondicionado del otro lado
 # del pais no le sirve a nadie que todavia no dijo donde compra.
@@ -470,6 +478,17 @@ _TAMANO = re.compile(r"(\bX\s*\d)|(\d+([.,]\d+)?\s*(GRS?|G|KGS?|ML|CC|LTS?|L|UN|
 def nombre_completo(descripcion: str | None) -> bool:
     """Si la descripcion de SEPA trae el tamaño, señal de que no esta cortada."""
     return bool(descripcion and _TAMANO.search(descripcion))
+
+
+# "25% PANIF X TARDE" (Dia): el precio no vale todo el dia. Es la unica condicion
+# de horario que trae SEPA (medido el 2026-12-22 en seis cadenas).
+_POR_LA_TARDE = re.compile(r"\b(?:x|por la|a la)\s+tarde\b", re.IGNORECASE)
+
+
+@lru_cache(maxsize=4096)
+def condicion_de(leyenda: str | None) -> str | None:
+    """Lo que la leyenda de la cadena pide ademas de comprar el producto."""
+    return "solo por la tarde" if leyenda and _POR_LA_TARDE.search(leyenda) else None
 
 
 def _vigente(indice: IndiceMapa, pos: int, hoy: str) -> bool:
@@ -547,6 +566,9 @@ def vidriera(
         f["sucursales"] = sucs[:1]
         f["requiere_compra_multiple"] = bool(indice.multiple[pos])
         f["vigente_hasta"] = indice.vigente_hasta[pos]
+        condicion = condicion_de(indice.leyenda[pos])
+        if condicion:
+            f["condicion"] = condicion
         return f
 
     def cadena_de(sucs: list[int]) -> str:
@@ -587,6 +609,41 @@ def vidriera(
         grupo = sorted(grupo, key=lambda c: (-len(c[1]), c[0]))
         return [fila(pos, sucs) for pos, sucs in grupo[:PROMOS_POR_FILA]]
 
+    # Las de Inicio: primero las que se aprovechan sin vueltas (compra semanal, de
+    # a una, sin horario, con respaldo, en varias sucursales) y, entre esas, el
+    # descuento. Una por categoria y dos por rubro; si no llenan, sin ese limite.
+    def destacadas(grupo: list) -> list[dict]:
+        def clave(c) -> tuple:
+            pos, sucs = c
+            return (
+                (indice.rubro[pos] or SIN_RUBRO) in RUBROS_FUERA_SIN_ZONA,
+                bool(indice.multiple[pos]),
+                condicion_de(indice.leyenda[pos]) is not None,
+                indice.nivel_evidencia[pos] not in EVIDENCIA_FUERTE,
+                len(sucs) < SUCURSALES_FUERTE,
+                -indice.descuento_pct[pos],
+                pos,
+            )
+
+        # Un producto una sola vez: con su mejor promo.
+        unicas: dict = {}
+        for c in sorted(grupo, key=clave):
+            unicas.setdefault(indice.id_producto[c[0]] or indice.descripcion[c[0]], c)
+        variadas, resto = [], []
+        por_rubro: Counter = Counter()
+        categorias_vistas: set = set()
+        for c in unicas.values():
+            rubro, categoria = indice.rubro[c[0]], indice.categoria[c[0]]
+            fuera = rubro is None or rubro in RUBROS_FUERA_SIN_ZONA
+            if fuera or por_rubro[rubro] >= DESTACADAS_POR_RUBRO or (rubro, categoria) in categorias_vistas:
+                resto.append(c)
+                continue
+            por_rubro[rubro] += 1
+            categorias_vistas.add((rubro, categoria))
+            variadas.append(c)
+        elegidas = sorted((variadas + resto)[:PROMOS_DESTACADAS], key=clave)
+        return [fila(pos, sucs) for pos, sucs in elegidas]
+
     rubros: dict[str, list] = {}
     for pos, sucs in de_super:
         rubros.setdefault(indice.rubro[pos] or SIN_RUBRO, []).append((pos, sucs))
@@ -615,14 +672,14 @@ def vidriera(
             continue
         por_cadena_fila.setdefault(cadena, []).append((pos, propias))
     cadenas = [
-        {"cadena": c, "cantidad": len(g), "promos": mejores(g)}
+        {"cadena": c, "cantidad": len(g), "promos": mejores(g), "destacadas": destacadas(g)}
         for c, g in sorted(por_cadena_fila.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     ] + [
-        {"cadena": c, "cantidad": len(g), "promos": mejores(g), "mayorista": True}
+        {"cadena": c, "cantidad": len(g), "promos": mejores(g), "destacadas": destacadas(g), "mayorista": True}
         for c, g in sorted(por_mayorista.items(), key=lambda kv: (-len(kv[1]), kv[0]))
     ]
 
-    todas = fuertes + [p for c in categorias for p in c["promos"]] + [p for c in cadenas for p in c["promos"]]
+    todas = fuertes + [p for c in categorias for p in c["promos"]] + [p for c in cadenas for p in c["promos"] + c["destacadas"]]
     return {
         "con_zona": con_zona,
         "radio_km": radio_km,

@@ -39,6 +39,7 @@ function HoyConviene({ vidriera }: Pick<EstadoVidriera, "vidriera">) {
                 <span className="block truncate text-sm font-bold">{nombreLegible(promo.nombre ?? promo.descripcion, promo.marca)}</span>
                 <span className="block truncate text-xs text-tinta-media">
                   {promo.cadena}
+                  {promo.condicion && ` · ${promo.condicion}`}
                   {promo.requiere_compra_multiple && " · llevando varios"}
                   {banco && <strong className="font-semibold text-ahorro"> · {banco.porcentaje}% con {banco.entidad}</strong>}
                 </span>

@@ -99,11 +99,21 @@ En el celular, con ahorro anotado en el mes, Inicio SHALL decir "En diciembre ah
 - **THEN** no lee la palabra "puntos"
 
 ### Requirement: Las promos de Inicio con foto
-Inicio SHALL mostrar hasta 6 promos del súper elegido en una fila que se desliza, cada una con foto, descuento, nombre, precio de promo y precio de lista. SHALL decir en la tarjeta lo que cambia la compra: mayorista, tienda online o llevando varios. Sin foto SHALL verse un icono en el mismo recuadro. Al final SHALL haber un enlace a todas las promos de ese súper.
+Inicio SHALL mostrar hasta 6 promos del súper elegido en una fila que se desliza, cada una con foto, descuento, nombre, precio de promo y precio de lista. Primero SHALL ir lo que se compra todas las semanas, con respaldo, de a una unidad y sin horario, de mayor a menor descuento, con una por categoría y hasta dos por rubro mientras alcance; lo no alimentario SHALL ir solo para completar. SHALL decir en la tarjeta lo que cambia la compra: mayorista, tienda online, solo por la tarde o llevando varios. Sin foto SHALL verse un icono en el mismo recuadro. Al final SHALL haber un enlace a todas las promos de ese súper.
 
 #### Scenario: Cambiar de súper
 - **WHEN** la persona toca otro súper
 - **THEN** la fila muestra las promos de ese súper desde la primera
+
+#### Scenario: Volver a Inicio
+- **GIVEN** la persona eligió Market y entró a "Ver todo lo de Market"
+- **WHEN** vuelve a Inicio
+- **THEN** Market sigue elegido
+
+#### Scenario: Facturas al 25% en más sucursales
+- **GIVEN** Día tiene facturas al 25% solo por la tarde en 74 sucursales y zanahoria al 54% en 69
+- **WHEN** la persona abre Inicio
+- **THEN** la zanahoria va antes, y si las facturas aparecen dicen "solo por la tarde"
 
 #### Scenario: Llevando varios
 - **GIVEN** una promo que pide comprar varias unidades
@@ -116,7 +126,7 @@ Inicio SHALL mostrar hasta 6 promos del súper elegido en una fila que se desliz
 - **THEN** la tarjeta mide lo mismo que las demás y muestra un icono
 
 ### Requirement: La ficha de la promo
-Al tocar una promo de Inicio con código de producto, la foto SHALL crecer hasta formar una ficha a pantalla completa con el nombre, el precio de promo, el de lista, el súper, las aclaraciones, "Agregar a mi compra" y un enlace al producto completo. SHALL mostrar el precio en otras cadenas cuando lo hay, y decir que es precio de lista, por cadena para todo el país. SHALL cerrarse con la flecha, con Escape y con "atrás", y volver al mismo lugar de Inicio.
+Al tocar una promo de Inicio con código de producto, la foto SHALL crecer hasta formar una ficha a pantalla completa con el nombre, el precio de promo, el de lista, el súper, las aclaraciones, "Agregar a mi compra" y un enlace al producto completo. SHALL mostrar el precio en otras cadenas cuando lo hay, y decir que es precio de lista, por cadena para todo el país. SHALL cerrarse con la flecha, con Escape y con "atrás", y volver al mismo lugar de Inicio. Con el enlace directo a una promo SHALL NOT mostrarse la bienvenida, que queda para la próxima visita.
 
 #### Scenario: Comparar
 - **GIVEN** una leche en promo a $ 1.970 en Market, que Coto y Vea también venden cerca de la zona

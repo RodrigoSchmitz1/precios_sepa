@@ -42,7 +42,7 @@ class TestTextos(unittest.TestCase):
         self.assertEqual(compartir.nombre_legible("YERBA MATE PLAYADITO 1 KG", "PLAYADITO"), "Yerba mate Playadito 1 kg")
         self.assertEqual(compartir.nombre_legible("PAN ARABE CLASICO", "DELIP"), "Pan arabe clasico · Delip")
         self.assertEqual(compartir.nombre_legible("LECHE SERENISIMA 1L", "LA SERENISIMA"), "Leche Serenisima 1l")
-        for marca in ("SIN MARCA", "s/m", "Generico", None, ""):
+        for marca in ("SIN MARCA", "s/m", "S/D", "Generico", None, ""):
             self.assertEqual(compartir.nombre_legible("TOMATE PERITA", marca), "Tomate perita")
         self.assertEqual(compartir.nombre_legible("CHOCOLATE M&M'S 45G", "M&M'S"), "Chocolate M&m's 45g")
 
