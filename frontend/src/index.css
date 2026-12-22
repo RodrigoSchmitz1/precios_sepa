@@ -557,3 +557,27 @@ body .leaflet-container {
     animation: none;
   }
 }
+
+/* La hoja que sube desde abajo (openspec gastos-y-tarjetas-con-estilo-nuevo). */
+@keyframes hoja-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+.hoja {
+  animation: hoja-sube 0.4s var(--hoja);
+}
+.telon {
+  animation: telon-entra 0.25s ease-out;
+}
+@keyframes telon-entra {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hoja,
+  .telon {
+    animation: none;
+  }
+}
