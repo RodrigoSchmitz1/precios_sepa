@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Plane, X } from "lucide-react";
+import Icono from "../Icono";
 import { useCuenta } from "../../contexto/cuenta";
 import {
   crearEspecial,
@@ -135,8 +137,8 @@ export default function TusEspeciales() {
 
   return (
     <section aria-labelledby="titulo-especiales" className="tarjeta p-5 sm:p-6 mb-6">
-      <h2 id="titulo-especiales" className="text-lg font-bold text-tinta">
-        ✈️ Gastos especiales
+      <h2 id="titulo-especiales" className="flex items-center gap-2 text-lg font-bold text-tinta">
+        <Icono de={Plane} tam={20} /> Gastos especiales
       </h2>
       <p className="text-sm text-tinta-media mt-0.5">Un viaje o una salida con amigos, aparte de tus gastos del mes. Cada uno anota lo que pagó y la app dice cómo quedar a mano.</p>
       {lista.length > 0 && (
@@ -166,7 +168,7 @@ export default function TusEspeciales() {
                 </span>
               ) : (
                 <button type="button" onClick={() => setSacando(e.id)} aria-label={`Sacar ${e.nombre} de este teléfono`} className="text-tinta-media min-h-11 px-2 shrink-0">
-                  ✕
+                  <Icono de={X} tam={18} />
                 </button>
               )}
             </li>

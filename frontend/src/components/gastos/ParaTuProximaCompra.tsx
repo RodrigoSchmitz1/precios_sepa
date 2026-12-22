@@ -79,7 +79,7 @@ function ParaTuProximaCompra({ habitual }: { habitual: ProductoHabitual[] }) {
       {promos && enPromo.length > 0 && (
         <div className="mb-4">
           <h3 className="text-sm font-bold text-ahorro mb-2">
-            🔥 {enPromo.length === 1 ? "1 cosa que comprás seguido está en promo cerca" : `${enPromo.length} cosas que comprás seguido están en promo cerca`}
+            {enPromo.length === 1 ? "1 cosa que comprás seguido está en promo cerca" : `${enPromo.length} cosas que comprás seguido están en promo cerca`}
           </h3>
           <ul className="space-y-3">
             {enPromo.slice(0, 5).map((p) => (

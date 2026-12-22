@@ -20,10 +20,10 @@ import { agregarGasto, esDelSuper, guardarGastos, hoyEnArgentina, leerCoberturaM
 import { mesDe, mesesConGastos, productosDelMes, resumirMes, semanasDelMes, type MapaRubros } from "../../utils/resumenGastos";
 import { conProductos } from "../../utils/compraOnline";
 import { useCuenta } from "../../contexto/cuenta";
+import { useHoja } from "../../contexto/useHoja";
 import { useSincronizar } from "../../contexto/useSincronizar";
 import { type PuntosDelTicket } from "./TicketRecienLeido";
 import { avancePresupuesto, leerPresupuesto } from "../../utils/presupuesto";
-import { reintegrosDelMes } from "../../utils/reintegros";
 import { tuInflacion } from "../../utils/tuInflacion";
 import { conHogarPorDefecto } from "../../utils/sumarGasto";
 import { guardarPagos, guardarPersonales, leerPagos, leerPendientes, leerPersonales, marcarPendientes, pendientesDeGastos, traerPersonales } from "../../utils/sincronizar";
@@ -107,7 +107,12 @@ export function useMisGastos() {
   const verEjemplo = ejemplo.length > 0;
   // "Solo mios": en un hogar, los gastos personales de antes, aparte del hogar.
   const mostrados = verEjemplo ? ejemplo : mios ? personales : gastos;
-  const [anotando, setAnotando] = useState(false);
+  // La hoja de anotar vive en el historial: "atras" la cierra.
+  const { hoja, abrir, cerrar } = useHoja();
+  const anotando = hoja === "anotar";
+  const setAnotando = (abierta: boolean) => (abierta ? abrir("anotar") : cerrar());
+  // La carga por foto se muestra al pedirla: con ?cargar=1 o desde la hoja.
+  const [pidioFoto, setPidioFoto] = useState(false);
   // "Repetir hoy": el gasto de base del formulario.
   const [semilla, setSemilla] = useState<Gasto | null>(null);
   const [avisoFijos, setAvisoFijos] = useState(false);
@@ -122,7 +127,6 @@ export function useMisGastos() {
   // cambia la cadena mas barata, ni las promos, ni tu inflacion.
   const mostradosSuper = useMemo(() => soloSuper(mostrados), [mostrados]);
   const delMesSuper = useMemo(() => soloSuper(resumen.gastos), [resumen.gastos]);
-  const hayOtros = useMemo(() => mostrados.some((g) => !!g.rubro), [mostrados]);
   // En el ejemplo todas las lineas estan vinculadas: se compara siempre.
   const coberturaMinima = verEjemplo ? 0 : leerCoberturaMinima();
   const habitual = useMemo(() => compraHabitual(gastos, hoy), [gastos, hoy]);
@@ -139,7 +143,8 @@ export function useMisGastos() {
     let cancelado = false;
     const abrirCarga = (fotos: boolean) => {
       if (!pideCargar) return;
-      if (!fotos) setAnotando(true);
+      if (!fotos) return abrir("anotar", "cargar");
+      setPidioFoto(true);
       setParametros(
         (previos) => {
           const nuevos = new URLSearchParams(previos);
@@ -148,7 +153,7 @@ export function useMisGastos() {
         },
         { replace: true }
       );
-      document.getElementById("cargar-gasto")?.scrollIntoView?.({ block: "start" });
+      window.setTimeout(() => document.getElementById("cargar-gasto")?.scrollIntoView?.({ block: "start" }), 0);
     };
     obtenerEstadoGastos()
       .then((estado) => {
@@ -171,7 +176,7 @@ export function useMisGastos() {
     return () => {
       cancelado = true;
     };
-  }, [pideCargar, setParametros]);
+  }, [pideCargar, setParametros, abrir]);
 
   // Cuanto salia cada ticket en la cadena mas barata de la zona, con UNA sola
   // cotizacion para todo el mes (app-para-el-usuario): no un pedido por ticket.
@@ -486,9 +491,7 @@ export function useMisGastos() {
     actualizar(nuevos);
   };
 
-  const reintegroPendiente = reintegrosDelMes(delMesSuper, hoy).pendiente;
   const avance = presupuesto !== null && !verEjemplo && !mios ? avancePresupuesto(resumen.totalSuper, presupuesto) : null;
-  const colorAvance = avance ? `var(--color-sobre-oscuro-${{ pasado: "caro", cerca: "aviso", bien: "barato" }[avance.estado]})` : "";
   const productos = productosDelMes(delMesSuper, rubros ?? {});
   const inflacion = tuInflacion(mostradosSuper, mes);
 
@@ -517,6 +520,8 @@ export function useMisGastos() {
     verEjemplo,
     mostrados,
     anotando,
+    pidioFoto,
+    setPidioFoto,
     setAnotando,
     semilla,
     setSemilla,
@@ -531,7 +536,6 @@ export function useMisGastos() {
     resumen,
     mostradosSuper,
     delMesSuper,
-    hayOtros,
     coberturaMinima,
     habitual,
     semanas,
@@ -564,9 +568,7 @@ export function useMisGastos() {
     avisoVisible,
     verGasto,
     guardar,
-    reintegroPendiente,
     avance,
-    colorAvance,
     productos,
     inflacion,
   };

@@ -107,7 +107,7 @@ function PresupuestoDelMes({
         {avance.estado === "pasado"
           ? `Te pasaste por ${formatearPesos(-avance.queda)}.`
           : avance.estado === "cerca"
-            ? `⚠️ Estás cerca del tope: te quedan ${formatearPesos(avance.queda)}.`
+            ? `Estás cerca del tope: te quedan ${formatearPesos(avance.queda)}.`
             : `Te quedan ${formatearPesos(avance.queda)}.`}
       </p>
       {sinGuardar && <p className="text-xs text-tinta-suave">Este navegador no deja guardar: vale solo para esta visita.</p>}

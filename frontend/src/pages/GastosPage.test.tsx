@@ -67,9 +67,10 @@ let raiz: Root;
 
 beforeEach(() => {
   window.localStorage.clear();
-  contenedor = document.createElement("div");
-  document.body.appendChild(contenedor);
-  raiz = createRoot(contenedor);
+  // La hoja se dibuja fuera de la raiz: las consultas miran todo el documento.
+  contenedor = document.body as HTMLDivElement;
+  const montaje = document.body.appendChild(document.createElement("div"));
+  raiz = createRoot(montaje);
   vi.mocked(achicarFoto).mockResolvedValue("Zm90bw==");
   vi.mocked(dondeComprarLista).mockResolvedValue({ radio_km: 3, productos: 0, sin_precio_cerca: [], opciones: [] });
   vi.mocked(leerTicket).mockResolvedValue({ legible: true, tipo: "super", ticket: TICKET, constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 } });
@@ -77,7 +78,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => raiz.unmount());
-  contenedor.remove();
+  document.body.innerHTML = "";
   vi.clearAllMocks();
 });
 
@@ -108,6 +109,20 @@ async function elegirFoto() {
   Object.defineProperty(entrada, "files", { value: [archivo], configurable: true });
   await act(async () => entrada.dispatchEvent(new Event("change", { bubbles: true })));
 }
+
+const HOJA = '[role="dialog"] form';
+/** Los campos del formulario de anotar: donde, fecha y monto. */
+const camposDe = (selector = HOJA) => {
+  const f = contenedor.querySelector<HTMLFormElement>(selector)!;
+  return ["input[list]", 'input[type="date"]', 'input[inputmode="decimal"]'].map((c) => f.querySelector<HTMLInputElement>(c)!);
+};
+const chips = (selector = HOJA) => [...contenedor.querySelector(selector)!.querySelectorAll<HTMLButtonElement>('[aria-label="Rubro"] button')];
+const rubroElegido = (selector = HOJA) => chips(selector).find((b) => b.getAttribute("aria-pressed") === "true")?.textContent ?? "";
+const elegirRubro = (nombre: string, selector = HOJA) => act(() => chips(selector).find((b) => b.textContent === nombre)!.click());
+
+/** Un botón de "En qué gastaste": los rubros tambien son laminas, arriba. */
+const enQueGastaste = (nombre: string) =>
+  act(async () => [...document.querySelectorAll<HTMLButtonElement>('[aria-labelledby="titulo-categorias"] button')].find((b) => b.textContent?.includes(nombre))!.click());
 
 const leerMontoDe = (campo: HTMLInputElement) => Number(campo.value.replace(/[$\s.]/g, "").replace(",", "."));
 
@@ -167,6 +182,7 @@ describe("Mis gastos", () => {
     const guardados = leerGastos();
     expect(guardados).toHaveLength(1);
     expect(guardados[0]).toMatchObject({ origen: "foto", cadena: "COTO", total: 43900, comprobante: "2068-1" });
+    await tocar("Por día");
     expect(texto(contenedor)).toContain("Ahorraste $ 300 en promos");
   });
 
@@ -212,7 +228,7 @@ describe("Mis gastos", () => {
   it("anotar un monto suma al mes y al súper, en Sin detalle", async () => {
     await mostrar();
     await tocar("Anotar un monto");
-    const [supers, fecha, monto] = [...contenedor.querySelectorAll<HTMLInputElement>("form input")];
+    const [supers, fecha, monto] = camposDe();
     escribir(supers, "Carrefour");
     escribir(fecha, "2026-11-20");
     escribir(monto, "25.000");
@@ -226,7 +242,7 @@ describe("Mis gastos", () => {
   it("el monto se escribe con puntos de miles mientras se tipea (pedido del 05-12)", async () => {
     await mostrar();
     await tocar("Anotar un monto");
-    const monto = [...contenedor.querySelectorAll<HTMLInputElement>("form input")][2];
+    const monto = camposDe()[2];
     escribir(monto, "12000000");
     expect(monto.value).toBe("12.000.000");
     escribir(monto, "12.000.0005");
@@ -240,26 +256,20 @@ describe("Mis gastos", () => {
     }]);
     await mostrar();
     await tocar("Anotar un monto");
-    const tipo = contenedor.querySelector<HTMLSelectElement>("form select")!;
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(tipo, "alquiler");
-      tipo.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    elegirRubro("Alquiler y expensas");
     expect(texto(contenedor)).not.toContain("¿Con qué pagaste?");
-    const [detalle, fecha, monto] = [...contenedor.querySelectorAll<HTMLInputElement>("form input")];
+    const [detalle, fecha, monto] = camposDe();
     escribir(detalle, "Depto");
     escribir(fecha, "2026-11-01");
     escribir(monto, "450.000");
     await tocar("Guardar");
     expect(leerGastos().find((x) => x.rubro)).toMatchObject({ rubro: "alquiler", descripcion: "Depto", total: 450000 });
-    const t = texto(contenedor);
-    expect(t).toContain("En noviembre gastaste $ 540.000");
-    expect(t).toContain("Súper $ 90.000 · Otros gastos $ 450.000");
-    expect(t).toContain("Alquiler y expensas · Depto");
-    expect(t).toContain("no es del súper");
-    expect(t).toContain("Compra1");
-    await tocar("Súper");
-    expect(texto(contenedor)).not.toContain("Alquiler y expensas1 compra");
+    expect(texto(contenedor)).toContain("En noviembre gastaste $ 540.000");
+    // La pila dice cuanto fue al super y cuanto a otros rubros.
+    expect([...contenedor.querySelectorAll("[data-lamina] > button")].map((b) => texto(b))).toEqual(["Alquiler y expensas83% · 1 gasto$ 450.000", "Súper17% · 1 compra$ 90.000"]);
+    await tocar("Por día");
+    expect(texto(contenedor)).toContain("Alquiler y expensas · Depto");
+    expect(texto(contenedor)).toContain("no es del súper");
   });
 
   it("editar un gasto que no es del súper: monto, rubro y detalle, sin cuenta (bug 05-12)", async () => {
@@ -268,17 +278,14 @@ describe("Mis gastos", () => {
       lineas: [], descuentos: [], creado: 7, rubro: "alquiler", descripcion: "Depto",
     }]);
     await mostrar();
+    await tocar("Por día");
     await tocar("Editar este gasto");
     const formulario = () => contenedor.querySelector<HTMLFormElement>("details form")!;
-    const [detalle, fecha, monto] = [...formulario().querySelectorAll<HTMLInputElement>("input")];
+    const [detalle, fecha, monto] = camposDe("details form");
     // El formulario arranca con lo guardado.
     expect([detalle.value, fecha.value, leerMontoDe(monto)]).toEqual(["Depto", "2026-11-01", 450000]);
-    expect(formulario().querySelector<HTMLSelectElement>("select")!.value).toBe("alquiler");
-    act(() => {
-      const tipo = formulario().querySelector<HTMLSelectElement>("select")!;
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(tipo, "servicios");
-      tipo.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    expect(rubroElegido("details form")).toBe("Alquiler y expensas");
+    elegirRubro("Servicios", "details form");
     escribir(detalle, "Luz");
     escribir(monto, "480.000");
     await act(async () => formulario().querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
@@ -295,8 +302,9 @@ describe("Mis gastos", () => {
       lineas: [], descuentos: [], creado: 0,
     }]);
     await mostrar();
+    await tocar("Por día");
     await tocar("Editar este gasto");
-    const [cadena, , monto] = [...contenedor.querySelectorAll<HTMLInputElement>("details form input")];
+    const [cadena, , monto] = camposDe("details form");
     escribir(cadena, "Día");
     escribir(monto, "95.000");
     await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
@@ -309,6 +317,7 @@ describe("Mis gastos", () => {
       lineas: [linea("LECHE", 30000, "1")], descuentos: [], creado: 0,
     }]);
     await mostrar();
+    await tocar("Por día");
     expect(boton("Editar este gasto")).toBeUndefined();
   });
 
@@ -318,7 +327,7 @@ describe("Mis gastos", () => {
       { id: "s", origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha: "2026-11-02", comprobante: null, total: 30000, lineas: [], descuentos: [], creado: 1, rubro: "servicios", descripcion: "Luz" },
     ]);
     await mostrar();
-    const tarjeta = () => [...contenedor.querySelectorAll("details")].find((d) => d.querySelector("summary")?.textContent?.includes("Tus rubros"))!;
+    const tarjeta = () => contenedor.querySelector<HTMLElement>('section[aria-label="Tus rubros"]')!;
     const tocarEn = async (t: string) => {
       const b = [...tarjeta().querySelectorAll("button")].find((x) => x.textContent?.startsWith(t));
       if (!b) throw new Error(`No hay botón "${t}"`);
@@ -328,6 +337,7 @@ describe("Mis gastos", () => {
     await tocarEn("Editar Servicios");
     escribir(tarjeta().querySelector<HTMLInputElement>("form input")!, "Luz y gas");
     await tocarEn("Guardar");
+    await tocar("Por día");
     expect(texto(contenedor)).toContain("Luz y gas · Luz");
     // Agregar uno con un nombre repetido no deja; con uno nuevo, sí.
     const nuevo = () => [...tarjeta().querySelectorAll<HTMLInputElement>("form input")].at(-1)!;
@@ -346,9 +356,9 @@ describe("Mis gastos", () => {
     expect(texto(tarjeta())).not.toContain("Alquiler y expensas");
     // La lista queda guardada: la ve el formulario de anotar.
     await tocar("Anotar un monto");
-    const opciones = [...contenedor.querySelector("form select")!.querySelectorAll("option")].map((o) => o.textContent);
-    expect(opciones).toContain("📌 Gimnasio");
-    expect(opciones).toContain("💡 Luz y gas");
+    const opciones = chips().map((b) => b.textContent);
+    expect(opciones).toContain("Gimnasio");
+    expect(opciones).toContain("Luz y gas");
     expect(opciones.some((o) => o?.includes("Alquiler"))).toBe(false);
   });
 
@@ -361,7 +371,7 @@ describe("Mis gastos", () => {
     await mostrar();
     expect(texto(contenedor)).toContain("En noviembre gastaste $ 180.000");
     expect(texto(contenedor)).toContain("20% más que el mes anterior");
-    await tocar("Súper");
+    await act(async () => [...contenedor.querySelectorAll<HTMLButtonElement>('[aria-labelledby="titulo-categorias"] button')].find((b) => b.textContent === "Súper")!.click());
     expect(texto(contenedor)).toContain("Coto1 compra");
   });
 
@@ -377,7 +387,8 @@ describe("Mis gastos", () => {
     };
     vi.mocked(cotizarLista).mockResolvedValue(cot);
     await mostrar();
-    const detalle = contenedor.querySelector('[aria-labelledby="titulo-movimientos"] details') as HTMLDetailsElement;
+    await tocar("Por día");
+    const detalle = contenedor.querySelector('[aria-label="Movimientos"] details') as HTMLDetailsElement;
     await act(async () => {
       detalle.open = true;
       detalle.dispatchEvent(new Event("toggle"));
@@ -401,7 +412,8 @@ describe("Mis gastos", () => {
       ], combinando_cadenas: 0, no_en_zona: [], mas_barato: {} },
     });
     await mostrar();
-    const detalle = contenedor.querySelector('[aria-labelledby="titulo-movimientos"] details') as HTMLDetailsElement;
+    await tocar("Por día");
+    const detalle = contenedor.querySelector('[aria-label="Movimientos"] details') as HTMLDetailsElement;
     await act(async () => {
       detalle.open = true;
       detalle.dispatchEvent(new Event("toggle"));
@@ -567,7 +579,7 @@ describe("Mis gastos", () => {
       await mostrar();
       await tocar("Borrar el ejemplo y empezar");
       expect(texto(contenedor)).not.toContain("Son datos de ejemplo");
-      expect(texto(contenedor)).toContain("Llevá la cuenta de lo que gastás en el súper");
+      expect(texto(contenedor)).toContain("Cargá cada compra y mirá cuánto gastás");
       act(() => raiz.unmount());
       raiz = createRoot(contenedor);
       await mostrar();
@@ -577,7 +589,7 @@ describe("Mis gastos", () => {
     it("el primer gasto real reemplaza al ejemplo", async () => {
       await mostrar();
       await tocar("Anotar un monto");
-      const [supers, fecha, monto] = [...contenedor.querySelectorAll<HTMLInputElement>("form input")];
+      const [supers, fecha, monto] = camposDe();
       escribir(supers, "Carrefour");
       escribir(fecha, "2026-11-20");
       escribir(monto, "25.000");
@@ -605,20 +617,23 @@ describe("Mis gastos", () => {
       await mostrar();
       const t = texto(contenedor);
       expect(t).toContain("En octubre gastaste $ 90.000");
-      expect(t).toContain("Compras3");
+      // Solo super y sin detalle: una sola lamina con las tres compras.
+      expect([...contenedor.querySelectorAll("[data-lamina] > button")].map((b) => texto(b))).toEqual(["Súper100% · 3 compras$ 90.000"]);
       expect(t).toContain("$ 2.903 por día");
       // Sin ahorro no hay indicador de ahorro.
       expect(t).not.toContain("Ahorraste");
-      await tocar("Súper");
+      await act(async () => [...contenedor.querySelectorAll<HTMLButtonElement>('[aria-labelledby="titulo-categorias"] button')].find((b) => b.textContent === "Súper")!.click());
       expect(texto(contenedor)).toContain("Coto2 compras");
-      const encabezados = [...contenedor.querySelectorAll('[aria-labelledby="titulo-movimientos"] h3')].map((h) => h.textContent);
+      await tocar("Por día");
+      const encabezados = [...contenedor.querySelectorAll('[aria-label="Movimientos"] h2')].map((h) => h.textContent);
       expect(encabezados).toEqual(["Martes 20 oct", "Sábado 3 oct"]);
     });
 
-    it("con dos meses, se cambia de mes con las pastillas", async () => {
+    it("con dos meses, se cambia de mes con las flechas", async () => {
       guardarGastos([g("1", "Coto", "2026-10-03", 30000), g("2", "Dia", "2026-09-10", 12000)]);
       await mostrar();
-      await tocar("septiembre");
+      await act(async () => contenedor.querySelector<HTMLButtonElement>('[aria-label="Mes anterior"]')!.click());
+      expect(contenedor.querySelector<HTMLButtonElement>('[aria-label="Mes anterior"]')!.disabled).toBe(true);
       expect(texto(contenedor)).toContain("En septiembre gastaste $ 12.000");
     });
   });
@@ -645,7 +660,7 @@ describe("Mis gastos", () => {
       await mostrar();
       expect(texto(contenedor)).toContain("Infusiones y azúcares");
       expect(texto(contenedor)).not.toContain("Yerba Playadito 1 kg×");
-      await tocar("Infusiones y azúcares");
+      await enQueGastaste("Infusiones y azúcares");
       const t = texto(contenedor);
       expect(t).toMatch(/Yerba playadito 1 kg ×3/i);
       expect(t).toContain("$ 15.624");
@@ -697,6 +712,7 @@ describe("Mis gastos", () => {
     it("muestra el ahorro del banco guardado con cada gasto", async () => {
       guardarGastos([aMano("1", "2026-11-20", 30000, { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 4310 })]);
       await mostrar();
+      await tocar("Por día");
       const t = texto(contenedor);
       expect(t).toContain("Lo que ahorraste");
       expect(t).toContain("Promos de tu banco o billetera$ 4.310");
@@ -715,7 +731,7 @@ describe("Mis gastos", () => {
       guardarGastos([aMano("1", "2026-11-20", 1000)]);
       await mostrar();
       await tocar("Anotar un monto");
-      const campos = contenedor.querySelectorAll<HTMLInputElement>("form input");
+      const campos = camposDe();
       const poner = (el: HTMLInputElement | HTMLSelectElement, valor: string) => {
         const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
         Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, valor);
@@ -725,10 +741,9 @@ describe("Mis gastos", () => {
         poner(campos[0], "Carrefour");
         poner(campos[1], "2026-11-27");
         poner(campos[2], "15902");
-        // El primer select es "¿En qué?" (gastos-compartidos); el de "Con qué pagaste" es el último.
-        poner([...contenedor.querySelector("form")!.querySelectorAll<HTMLSelectElement>("select")].at(-1)!, "Carrefour Banco (Cuenta Digital)");
+        poner(contenedor.querySelector<HTMLSelectElement>(`${HOJA} select`)!, "Carrefour Banco (Cuenta Digital)");
       });
-      await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
+      await act(async () => contenedor.querySelector<HTMLButtonElement>(`${HOJA} button[type="submit"]`)!.click());
       const guardado = leerGastos().find((g) => g.total === 15902)!;
       expect(guardado.pago).toMatchObject({ entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento", porcentaje: 15, ahorro: 2385, promo_id: "cd" });
     });
@@ -739,7 +754,7 @@ describe("Mis gastos", () => {
       guardarGastos([aMano("1", "2026-11-23", 40000, conTope(8000)), aMano("2", "2026-11-26", 30000, conTope(6000))]);
       await mostrar();
       await tocar("Anotar un monto");
-      const campos = contenedor.querySelectorAll<HTMLInputElement>("form input");
+      const campos = camposDe();
       const poner = (el: HTMLInputElement, valor: string) => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
         el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -749,7 +764,7 @@ describe("Mis gastos", () => {
         poner(campos[1], "2026-11-27");
         poner(campos[2], "5000");
       });
-      await act(async () => contenedor.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click());
+      await act(async () => contenedor.querySelector<HTMLButtonElement>(`${HOJA} button[type="submit"]`)!.click());
       const jueves = leerGastos().find((g) => g.id === "2")!;
       expect(jueves.pago?.ahorro).toBe(2000);
       expect(leerGastos().find((g) => g.id === "1")!.pago?.ahorro).toBe(8000);
@@ -760,8 +775,9 @@ describe("Mis gastos", () => {
       const pago = { entidad: "Carrefour Banco (Cuenta Digital)", tipo: "descuento" as const, porcentaje: 15, ahorro: 150 };
       guardarGastos([{ ...aMano("1", "2026-11-27", 1000), cadena: "Carrefour", pago }]);
       await mostrar();
+      await tocar("Por día");
       await tocar("Editar este gasto");
-      const monto = [...contenedor.querySelectorAll<HTMLInputElement>("details form input")][2];
+      const monto = camposDe("details form")[2];
       escribir(monto, "2.000");
       await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
       expect(leerGastos()[0]).toMatchObject({ id: "1", total: 2000, pago: { ...pago, ahorro: 300 } });
@@ -783,14 +799,16 @@ describe("con otra cara", () => {
       (s) => (s.hasAttribute("data-plegado") ? "plegado: " : "") + (s.getAttribute("aria-label") ?? s.querySelector("h2")?.firstChild?.textContent),
     );
 
-  it("con presupuesto y reintegros pendientes: el anillo del 65 % y lo que te tienen que devolver", async () => {
+  it("con presupuesto y reintegros pendientes: el 65 % en la lámina del súper y lo que te tienen que devolver", async () => {
     window.localStorage.setItem("changuito.presupuesto.v1", JSON.stringify({ monto: 400000 }));
     guardarGastos([aMano("1", "2026-11-20", 260000, { pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 12000 } })]);
     await mostrar();
     const t = texto(panel());
     expect(t).toContain("$ 260.000");
-    expect(t).toContain("De tu presupuesto65%");
-    expect(panel().querySelector("svg circle[stroke-dashoffset]")!.getAttribute("stroke-dashoffset")).toBe("35");
+    // Con lamina de super, el presupuesto se ve ahi.
+    expect(t).not.toContain("De tu presupuesto");
+    await tocar("Súper");
+    expect(texto(contenedor)).toContain("Te quedan $ 140.000 de tu presupuesto");
     expect(t).toContain("Te tienen que devolver$ 12.000");
     expect(panel().querySelectorAll("[data-etiqueta]").length).toBeLessThanOrEqual(4);
   });
@@ -799,6 +817,7 @@ describe("con otra cara", () => {
     const pago = { entidad: "MODO", tipo: "reintegro" as const, porcentaje: 20, ahorro: 4000, recibido: "no" as const };
     guardarGastos([{ ...aMano("1", "2026-11-20", 20000), pago }]);
     await mostrar();
+    await tocar("Por día");
     expect(panel().textContent).not.toContain("Ahorraste");
     expect(contenedor.textContent).toContain("el reintegro no llegó");
     expect(contenedor.textContent).not.toContain("con tu banco (reintegro)");
@@ -811,19 +830,26 @@ describe("con otra cara", () => {
     expect(contenedor.textContent).not.toContain("semanas seguidas");
   });
 
-  it("sin presupuesto: no hay anillo y quedan los demás indicadores", async () => {
+  it("sin presupuesto ni otros datos no hay indicadores", async () => {
     guardarGastos([aMano("1", "2026-11-20", 260000)]);
     await mostrar();
-    expect(panel().querySelector("svg")).toBeNull();
-    expect([...panel().querySelectorAll("[data-etiqueta]")].map((d) => d.textContent)).toEqual(["Compra"]);
+    expect(panel().querySelectorAll("[data-etiqueta]")).toHaveLength(0);
+  });
+
+  it("presupuesto sin lámina de súper: es un indicador, y pasado se avisa sin abrir nada", async () => {
+    window.localStorage.setItem("changuito.presupuesto.v1", JSON.stringify({ monto: 2000 }));
+    vi.mocked(obtenerEstadoGastos).mockResolvedValue({ fotos: true, rubros: { A: "Almacén", L: "Lácteos" } });
+    guardarGastos([conTicket("1", [linea("LECHE", 3000, "a", "L"), linea("FIDEOS", 1000, "b", "A")])]);
+    await mostrar();
+    expect(texto(panel())).toContain("De tu presupuesto200%");
+    expect(texto(panel())).toContain("Te pasaste del presupuesto por $ 2.000.");
+    vi.mocked(obtenerEstadoGastos).mockImplementation(() => Promise.resolve({ fotos: true }));
   });
 
   it("usuario nuevo con un solo gasto: los movimientos y abajo los bloques vacíos, en una línea", async () => {
     guardarGastos([aMano("1", "2026-11-20", 25000)]);
     await mostrar();
     expect(bloques()).toEqual([
-      "Movimientos",
-      "plegado: Te tienen que devolver",
       "plegado: En qué gastaste",
       "plegado: Lo que ahorraste",
       "plegado: Lo que más compraste",
@@ -834,15 +860,17 @@ describe("con otra cara", () => {
     expect(texto(contenedor)).toContain("Anotar un gasto");
   });
 
-  it("los bloques con datos van en el orden de la spec", async () => {
+  it("los bloques con datos van en el orden de la spec, y los reintegros en su hoja", async () => {
     guardarGastos([
       conTicket("1", [linea("LECHE", 3000, "a")]),
       aMano("2", "2026-11-12", 9000, { pago: { entidad: "MODO", tipo: "reintegro", porcentaje: 20, ahorro: 900 } }),
     ]);
     await mostrar(null);
-    expect(bloques().slice(0, 4)).toEqual(["Te tienen que devolver", "En qué gastaste", "Lo que ahorraste", "Lo que más compraste"]);
+    expect(bloques().slice(0, 3)).toEqual(["En qué gastaste", "Lo que ahorraste", "Lo que más compraste"]);
     expect(bloques().at(-1)).toBe("plegado: Tu inflación");
     expect(texto(contenedor)).toContain("Faltan tickets de dos meses");
+    await tocar("Te tienen que devolver");
+    expect(texto(document.querySelector('[role="dialog"]')!)).toContain("MODO");
   });
 
   it("ningún bloque tiene más de una frase fuera de lo plegado", async () => {
@@ -867,7 +895,7 @@ describe("con otra cara", () => {
     const barras = () => contenedor.querySelectorAll('ul[aria-label="Gasto por rubro"] > li');
     expect(barras()).toHaveLength(8);
     expect(barras()[0].textContent).toContain("17%");
-    await tocar("Otros");
+    await enQueGastaste("Otros");
     const dentro = [...contenedor.querySelectorAll('ul[aria-label="Rubros que junta Otros"] > li')].map((li) => texto(li));
     expect(dentro).toEqual(["Rubro 7$ 4.000", "Rubro 8$ 3.000", "Rubro 9$ 2.000", "Rubro 10$ 1.000"]);
   });
@@ -905,7 +933,7 @@ describe("con otra cara", () => {
   it("mientras llegan los básicos del ejemplo hay un esqueleto", async () => {
     vi.mocked(obtenerBasicos).mockReturnValue(new Promise(() => {}));
     await mostrar();
-    expect(contenedor.querySelector('.panel-oscuro [role="status"]')).toBeTruthy();
+    expect(contenedor.querySelector('[data-esqueleto] [role="status"]')).toBeTruthy();
   });
 
   describe("ticket leído", () => {
@@ -1084,6 +1112,7 @@ describe("cuenta y hogar", () => {
     expect(t).not.toContain("Tu cuenta");
     expect(t).not.toContain("Compartir con mi hogar");
     expect(t).toContain("Tus gastos quedan solo en este teléfono.");
+    await tocar("Por día");
     await tocar("Borrar este gasto");
     await tocar("Sí, borrar");
     // Solo se pregunta si los puntos estan prendidos (sin datos de la persona); nada mas sale.
@@ -1101,9 +1130,10 @@ describe("cuenta y hogar", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("sin red"))));
     guardarGastos([{ id: "a", origen: "mano", cadena: "Día", cadenas_sepa: [], sucursal: null, fecha: "2026-12-01", comprobante: null, total: 30000, lineas: [], descuentos: [], creado: 1, pago_de: "ro", reparto: null }]);
     await mostrarConCuenta({ activo: true, cuenta });
+    await tocar("Por día");
     const t = texto(contenedor);
     expect(t).toContain("Pagó Rodrigo · mitad y mitad");
-    expect(t).toContain("Saldo del hogar");
+    expect(contenedor.querySelector('[aria-label="Saldo del hogar"]')).toBeTruthy();
     expect(t).toContain("Sofía le debe $ 15.000 a Rodrigo");
     expect(t).toContain("Tus gastos se guardan en tu cuenta y los ve tu hogar.");
     await tocar("Borrar este gasto");
@@ -1129,10 +1159,11 @@ describe("cuenta y hogar", () => {
     await mostrarConCuenta({ activo: true, cuenta });
     expect(texto(contenedor)).toContain("Sofía le debe $ 200.000 a Rodrigo");
     // Una sola edición: el formulario completo trae quién pagó; no hace falta el botón aparte.
+    await tocar("Por día");
     expect(boton("Cambiar quién pagó o el reparto")).toBeUndefined();
     await tocar("Editar este gasto");
     const form = contenedor.querySelector<HTMLFormElement>("details form")!;
-    const monto = [...form.querySelectorAll<HTMLInputElement>("input")][2];
+    const monto = camposDe("details form")[2];
     escribir(monto, "500.000");
     const quien = [...form.querySelectorAll<HTMLSelectElement>("select")].find((s) => s.closest("label")?.textContent?.includes("¿Quién pagó?"))!;
     act(() => {
@@ -1153,11 +1184,10 @@ describe("carga rápida", () => {
   const noSuper = (id: string, rubro: string, descripcion: string, fecha: string, total: number, creado: number, extra: Partial<Gasto> = {}): Gasto => ({
     id, origen: "mano", cadena: "", cadenas_sepa: [], sucursal: null, fecha, comprobante: null, total, lineas: [], descuentos: [], creado, rubro, descripcion, ...extra,
   });
-  const select = () => contenedor.querySelector<HTMLSelectElement>("#cargar-gasto form select")!;
-  const campos = () => [...contenedor.querySelectorAll<HTMLInputElement>("#cargar-gasto form input")];
+  const campos = () => camposDe();
   // Otros tests de este archivo reemplazan HTMLInputElement.prototype.click: las casillas se tocan con un evento.
   const marcar = (casilla: HTMLInputElement) => act(async () => casilla.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-  const guardarFormulario = () => act(async () => contenedor.querySelector<HTMLButtonElement>('#cargar-gasto form button[type="submit"]')!.click());
+  const guardarFormulario = () => act(async () => contenedor.querySelector<HTMLButtonElement>(`${HOJA} button[type="submit"]`)!.click());
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -1171,11 +1201,11 @@ describe("carga rápida", () => {
     await tocar("Anotar un monto");
     const [donde, , monto] = campos();
     escribir(donde, "edenor");
-    expect(select().value).toBe("servicios");
+    expect(rubroElegido()).toBe("Servicios");
     expect(monto.placeholder.replace(/\u00a0/g, " ")).toBe("$ 18.500");
     expect(monto.value).toBe("");
     escribir(donde, "Coto");
-    expect(select().value).toBe("super");
+    expect(rubroElegido()).toBe("Súper");
   });
 
   it("repetir completa con la fecha de hoy y guarda uno nuevo", async () => {
@@ -1184,7 +1214,7 @@ describe("carga rápida", () => {
     await tocar("Anotar un monto");
     await tocar("Pedidos Ya");
     const [donde, fecha, monto] = campos();
-    expect([donde.value, fecha.value, leerMontoDe(monto), select().value]).toEqual(["Pedidos Ya", "2026-12-07", 12000, "delivery"]);
+    expect([donde.value, fecha.value, leerMontoDe(monto), rubroElegido()]).toEqual(["Pedidos Ya", "2026-12-07", 12000, "Delivery y comida"]);
     await guardarFormulario();
     expect(leerGastos().map((g) => [g.fecha, g.total, g.descripcion])).toEqual([
       ["2026-12-01", 12000, "Pedidos Ya"],
@@ -1195,6 +1225,7 @@ describe("carga rápida", () => {
   it("'Repetir hoy' en un gasto abre el formulario completado", async () => {
     guardarGastos([noSuper("d", "salidas", "Cine", "2026-12-01", 8000, 1)]);
     await mostrar();
+    await tocar("Por día");
     await tocar("Repetir hoy");
     const [donde, fecha] = campos();
     expect([donde.value, fecha.value]).toEqual(["Cine", "2026-12-07"]);
@@ -1205,14 +1236,11 @@ describe("carga rápida", () => {
     guardarGastos([noSuper("x", "salidas", "Cine", "2026-11-01", 1, 1)]);
     await mostrar();
     await tocar("Anotar un monto");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select(), "alquiler");
-      select().dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    elegirRubro("Alquiler y expensas");
     const [donde, , monto] = campos();
     escribir(donde, "Depto");
     escribir(monto, "450.000");
-    await marcar(campos().find((c) => c.type === "checkbox")!);
+    await marcar(contenedor.querySelector<HTMLInputElement>(`${HOJA} input[type="checkbox"]`)!);
     await guardarFormulario();
     expect(texto(contenedor)).toContain("Tus gastos fijos");
     expect(texto(contenedor)).toContain("el día 10 de cada mes");
@@ -1225,6 +1253,7 @@ describe("carga rápida", () => {
     const diciembre = leerGastos().filter((g) => g.fijo && g.fecha === "2026-12-10");
     expect(diciembre).toHaveLength(1);
     expect(diciembre[0]).toMatchObject({ rubro: "alquiler", descripcion: "Depto", total: 450000 });
+    await tocar("Por día");
     expect(texto(contenedor)).toContain("fijo · se anota solo cada mes");
 
     // Borrarlo no lo vuelve a anotar.
@@ -1248,8 +1277,9 @@ describe("carga rápida", () => {
     raiz = createRoot(contenedor);
     await mostrar();
     expect(leerGastos().map((g) => g.id)).toEqual(["fijo-f1-2026-11", "fijo-f1-2026-12"]);
+    await tocar("Por día");
     await tocar("Editar este gasto");
-    const monto = [...contenedor.querySelectorAll<HTMLInputElement>("details form input")][2];
+    const monto = camposDe("details form")[2];
     escribir(monto, "98.000");
     await marcar(contenedor.querySelector<HTMLInputElement>('details form input[type="checkbox"]')!);
     await act(async () => contenedor.querySelector<HTMLButtonElement>('details form button[type="submit"]')!.click());
@@ -1296,6 +1326,7 @@ describe("ticket de otro comercio", () => {
   it("ya guardado, se puede corregir el monto y el rubro", async () => {
     await cargar(comercio({ fecha: hoyEnArgentina() }));
     await clic("Guardar");
+    await tocar("Por día");
     await tocar("Editar este gasto");
     const form = contenedor.querySelector<HTMLFormElement>("details form")!;
     escribir(form.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!, "12.500");
@@ -1371,13 +1402,13 @@ describe("ticket de otro comercio", () => {
     expect(texto(contenedor)).toContain("Anotar un gasto");
     expect(campo("¿Dónde o en qué?").value).toBe("Farmacia Sur");
     expect(campo("Monto").value).toBe("");
-    expect(contenedor.querySelector("select")!.value).toBe("salud");
+    expect(rubroElegido()).toBe("Salud");
   });
 
   it("sin total y sin rubro, Anotar un gasto pide elegirlo en vez de poner Súper", async () => {
     await cargar(comercio({ tipo_comercio: "panaderia", nombre: "Panadería La Espiga", total: null }));
     expect(campo("¿Dónde o en qué?").value).toBe("Panadería La Espiga");
-    expect(contenedor.querySelector("select")!.value).toBe("");
+    expect(rubroElegido()).toBe("");
     escribir(campo("Monto"), "3.000");
     expect(exacto("Guardar")!.disabled).toBe(true);
   });

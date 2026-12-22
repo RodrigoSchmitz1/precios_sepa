@@ -15,20 +15,21 @@ export default function TeTienenQueDevolver({
   hoy,
   promos,
   onMarcar,
+  enHoja = false,
 }: {
   gastos: Gasto[];
   hoy: string;
   /** Las promos vigentes, para el enlace a la fuente. */
   promos: PromoBancaria[];
   onMarcar?: (gasto: Gasto, recibido: "si" | "no" | undefined) => void;
+  /** En la hoja el titulo ya esta arriba. */
+  enHoja?: boolean;
 }) {
   const { filas, pendiente } = reintegrosDelMes(gastos, hoy);
   if (filas.length === 0) return null;
   return (
-    <section className="tarjeta p-5 sm:p-6 mb-4" aria-labelledby="titulo-reintegros">
-      <h2 id="titulo-reintegros" className="text-base font-bold text-tinta mb-1">
-        Te tienen que devolver
-      </h2>
+    <section className={enHoja ? "" : "tarjeta p-5 sm:p-6 mb-4"} aria-label="Te tienen que devolver">
+      {!enHoja && <h2 className="text-base font-bold text-tinta mb-1">Te tienen que devolver</h2>}
       <p className="text-3xl font-extrabold text-ahorro numero tracking-tight">{formatearPesos(pendiente)}</p>
       <ul className="mt-3 divide-y divide-linea">
         {filas.map(({ gasto, estado }) => {

@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { TONOS } from "../../utils/laminas";
 import { FONDOS_DE_TARJETA } from "../tarjeta/colores";
 
 /* Contraste AA del texto sobre panel-oscuro (tarea 1.3), con los colores de index.css. */
@@ -64,5 +65,11 @@ describe("colores del estilo nuevo (estilo-nuevo-e-inicio)", () => {
 
   it.each([false, true])("el blanco sobre la marca plena y el campo llega a AA (oscuro: %s)", (oscuro) => {
     for (const fondo of ["marca", "campo"]) expect(contraste([255, 255, 255], enModo(fondo, oscuro))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("láminas de Mis gastos (gastos-y-tarjetas-con-estilo-nuevo)", () => {
+  it.each(TONOS)("el texto sobre %s llega a AA", (tono) => {
+    expect(contraste(token(`sobre-lamina-${tono}`), token(`lamina-${tono}`))).toBeGreaterThanOrEqual(4.5);
   });
 });
