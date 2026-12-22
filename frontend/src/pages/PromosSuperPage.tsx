@@ -3,9 +3,11 @@ import { Link, useParams } from "react-router";
 import ListadoPromos from "../components/ListadoPromos";
 import BuscadorProducto from "../components/BuscadorProducto";
 import ChipFiltro from "../components/ChipFiltro";
+import AtribucionFotos from "../components/AtribucionFotos";
 import type { Seleccion } from "../components/FiltroCategorias";
 import { obtenerPromosDeUnSuper, SuperNoEncontrado } from "../api/client";
 import { useZona } from "../contexto/zona";
+import { useEsCelular } from "../contexto/useEsCelular";
 import type { PromoMapa, SucursalMapa } from "../types";
 import { formatearNumero } from "../utils/formato";
 import { nombreRubro } from "../utils/nombres";
@@ -30,6 +32,7 @@ const PROMOS_POR_SUPER = 5000;
 function PromosSuperPage() {
   const { cadena: slug = "" } = useParams();
   const { zona, lista } = useZona();
+  const celular = useEsCelular();
   const [promos, setPromos] = useState<PromoMapa[]>([]);
   const [sucursales, setSucursales] = useState<Record<string, SucursalMapa>>({});
   const [hayMas, setHayMas] = useState(false);
@@ -120,7 +123,7 @@ function PromosSuperPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <Link to="/" className="text-sm font-medium text-marca hover:underline">
+      <Link to="/" className="text-sm font-medium text-marca hover:underline max-sm:inline-block max-sm:py-1">
         ← Todas las promos
       </Link>
       <header className="mt-3 mb-5">
@@ -176,7 +179,9 @@ function PromosSuperPage() {
             lugar={lugar}
             recorte={zona ? "Buscá un producto para afinar." : "Elegí tu zona arriba para ver las de cerca."}
             conAvisame
+            tarjetas={celular}
           />
+          {celular && <AtribucionFotos />}
         </>
       )}
     </div>

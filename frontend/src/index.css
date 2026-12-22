@@ -267,6 +267,28 @@
   color: var(--color-tinta);
 }
 
+/* Una cifra del descuento gigante de las destacadas (openspec inicio-con-promos-destacadas):
+   la columna 0-9 es contenido de CSS para que no quede en el texto de la pagina. */
+.rollo {
+  display: block;
+  height: 0.8em;
+  overflow: hidden;
+  line-height: 0.8em;
+}
+.rollo > span {
+  display: block;
+  transition: transform 0.42s var(--sale);
+}
+.rollo > span::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  white-space: pre;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rollo > span {
+    transition: none;
+  }
+}
+
 /* Las lineas de "Ticket leido", una atras de otra. */
 @keyframes aparecer {
   from {

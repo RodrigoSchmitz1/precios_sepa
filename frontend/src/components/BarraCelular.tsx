@@ -1,5 +1,6 @@
 import { NavLink, Link, useLocation } from "react-router";
 import { useLista } from "../contexto/lista";
+import { useBienvenida } from "../utils/bienvenida";
 import { BARRA_CELULAR, RUTA_CARGAR_TICKET } from "../utils/secciones";
 import { useFotosActivas } from "../contexto/useFotosActivas";
 import { vibrar } from "../utils/app/vibrar";
@@ -71,10 +72,11 @@ export default function BarraCelular() {
   const derecha = BARRA_CELULAR.slice(2);
   // Con la lectura de fotos apagada, el boton no promete una camara (arreglos-del-consejo).
   const fotos = useFotosActivas();
+  const oculta = useBienvenida() === "tapa";
   return (
     <nav
       aria-label="Secciones"
-      className="sm:hidden fixed bottom-0 inset-x-0 z-[1300] bg-papel border-t border-linea pb-[env(safe-area-inset-bottom)]"
+      className={`sm:hidden fixed bottom-0 inset-x-0 z-[1300] bg-papel border-t border-linea pb-[env(safe-area-inset-bottom)] transition-[translate,visibility] duration-300 ease-[var(--sale)] motion-reduce:transition-none ${oculta ? "invisible translate-y-full" : ""}`}
     >
       <ul className={`grid items-end ${fotos ? "grid-cols-[1fr_1fr_84px_1fr_1fr]" : "grid-cols-4"}`}>
         {izquierda.map((s) => (

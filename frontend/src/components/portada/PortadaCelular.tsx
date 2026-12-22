@@ -1,30 +1,52 @@
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronRight, Search } from "lucide-react";
 import BloqueAvisos from "../BloqueAvisos";
 import Icono from "../Icono";
+import Apertura from "./Apertura";
+import Destacadas from "./Destacadas";
 import FraseDeAhorro from "./FraseDeAhorro";
 import PromoDeInicio from "./PromoDeInicio";
 import SupersEnFila from "./SupersEnFila";
 import { cargarFicha, fichaCargada, FichaDePromo } from "./cargarFicha";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
 import { useZona } from "../../contexto/zona";
-import type { FilaDeCadena } from "../../types";
+import type { PromoVidriera } from "../../types";
 import type { EstadoVidriera } from "../../contexto/useVidriera";
 import { aclaracionesDeCompra } from "../../utils/aclaracionesDePromo";
+import { recordarApertura } from "../../utils/apertura";
+import { pedirFigurita } from "../../utils/figurita";
+import { repartoDeInicio } from "../../utils/repartoDeInicio";
 import { recordarSuper, superElegido } from "../../utils/superElegido";
 import { slugRubro } from "../../utils/rubros";
 
-/** Cuantas promos del super elegido se ven en Inicio; el resto, en su pagina. */
-const PROMOS_A_LA_VISTA = 6;
+const CARRUSEL = "flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 pt-3 pb-1 [scrollbar-width:none]";
 
-const promosDeInicio = (c: FilaDeCadena) => (c.destacadas ?? c.promos).slice(0, PROMOS_A_LA_VISTA);
+/* Las destacadas ya cayeron en esta visita: al volver a Inicio aparecen en su lugar. */
+const CLAVE_CAYERON = "changuito.inicio.cayeron";
+function yaCayeron(): boolean {
+  try {
+    return sessionStorage.getItem(CLAVE_CAYERON) === "1";
+  } catch {
+    return false;
+  }
+}
+function recordarCaida() {
+  try {
+    sessionStorage.setItem(CLAVE_CAYERON, "1");
+  } catch {
+    // Sin almacenamiento, vuelven a caer.
+  }
+}
 
-const CARRUSEL = "flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 pt-2.5 pb-1 [scrollbar-width:none]";
+/* La zona violeta de arriba. En 360 x 640 todavia entran la promo y el buscador; en 375 x 812, ademas el ahorro. */
+const ESCENA =
+  "relative flex h-[clamp(390px,calc(100svh-284px-env(safe-area-inset-bottom)),540px)] flex-col overflow-hidden bg-campo pt-1 text-white";
 
-function Fila({ a, children }: { a: string; children: React.ReactNode }) {
+function Fila({ a, transicion = false, children }: { a: string; transicion?: boolean; children: React.ReactNode }) {
   return (
-    <Link to={a} viewTransition className="mx-5 mt-3 flex min-h-12 items-center justify-between gap-3 border-t border-linea font-bold text-tinta">
+    <Link to={a} viewTransition={transicion} className="mx-5 mt-3 flex min-h-12 items-center justify-between gap-3 border-t border-linea font-bold text-tinta">
       <span>{children}</span>
       <Icono de={ChevronRight} />
     </Link>
@@ -34,55 +56,74 @@ function Fila({ a, children }: { a: string; children: React.ReactNode }) {
 /* La forma de lo que viene, para que al llegar las promos nada salte. */
 function Cargando() {
   return (
-    <div role="status">
+    <div role="status" className={ESCENA}>
       <span className="sr-only">Cargando promos…</span>
-      <div aria-hidden="true">
-        <div className="mt-3 flex h-12 items-center gap-[22px] px-5">
+      <div aria-hidden="true" className="flex h-full flex-col">
+        <div className="flex h-12 items-center gap-[22px] px-5">
           {[72, 40, 84].map((w) => (
-            <span key={w} className="h-4 rounded bg-papel-hundido" style={{ width: w }} />
+            <span key={w} className="h-4 rounded bg-white/25" style={{ width: w }} />
           ))}
         </div>
-        <div className="flex gap-3 overflow-hidden px-5 pt-2.5 pb-1">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="w-[172px] shrink-0">
-              <div className="h-[172px] rounded-[18px] bg-papel-hundido [@media(max-height:760px)]:h-[150px]" />
-              <div className="mt-[11px] mb-[7px] h-[38px] rounded bg-papel-hundido" />
-              <div className="h-[34px] w-28 rounded bg-papel-hundido" />
-              <div className="mt-1.5 h-4" />
-            </div>
-          ))}
+        <div className="grid flex-1 place-items-center">
+          <span className="size-48 rounded-[22px] bg-white/10" />
+        </div>
+        <div className="px-5 pb-3.5">
+          <div className="mb-3 h-1 bg-white/25" />
+          <div className="h-[26px] w-3/4 rounded bg-white/25" />
+          <div className="mt-px mb-2 h-[18px] w-1/3 rounded bg-white/15" />
+          <div className="flex items-center justify-between">
+            <span className="h-[57px] w-32 rounded bg-white/25" />
+            <span className="h-[54px] w-32 rounded-2xl bg-white/25" />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+type Props = EstadoVidriera & {
+  /** La primera vez en el telefono: la pagina empieza con la bienvenida. */
+  bienvenida?: boolean;
+  alPasarBienvenida?: () => void;
+};
+
 /*
-  Inicio, la portada del celular (openspec estilo-nuevo-e-inicio): el ahorro y el
-  buscador sobre violeta, los super en fila y las promos del elegido. Los datos
+  Inicio, la portada del celular (openspec inicio-con-promos-destacadas): arriba,
+  sobre el violeta, los super en fila y las mejores promos del elegido de a una;
+  abajo el buscador, el ahorro, mas promos en tarjetas y los enlaces. Los datos
   son los de la vidriera (useVidriera).
 */
-export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
+export default function PortadaCelular({ vidriera, error, bienvenida = false, alPasarBienvenida }: Props) {
   const { zona } = useZona();
   const tiendaOnline = useCadenasTiendaOnline();
   const navegar = useNavigate();
   const [texto, setTexto] = useState("");
   const [elegida, setElegida] = useState(superElegido);
-  const cadenas = vidriera?.cadenas ?? [];
+  const cadenas = useMemo(() => (vidriera?.cadenas ?? []).map((fila) => ({ cadena: fila.cadena, ...repartoDeInicio(fila) })), [vidriera]);
   // Al cambiar de zona puede no estar mas la elegida: se muestra la primera.
   const actual = cadenas.find((c) => c.cadena === elegida) ?? cadenas[0];
+  const aclaraciones = useCallback((p: PromoVidriera) => aclaracionesDeCompra(p, tiendaOnline), [tiendaOnline]);
+
+  const inicio = useRef<HTMLDivElement>(null);
+  const [promoALaVista, setPromoALaVista] = useState(false);
+  const alLlegar = useCallback(() => {
+    recordarApertura();
+    setPromoALaVista(true);
+  }, []);
+  const [cayeron] = useState(yaCayeron);
 
   // La ficha abierta va en la direccion (/?ver=<id>), asi "atras" la cierra.
   const ver = useSearchParams()[0].get("ver");
   const tocada = (useLocation().state as { cadena?: string } | null)?.cadena;
   // Primero la del super desde el que se toco: el mismo producto puede estar en promo en varios.
   const enOrden = [...cadenas].sort((a, b) => Number(b.cadena === (tocada ?? actual?.cadena)) - Number(a.cadena === (tocada ?? actual?.cadena)));
-  const abierta = ver ? enOrden.flatMap(promosDeInicio).find((p) => p.id_producto === ver) ?? null : null;
+  const abierta = ver ? (enOrden.flatMap((c) => [...c.arriba, ...c.abajo]).find((p) => p.id_producto === ver) ?? null) : null;
 
   // Motion se baja cuando el navegador queda libre, despues de pintar Inicio.
   const [precargada, setPrecargada] = useState(false);
-  // Crece solo si se toco una tarjeta con la ficha ya bajada; con un link directo, no.
+  // Crece solo si se toco una promo con la ficha ya bajada; con un link directo, no.
   const [crece, setCrece] = useState(false);
+  const alTocar = useCallback(() => setCrece(fichaCargada()), []);
   useEffect(() => {
     const bajar = () => void cargarFicha().then(() => setPrecargada(true));
     if (typeof window.requestIdleCallback === "function") {
@@ -92,6 +133,17 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
     const espera = window.setTimeout(bajar, 1500);
     return () => window.clearTimeout(espera);
   }, []);
+
+  // Las fotos de los otros super, cuando el navegador queda libre y sin ahorro de datos.
+  useEffect(() => {
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const adelantar = () => {
+      for (const c of cadenas) for (const p of c.arriba.slice(0, 3)) if (p.id_producto) pedirFigurita(p.id_producto, () => {});
+    };
+    if (typeof window.requestIdleCallback !== "function") return;
+    const pedido = window.requestIdleCallback(adelantar, { timeout: 8000 });
+    return () => window.cancelIdleCallback(pedido);
+  }, [cadenas]);
 
   function elegir(cadena: string) {
     recordarSuper(cadena);
@@ -104,17 +156,47 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
     if (consulta.length >= 2) navegar(`/mismo-producto?q=${encodeURIComponent(consulta)}`);
   }
 
+  /* La bienvenida se retira y se descuenta su alto en el mismo cuadro, para que nada salte. */
+  function retirarBienvenida() {
+    const antes = inicio.current?.getBoundingClientRect().top ?? 0;
+    flushSync(() => alPasarBienvenida?.());
+    const corrido = (inicio.current?.getBoundingClientRect().top ?? 0) - antes;
+    if (corrido !== 0) window.scrollBy(0, corrido);
+  }
+
   // Un link directo a una promo que ya no esta: el producto completo la reemplaza.
   if (ver && !abierta && (vidriera || error)) return <Navigate to={`/mismo-producto?p=${encodeURIComponent(ver)}`} replace />;
 
+  const sinPromos = !!vidriera && !actual;
   return (
-    <div>
-      <div className="bg-campo text-white px-5 pt-1 pb-[18px] [@media(max-height:760px)]:pb-4">
-        <FraseDeAhorro />
+    <>
+      {bienvenida && <Apertura inicio={inicio} alLlegar={alLlegar} alTerminar={retirarBienvenida} />}
+      <div ref={inicio} className="relative z-[1] bg-lienzo">
+        {!vidriera && !error && <Cargando />}
+        {(sinPromos || (error && !actual)) && (
+          <div className="bg-campo px-5 py-8 text-lg font-bold text-white">
+            {error ? <p role="alert">No se pudieron cargar las promos: {error}</p> : <p>No encontramos promos vigentes. Probá con otra zona.</p>}
+          </div>
+        )}
+        {actual && (
+          <section aria-label="Promos por supermercado" className={ESCENA}>
+            <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={elegir} />
+            <Destacadas
+              cadena={actual.cadena}
+              promos={actual.arriba}
+              aclaraciones={aclaraciones}
+              caer={!cayeron}
+              esperar={bienvenida && !promoALaVista}
+              alCaer={recordarCaida}
+              alTocar={alTocar}
+            />
+          </section>
+        )}
+
         <form
           role="search"
           onSubmit={buscar}
-          className="mt-5 flex h-[52px] items-center gap-2.5 rounded-[14px] bg-white px-3.5 text-sobre-lima focus-within:outline-3 focus-within:outline-lima [@media(max-height:760px)]:mt-3.5"
+          className="mx-5 my-3.5 flex h-[52px] items-center gap-2.5 rounded-[14px] bg-papel-hundido px-3.5 text-tinta focus-within:outline-3 focus-within:outline-marca"
         >
           <Icono de={Search} />
           <input
@@ -124,39 +206,47 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Buscá yerba, aceite, leche…"
             aria-label="Buscar un producto"
-            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold placeholder:text-[#625e7c] focus:outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold placeholder:text-tinta-media focus:outline-none"
           />
         </form>
+
+        <FraseDeAhorro />
+
+        <div className="px-5 pt-4 empty:hidden">
+          <BloqueAvisos zona={zona} />
+        </div>
+
+        {actual && actual.abajo.length > 0 && (
+          <>
+            <h2 className="mx-5 mt-5 text-[19px] font-extrabold tracking-[-0.02em] text-tinta">Más promos de {actual.cadena}</h2>
+            {/* La clave es la cadena: al cambiar, la fila arranca desde la primera. */}
+            <ul key={actual.cadena} aria-label={`Más promos de ${actual.cadena}`} className={`${CARRUSEL}${elegida ? " entra-fila" : ""}`}>
+              {actual.abajo.map((p, i) => (
+                <PromoDeInicio
+                  key={`${p.id_producto}-${i}`}
+                  promo={p}
+                  aclaraciones={aclaraciones(p)}
+                  enlace={
+                    p.id_producto
+                      ? { to: `?ver=${encodeURIComponent(p.id_producto)}`, state: { desdeInicio: true, cadena: p.cadena }, onClick: alTocar, preventScrollReset: true }
+                      : undefined
+                  }
+                />
+              ))}
+            </ul>
+          </>
+        )}
+        {/* Sin transicion: entrando a las tarjetas en dos columnas, WebKit cerraba la pagina. */}
+        {actual && <Fila a={`/promos/super/${slugRubro(actual.cadena)}`}>Ver todo lo de {actual.cadena}</Fila>}
+
+        <Fila a="/ofertas" transicion>Todas las ofertas</Fila>
       </div>
-
-      <div className="px-5 pt-4 empty:hidden">
-        <BloqueAvisos zona={zona} />
-      </div>
-
-      {error && <p role="alert" className="mt-4 px-5 text-sm text-alerta">No se pudieron cargar las promos: {error}</p>}
-      {!vidriera && !error && <Cargando />}
-      {vidriera && !actual && <p className="mt-4 px-5 text-sm text-tinta-media">No encontramos promos vigentes. Probá con otra zona.</p>}
-
-      {actual && (
-        <section aria-label="Promos por supermercado">
-          <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={elegir} />
-          {/* La clave es la cadena: al cambiar, la fila arranca desde la primera. */}
-          <ul key={actual.cadena} aria-label={`Promos de ${actual.cadena}`} className={`${CARRUSEL}${elegida ? " entra-fila" : ""}`}>
-            {promosDeInicio(actual).map((p, i) => (
-              <PromoDeInicio key={`${p.id_producto}-${i}`} promo={p} aclaraciones={aclaracionesDeCompra(p, tiendaOnline)} primera={i < 2} alTocar={() => setCrece(fichaCargada())} />
-            ))}
-          </ul>
-          <Fila a={`/promos/super/${slugRubro(actual.cadena)}`}>Ver todo lo de {actual.cadena}</Fila>
-        </section>
-      )}
-
-      <Fila a="/ofertas">Todas las ofertas</Fila>
 
       {(precargada || abierta) && (
         <Suspense fallback={null}>
-          <FichaDePromo promo={abierta} aclaraciones={abierta ? aclaracionesDeCompra(abierta, tiendaOnline) : []} crece={crece} />
+          <FichaDePromo promo={abierta} aclaraciones={abierta ? aclaraciones(abierta) : []} crece={crece} />
         </Suspense>
       )}
-    </div>
+    </>
   );
 }

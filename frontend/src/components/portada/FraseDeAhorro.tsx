@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { MapPin } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import { estadoDePuntos, misPuntos } from "../../api/puntos";
 import { useCuenta } from "../../contexto/cuenta";
 import { useZona } from "../../contexto/zona";
@@ -12,10 +12,10 @@ import { leerGastosPropios } from "../../utils/tuMes";
 import Icono from "../Icono";
 
 /*
-  Lo primero de Inicio (openspec estilo-nuevo-e-inicio), sobre el violeta: tu
-  ahorro del mes; sin ahorro, la pregunta que lleva a Ofertas; sin zona, la
-  invitacion a decir el barrio. No calcula nada que sume pedidos a la primera
-  pantalla.
+  El ahorro de Inicio, en una fila debajo del buscador (openspec
+  inicio-con-promos-destacadas): tu ahorro del mes; sin ahorro, la pregunta que
+  lleva a Ofertas; sin zona, la invitacion a decir el barrio. No calcula nada que
+  sume pedidos a la primera pantalla.
 */
 
 /** El saldo de puntos, solo con los puntos prendidos y con cuenta. No demora Inicio: llega despues. */
@@ -53,7 +53,7 @@ function useSaldoDePuntos(): string | null {
   return prendidos && cuenta ? saldo : null;
 }
 
-const INVITA = "block text-[27px] leading-[1.14] font-extrabold tracking-[-0.03em] text-balance";
+const FILA = "mx-5 flex min-h-16 items-center gap-2.5 border-b border-linea py-2 font-bold text-tinta";
 
 export default function FraseDeAhorro() {
   const { zona, lista, previa, usarUbicacion, ubicando, errorUbicacion } = useZona();
@@ -69,38 +69,42 @@ export default function FraseDeAhorro() {
 
   if (total > 0) {
     return (
-      <Link to="/ofertas" viewTransition className="block focus-visible:outline-lima">
-        <span className="block text-lg font-semibold">En {mesEnPalabras(hoy)} ahorraste</span>
-        <span className="cifra block mt-1.5 mb-1 -ml-0.5 text-[92px] max-[361px]:text-[78px] text-lima">{formatearPesos(Math.round(total))}</span>
-        <span className="block text-[15px] font-semibold text-white/85">
-          en {ahorros.length} {ahorros.length === 1 ? "ticket" : "tickets"}
-          {puntos ? ` · ${puntos}` : ""}
+      <Link to="/ofertas" viewTransition className={FILA}>
+        <span className="min-w-0 flex-1 leading-snug">
+          <span className="block">En {mesEnPalabras(hoy)} ahorraste</span>
+          <span className="block text-[13px] font-semibold text-tinta-media">
+            en {ahorros.length} {ahorros.length === 1 ? "ticket" : "tickets"}
+            {puntos ? ` · ${puntos}` : ""}
+          </span>
         </span>
+        <span className="cifra text-[42px]">{formatearPesos(Math.round(total))}</span>
+        <Icono de={ChevronRight} />
       </Link>
     );
   }
-  if (lugar === undefined) return <div aria-hidden="true" className="h-[62px]" />;
+  if (lugar === undefined) return <div aria-hidden="true" className={FILA} />;
   if (lugar) {
     return (
-      <Link to="/ofertas" viewTransition className={`${INVITA} focus-visible:outline-lima`}>
-        ¿Cuánto podés ahorrar esta semana?
+      <Link to="/ofertas" viewTransition className={FILA}>
+        <span className="flex-1">¿Cuánto podés ahorrar esta semana?</span>
+        <Icono de={ChevronRight} />
       </Link>
     );
   }
   return (
-    <div>
-      <p className={`${INVITA} mb-4`}>Decinos tu barrio y te mostramos dónde sale menos.</p>
+    <div className="mx-5 border-b border-linea pb-4">
+      <p className="mb-3 text-lg font-extrabold leading-tight tracking-[-0.02em] text-balance text-tinta">Decinos tu barrio y te mostramos dónde sale menos.</p>
       <button
         type="button"
         onClick={usarUbicacion}
         disabled={ubicando}
-        className="inline-flex items-center gap-2 min-h-12 rounded-xl bg-lima px-[18px] text-base font-extrabold text-sobre-lima focus-visible:outline-white transition-[scale] duration-[140ms] ease-[var(--sale)] active:scale-[0.97] disabled:opacity-70"
+        className="inline-flex items-center gap-2 min-h-12 rounded-xl fondo-marca px-[18px] text-base font-extrabold text-white transition-[scale] duration-[140ms] ease-[var(--sale)] active:scale-[0.97] disabled:opacity-70"
       >
         <Icono de={MapPin} tam={20} />
         {ubicando ? "Buscando tu ubicación…" : "Usar mi ubicación"}
       </button>
       {errorUbicacion && (
-        <p role="alert" className="mt-2 text-sm font-semibold">
+        <p role="alert" className="mt-2 text-sm font-semibold text-alerta">
           {errorUbicacion}
         </p>
       )}

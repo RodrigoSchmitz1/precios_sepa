@@ -17,6 +17,11 @@ una sola vez por producto e instancia, se guarda tambien el "no tiene", y un
 semaforo limita los pedidos simultaneos. Si alguna fuente no respondio y
 ninguna dio foto, no se guarda nada (SinRed) y se reintenta despues.
 
+Hay dos tamaños (openspec inicio-con-promos-destacadas): la miniatura de 160 px
+de las listas y una mediana de 480 px para las promos destacadas de Inicio, con
+su memoria y su tope. El "no tiene foto" vale para las dos. Open Food Facts
+devuelve lo mismo en los dos casos, sin agrandar.
+
 Los codigos de 13 digitos que empiezan con 2 son internos de cada cadena
 (lo que se pesa): no se buscan, porque el mismo numero puede ser otro
 producto en otra cadena.
@@ -36,8 +41,11 @@ from typing import Callable
 CODIGO = re.compile(r"^\d{8,14}$")
 PESABLE = re.compile(r"^2\d{12}$")
 TOPE_CACHE = 3000
+# Cada mediana pesa 14-46 KB: con este tope son unos 10 MB.
+TOPE_MEDIANAS = 300
 TIMEOUT_SEGUNDOS = 4
 LADO_MINIATURA = 160
+LADO_MEDIANA = 480
 USER_AGENT = "Changuito/1.0 (comparador de precios de supermercado)"
 URL_OPEN_FOOD_FACTS = "https://world.openfoodfacts.org/api/v2/product/{codigo}.json?fields=image_front_small_url"
 URL_CATALOGO = "{base}/api/catalog_system/pub/products/search?fq=alternateIds_Ean:{codigo}"
@@ -54,6 +62,7 @@ SEGMENTO_ID = re.compile(r"^(/arquivos/ids/)(\d+)(/[^/]+)$")
 SIN_FOTO = b""  # se guarda para no volver a preguntar por un producto sin foto
 
 _cache: "OrderedDict[str, bytes]" = OrderedDict()
+_medianas: "OrderedDict[str, bytes]" = OrderedDict()
 _candado = threading.Lock()
 _semaforo = threading.BoundedSemaphore(4)
 
@@ -81,15 +90,17 @@ def _pedir(url: str, leer) -> bytes | None:
         raise SinRed() from error
 
 
-def miniatura_vtex(url: str) -> str | None:
-    """La URL de la miniatura de 160 px de una imagen de VTEX, o None si no es una."""
+def miniatura_vtex(url: str, lado: int = LADO_MINIATURA) -> str | None:
+    """La URL de una imagen de VTEX achicada a lado x lado, o None si no es una."""
     partes = urllib.parse.urlsplit(url)
     if partes.scheme != "https" or not partes.hostname or not partes.hostname.endswith(HOSTS_DE_IMAGENES):
         return None
     m = SEGMENTO_ID.match(partes.path)
     if not m:
         return None
-    ruta = f"{m.group(1)}{m.group(2)}-{LADO_MINIATURA}-{LADO_MINIATURA}{m.group(3)}"
+    ruta = f"{m.group(1)}{m.group(2)}-{lado}-{lado}{m.group(3)}"
+    # El nombre del archivo puede traer una ñ: sin codificar, el pedido revienta.
+    ruta = urllib.parse.quote(ruta, safe="/%-._~")
     return urllib.parse.urlunsplit(("https", partes.hostname, ruta, "", ""))
 
 
@@ -130,12 +141,12 @@ def item_en_catalogo(base: str, codigo: str, leer=_leer) -> dict | None:
 
 
 def fuente_catalogo(base: str) -> Callable[[str, Callable], bytes]:
-    def buscar(codigo: str, leer=_leer) -> bytes:
+    def buscar(codigo: str, leer=_leer, lado: int = LADO_MINIATURA) -> bytes:
         item = item_en_catalogo(base, codigo, leer)
         if item is None:
             return SIN_FOTO
         url = _url_en_catalogo([{"items": [item]}], codigo)
-        chica = miniatura_vtex(url) if url else None
+        chica = miniatura_vtex(url, lado) if url else None
         if not chica:
             return SIN_FOTO
         return _pedir(chica, leer) or SIN_FOTO
@@ -144,7 +155,7 @@ def fuente_catalogo(base: str) -> Callable[[str, Callable], bytes]:
     return buscar
 
 
-def buscar_en_open_food_facts(codigo: str, leer=_leer) -> bytes:
+def buscar_en_open_food_facts(codigo: str, leer=_leer, lado: int = LADO_MINIATURA) -> bytes:
     cuerpo = _pedir(URL_OPEN_FOOD_FACTS.format(codigo=codigo), leer)
     if not cuerpo:
         return SIN_FOTO
@@ -160,13 +171,13 @@ def buscar_en_open_food_facts(codigo: str, leer=_leer) -> bytes:
 FUENTES = tuple(fuente_catalogo(base) for base in CATALOGOS) + (buscar_en_open_food_facts,)
 
 
-def _buscar(codigo: str, leer) -> bytes:
+def _buscar(codigo: str, leer, lado: int) -> bytes:
     """La primera foto de la cascada; SIN_FOTO si todas dicen que no; SinRed si
     ninguna dio foto y alguna no respondio."""
     sin_red = False
     for fuente in FUENTES:
         try:
-            contenido = fuente(codigo, leer)
+            contenido = fuente(codigo, leer, lado)
         except SinRed:
             sin_red = True
             continue
@@ -177,20 +188,27 @@ def _buscar(codigo: str, leer) -> bytes:
     return SIN_FOTO
 
 
-def foto(codigo: str, leer=_leer) -> bytes:
-    """Los bytes de la foto del producto, o SIN_FOTO. Busca una sola vez por codigo."""
+def foto(codigo: str, leer=_leer, lado: int = LADO_MINIATURA) -> bytes:
+    """Los bytes de la foto del producto, o SIN_FOTO. Busca una sola vez por codigo y lado."""
     if PESABLE.match(codigo):
         return SIN_FOTO
+    memoria, tope = (_cache, TOPE_CACHE) if lado == LADO_MINIATURA else (_medianas, TOPE_MEDIANAS)
     with _candado:
-        if codigo in _cache:
+        if _cache.get(codigo) == SIN_FOTO:
             _cache.move_to_end(codigo)
-            return _cache[codigo]
-    contenido = _buscar(codigo, leer)
+            return SIN_FOTO
+        if codigo in memoria:
+            memoria.move_to_end(codigo)
+            return memoria[codigo]
+    contenido = _buscar(codigo, leer, lado)
+    # El "no tiene" se anota una sola vez, en la memoria de las miniaturas.
+    if contenido == SIN_FOTO:
+        memoria, tope = _cache, TOPE_CACHE
     with _candado:
-        _cache[codigo] = contenido
-        _cache.move_to_end(codigo)
-        while len(_cache) > TOPE_CACHE:
-            _cache.popitem(last=False)
+        memoria[codigo] = contenido
+        memoria.move_to_end(codigo)
+        while len(memoria) > tope:
+            memoria.popitem(last=False)
     return contenido
 
 
@@ -205,3 +223,4 @@ def tipo_de_imagen(contenido: bytes) -> str:
 def vaciar_cache_para_tests() -> None:
     with _candado:
         _cache.clear()
+        _medianas.clear()

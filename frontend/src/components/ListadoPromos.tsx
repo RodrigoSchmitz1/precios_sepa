@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import PromoCard from "./PromoCard";
 import BotonAvisame from "./BotonAvisame";
+import PromoDeInicio from "./portada/PromoDeInicio";
+import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
+import { aclaracionesDeCompra } from "../utils/aclaracionesDePromo";
 import type { Seleccion } from "./FiltroCategorias";
-import type { PromoMapa, SucursalMapa } from "../types";
-import { formatearNumero } from "../utils/formato";
+import type { PromoDeSuper, SucursalMapa } from "../types";
+import { fechaCorta, formatearNumero } from "../utils/formato";
+import { nombreProvincia } from "../utils/provincias";
 import { EVIDENCIA, NIVELES_EVIDENCIA } from "../utils/evidencia";
 import { nombreCategoria, nombreRubro } from "../utils/nombres";
 
@@ -17,6 +21,19 @@ const TANDA = 60;
 const MARGEN_CARGA_SOLA = "1200px";
 
 type Orden = "sucursales" | "descuento";
+
+/* Donde vale, hasta cuando y que respaldo tiene, al pie de una tarjeta. */
+function PieDeTarjeta({ promo }: { promo: PromoDeSuper }) {
+  const direccion = [[promo.calle, promo.numero].filter(Boolean).join(" ") || promo.nombre_sucursal, promo.localidad].filter(Boolean).join(" · ");
+  const donde = promo.total_sucursales > 1 ? `en ${formatearNumero(promo.total_sucursales)} sucursales` : direccion || nombreProvincia(promo.provincia);
+  return (
+    <span className="mt-0.5 text-xs leading-4 text-tinta-media">
+      {[donde, promo.vigente_hasta ? `hasta el ${fechaCorta(promo.vigente_hasta)}` : null, promo.nivel_evidencia && EVIDENCIA[promo.nivel_evidencia].texto]
+        .filter(Boolean)
+        .join(" · ")}
+    </span>
+  );
+}
 
 /*
   El listado de promos con su orden, sus tandas y la explicacion de la
@@ -35,8 +52,9 @@ function ListadoPromos({
   lugar,
   recorte = "Acercá el mapa para ver más.",
   conAvisame = false,
+  tarjetas = false,
 }: {
-  promos: PromoMapa[];
+  promos: PromoDeSuper[];
   sucursales: Record<string, SucursalMapa>;
   cargando: boolean;
   error: string | null;
@@ -48,7 +66,14 @@ function ListadoPromos({
   /** Que hacer cuando la respuesta vino recortada. */
   recorte?: string;
   conAvisame?: boolean;
+  /** Dos columnas de tarjetas con foto (la pagina de un super en el celular). */
+  tarjetas?: boolean;
 }) {
+  const tiendaOnline = useCadenasTiendaOnline();
+  const avisame = (promo: PromoDeSuper) =>
+    conAvisame && promo.id_producto ? (
+      <BotonAvisame producto={{ id_producto: promo.id_producto, descripcion: promo.nombre ?? promo.descripcion }} compacto />
+    ) : undefined;
   const [orden, setOrden] = useState<Orden>("sucursales");
 
   // El filtro es local: la respuesta ya trae rubro y categoria de cada promo,
@@ -176,7 +201,7 @@ function ListadoPromos({
       */}
       {promosVisibles.length > 0 && (
         <details className="text-xs text-tinta-media bg-papel-hundido rounded-lg px-3 py-2.5 mb-4 leading-relaxed">
-          <summary className="font-semibold text-tinta cursor-pointer">Cómo sabemos que el descuento es real</summary>
+          <summary className="font-semibold text-tinta cursor-pointer max-sm:py-0.5">Cómo sabemos que el descuento es real</summary>
           <ul className="mt-1.5 space-y-1">
             {NIVELES_EVIDENCIA.map((nivel) => (
               <li key={nivel}>
@@ -194,20 +219,28 @@ function ListadoPromos({
         </details>
       )}
 
-      <div className="grid gap-3">
-        {lote.map((promo, i) => (
-          <PromoCard
-            key={`${promo.descripcion}-${promo.cadena}-${i}`}
-            promo={promo}
-            sucursales={sucursales}
-            pie={
-              conAvisame && promo.id_producto ? (
-                <BotonAvisame producto={{ id_producto: promo.id_producto, descripcion: promo.nombre ?? promo.descripcion }} compacto />
-              ) : undefined
-            }
-          />
-        ))}
-      </div>
+      {tarjetas ? (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-5">
+          {lote.map((promo, i) => (
+            <PromoDeInicio
+              key={`${promo.descripcion}-${promo.cadena}-${i}`}
+              promo={promo}
+              flexible
+              primera={i < 4}
+              aclaraciones={aclaracionesDeCompra(promo, tiendaOnline)}
+              enlace={promo.id_producto ? { to: `/mismo-producto?p=${encodeURIComponent(promo.id_producto)}` } : undefined}
+              pie={<PieDeTarjeta promo={promo} />}
+              extra={avisame(promo) && <div className="mt-2">{avisame(promo)}</div>}
+            />
+          ))}
+        </ul>
+      ) : (
+        <div className="grid gap-3">
+          {lote.map((promo, i) => (
+            <PromoCard key={`${promo.descripcion}-${promo.cadena}-${i}`} promo={promo} sucursales={sucursales} pie={avisame(promo)} />
+          ))}
+        </div>
+      )}
 
       <div ref={finDeLista} aria-hidden="true" />
       {faltan > 0 && (

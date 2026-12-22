@@ -18,14 +18,24 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
 
   await test.step("1. elegir una zona", async () => {
     await page.goto("/")
-    // La primera vez en el celular, la apertura tapa la portada.
-    const apertura = page.getByRole("dialog", { name: "Bienvenida a Changuito" })
-    await revisarPantalla(vigia, "Apertura")
-    await apertura.getByRole("button", { name: "Saltar" }).click()
-    await expect(apertura).toBeHidden()
+    // La primera vez en el celular, la pagina empieza con la bienvenida.
+    const bienvenida = page.getByRole("region", { name: "Bienvenida a Changuito" })
+    await revisarPantalla(vigia, "Bienvenida")
+    await bienvenida.getByRole("button", { name: "Saltar" }).click()
+    await expect(bienvenida).toHaveCount(0)
     await revisarPantalla(vigia, "Portada sin zona")
     await elegirZona(page)
     await revisarPantalla(vigia, "Portada con zona")
+  })
+
+  await test.step("1b. la promo destacada y todo lo de un súper", async () => {
+    const promos = page.getByRole("region", { name: "Promos por supermercado" })
+    await expect(promos.getByRole("group", { name: /^Mejores promos de/ })).toBeVisible()
+    await expect(promos.getByRole("button", { name: /^Agrega(r|da)$/ })).toBeInViewport()
+    await page.getByRole("link", { name: /^Ver todo lo de/ }).click()
+    await expect(page.getByRole("heading", { name: /^Promos de/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Avisame/ }).first()).toBeVisible()
+    await revisarPantalla(vigia, "Todo lo de un súper")
   })
 
   await test.step("2. armar una lista escribiendo 5 productos", async () => {
