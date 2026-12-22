@@ -46,3 +46,23 @@ describe("panel-oscuro", () => {
     expect(contraste(color, baldosa)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("colores del estilo nuevo (estilo-nuevo-e-inicio)", () => {
+  // El valor del modo oscuro es la segunda definicion; si no hay, vale la primera.
+  const enModo = (nombre: string, oscuro: boolean): RGB => {
+    const todos = [...css.matchAll(new RegExp(`--color-${nombre}: (#[0-9a-f]{6});`, "g"))].map((m) => m[1]);
+    if (todos.length === 0) throw new Error(`falta --color-${nombre}`);
+    return hex(todos[oscuro ? todos.length - 1 : 0]);
+  };
+
+  it.each([false, true])("lima y sobre-lima llegan a AA (oscuro: %s)", (oscuro) => {
+    const lima = enModo("lima", oscuro);
+    expect(contraste(lima, enModo("campo", oscuro))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(lima, enModo("panel", oscuro))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(enModo("sobre-lima", oscuro), lima)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([false, true])("el blanco sobre la marca plena y el campo llega a AA (oscuro: %s)", (oscuro) => {
+    for (const fondo of ["marca", "campo"]) expect(contraste([255, 255, 255], enModo(fondo, oscuro))).toBeGreaterThanOrEqual(4.5);
+  });
+});

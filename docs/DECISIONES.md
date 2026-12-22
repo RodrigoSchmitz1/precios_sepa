@@ -3629,3 +3629,17 @@ Al guardar un ticket de súper con foto, el resultado tapa la pantalla y se cier
 - **Sin "Compartir mi ahorro"** en el ticket (nada de compartir sin premio). Queda en el cierre de mes de Tu mes.
 - **Cada mensaje de puntos se ve en un solo lugar:** en el resultado de su gasto o, si se cerró antes de la respuesta, junto al botón de la foto.
 - **Medido** (build de producción, Chrome con la CPU 6 veces más lenta): el resultado no tiene cuadros de más de 50 ms; la lectura tiene algunos de 67 a 117 ms, y el toque en "guardar" tarda unos 250 ms, igual que antes de este cambio. Falta probar en un Android de gama baja.
+
+## 2026-12-22 — Estilo nuevo e Inicio (openspec estilo-nuevo-e-inicio)
+
+La maqueta de referencia es `docs/maquetas/estilo/index.html`.
+
+- **Iconos:** Lucide en vez de emojis, con un solo grosor (`Icono.tsx`). `emojis.test.ts` falla si vuelve un emoji en los archivos ya limpios; la lista de pendientes solo se achica.
+- **Letra de las cifras:** Sofia Sans Extra Condensed 800, pedida solo con los caracteres que usan los precios (3,5 kB).
+- **Color:** violeta pleno en vez del degradé, y lima solo para el ahorro y el descuento. Al quitar el degradé, axe pudo medir el contraste y aparecieron textos blancos ilegibles: `fondo-marca` usa el violeta de `campo` (más oscuro en modo oscuro) y los recuadros encima oscurecen en vez de aclarar.
+- **Barra del celular:** Inicio, Gastos, Escanear, Fitness y Mi compra (o Comunidad, si está visible). Tarjeta pasa a Más.
+- **Ficha de una promo:** crece desde la tarjeta. No compara con farmacias ni con precios no creíbles. La evidencia del descuento se ve en la ficha y ya no en la tarjeta.
+- **Motion se carga aparte,** con la ficha (38,8 kB comprimido). El inicial pasó de 680,07 a 694,14 kB (198,48 a 204,17 kB comprimido).
+- **Fotos que faltan:** un 404 de `/api/fotos/` es esperado (se ve un icono) y las reglas estrictas de e2e lo dejan pasar.
+- **Medido** (build de producción, Chromium sin pantalla, CPU 6 veces más lenta): abrir y cerrar la ficha tiene cuadros de más de 50 ms, con y sin animación (sin animación, de 100 a 380 ms). Rodrigo decidió que siga creciendo desde la tarjeta en vez de pasar a fundido. Falta probarlo en un teléfono.
+- **Fallo anterior a este cambio:** el paso 4 de `ciclo.spec.ts` no encuentra la entidad del banco en la lista, también sin este cambio.

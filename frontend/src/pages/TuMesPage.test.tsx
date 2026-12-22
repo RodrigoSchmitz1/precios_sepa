@@ -141,7 +141,7 @@ describe("Tu mes", () => {
     act(() => contenedor.querySelector<HTMLButtonElement>("button[aria-controls='hoja-mas']")!.click());
     const primero = contenedor.querySelector("#hoja-mas a")!;
     expect(primero.getAttribute("href")).toBe("/mes");
-    expect(primero.textContent).toBe("🗓️Tu mes");
+    expect(primero.textContent).toBe("Tu mes");
   });
 });
 

@@ -3,6 +3,8 @@ import { NavLink, useLocation } from "react-router";
 import { MENU_MAS, rutaDeMas } from "../utils/secciones";
 import { InterruptorDatosAnonimos } from "./DatosAnonimos";
 import { useCuenta } from "../contexto/cuenta";
+import { CircleUser, UserRound } from "lucide-react";
+import Icono from "./Icono";
 
 /*
   "Mas", arriba a la derecha en el celular (openspec app-para-el-usuario).
@@ -10,7 +12,7 @@ import { useCuenta } from "../contexto/cuenta";
   libera el lugar del centro de la barra para el boton de cargar un ticket.
   La hoja con las demas secciones sigue siendo la misma.
 */
-export default function BotonMas() {
+export default function BotonMas({ sobreCampo = false }: { sobreCampo?: boolean }) {
   const { pathname } = useLocation();
   // La hoja recuerda en que pagina se abrio: al navegar a otra queda cerrada sola.
   const [abiertaEn, setAbiertaEn] = useState<string | null>(null);
@@ -38,11 +40,11 @@ export default function BotonMas() {
         aria-controls="hoja-mas"
         aria-current={enMas ? "page" : undefined}
         onClick={() => setAbiertaEn(abierta ? null : pathname)}
-        className={`sm:hidden shrink-0 grid place-items-center w-11 h-11 rounded-full text-xl ${
-          enMas || abierta ? "bg-marca-tenue text-marca" : "text-tinta-media"
+        className={`sm:hidden shrink-0 grid place-items-center w-11 h-11 rounded-full ${
+          sobreCampo ? "bg-white/15 text-white focus-visible:outline-lima" : enMas || abierta ? "bg-marca-tenue text-marca" : "bg-papel-hundido text-tinta"
         }`}
       >
-        <span aria-hidden="true">☰</span>
+        <Icono de={UserRound} />
       </button>
       {abierta && (
         <div className="sm:hidden fixed inset-0 z-[1250]" role="presentation">
@@ -69,7 +71,7 @@ export default function BotonMas() {
                       `flex items-center gap-3 min-h-12 rounded-2xl px-3 text-base font-semibold ${isActive ? "bg-marca-tenue text-marca" : "text-tinta"}`
                     }
                   >
-                    <span aria-hidden="true" className="text-xl">{s.icono}</span>
+                    <Icono de={s.icono} />
                     {s.nombre}
                   </NavLink>
                 </li>
@@ -82,7 +84,7 @@ export default function BotonMas() {
                     onClick={() => setAbiertaEn(null)}
                     className="flex items-center gap-3 min-h-12 rounded-2xl px-3 text-base font-semibold text-tinta"
                   >
-                    <span aria-hidden="true" className="text-xl">👤</span>
+                    <Icono de={CircleUser} />
                     {cuenta ? `Tu cuenta · ${cuenta.nombre}` : "Tu cuenta"}
                   </NavLink>
                 </li>

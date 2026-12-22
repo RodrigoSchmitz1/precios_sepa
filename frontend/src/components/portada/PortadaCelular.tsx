@@ -1,29 +1,66 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
+import { ChevronRight, Search } from "lucide-react";
 import BloqueAvisos from "../BloqueAvisos";
+import Icono from "../Icono";
+import FraseDeAhorro from "./FraseDeAhorro";
+import PromoDeInicio from "./PromoDeInicio";
+import SupersEnFila from "./SupersEnFila";
+import { cargarFicha, fichaCargada, FichaDePromo } from "./cargarFicha";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
 import { useZona } from "../../contexto/zona";
 import type { EstadoVidriera } from "../../contexto/useVidriera";
-import type { PromoVidriera } from "../../types";
-import { ahorroDelMes } from "../../utils/ahorroDelMes";
-import { formatearPesos } from "../../utils/formato";
-import { hoyEnArgentina } from "../../utils/gastos";
-import { leerGastosPropios } from "../../utils/tuMes";
-import { EVIDENCIA } from "../../utils/evidencia";
-import { etiquetaMayorista } from "../../utils/mayoristas";
-import { TEXTO_TIENDA_ONLINE } from "../../utils/origenPrecio";
+import { aclaracionesDeCompra } from "../../utils/aclaracionesDePromo";
 import { slugRubro } from "../../utils/rubros";
-import { nombreLegible } from "../../utils/texto";
 
-/** Cuantas promos del super elegido se ven en la portada; el resto, en su pagina. */
-const PROMOS_A_LA_VISTA = 3;
+/** Cuantas promos del super elegido se ven en Inicio; el resto, en su pagina. */
+const PROMOS_A_LA_VISTA = 6;
+
+const CARRUSEL = "flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 pt-2.5 pb-1 [scrollbar-width:none]";
+
+function Fila({ a, children }: { a: string; children: React.ReactNode }) {
+  return (
+    <Link to={a} viewTransition className="mx-5 mt-3 flex min-h-12 items-center justify-between gap-3 border-t border-linea font-bold text-tinta">
+      <span>{children}</span>
+      <Icono de={ChevronRight} />
+    </Link>
+  );
+}
+
+/* La forma de lo que viene, para que al llegar las promos nada salte. */
+function Cargando() {
+  return (
+    <div role="status">
+      <span className="sr-only">Cargando promos…</span>
+      <div aria-hidden="true">
+        <div className="mt-3 flex h-12 items-center gap-[22px] px-5">
+          {[72, 40, 84].map((w) => (
+            <span key={w} className="h-4 rounded bg-papel-hundido" style={{ width: w }} />
+          ))}
+        </div>
+        <div className="flex gap-3 overflow-hidden px-5 pt-2.5 pb-1">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="w-[172px] shrink-0">
+              <div className="h-[172px] rounded-[18px] bg-papel-hundido [@media(max-height:760px)]:h-[150px]" />
+              <div className="mt-[11px] mb-[7px] h-[38px] rounded bg-papel-hundido" />
+              <div className="h-[34px] w-28 rounded bg-papel-hundido" />
+              <div className="mt-1.5 h-4" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /*
-  La portada liviana del celular: buscador, los supermercados en una fila y solo
-  las promos del elegido. Los datos son los de la vidriera (useVidriera).
+  Inicio, la portada del celular (openspec estilo-nuevo-e-inicio): el ahorro y el
+  buscador sobre violeta, los super en fila y las promos del elegido. Los datos
+  son los de la vidriera (useVidriera).
 */
 export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
   const { zona } = useZona();
+  const tiendaOnline = useCadenasTiendaOnline();
   const navegar = useNavigate();
   const [texto, setTexto] = useState("");
   const [elegida, setElegida] = useState("");
@@ -31,124 +68,86 @@ export default function PortadaCelular({ vidriera, error }: EstadoVidriera) {
   // Al cambiar de zona puede no estar mas la elegida: se muestra la primera.
   const actual = cadenas.find((c) => c.cadena === elegida) ?? cadenas[0];
 
+  // La ficha abierta va en la direccion (/?ver=<id>), asi "atras" la cierra.
+  const ver = useSearchParams()[0].get("ver");
+  const tocada = (useLocation().state as { cadena?: string } | null)?.cadena;
+  // Primero la del super desde el que se toco: el mismo producto puede estar en promo en varios.
+  const enOrden = [...cadenas].sort((a, b) => Number(b.cadena === (tocada ?? actual?.cadena)) - Number(a.cadena === (tocada ?? actual?.cadena)));
+  const abierta = ver ? enOrden.flatMap((c) => c.promos).find((p) => p.id_producto === ver) ?? null : null;
+
+  // Motion se baja cuando el navegador queda libre, despues de pintar Inicio.
+  const [precargada, setPrecargada] = useState(false);
+  // Crece solo si se toco una tarjeta con la ficha ya bajada; con un link directo, no.
+  const [crece, setCrece] = useState(false);
+  useEffect(() => {
+    const bajar = () => void cargarFicha().then(() => setPrecargada(true));
+    if (typeof window.requestIdleCallback === "function") {
+      const pedido = window.requestIdleCallback(bajar, { timeout: 4000 });
+      return () => window.cancelIdleCallback(pedido);
+    }
+    const espera = window.setTimeout(bajar, 1500);
+    return () => window.clearTimeout(espera);
+  }, []);
+
   function buscar(e: FormEvent) {
     e.preventDefault();
     const consulta = texto.trim();
     if (consulta.length >= 2) navegar(`/mismo-producto?q=${encodeURIComponent(consulta)}`);
   }
 
+  // Un link directo a una promo que ya no esta: el producto completo la reemplaza.
+  if (ver && !abierta && (vidriera || error)) return <Navigate to={`/mismo-producto?p=${encodeURIComponent(ver)}`} replace />;
+
   return (
     <div>
-      <form role="search" onSubmit={buscar} className="flex items-center gap-2 rounded-2xl bg-papel p-1.5 pl-4 shadow-tarjeta">
-        <span aria-hidden="true">🔍</span>
-        <input
-          type="search"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscá yerba, aceite, leche…"
-          aria-label="Buscar un producto"
-          className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-tinta placeholder:text-tinta-suave focus:outline-none"
-        />
-        <button type="submit" className="shrink-0 rounded-xl fondo-marca px-4 py-2.5 text-sm font-bold text-white">
-          Buscar
-        </button>
-      </form>
+      <div className="bg-campo text-white px-5 pt-1 pb-[18px] [@media(max-height:760px)]:pb-4">
+        <FraseDeAhorro />
+        <form
+          role="search"
+          onSubmit={buscar}
+          className="mt-5 flex h-[52px] items-center gap-2.5 rounded-[14px] bg-white px-3.5 text-sobre-lima focus-within:outline-3 focus-within:outline-lima [@media(max-height:760px)]:mt-3.5"
+        >
+          <Icono de={Search} />
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Buscá yerba, aceite, leche…"
+            aria-label="Buscar un producto"
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold placeholder:text-[#625e7c] focus:outline-none"
+          />
+        </form>
+      </div>
 
-      <LineaDeAhorro />
-
-      <div className="mt-4">
+      <div className="px-5 pt-4 empty:hidden">
         <BloqueAvisos zona={zona} />
       </div>
 
-      {error && <p className="mt-4 text-sm text-alerta">No se pudieron cargar las promos: {error}</p>}
-      {!vidriera && !error && <p role="status" className="mt-4 text-sm text-tinta-suave">Cargando promos…</p>}
-      {vidriera && !actual && <p className="mt-4 text-sm text-tinta-suave">No encontramos promos vigentes. Probá con otra zona.</p>}
+      {error && <p role="alert" className="mt-4 px-5 text-sm text-alerta">No se pudieron cargar las promos: {error}</p>}
+      {!vidriera && !error && <Cargando />}
+      {vidriera && !actual && <p className="mt-4 px-5 text-sm text-tinta-media">No encontramos promos vigentes. Probá con otra zona.</p>}
 
       {actual && (
-        <section aria-label="Promos por supermercado" className="mt-4">
-          <div className="flex gap-5 overflow-x-auto border-b border-linea-fuerte [scrollbar-width:none]">
-            {cadenas.map((c) => {
-              const activa = c === actual;
-              return (
-                <button
-                  key={c.cadena}
-                  type="button"
-                  aria-pressed={activa}
-                  onClick={() => setElegida(c.cadena)}
-                  className={`shrink-0 whitespace-nowrap border-b-[3px] pb-2.5 pt-1 text-base font-extrabold ${activa ? "border-marca text-tinta" : "border-transparent text-tinta-suave"}`}
-                >
-                  {c.cadena}
-                </button>
-              );
-            })}
-          </div>
-          <ul>
+        <section aria-label="Promos por supermercado">
+          <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={setElegida} />
+          {/* La clave es la cadena: al cambiar, la fila arranca desde la primera. */}
+          <ul key={actual.cadena} aria-label={`Promos de ${actual.cadena}`} className={`${CARRUSEL}${elegida ? " entra-fila" : ""}`}>
             {actual.promos.slice(0, PROMOS_A_LA_VISTA).map((p, i) => (
-              <li key={`${p.id_producto}-${i}`} className="border-b border-linea-fuerte">
-                <FilaDePromo promo={p} />
-              </li>
+              <PromoDeInicio key={`${p.id_producto}-${i}`} promo={p} aclaraciones={aclaracionesDeCompra(p, tiendaOnline)} primera={i < 2} alTocar={() => setCrece(fichaCargada())} />
             ))}
           </ul>
-          <Link to={`/promos/super/${slugRubro(actual.cadena)}`} className="mt-3 inline-block py-1 text-sm font-extrabold text-marca">
-            Ver todo lo de {actual.cadena} →
-          </Link>
+          <Fila a={`/promos/super/${slugRubro(actual.cadena)}`}>Ver todo lo de {actual.cadena}</Fila>
         </section>
       )}
 
-      <Link to="/ofertas" viewTransition className="mt-6 mb-6 block rounded-2xl border border-linea-fuerte bg-papel px-4 py-3.5 text-center text-sm font-bold text-tinta">
-        Todas las ofertas →
-      </Link>
-    </div>
-  );
-}
+      <Fila a="/ofertas">Todas las ofertas</Fila>
 
-/* Tu ahorro en una linea: lo de tus tickets del mes si ya hay, o la pregunta. El detalle esta en /ofertas. */
-function LineaDeAhorro() {
-  const mes = hoyEnArgentina().slice(0, 7);
-  const ahorrado = ahorroDelMes(leerGastosPropios().filter((g) => g.fecha.startsWith(mes))).total;
-  return (
-    <Link to="/ofertas" viewTransition className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-ahorro-tenue px-4 text-sm font-bold text-tinta">
-      {ahorrado > 0 ? (
-        <span>
-          Este mes ahorraste <strong className="numero text-ahorro">{formatearPesos(Math.round(ahorrado))}</strong>
-        </span>
-      ) : (
-        <span>¿Cuánto podés ahorrar esta semana?</span>
+      {(precargada || abierta) && (
+        <Suspense fallback={null}>
+          <FichaDePromo promo={abierta} aclaraciones={abierta ? aclaracionesDeCompra(abierta, tiendaOnline) : []} crece={crece} />
+        </Suspense>
       )}
-      <span aria-hidden="true" className="text-ahorro">→</span>
-    </Link>
-  );
-}
-
-function FilaDePromo({ promo }: { promo: PromoVidriera }) {
-  const tiendaOnline = useCadenasTiendaOnline();
-  // Las mismas aclaraciones que la tarjeta de promo: de donde sale y como se compra.
-  const aclaraciones = [
-    etiquetaMayorista(promo),
-    tiendaOnline.has(promo.cadena) ? TEXTO_TIENDA_ONLINE : null,
-    promo.requiere_compra_multiple ? "llevando varios" : null,
-    EVIDENCIA[promo.nivel_evidencia].texto,
-  ].filter(Boolean);
-  const contenido = (
-    <>
-      <span className="min-w-0">
-        <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-tinta">
-          {nombreLegible(promo.nombre ?? promo.descripcion, promo.marca)}
-        </span>
-        <span className="numero text-xs text-tinta-suave">
-          {formatearPesos(promo.precio_promo)} <s>{formatearPesos(promo.precio_lista)}</s>
-        </span>
-        <span className="block text-[11px] text-tinta-suave">{aclaraciones.join(" · ")}</span>
-      </span>
-      <span className="shrink-0 text-xl font-extrabold text-ahorro">−{Math.round(promo.descuento_pct)}%</span>
-    </>
-  );
-  const clase = "flex items-center justify-between gap-3 py-3.5";
-  return promo.id_producto ? (
-    <Link to={`/mismo-producto?p=${encodeURIComponent(promo.id_producto)}`} className={clase}>
-      {contenido}
-    </Link>
-  ) : (
-    <div className={clase}>{contenido}</div>
+    </div>
   );
 }

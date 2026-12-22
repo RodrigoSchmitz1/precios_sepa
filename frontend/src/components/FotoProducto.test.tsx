@@ -37,8 +37,15 @@ describe("FotoProducto", () => {
     expect(icono.style.width).toBe("52px");
   });
 
-  it("sin código, el ícono", () => {
+  it("sin código, un ícono del juego y no un emoji", () => {
     act(() => raiz.render(<FotoProducto idProducto={null} />));
     expect(contenedor.querySelector("img")).toBeNull();
+    expect(contenedor.querySelector("svg")).not.toBeNull();
+    expect(contenedor.textContent).toBe("");
+  });
+
+  it("sin foto, respeta el ícono de rubro que le pasan", () => {
+    act(() => raiz.render(<FotoProducto idProducto={null} icono="🥩" />));
+    expect(contenedor.textContent).toBe("🥩");
   });
 });

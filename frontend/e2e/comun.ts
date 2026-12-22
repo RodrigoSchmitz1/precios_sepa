@@ -15,7 +15,7 @@ export async function revisarPantalla(vigia: Vigia, pantalla: string) {
 
 /** Palermo (CABA): muchas cadenas, para que comparar tenga sentido todos los dias. */
 export async function elegirZona(page: Page) {
-  await page.getByRole("banner").getByRole("button", { name: /Elegí tu zona|Tu zona/ }).click()
+  await page.getByRole("banner").getByRole("button", { name: /Elegí tu (zona|barrio)|Tu zona/ }).click()
   const panel = page.getByRole("dialog", { name: "¿Dónde comprás?" })
   await panel.getByLabel("O buscá tu barrio o localidad").fill("Palermo")
   await panel.getByRole("list", { name: "Zonas encontradas" }).getByRole("button", { name: /^Palermo/ }).first().click()

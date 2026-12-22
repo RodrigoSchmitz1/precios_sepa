@@ -70,7 +70,7 @@ function Titular({ antetitulo, children, bajada, compacto = false }: Props) {
       <span aria-hidden="true" className="absolute -right-24 -top-40 w-[30rem] h-[30rem] rounded-full bg-white/[0.07]" />
       <span aria-hidden="true" className="absolute right-[18%] -bottom-40 w-72 h-72 rounded-full bg-white/[0.06]" />
       <div className="relative max-w-4xl mx-auto">
-      <p className={`inline-block text-xs font-bold text-white bg-white/15 rounded-full px-3 py-1 ${compacto ? "mb-2" : "mb-4"}`}>
+      <p className={`inline-block text-xs font-bold text-white bg-black/20 rounded-full px-3 py-1 ${compacto ? "mb-2" : "mb-4"}`}>
         {antetitulo}
       </p>
       {/*

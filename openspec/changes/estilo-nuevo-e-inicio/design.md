@@ -55,7 +55,7 @@ Motivación en `proposal.md`. Lo que condiciona el diseño:
 - [Quien usaba Tarjeta desde la barra no la encuentra] → queda segunda en "Más" y se registra la decisión.
 - [Con la lectura de fotos apagada, la barra no tiene el botón central] → es lo de hoy. Se verifica con cuatro y con cinco lugares.
 - [Una promo sin foto deja un hueco] → en el mismo recuadro va el icono del súper.
-- [`mix-blend-mode` y `clip-path` pesan en un teléfono viejo] → se mide con la CPU frenada 6 veces; si hay cuadros de más de 50 ms, la ficha entra con un fundido.
+- [`mix-blend-mode` y `clip-path` pesan en un teléfono viejo] → se mide con la CPU frenada 6 veces; si hay cuadros de más de 50 ms, la ficha entra con un fundido. Medido: los hay también sin animación, así que Rodrigo decidió que siga creciendo desde la tarjeta.
 - [Los tests y e2e nombran secciones viejas] → se actualizan en la misma tarea que el cambio.
 
 ## Migration Plan

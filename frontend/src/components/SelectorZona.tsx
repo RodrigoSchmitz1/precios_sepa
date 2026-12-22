@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ChevronDown, MapPin } from "lucide-react";
+import Icono from "./Icono";
+import { useEsCelular } from "../contexto/useEsCelular";
 import { useZona } from "../contexto/zona";
 import { formatearNumero } from "../utils/formato";
 import { nombreCadena } from "../utils/nombres";
@@ -14,7 +17,8 @@ import { EVENTO_ELEGIR_ZONA } from "../utils/eventoZona";
   panel sale desde abajo, al alcance del pulgar, con el campo en 16 px para que
   iOS no haga zoom.
 */
-function SelectorZona() {
+function SelectorZona({ sobreCampo = false }: { sobreCampo?: boolean }) {
+  const celular = useEsCelular();
   const { zona, zonas, lista, elegir, usarUbicacion, ubicando, errorUbicacion } = useZona();
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
@@ -66,13 +70,17 @@ function SelectorZona() {
         onClick={abrir}
         aria-haspopup="dialog"
         aria-expanded={abierto}
+        // En el celular es texto suelto, igual en todas las secciones; en la computadora, una pastilla.
         className={[
-          "flex items-center gap-1.5 min-w-0 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
-          zona ? "bg-marca-tenue text-marca" : "border border-linea-fuerte text-tinta-media hover:text-marca",
+          "flex items-center gap-1.5 min-w-0 transition-colors",
+          celular
+            ? `min-h-11 text-base font-bold ${sobreCampo ? "text-white focus-visible:outline-lima" : "text-tinta"}`
+            : `rounded-full px-3 py-1.5 text-sm font-semibold ${zona ? "bg-marca-tenue text-marca" : "border border-linea-fuerte text-tinta-media hover:text-marca"}`,
         ].join(" ")}
       >
-        <span aria-hidden="true">📍</span>
-        <span className="truncate">{zona ? rotuloZona(zona) : lista ? "Elegí tu zona" : "Tu zona"}</span>
+        <Icono de={MapPin} tam={celular ? 22 : 18} />
+        <span className="truncate">{zona ? rotuloZona(zona) : lista ? (celular ? "Elegí tu barrio" : "Elegí tu zona") : "Tu zona"}</span>
+        {celular && <Icono de={ChevronDown} tam={18} />}
       </button>
 
       {/* En un portal: adentro del encabezado (sticky, z-20) el panel quedaba
@@ -112,7 +120,7 @@ function SelectorZona() {
               disabled={ubicando || zonas.length === 0}
               className="w-full flex items-center justify-center gap-2 rounded-2xl fondo-marca text-white font-bold py-3 disabled:opacity-60"
             >
-              <span aria-hidden="true">📍</span>
+              <Icono de={MapPin} tam={20} />
               {ubicando ? "Buscando tu ubicación…" : "Usar mi ubicación"}
             </button>
             {errorUbicacion && (

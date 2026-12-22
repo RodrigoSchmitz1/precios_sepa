@@ -55,6 +55,17 @@
   --color-marca-borde: #cfc6ff;
   --color-celeste: #00b8c4;
 
+  /*
+    Estilo nuevo (openspec estilo-nuevo-e-inicio). El lima es del ahorro y los
+    descuentos sobre fondo violeta u oscuro: NUNCA texto sobre fondo claro (1,2:1);
+    ahi el ahorro sigue siendo --color-ahorro. "plato" queda claro tambien en modo
+    oscuro para que la foto con fondo blanco se integre con mix-blend-multiply.
+  */
+  --color-lima: #c8ff4d;
+  --color-sobre-lima: #14122b;
+  --color-campo: #5b3df5;
+  --color-plato: #eeebf8;
+
   /* --- Terracota = caro, alerta, error. Nunca decorativo. --- */
   --color-alerta: #d02a55;
   --color-alerta-tenue: #fde7ee;
@@ -154,6 +165,8 @@
     --color-marca-hover: #7f68ff;
     --color-marca-tenue: #26214f;
     --color-marca-borde: #4a3fa8;
+    --color-campo: #4529cf;
+    --color-plato: #e6e2f4;
     --color-alerta-tenue: #3d1a29;
     --color-aviso: #f0b94a;
     --color-aviso-tenue: #3a2d10;
@@ -190,6 +203,26 @@
   }
 }
 
+/*
+  Movimiento (openspec estilo-nuevo-e-inicio): tres curvas. Duraciones: 140 ms
+  para apretar, hasta 300 ms para lo comun y hasta 500 ms para capas.
+*/
+:root {
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);
+  --mueve: cubic-bezier(0.77, 0, 0.175, 1);
+  --hoja: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* La cifra de cartel: precios y ahorros grandes. Solo cifras, no palabras: la
+   letra baja con esos caracteres nada mas (ver index.html). */
+@utility cifra {
+  font-family: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.86;
+  white-space: nowrap;
+}
+
 /* Los titulos: misma letra que el texto, pero pesada y apretada. Va en base
    para que un font-semibold puesto a mano en un titulo lo pueda pisar. */
 @layer base {
@@ -199,9 +232,10 @@
   }
 }
 
-/* El degrade de la marca: cabecera de cada pagina y botones principales. */
+/* El violeta de la marca, pleno: cabecera de cada pagina y botones principales.
+   Es el de "campo": en modo oscuro baja para que el texto blanco al 85 % se lea. */
 @utility fondo-marca {
-  background-image: linear-gradient(120deg, #3b1fd6 0%, #5b3df5 50%, #1294c4 100%);
+  background-color: var(--color-campo);
 }
 
 /* El acento oscuro de Mis gastos y Tarjeta: no es un modo oscuro de la app. */
@@ -249,6 +283,22 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .aparece {
+    animation: none;
+  }
+}
+
+/* Inicio: la fila de promos de otro super entra de costado (openspec estilo-nuevo-e-inicio). */
+@keyframes entra-fila {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+.entra-fila {
+  animation: entra-fila 220ms var(--sale);
+}
+@media (prefers-reduced-motion: reduce) {
+  .entra-fila {
     animation: none;
   }
 }

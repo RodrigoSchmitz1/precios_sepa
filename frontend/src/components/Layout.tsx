@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Outlet, NavLink } from "react-router";
+import { Outlet, NavLink, useLocation, useSearchParams } from "react-router";
 import AvisoZona from "./AvisoZona";
 import AvisoDeLaApp from "./AvisoDeLaApp";
 import ProveedorZona from "./ProveedorZona";
@@ -14,15 +14,21 @@ import BotonMas from "./MenuMas";
 import AvisoDeshacer from "./AvisoDeshacer";
 import { HojaDatosAnonimos, LinkDatosAnonimos } from "./DatosAnonimos";
 import { SECCIONES } from "../utils/secciones";
+import { useEsCelular } from "../contexto/useEsCelular";
 
 function Layout() {
+  // Inicio (la portada del celular) lleva el encabezado sobre el violeta; el mapa es otra pantalla.
+  const [parametros] = useSearchParams();
+  const enInicio = useLocation().pathname === "/" && parametros.get("mapa") !== "1";
+  const celular = useEsCelular();
+  const sobreCampo = enInicio && celular;
   return (
     <ProveedorZona>
     <ProveedorCuenta>
     <ProveedorLista>
     <ProveedorSincronizar>
     <div className="min-h-screen bg-lienzo">
-      <header className="sticky top-0 z-20 bg-papel shadow-[0_1px_0_var(--color-linea)]">
+      <header className={`sticky top-0 z-20 ${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
         {/*
           El logo va pegado al borde izquierdo y no alineado con la columna de
           texto: un logo centrado en el contenedor del contenido se lee como un
@@ -30,7 +36,7 @@ function Layout() {
         */}
         <div className="px-5 sm:px-7 h-16 sm:h-[4.5rem] flex items-center justify-between gap-3 sm:gap-6">
           <div className="flex items-center gap-3 min-w-0">
-          <NavLink to="/" className="flex items-center gap-2.5 shrink-0" aria-label="Changuito, inicio">
+          <NavLink to="/" className="hidden sm:flex items-center gap-2.5 shrink-0" aria-label="Changuito, inicio">
             {/*
               El chango, dibujado y no una imagen: son cuatro trazos, pesa cero y
               toma el color del texto, asi que no hay que mantener un PNG por
@@ -51,7 +57,7 @@ function Layout() {
             <span className="font-display text-xl sm:text-2xl leading-none text-tinta">Changuito</span>
           </NavLink>
           {/* La zona del usuario, en todas las paginas (zona compartida, 2026-11). */}
-          <SelectorZona />
+          <SelectorZona sobreCampo={sobreCampo} />
           </div>
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
 
@@ -84,12 +90,13 @@ function Layout() {
           </nav>
           {/* Tu lista, en la computadora; en el celular esta en la barra (app-para-el-usuario). */}
           <AccesoLista />
-          <BotonMas />
+          <BotonMas sobreCampo={sobreCampo} />
           </div>
         </div>
       </header>
 
-      <main className="py-10 px-5">
+      {/* Inicio va de borde a borde: el violeta sigue al encabezado. */}
+      <main className={sobreCampo ? "pb-4" : "py-10 px-5"}>
         <AvisoDeLaApp />
         <AvisoZona />
         <Suspense

@@ -111,7 +111,7 @@ export function TarjetaEjemplo({
     return (
       <Link
         to={destino}
-        className="flex items-center justify-between gap-2 rounded-2xl bg-white/12 border border-white/25 px-3 py-2.5 text-white"
+        className="flex items-center justify-between gap-2 rounded-2xl bg-black/15 border border-white/25 px-3 py-2.5 text-white"
       >
         <span className="min-w-0">
           <span className="block text-sm font-bold leading-snug">Mismo producto, distinto precio</span>
@@ -127,7 +127,7 @@ export function TarjetaEjemplo({
   return (
     <Link
       to={destino}
-      className="block rounded-[1.75rem] bg-white/12 border border-white/25 backdrop-blur-md p-5 sm:p-6 text-white hover:bg-white/16 transition-colors"
+      className="block rounded-[1.75rem] bg-black/15 border border-white/25 backdrop-blur-md p-5 sm:p-6 text-white hover:bg-black/20 transition-colors"
     >
       <p className="text-sm font-semibold text-white/85 line-clamp-1">{nombre}</p>
       <p className="font-display text-5xl sm:text-6xl leading-none mt-2">+{Math.round(pct)}%</p>
@@ -256,8 +256,8 @@ function Presentacion({ ofertas, enMedio, despues }: { ofertas?: ReactNode; enMe
     <section className="mb-12" aria-labelledby="titulo-portada">
       {/* A sangre, como la cabecera de las otras paginas (ver Titular). */}
       <div className="relative overflow-hidden fondo-marca -mt-10 mx-[calc(50%-50vw)] px-5 pt-6 sm:pt-12 pb-6 sm:pb-10 rounded-b-[2.5rem]">
-        <span aria-hidden="true" className="absolute -right-24 -top-40 w-[32rem] h-[32rem] rounded-full bg-white/[0.07]" />
-        <span aria-hidden="true" className="absolute right-[30%] -bottom-44 w-80 h-80 rounded-full bg-white/[0.06]" />
+        <span aria-hidden="true" className="absolute -right-24 -top-40 w-[32rem] h-[32rem] rounded-full bg-black/[0.08]" />
+        <span aria-hidden="true" className="absolute right-[30%] -bottom-44 w-80 h-80 rounded-full bg-black/[0.07]" />
         <div className="relative max-w-6xl mx-auto grid lg:grid-cols-2 gap-3 lg:gap-x-12 items-start">
           <h1 id="titulo-portada" className="sr-only">
             Comprá mejor: cuánto podés ahorrar

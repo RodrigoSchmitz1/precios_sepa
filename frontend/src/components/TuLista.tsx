@@ -371,7 +371,7 @@ function TuLista({ lista, onCambiarCantidad, onQuitar, onVaciar, onVer, onCambia
           </p>
           {tiendaOnline.has(barata.cadena) && <p className="text-xs text-white/85">{TEXTO_TIENDA_ONLINE}</p>}
           {siguiente && comparacion !== "sin_comparacion" && (
-            <p className="mt-2 inline-block rounded-full bg-white/20 px-3 py-1 text-xs sm:text-sm font-bold">
+            <p className="mt-2 inline-block rounded-full bg-black/20 px-3 py-1 text-xs sm:text-sm font-bold">
               {comparacion === "ahorro"
                 ? `${formatearPesos(diferencia)} menos que en ${siguiente.cadena}`
                 : `Casi lo mismo que en ${siguiente.cadena}: ${formatearPesos(diferencia)} de diferencia`}
