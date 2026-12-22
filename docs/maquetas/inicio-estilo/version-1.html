@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Inicio de Changuito: las figuritas</title>
+<meta name="claude:search" content="Maqueta navegable del Inicio de la app Changuito en tamaño de celular. Cada promo de supermercado es una figurita que se pasa con el dedo y se despega al agregarla a la compra; el color de la pantalla y el descuento gigante cambian con cada una. Abajo, el ahorro del mes y una vidriera de productos en movimiento.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+/*
+  Maqueta del Inicio mejorado (2026-12-22). No es codigo de la app.
+  Una idea: cada promo es una figurita. Se pasa con el dedo y al agregarla se despega.
+  Ideas de 21st.dev, reescritas: Sticker Peel (47447, louisstudios), Edge Blur Marquee Hero
+  (53755, cycloto), Card Fan Carousel (14896, aayush-duhan) y Number Ticker (21513, shadcnspace).
+*/
+:root{color-scheme:light dark;--sale:cubic-bezier(.23,1,.32,1);--mueve:cubic-bezier(.77,0,.175,1);--hoja:cubic-bezier(.32,.72,0,1);
+  --rebote:linear(0,.35 18%,1 36%,.86 46%,.82 52%,.86 58%,1 70%,.97 78%,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:#dcd8ec;color:#17142e;font:500 16px/1.4 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,#5b3df5);outline-offset:2px}
+.cifra{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:.86;white-space:nowrap}
+main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:30px;line-height:1.08;letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+#panel fieldset{border:0;padding:0;margin:0 0 18px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#17142e;font-size:14px;font-weight:700}
+.ops button[aria-pressed=true]{background:#5b3df5;color:#fff}#panel p{font-size:13px;margin:0;max-width:34ch}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+  --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--hundido:#f0edf9;--marca-texto:#4a2de0;background:var(--papel);color:var(--tinta);display:flex;flex-direction:column}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1d1a35;--marca-texto:#ab9cff}
+
+/* ---- la hoja del album ---- */
+#rueda{flex:1;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;container-type:size}
+#rueda::-webkit-scrollbar,#supers::-webkit-scrollbar{display:none}
+#escena{--tinta-e:#fff;--cifra-e:#c8ff4d;position:relative;height:clamp(440px,100cqh - 146px,640px);display:flex;flex-direction:column;color:var(--tinta-e);overflow:hidden;isolation:isolate;--foco:currentColor}
+.fondo{position:absolute;inset:0;z-index:-1}
+.arriba{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 0}
+.arriba button{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700}.arriba .yo{width:44px;justify-content:center;border-radius:50%;background:color-mix(in srgb,currentColor 15%,transparent)}
+#supers{position:relative;display:flex;gap:22px;overflow-x:auto;padding:0 20px;scrollbar-width:none;flex:none}
+#supers button{flex:none;min-height:46px;font-weight:800;font-size:17px;opacity:.88;transition:opacity .18s}#supers button[aria-pressed=true]{opacity:1}
+#raya{position:absolute;left:0;bottom:5px;height:4px;width:100px;background:currentColor;transform-origin:0 50%;transition:transform .28s var(--mueve)}
+#escena,#vidriera,#capa .grande{-webkit-user-select:none;user-select:none}
+#aire{flex:1;position:relative;touch-action:pan-y;cursor:grab;min-height:200px}#aire:active{cursor:grabbing}
+#pct{pointer-events:none;position:absolute;inset:6px 0 auto;display:flex;justify-content:center;color:var(--cifra-e);transition:color .25s;font-size:var(--cuerpo,230px)}
+.rollo{display:block;height:.8em;overflow:hidden}.rollo span{display:block;transition:transform .62s var(--sale)}.rollo i{display:block;font-style:normal;height:.8em;line-height:.8em}
+#pct>b{font-weight:800;line-height:.8em;height:.8em}
+.fig{position:absolute;left:50%;top:var(--cy);width:var(--lado);height:var(--lado);margin:calc(var(--lado)/-2);will-change:transform;contain:layout style}
+.fig div,.fig img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.fig .hueco{display:none;opacity:.2;background:currentColor;-webkit-mask:var(--sil) 0/100% 100%;mask:var(--sil) 0/100% 100%}
+.fig[data-ida] .hueco{display:block}.fig[data-ida] .cuerpo{visibility:hidden}
+.fig .tilde{display:none;place-items:center;color:var(--tinta-e)}.fig .tilde svg{width:64px;height:64px;stroke-width:2.6}.fig[data-ida] .tilde{display:grid}
+.fig .flota{animation:flota 4.6s ease-in-out infinite alternate;animation-play-state:paused}.fig[data-frente] .flota{animation-play-state:running}
+@keyframes flota{from{transform:rotate(-2.6deg) translateY(3px)}to{transform:rotate(2.6deg) translateY(-7px)}}
+.brillo{-webkit-mask:var(--sil) 0/100% 100%;mask:var(--sil) 0/100% 100%;overflow:hidden}
+.fig:not([data-frente]) .brillo{display:none}
+.brillo::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,#0000 42%,rgb(255 255 255/.75) 50%,#0000 58%);transform:translateX(-60%)}
+
+/* despegar: un cuadrado girado; el frente se recorta en el pliegue y el dorso es su reflejo */
+.pliegue{inset:-22%!important;width:auto!important;height:auto!important;transform:rotate(-24deg)}
+.pliegue>div{overflow:hidden}.pliegue .recto{inset:auto!important;left:15.28%!important;top:15.28%!important;width:69.44%!important;height:69.44%!important;transform:rotate(24deg)}
+.dorso .recto{background:linear-gradient(200deg,#fff 30%,#cfcbe2);-webkit-mask:var(--sil) 0/100% 100%;mask:var(--sil) 0/100% 100%}
+
+#datos{padding:0 20px 14px;flex:none}
+#progreso{display:flex;gap:5px;height:4px;margin-bottom:12px}#progreso i{flex:1;background:currentColor;opacity:.28;transition:opacity .2s,flex .35s var(--sale)}#progreso i.si{opacity:1;flex:2.4}
+#ficha-corta b{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:18px;font-weight:800;letter-spacing:-.02em}
+#ficha-corta small{display:block;font-size:13px;font-weight:600;margin:1px 0 8px}
+.compra{display:flex;justify-content:space-between;align-items:center;gap:12px}.precio{display:flex;align-items:flex-end;gap:8px}.precio .cifra{font-size:66px}.precio s{font-size:15px;font-weight:600;line-height:1.1}
+#agregar{flex:none;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:54px;padding:0 20px 0 16px;border-radius:16px;background:#14122b;color:#fff;font-weight:800;font-size:16px;transition:transform .14s var(--sale)}
+#agregar:active,.fila:active{transform:scale(.96)}
+
+.buscar{display:flex;align-items:center;gap:10px;margin:14px 20px;background:var(--hundido);border-radius:14px;padding:0 14px;height:52px}
+.buscar input{flex:1;border:0;background:none;font:600 16px Manrope,sans-serif;color:inherit;outline:0;height:100%}.buscar input::placeholder{color:var(--media);opacity:1}.buscar:focus-within{outline:3px solid #5b3df5}
+#banda{display:block;width:100%;background:#c8ff4d;color:#14122b;padding:16px 20px 14px;--foco:#14122b}
+#banda>span{display:flex;justify-content:space-between;font-size:17px;font-weight:700}#banda .cifra{font-size:104px;margin:8px 0 8px -2px;display:flex}#banda small{font-size:14px;font-weight:600}
+#banda .rollo,#banda .cifra>b{height:.8em;line-height:.8em}#banda .rollo span{transition-duration:1s}
+#banda p{font-size:25px;line-height:1.14;font-weight:800;letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
+.boton{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 18px;border-radius:14px;background:#14122b;color:#fff;font-weight:800}
+#vidriera{position:relative;background:#14123a;color:#fff;padding:26px 0 22px;--foco:#c8ff4d;overflow:hidden}
+#vidriera h2{font-size:27px;line-height:1.1;letter-spacing:-.03em;margin:0 20px 6px;text-wrap:balance}
+#lente{display:block;width:100%;height:290px;touch-action:pan-y;cursor:grab}
+.fila{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 40px);margin:8px 20px 0;min-height:56px;padding:0 18px;border-radius:16px;background:#c8ff4d;color:#14122b;font-weight:800;transition:transform .14s var(--sale)}
+
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:relative;z-index:3}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}
+#barra [aria-current]{color:var(--marca-texto)}#barra [aria-current] svg{fill:color-mix(in srgb,currentColor 22%,transparent)}
+#barra .escanear{color:var(--tinta)}#barra .escanear i{display:grid;place-items:center;width:62px;height:62px;border-radius:20px;background:#5b3df5;color:#fff;margin-top:-14px;box-shadow:0 0 0 5px var(--papel)}.escanear svg{width:30px;height:30px}
+#chango{position:relative;display:grid}#cuenta{position:absolute;right:-11px;top:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#14122b;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}#cuenta:empty{display:none}
+#tel[data-t=dark] #cuenta{background:#c8ff4d;color:#14122b}
+#vuelo{position:absolute;left:0;top:0;z-index:4;pointer-events:none}#vuelo img{display:block;width:100%;height:100%}
+
+/* ---- la ficha ---- */
+#capa{position:absolute;inset:0;z-index:5;visibility:hidden;overflow:hidden}#capa .color{position:absolute;inset:0}
+#capa .volver{position:absolute;left:14px;top:14px;width:48px;height:48px;border-radius:50%;background:#fff;color:#14122b;display:grid;place-items:center;z-index:2}
+#capa .baja{position:absolute;right:16px;top:22px;font-size:84px}
+#capa .grande{position:absolute;left:36%;top:44px;width:270px;height:270px;margin-left:-135px;z-index:1}
+#hoja{position:absolute;inset:288px 0 0;background:var(--papel);color:var(--tinta);padding:26px 20px 20px;border-radius:26px 26px 0 0;display:flex;flex-direction:column;overflow:auto}
+#hoja h2{font-size:21px;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}#hoja .precio .cifra{font-size:80px}#hoja .nota{font-size:13px;color:var(--media);margin:10px 0 0}
+.lugar{display:flex;justify-content:space-between;align-items:center;min-height:42px;border-top:1px solid var(--linea);font-weight:600}.lugar .cifra{font-size:27px}
+#hoja h3{font-size:16px;margin:20px 0 6px}#hoja .boton{justify-content:center;margin-top:auto;min-height:56px;flex:none;background:#5b3df5;font-size:17px}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#17142e;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}#panel details{padding-bottom:1px}
+  #tel{width:100%;height:calc(100dvh - 45px);border-radius:0;box-shadow:none}}
+@media(min-width:761px){#panel summary{display:none}}
+@container(max-height:560px){.precio .cifra{font-size:56px}.arriba{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="panel">
+    <h1>Inicio: las promos son figuritas</h1>
+    <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+      <fieldset><legend>Quién entra</legend><div class="ops" data-op="quien"><button data-v="ahorro">Con ahorro</button><button data-v="nuevo">Primera vez</button></div></fieldset>
+      <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
+      <p class="largo">Pasá las figuritas, cambiá de súper, tocá una y agregala. Después bajá. Las promos son las de hoy en Palermo, con los nombres emprolijados; el ahorro y los precios en otros súper son de ejemplo.</p>
+    </details>
+  </section>
+  <div id="tel">
+    <div id="rueda">
+      <section id="escena" aria-label="Promos por supermercado">
+        <div class="fondo"></div>
+        <div class="arriba"><button id="zona"></button><button class="yo" aria-label="Tu perfil y más"></button></div>
+        <div id="supers" role="group" aria-label="Supermercados"></div>
+        <div id="aire" tabindex="0" role="group" aria-roledescription="carrusel" aria-label="Figuritas de promos: flechas para pasar, Enter para ver"><div id="pct" class="cifra" aria-hidden="true"></div><div id="figs" aria-hidden="true"></div></div>
+        <div id="datos"><div id="progreso" aria-hidden="true"></div><div id="ficha-corta" aria-live="polite"></div></div>
+      </section>
+      <label class="buscar"><span id="lupa" style="display:flex"></span><input type="search" enterkeyhint="search" placeholder="Buscá yerba, aceite, leche…" aria-label="Buscar un producto"></label>
+      <button id="banda"></button>
+      <section id="vidriera"><h2>4.023 promos cerca tuyo</h2><canvas id="lente" aria-hidden="true"></canvas><button class="fila"><span>Ver todas las ofertas</span></button></section>
+    </div>
+    <nav id="barra" aria-label="Secciones"></nav>
+    <div id="capa" role="dialog" aria-modal="true" aria-label="Producto" inert></div>
+  </div>
+</main>
+<script src="figuritas-1.js"></script>
+<script>
+{
+const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
+const pesos = n => '$\u00a0' + Math.round(n).toLocaleString('es-AR');
+const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SALE = 'cubic-bezier(.23,1,.32,1)', HOJA = 'cubic-bezier(.32,.72,0,1)', REBOTE = 'linear(0,.35 18%,1 36%,.86 46%,.82 52%,.86 58%,1 70%,.97 78%,1)';
+// Iconos de Lucide (ISC).
+const TRAZOS = {
+  casa: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  gastos: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  escanear: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
+  fitness: '<path d="M19.496 12a2.5 2.5 0 0 0 .399-2.214A2 2 0 0 0 20.32 6.5 2 2 0 0 0 19 3a2 2 0 0 0-1.5.68 2 2 0 0 0-3.287.424 2.5 2.5 0 0 0-3.189 2.06A3 3 0 0 0 12 12l4-4"/><path d="M4 12a1 1 0 0 0-.99 1.133A9 9 0 0 0 12 21a9 9 0 0 0 8.99-7.867A1 1 0 0 0 20 12z"/><path d="M7 21h10"/><path d="M9.85 6.907A3.5 3.5 0 0 0 5.05 12"/>',
+  compra: '<path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>',
+  lupa: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  lugar: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  baja: '<path d="m6 9 6 6 6-6"/>', sigue: '<path d="m9 18 6-6-6-6"/>', si: '<path d="M20 6 9 17l-5-5"/>', atras: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', mas: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  yo: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  puntos: '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"/><path d="M15 6h1v4"/><path d="m6.134 14.768.866-.5 2 3.464"/><circle cx="16" cy="8" r="6"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${TRAZOS[n]}</svg>`;
+
+// Promos de hoy en Palermo: [figurita, nombre, promo, lista, rubro, hasta]
+const PROMOS = {
+  'Día': [['8480017311238', 'Repelente Bonté naranja en aerosol', 890, 4720, 'Higiene', ''], ['7790250040774', 'Pañales Babysec Ultrasoft G', 1497, 4990, 'Bebés', '31/12'], ['zanahoria', 'Zanahoria elegida', 1390, 2990, 'Verdulería', ''],
+    ['8480017267405', 'Pizza de muzzarella con jamón', 4770, 9990, 'Almacén', ''], ['8445291395961', 'Leche chocolatada Nesquik', 1095, 2234, 'Lácteos', ''], ['8445291171152', 'Leche condensada descremada Nestlé', 2835, 5789, 'Almacén', '']],
+  Carrefour: [['7798096031086', 'Lentejas remojadas Doña Pupa 340 g', 749, 1800, 'Almacén', '27/12'], ['7794626014949', 'Toallitas Kotex Esencial x 16', 3119, 4805, 'Higiene', '27/12'], ['7791620187747', 'Mayonesa Fiesta 1 kg', 2699, 4150, 'Condimentos', '27/12'],
+    ['7791130963343', 'Limpiador de pisos Procenex 900 ml', 1959, 2800, 'Limpieza', '27/12'], ['7290113762473', 'Saborizante SodaStream lima limón', 5389, 7699, 'Bebidas', '27/12'], ['7791324157046', 'Galletitas mini Pitusas chocolate', 1290, 1789, 'Almacén', '27/12']],
+  Market: [['7791113001567', 'Dulce de membrillo Emeth 500 g', 1990, 4160, 'Almacén', '3/1'], ['7791113001550', 'Dulce de batata con chocolate Emeth', 1990, 3670, 'Condimentos', '3/1'], ['7790625009955', 'Salamín picado fino Lario 130 g', 4800, 7750, 'Carnes', '31/12'],
+    ['7790742363008', 'Leche entera La Serenísima 1 L', 1970, 3030, 'Bebés', '27/12'], ['7794626014949', 'Toallitas Kotex Esencial x 16', 3119, 4800, 'Higiene', '27/12'], ['7791324156919', 'Galletitas mini Mantecadas Par-Nor', 1100, 1650, 'Bebidas', '27/12']],
+};
+// El color marca el lugar en la tira, no el rubro. Texto oscuro sobre todos salvo el violeta.
+const COLORES = ['', '#ff9ed2', '#35d0ba', '#ffc83d', '#6cc8ff', '#ff7a59'];
+const colorDe = i => COLORES[i] || (tema === 'dark' ? '#4529cf' : '#5b3df5');
+const enMemoria = d => { const [t, b] = d.split(','), n = atob(b), a = new Uint8Array(n.length); for (let i = 0; i < n.length; i++) a[i] = n.charCodeAt(i); return URL.createObjectURL(new Blob([a], { type: t.slice(5, -7) })); };
+for (const k in FIGURITAS) FIGURITAS[k] = FIGURITAS[k].map(enMemoria);
+let quien = 'ahorro', tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', superActual = 'Día', lista = PROMOS[superActual], actual = 0;
+const compra = new Set(), clave = i => superActual + lista[i][0];
+const baja = p => Math.round((1 - p[2] / p[3]) * 100);
+
+/* ---- numeros que giran: una columna por digito ---- */
+function rollos(el, texto, desdeCero) {
+  const forma = texto.replace(/\d/g, '0');
+  if (el.dataset.forma !== forma) { el.dataset.forma = forma; el.innerHTML = [...texto].map(c => /\d/.test(c) ? `<span class="rollo"><span>${[...'0123456789'].map(n => `<i>${n}</i>`).join('')}</span></span>` : `<b>${c}</b>`).join(''); }
+  if (desdeCero) el.offsetWidth;
+  const d = texto.replace(/\D/g, ''); $$('.rollo>span', el).forEach((s, i) => { s.style.transitionDelay = i * 45 + 'ms'; s.style.transform = `translateY(-${d[i] * 10}%)`; });
+}
+function caber() {
+  const a = $('#aire'), w = a.clientWidth, h = a.clientHeight, lado = Math.min(h * .8, w * .74, 300);
+  a.style.setProperty('--cuerpo', Math.min(h * .66, w * .5) + 'px'); a.style.setProperty('--lado', lado + 'px'); a.style.setProperty('--cy', h - lado * .5 + 4 + 'px');
+}
+
+/* ---- las figuritas: posicion continua con resorte ---- */
+let pos = 0, vel = 0, meta = 0, agarrada = false, corriendo = 0, antes = 0, figs = [];
+const hojas = {};
+function hoja(s) {
+  if (hojas[s]) return; const h = hojas[s] = document.createElement('div'); if (s !== superActual) h.style.display = 'none';
+  h.innerHTML = PROMOS[s].map((p, i) => `<div class="fig" data-i="${i}" style="--sil:url(${FIGURITAS[p[0]][1]})"${compra.has(s + p[0]) ? ' data-ida' : ''}><div class="cae"><div class="hueco"></div><div class="tilde">${ic('si')}</div><div class="cuerpo"><div class="flota"><img src="${FIGURITAS[p[0]][0]}" alt="" decoding="async"><div class="brillo"></div></div></div></div></div>`).join('');
+  $('#figs').append(h);
+}
+function armar(entra) {
+  hoja(superActual); for (const k in hojas) hojas[k].style.display = k === superActual ? '' : 'none';
+  $$('.cae').forEach(c => c.getAnimations().forEach(a => a.cancel()));
+  figs = [...hojas[superActual].children]; pos = meta = vel = 0; ubicar();
+  if (entra && !quieto()) figs.slice(0, 3).forEach((f, i) => $('.cae', f).animate([{ transform: `translateY(-130%) rotate(${i % 2 ? 26 : -26}deg)` }, { transform: 'none' }], { duration: 760, delay: 60 + i * 90, easing: REBOTE, fill: 'backwards' }));
+}
+function ubicar() {
+  const w = $('#aire').clientWidth;
+  figs.forEach((f, i) => { const d = i - pos, a = Math.abs(d); if (a > 2.2) { if (f.style.visibility !== 'hidden') f.style.visibility = 'hidden'; return; }
+    f.style.visibility = ''; f.style.zIndex = 10 - Math.round(a * 2);
+    f.style.transform = `translate3d(${d * w * .6}px,${a * a * 26}px,0) rotate(${d * 17 + vel * 1.6}deg) scale(${1 - Math.min(a, 1) * .36})`; });
+}
+function correr(t) {
+  const dt = Math.min((t - antes) / 1000, .032) || .016; antes = t;
+  if (!agarrada) for (let k = 0; k < 2; k++) { vel += ((meta - pos) * 210 - vel * 22) * dt / 2; pos += vel * dt / 2; }
+  const n = Math.max(0, Math.min(lista.length - 1, Math.round(pos))); if (n !== actual) llegar(n);
+  const fin = !agarrada && Math.abs(meta - pos) < .001 && Math.abs(vel) < .01; if (fin) { pos = meta; vel = 0; }
+  ubicar(); corriendo = fin ? 0 : requestAnimationFrame(correr);
+}
+const andar = () => { if (quieto()) { pos = meta; vel = 0; if (meta !== actual) llegar(meta); return ubicar(); } if (!corriendo) { antes = performance.now(); corriendo = requestAnimationFrame(correr); } };
+const irA = i => { meta = Math.max(0, Math.min(lista.length - 1, i)); andar(); };
+
+/* al llegar una nueva: el color sale desde la figurita, gira la cifra y pasa el brillo */
+function llegar(i, primera) {
+  const sentido = Math.sign(i - actual) || 1; actual = i;
+  const p = lista[i], e = $('#escena'), viejo = $$('.fondo').at(-1), c = colorDe(i);
+  if (primera || quieto()) { $$('.fondo').slice(1).forEach(x => x.remove()); $('.fondo').style.background = c; }
+  else { const n = document.createElement('div'); n.className = 'fondo'; n.style.background = c; viejo.after(n);
+    const cy = $('#aire').offsetTop + $('#aire').clientHeight * .58;
+    n.animate([{ clipPath: `circle(0px at 50% ${cy}px)` }, { clipPath: `circle(${Math.hypot(e.clientWidth / 2, e.clientHeight * .7)}px at 50% ${cy}px)` }], { duration: 480, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.then(() => { while (n.previousElementSibling?.classList.contains('fondo')) n.previousElementSibling.remove(); }); }
+  e.style.setProperty('--tinta-e', i ? '#14122b' : '#fff'); e.style.setProperty('--cifra-e', i ? '#14122b' : '#c8ff4d');
+  rollos($('#pct'), `−${baja(p)}%`, primera);
+  figs.forEach((f, k) => f.toggleAttribute('data-frente', k === i));
+  const b = $('.brillo', figs[i]); if (!quieto()) b.animate([{ transform: 'translateX(-60%)' }, { transform: 'translateX(60%)' }], { duration: 750, delay: 120, easing: 'ease-out', pseudoElement: '::after' });
+  $('#progreso').innerHTML ||= lista.map(() => '<i></i>').join(''); $$('#progreso i').forEach((x, k) => x.classList.toggle('si', k === i));
+  datos(); if (!quieto() && !primera) $('#ficha-corta').animate([{ opacity: 0, transform: `translateX(${sentido * 22}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: SALE });
+}
+function datos() {
+  const p = lista[actual], si = compra.has(clave(actual));
+  $('#ficha-corta').innerHTML = `<b>${p[1]}</b><small>Antes <s>${pesos(p[3])}</s>${p[5] ? ` · hasta el ${p[5]}` : ''}</small><div class="compra"><div class="precio"><span class="cifra">${pesos(p[2])}</span></div><button id="agregar" aria-pressed="${si}">${ic(si ? 'si' : 'mas')}${si ? 'Agregada' : 'Agregar'}</button></div>`;
+  $('#agregar').onclick = agregar;
+}
+
+/* ---- despegar y volar a Mi compra ---- */
+let volando = false;
+async function agregar() {
+  if (volando) return; const i = actual, f = figs[i], k = clave(i), p = lista[i];
+  if (compra.has(k)) { compra.delete(k); contar(); f.removeAttribute('data-ida'); datos(); if (!quieto()) $('.cae', f).animate([{ transform: 'translateY(-90%) rotate(14deg)' }, { transform: 'none' }], { duration: 620, easing: REBOTE }); return; }
+  compra.add(k); datos();
+  if (quieto()) { f.setAttribute('data-ida', ''); return contar(); }
+  volando = true; navigator.vibrate?.(12);
+  const cae = $('.cae', f), cap = document.createElement('div'); cap.className = 'pliegue';
+  cap.innerHTML = `<div class="frente"><img class="recto" src="${FIGURITAS[p[0]][0]}" alt=""></div><div class="dorso"><div class="recto"></div></div>`; cae.append(cap); f.setAttribute('data-ida', '');
+  const D = cap.offsetHeight, fr = cap.children[0], dor = cap.children[1], T = 440, t0 = performance.now();
+  // El pliegue sube desde la punta de abajo: se ve el frente hasta y, y el resto doblado encima.
+  await new Promise(r => { const paso = t => { const q = Math.min((t - t0) / T, 1), s = q * q * (3 - 2 * q), y = D * (.9 - .8 * s);
+    fr.style.clipPath = `inset(0 0 ${D - y}px 0)`; dor.style.clipPath = `inset(${y}px 0 0 0)`; dor.style.transform = `translateY(${2 * y - D}px) scaleY(-1)`; cap.style.transform = `translateY(${-s * 34}px) rotate(-24deg)`; q < 1 ? requestAnimationFrame(paso) : r(); }; requestAnimationFrame(paso); });
+  const tel = $('#tel').getBoundingClientRect(), a = f.getBoundingClientRect(), z = $('#chango').getBoundingClientRect(), L = Number.parseFloat(getComputedStyle(f).width);
+  const v = document.createElement('div'); v.id = 'vuelo'; v.style.cssText = `width:${L}px;height:${L}px`; v.innerHTML = `<img src="${FIGURITAS[p[0]][0]}" alt="">`; $('#tel').append(v); cap.remove();
+  const x0 = a.left + a.width / 2 - tel.left - L / 2, y0 = a.top + a.height / 2 - tel.top - L / 2 - 60, x1 = z.left + z.width / 2 - tel.left - L / 2, y1 = z.top + z.height / 2 - tel.top - L / 2;
+  v.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'both' });
+  await v.firstChild.animate([{ transform: `translateY(${y0}px) rotate(-10deg) scale(.55)` }, { transform: `translateY(${y0 - 40}px) rotate(6deg) scale(.62)`, offset: .25, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `translateY(${y1}px) rotate(40deg) scale(.09)` }], { duration: 520, fill: 'both' }).finished;
+  v.remove(); contar(); $('#chango').animate([{ transform: 'none' }, { transform: 'translateY(5px) rotate(-9deg) scale(1.14)' }, { transform: 'translateY(-5px) rotate(5deg)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); volando = false;
+}
+const contar = () => { $('#cuenta').textContent = compra.size || ''; };
+
+/* ---- dedo y teclado ---- */
+{ const a = $('#aire'); let x0 = 0, p0 = 0, ux = 0, ut = 0, v = 0, toco = false, movio = false;
+  a.onpointerdown = e => { if (e.button) return; toco = true; movio = false; x0 = ux = e.clientX; ut = e.timeStamp; p0 = pos; v = 0; };
+  a.onpointermove = e => { if (!toco) return; const dx = e.clientX - x0; if (!movio) { if (Math.abs(dx) < 7) return; movio = agarrada = true; x0 = e.clientX; a.setPointerCapture(e.pointerId); andar(); return; }
+    const w = a.clientWidth * .6; let q = p0 - dx / w; const M = lista.length - 1; if (q < 0) q *= .3; if (q > M) q = M + (q - M) * .3; if (e.timeStamp > ut) v = v * .4 + .6 * -(e.clientX - ux) / w / (e.timeStamp - ut) * 1000; ux = e.clientX; ut = e.timeStamp; pos = q; vel = Math.max(-9, Math.min(9, v)); if (quieto()) { ubicar(); } };
+  const soltar = e => { if (!toco) return; toco = false; if (movio) { agarrada = false; const desde = Math.round(p0); irA(Math.max(desde - 2, Math.min(desde + 2, Math.round(pos + (e.timeStamp - ut > 90 ? 0 : v) * .16)))); }
+    else if (e.type === 'pointerup') { const r = a.getBoundingClientRect(), d = (e.clientX - r.left) / r.width; if (d < .2) irA(actual - 1); else if (d > .8) irA(actual + 1); else abrir(); } };
+  a.onpointerup = soltar; a.onpointercancel = soltar;
+  a.onkeydown = e => { if (e.key === 'ArrowRight') irA(actual + 1); else if (e.key === 'ArrowLeft') irA(actual - 1); else if (e.key === 'Enter') abrir(); else return; e.preventDefault(); };
+}
+
+/* ---- los super ---- */
+function supers() {
+  $('#supers').innerHTML = Object.keys(PROMOS).map(s => `<button aria-pressed="${s === superActual}">${s}</button>`).join('') + '<span id="raya"></span>';
+  $$('#supers button').forEach(b => b.onclick = async () => { if (b.textContent === superActual) return; superActual = b.textContent; $$('#supers button').forEach(o => o.setAttribute('aria-pressed', o === b)); raya();
+    if (!quieto()) { const v = figs.filter(f => f.style.visibility !== 'hidden'); await Promise.all(v.map((f, i) => $('.cae', f).animate([{ transform: 'none' }, { transform: `translateY(190%) rotate(${i % 2 ? -50 : 42}deg)` }], { duration: 300, delay: i * 35, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).finished)); }
+    lista = PROMOS[superActual]; armar(true); requestAnimationFrame(() => requestAnimationFrame(() => llegar(0))); });
+  raya();
+}
+function raya() { const b = $('#supers [aria-pressed=true]'); $('#raya').style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth / 100})`; }
+
+/* ---- la ficha: la figurita sube y la hoja aparece ---- */
+function abrir() {
+  const p = lista[actual], f = figs[actual], c = $('#capa'), i = actual, si = compra.has(clave(i));
+  const otros = [['Vea', 1.02], ['Coto', 1.09], ['Jumbo', 1.17]].map(([n, q]) => [n, Math.round(p[3] * q / 10) * 10]);
+  c.innerHTML = `<div class="color" style="background:${colorDe(i)}"></div><button class="volver" aria-label="Volver a Inicio">${ic('atras')}</button><span class="baja cifra" style="color:${i ? '#14122b' : '#c8ff4d'}">−${baja(p)}%</span><img class="grande" src="${FIGURITAS[p[0]][0]}" alt="">
+    <div id="hoja"><h2>${p[1]}</h2><div class="precio"><span class="cifra">${pesos(p[2])}</span><s>${pesos(p[3])}</s></div><p class="nota">Promo de ${superActual}${p[5] ? ` · hasta el ${p[5]}` : ''}</p><h3>En otros súper</h3>${otros.map(([n, q]) => `<div class="lugar">${n}<span class="cifra">${pesos(q)}</span></div>`).join('')}<p class="nota" style="margin-bottom:14px">Precios de ejemplo de la maqueta.</p><button class="boton">${ic(si ? 'si' : 'mas')}${si ? 'En tu compra' : 'Agregar a mi compra'}</button></div>`;
+  c.style.visibility = 'visible'; c.inert = false; $('#rueda').inert = $('#barra').inert = true;
+  const g = $('.grande', c), T = $('#tel').getBoundingClientRect(), a = f.getBoundingClientRect(), cx = a.left + a.width / 2 - T.left - T.width * .36, cy = a.top + a.height / 2 - T.top - 179, k = Number.parseFloat(getComputedStyle(f).width) / 270;
+  const partes = [[g, [{ transform: `translate(${cx}px,${cy}px) scale(${k})` }, { transform: 'none' }]], [$('#hoja'), [{ transform: 'translateY(100%)' }, { transform: 'none' }]], [$('.color', c), [{ opacity: 0 }, { opacity: 1, offset: .35 }, { opacity: 1 }]], [$('.baja', c), [{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }]], [$('.volver', c), [{ opacity: 0 }, { opacity: 1 }]]];
+  const mover = al => Promise.all(partes.map(([e, k]) => e.animate(k, { duration: al ? 300 : 440, easing: HOJA, direction: al ? 'reverse' : 'normal', fill: 'both' }).finished));
+  if (!quieto()) { f.style.opacity = 0; mover(false); }
+  const cerrar = async despues => { if (!quieto()) await mover(true); f.style.opacity = ''; c.style.visibility = 'hidden'; c.inert = true; $('#rueda').inert = $('#barra').inert = false; $('#aire').focus({ preventScroll: true }); if (despues === 1) agregar(); };
+  $('.volver', c).onclick = cerrar; c.onkeydown = e => e.key === 'Escape' && cerrar(); $('.boton', c).onclick = () => cerrar(si ? 0 : 1); $('.volver', c).focus({ preventScroll: true });
+}
+
+/* ---- la vidriera: una sola imagen con todas las figuritas, curvada y derretida en los bordes ---- */
+function lente() {
+  const cv = $('#lente'), gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: true }); if (!gl) return;
+  const ids = Object.keys(FIGURITAS), N = 12, T = 170, at = document.createElement('canvas'); at.width = 2048; at.height = 512; const x = at.getContext('2d');
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(pr, o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); }, pr = gl.createProgram();
+  sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0,1);}');
+  sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 o;uniform float a;
+    vec4 l(float x,float y,float f){return texture2D(t,vec2(x,(clamp(y,0.,1.)+f)*.5));}
+    void main(){float d=v.x*2.-1.,b=smoothstep(.45,1.,abs(d)),s=sign(d);
+      float y=(v.y-.5)/(1.+.42*d*d)+.5;float f=step(.5,y);y=fract(y*2.);
+      float x=(d-.16*d*d*d)*a+mix(o.x,o.y,f);vec4 c=vec4(0.);
+      for(int i=0;i<10;i++){float k=float(i)/9.*b*.05*s;vec4 q=l(x-k,y,f);c.r+=l(x-k-b*.007*s,y,f).r;c.g+=q.g;c.b+=l(x-k+b*.007*s,y,f).b;c.a+=q.a;}
+      gl_FragColor=c/10.*(1.-smoothstep(.86,1.02,abs(d)));}`);
+  gl.linkProgram(pr); gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'p'), 2, gl.FLOAT, false, 0, 0);
+  const uo = gl.getUniformLocation(pr, 'o'), ua = gl.getUniformLocation(pr, 'a'); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, q);
+  const oA = [0, .04]; let empuje = 0, listo = false, ve = false, t0 = 0, rf = 0;
+  const pintar = () => { const r = Math.min(devicePixelRatio, 1.5), w = cv.clientWidth * r | 0, h = cv.clientHeight * r | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } gl.uniform2f(uo, oA[0], oA[1]); gl.uniform1f(ua, cv.clientWidth / cv.clientHeight * 2 * .5 * 512 / 2 / 2048 * 1); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+  const bucle = t => { const dt = Math.min(t - t0, 40) / 1000; t0 = t; oA[0] += (.016 + empuje) * dt; oA[1] -= (.021 - empuje) * dt; empuje *= Math.pow(.06, dt); pintar(); rf = ve && listo && !quieto() ? requestAnimationFrame(bucle) : 0; };
+  const prender = () => { if (!listo) return; if (quieto()) return pintar(); if (!rf && ve) { t0 = performance.now(); rf = requestAnimationFrame(bucle); } };
+  Promise.all(ids.map(async i => { const im = new Image(); im.src = FIGURITAS[i][0]; await im.decode(); return im; })).then(L => { for (let k = 0; k < 2 * N; k++) { const f = k / N | 0, c = k % N, g = 2048 / N, im = L[(k * 7 + 3) % L.length]; x.save(); x.translate(c * g + g / 2, f * 256 + 128); x.rotate(((k * 37) % 23 - 11) / 60); const q = 214; for (const z of [0]) x.drawImage(im, -q / 2, -q / 2, q, q); x.restore(); }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, at); listo = true; prender(); if (!ve) pintar(); });
+  new IntersectionObserver(([e]) => { ve = e.isIntersecting; prender(); }, { root: $('#rueda') }).observe(cv);
+  let ux = null; cv.onpointerdown = e => { ux = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (ux === null) return; const d = (e.clientX - ux) / cv.clientWidth * .2; ux = e.clientX; oA[0] -= d; oA[1] -= d; empuje = -d * 9; if (quieto()) pintar(); }; cv.onpointerup = cv.onpointercancel = () => { ux = null; };
+  let us = 0; $('#rueda').addEventListener('scroll', e => { const s = e.target.scrollTop; if (ve) empuje = Math.max(-.25, Math.min(.25, empuje + (s - us) * .0012)); us = s; }, { passive: true });
+}
+
+/* ---- el resto ---- */
+function banda() {
+  const con = quien === 'ahorro'; $('#zona').innerHTML = ic('lugar') + (con ? 'Palermo' : 'Elegí tu barrio') + ic('baja');
+  const b = $('#banda'); b.innerHTML = con ? `<span>En diciembre ahorraste${ic('sigue')}</span><div class="cifra" aria-label="$ 23.400"></div><small>en 4 tickets</small>` : `<p>Decinos tu barrio y te mostramos dónde sale menos.</p><i class="boton" style="font-style:normal">${ic('lugar')}Usar mi ubicación</i>`;
+  if (con) { const c = $('.cifra', b); rollos(c, '$\u00a023.400'); const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!quieto()) { const L = $$('.rollo>span', c); L.forEach(x => { x.style.transition = 'none'; x.style.transform = 'none'; }); c.offsetWidth; L.forEach(x => { x.style.transition = ''; }); rollos(c, '$\u00a023.400'); } o.disconnect(); } }, { root: $('#rueda'), threshold: .5 }); o.observe(b); }
+  else b.onclick = () => elegir('quien', 'ahorro');
+}
+function elegir(k, v) { if (k === 'quien') { quien = v; banda(); } else { tema = v; $('#tel').dataset.t = v; $('.fondo') && ($$('.fondo').at(-1).style.background = colorDe(actual)); } $$(`[data-op=${k}] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+$$('[data-op] button').forEach(b => b.onclick = () => elegir(b.parentNode.dataset.op, b.dataset.v));
+$('.yo').innerHTML = ic('yo'); $('#lupa').innerHTML = ic('lupa'); $('.fila').insertAdjacentHTML('beforeend', ic('sigue'));
+$('#barra').innerHTML = [['casa', 'Inicio'], ['gastos', 'Gastos'], ['escanear', 'Escanear'], ['fitness', 'Fitness'], ['compra', 'Mi compra']].map(([i, t]) => i === 'escanear' ? `<button class="escanear"><i>${ic(i)}</i>${t}</button>` : `<button ${i === 'casa' ? 'aria-current="page"' : ''}>${i === 'compra' ? `<span id="chango">${ic(i)}<span id="cuenta"></span></span>` : ic(i)}${t}</button>`).join('');
+if (innerWidth <= 760) $('#casos').open = false;
+elegir('tema', tema); elegir('quien', quien); supers(); caber(); armar(true); llegar(0, true); lente();
+document.fonts.ready.then(raya);
+Object.keys(PROMOS).forEach((s, i) => setTimeout(() => hoja(s), 900 + i * 250)); new ResizeObserver(() => { caber(); ubicar(); raya(); }).observe($('#aire'));
+}
+</script>
+</body>
+</html>
