@@ -78,6 +78,11 @@ Debajo del buscador y del ahorro SHALL haber una fila de tarjetas con hasta 6 pr
 - **WHEN** la persona la mira, arriba o en una tarjeta
 - **THEN** lee "llevando varios" sin abrirla
 
+#### Scenario: Sin foto
+- **GIVEN** un producto sin foto
+- **WHEN** aparece en la fila de tarjetas
+- **THEN** la tarjeta mide lo mismo que las demás y muestra un icono
+
 #### Scenario: Zanahoria por kilo
 - **GIVEN** la zanahoria al 54% tiene un código interno de la cadena, que nunca lleva foto
 - **WHEN** la persona abre Inicio con Día elegido

@@ -40,5 +40,5 @@ Ninguna.
 - **Frontend**: `components/portada/`, `pages/PromosPage.tsx`, `pages/PromosSuperPage.tsx`, `components/ListadoPromos.tsx`, `components/Layout.tsx`, `BarraCelular.tsx`, `utils/urlFoto.ts` y sus tests. Sin dependencias nuevas.
 - **API**: `api/fotos.py` y `GET /api/fotos/{id}`, con un tamaño opcional. La vidriera no cambia. Cero consultas a BigQuery.
 - **e2e**: `ciclo.spec.ts` toca "Saltar" en la bienvenida.
-- **Orden**: `estilo-nuevo-e-inicio` se archiva antes, porque este cambio modifica requisitos que ese agrega. No toca los archivos de `ticket-con-estilo-nuevo`, Gastos ni Fitness.
+- **Orden**: este cambio modifica requisitos que agregó `estilo-nuevo-e-inicio`, archivado el 22-12-2026. No toca los archivos de `ticket-con-estilo-nuevo`, Gastos ni Fitness.
 - **Deploy**: API y app van juntas.

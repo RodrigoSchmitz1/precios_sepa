@@ -1,6 +1,6 @@
 # Tasks
 
-Antes de empezar: archivar `estilo-nuevo-e-inicio` con el OK de Rodrigo. Crear un worktree propio desde `main` y correr `npm ci` en `frontend`. Abrir `docs/maquetas/inicio-estilo/index.html` a 390 px, probar todos los casos del panel y leer `design.md`. No consultar BigQuery. Los tests largos se corren en partes y en paralelo.
+Antes de empezar: `estilo-nuevo-e-inicio` ya está archivado. Crear un worktree propio desde `main` y correr `npm ci` en `frontend`. Abrir `docs/maquetas/inicio-estilo/index.html` a 390 px, probar todos los casos del panel y leer `design.md`. No consultar BigQuery. Los tests largos se corren en partes y en paralelo.
 
 ## 1. Fotos
 

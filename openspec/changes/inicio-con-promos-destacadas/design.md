@@ -70,4 +70,4 @@ Riesgo conocido: en iPhone, quitar algo de arriba durante la inercia puede salta
 
 ## Migration Plan
 
-Archivar `estilo-nuevo-e-inicio`, implementar en un worktree propio y desplegar API y app juntas. La API nueva acepta los pedidos de la app vieja. Se vuelve atrás con la revisión anterior; no hay datos que migrar.
+Implementar en un worktree propio y desplegar API y app juntas. La API nueva acepta los pedidos de la app vieja. Se vuelve atrás con la revisión anterior; no hay datos que migrar.
