@@ -10,12 +10,12 @@ Antes de empezar: los grupos 1 y 2 de `estilo-nuevo-e-inicio` tienen que estar e
 
 ## 2. Los ayudantes y la barra
 
-- [ ] 2.1 Pasar `marioneta.js` y las piezas del gorila a un componente con carga diferida, sin cambiar las medidas. Verificar en el build que no está en el paquete inicial y que con la coneja no se bajan las piezas del gorila
+- [ ] 2.1 Pasar `marioneta.js` y las piezas de los dos a un componente con carga diferida, sin cambiar las medidas. Verificar en el build que no está en el paquete inicial y que solo se bajan las piezas del ayudante elegido
 - [ ] 2.2 Dibujo actual mientras carga, sin WebGL 2 y con error. Verificar los tres casos con tests
 - [ ] 2.3 Fluidez: nada corre fuera de pantalla. Verificar con la CPU frenada 6 veces que no hay cuadros de más de 50 ms al anotar, y pedirle a Rodrigo que lo pruebe en un teléfono
-- [ ] 2.4 Los movimientos, al azar y al tocar, con la barra apoyada cuando hace falta. Verificar comparando los diez con la maqueta, y con tests que no se repite el último y que anotar lo interrumpe
+- [ ] 2.4 Los movimientos, al azar y al tocar, con la barra apoyada cuando hace falta. Verificar comparando los diez de cada uno con la maqueta, y con tests que no se repite el último y que anotar lo interrumpe
 - [ ] 2.5 Liberar la escena al salir. Verificar que cambiar 20 veces de pestaña no deja más de un contexto WebGL
-- [ ] 2.6 Globo, panel y arrastrar para inclinar. Verificar con tests que arrastrar no abre el panel, y los casos con coneja y sin mascota
+- [ ] 2.6 Globo, panel y arrastrar para inclinar. Verificar con tests que arrastrar no abre el panel, y el caso sin mascota
 
 ## 3. Hoy
 

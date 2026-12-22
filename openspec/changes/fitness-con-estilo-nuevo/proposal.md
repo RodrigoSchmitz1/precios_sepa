@@ -9,7 +9,7 @@ Fitness es donde la app más parece una plantilla. La primera maqueta (la etique
 La referencia visual es `docs/maquetas/fitness-estilo/` (se abre con un servidor local, no con doble clic).
 
 - **El ayudante es la ilustración de siempre, animada, y sostiene una barra: cada comida le carga un disco**, con su color y un tamaño según sus calorías. Reemplaza al panel con anillo y al dibujo quieto.
-- **Se mueve mucho:** saluda, hace pulgar arriba, baila, salta, hace saltos de estrella, revolea la barra, hace sentadillas, trota, se golpea el pecho y muestra los músculos. El gorila ya está en la maqueta; la coneja se suma cuando estén sus cinco ilustraciones.
+- **Se mueve mucho:** saluda, hace pulgar arriba, baila, salta, hace saltos de estrella, revolea la barra, hace sentadillas, trota, y muestra los músculos. El gorila se golpea el pecho y la coneja mueve las orejas.
 - **El efecto de la pantalla:** al anotar, el disco entra y golpea, el fondo toma su color, la cifra sube y se hace más gruesa, y el ayudante levanta.
 - **Los cinco discos de abajo son los botones para anotar** en cada comida.
 - **"Anotar" sube como hoja** con el color de la comida. "Escanear" pasa a llamarse "Código", porque Escanear ya es el botón del ticket.

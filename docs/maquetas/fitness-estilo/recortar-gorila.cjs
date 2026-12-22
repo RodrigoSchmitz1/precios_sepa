@@ -20,7 +20,7 @@ const piezas = {
   abierta: { f: 'D', p: [[100,30],[646,30],[650,250],[640,370],[600,410],[100,410]] },
   pulgar: { f: 'D', p: [[200,725],[646,725],[650,980],[640,1100],[600,1110],[200,1110]] },
 };
-(async () => {
+async function recortar(nombre, F, piezas) {
   const b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage(); const fotos = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, 'data:image/jpeg;base64,' + fs.readFileSync(D + f).toString('base64')]));
   const r = await p.evaluate(async ([fotos, piezas]) => {
     const W = 864, H = 1152, lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, img = {};
@@ -28,6 +28,8 @@ const piezas = {
       const i = new Image(); i.src = fotos[k]; await i.decode(); const x = lienzo(W, H).getContext('2d'); x.drawImage(i, 0, 0); const im = x.getImageData(0, 0, W, H), d = im.data, f = new Uint8Array(W * H), cola = [], min = j => Math.min(d[j * 4], d[j * 4 + 1], d[j * 4 + 2]);
       const mete = j => { if (!f[j] && min(j) > 224) { f[j] = 1; cola.push(j); } }; for (let a = 0; a < W; a++) { mete(a); mete((H - 1) * W + a); } for (let a = 0; a < H; a++) { mete(a * W); mete(a * W + W - 1); } if (k === 'C') { mete(690 * W + 225); mete(660 * W + 690); mete(600 * W + 240); mete(620 * W + 650); }
       while (cola.length) { const j = cola.pop(), a = j % W; if (a) mete(j - 1); if (a < W - 1) mete(j + 1); if (j >= W) mete(j - W); if (j < W * (H - 1)) mete(j + W); }
+      // Motas sueltas del fondo
+      const visto = new Uint8Array(W * H); for (let j = 0; j < W * H; j++) if (!f[j] && !visto[j]) { const l = [j]; visto[j] = 1; for (let q = 0; q < l.length; q++) { const a = l[q] % W; for (const k of [a ? l[q] - 1 : -1, a < W - 1 ? l[q] + 1 : -1, l[q] - W, l[q] + W]) if (k >= 0 && k < W * H && !f[k] && !visto[k]) { visto[k] = 1; l.push(k); } } if (l.length < 400) for (const q of l) f[q] = 1; }
       // Borde: el blanco del fondo mezclado con la linea oscura pasa a transparencia.
       const cerca = new Uint8Array(W * H); for (let j = 0; j < W * H; j++) if (f[j]) for (let y = -2; y <= 2; y++) for (let a = -2; a <= 2; a++) { const q = j + y * W + a; if (q >= 0 && q < W * H) cerca[q] = 1; }
       for (let j = 0; j < W * H; j++) { if (f[j]) d[j * 4 + 3] = 0; else if (cerca[j]) { const a = Math.max(0, Math.min(1, (252 - min(j)) / 150)); d[j * 4 + 3] = a * 255; if (a > .02) for (let q = 0; q < 3; q++) d[j * 4 + q] = Math.max(0, Math.min(255, (d[j * 4 + q] - 255 * (1 - a)) / a)); } }
@@ -37,13 +39,15 @@ const piezas = {
     const sale = {};
     for (const [n, z] of Object.entries(piezas)) {
       const s = img[z.f].data, m = forma(z.p, z.suave ?? .6), o = new ImageData(W, H), d = o.data; for (let j = 0; j < W * H * 4; j += 4) { d[j] = s[j]; d[j + 1] = s[j + 1]; d[j + 2] = s[j + 2]; d[j + 3] = s[j + 3] * m[j + 3] / 255; }
-      if (z.pelo) { const en = forma(z.en); for (let j = 0; j < W * H; j++) if (d[j * 4 + 3] < 250 && en[j * 4 + 3] > 128 || en[j * 4 + 3] > 128 && d[j * 4 + 2] > d[j * 4] + 8) { d[j * 4] = 46; d[j * 4 + 1] = 34; d[j * 4 + 2] = 30; d[j * 4 + 3] = 255; } }
+      if (z.pelo) { const en = forma(z.en); for (let j = 0; j < W * H; j++) if (d[j * 4 + 3] < 250 && en[j * 4 + 3] > 128 || en[j * 4 + 3] > 128 && d[j * 4 + 2] > d[j * 4] + 8 && !z.pelo.length) { [d[j * 4], d[j * 4 + 1], d[j * 4 + 2]] = z.pelo.length ? z.pelo : [46, 34, 30]; d[j * 4 + 3] = 255; } }
       else if (z.ext) { // estira el color hacia adentro, capa por capa, promediando vecinos
         const en = forma(z.en), ok = new Uint8Array(W * H); let borde = []; for (let j = 0; j < W * H; j++) { if (d[j * 4 + 3] > 235) ok[j] = 1; } for (let j = W; j < W * H - W; j++) if (!ok[j] && en[j * 4 + 3] > 128) borde.push(j);
         for (let v = 0; v < z.ext && borde.length; v++) { const ya = [], resto = []; for (const j of borde) { let r = 0, g = 0, b = 0, c = 0; for (const q of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const k = j + q; if (ok[k]) { r += d[k * 4]; g += d[k * 4 + 1]; b += d[k * 4 + 2]; c++; } } if (c) ya.push([j, r / c, g / c, b / c]); else resto.push(j); } for (const [j, r, g, b] of ya) { ok[j] = 1; d[j * 4] = r; d[j * 4 + 1] = g; d[j * 4 + 2] = b; d[j * 4 + 3] = 255; } borde = resto; }
       }
       const c = lienzo(W, H), x = c.getContext('2d'); x.putImageData(o, 0, 0);
       if (z.linea) { x.lineWidth = 4.5; x.strokeStyle = '#1c0f0c'; x.lineCap = x.lineJoin = 'round'; x.beginPath(); z.linea.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); }
+      if (z.parpado) { // ojos cerrados, pintados con los colores de la cara
+        x.clearRect(0, 0, W, H); x.lineCap = 'round'; for (const [cx, cy, rx, ry, g, l] of z.parpado) { x.save(); x.translate(cx, cy); x.rotate(g); x.fillStyle = '#a3969a'; x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 7); x.fill(); x.strokeStyle = '#120d14'; x.lineWidth = l; x.beginPath(); x.ellipse(0, -ry * .1, rx * .98, ry * .95, 0, .12, Math.PI - .12); x.stroke(); x.restore(); } }
       if (z.hueco) { // detras de la cabeza: cuello
         x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); piezas.cabeza.p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.fill(); x.restore(); x.save(); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#2d211d'; x.beginPath(); x.ellipse(462, 318, 122, 100, 0, 0, 7); x.fill(); x.restore(); }
       const q = x.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let y = 0; y < H; y++) for (let a = 0; a < W; a++) if (q[(y * W + a) * 4 + 3] > 8) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -54,5 +58,6 @@ const piezas = {
     const datos = { ancho: A, alto: T.height, piezas: {} }; for (const [n, z] of l) { t.drawImage(z.c, z.x, z.y, z.w, z.h, z.u, z.v, z.w * z.e, z.h * z.e); const lleno = [], N = 26, q = z.c.getContext('2d').getImageData(z.x, z.y, z.w, z.h).data, nx = Math.ceil(z.w / N), ny = Math.ceil(z.h / N); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let y = Math.floor(j * z.h / ny); y < (j + 1) * z.h / ny && !s; y++) for (let a = Math.floor(i * z.w / nx); a < (i + 1) * z.w / nx; a++) if (q[(y * z.w + a) * 4 + 3] > 4) { s = 1; break; } lleno.push(s); } datos.piezas[n] = { x: z.x, y: z.y, w: z.w, h: z.h, u: z.u, v: z.v, e: z.e, nx, ny, lleno: lleno.join('') }; }
     return { datos, webp: T.toDataURL('image/webp', .9) };
   }, [fotos, piezas]);
-  fs.writeFileSync(P.join(__dirname, 'gorila-piezas.webp'), Buffer.from(r.webp.split(',')[1], 'base64')); fs.writeFileSync(P.join(__dirname, 'gorila-piezas.js'), '// Lo escribe recortar-gorila.cjs\nexport default ' + JSON.stringify(r.datos) + ';\n'); console.log(r.datos.ancho, r.datos.alto, Math.round(r.webp.length * .75 / 1024) + ' KB'); await b.close();
-})();
+  fs.writeFileSync(P.join(__dirname, nombre + '-piezas.webp'), Buffer.from(r.webp.split(',')[1], 'base64')); fs.writeFileSync(P.join(__dirname, nombre + '-piezas.js'), `// Lo escribe recortar-${nombre}.cjs\n` + 'export default ' + JSON.stringify(r.datos) + ';\n'); console.log(r.datos.ancho, r.datos.alto, Math.round(r.webp.length * .75 / 1024) + ' KB'); await b.close();
+}
+module.exports = recortar; if (require.main === module) recortar('gorila', F, piezas);

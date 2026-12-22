@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Muestra de estilo de Fitness</title>
-<meta name="claude:search" content="Maqueta navegable de Fitness, la sección de comidas de Changuito, en tamaño de celular. Un gorila ilustrado baila, salta y sostiene una barra de pesas y cada comida del día le carga un disco de color con sus calorías; el fondo toma el color de la última comida. Incluye un mazo de cartas con lo comido, nutrientes, progreso del peso y alimentos.">
+<meta name="claude:search" content="Maqueta navegable de Fitness, la sección de comidas de Changuito, en tamaño de celular. Un gorila o una coneja, ilustrados, bailan, saltan y sostienen una barra de pesas y cada comida del día le carga un disco de color con sus calorías; el fondo toma el color de la última comida. Incluye un mazo de cartas con lo comido, nutrientes, progreso del peso y alimentos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Manrope:wght@500;600;700;800&display=swap">
@@ -83,12 +83,13 @@ h2{font-size:26px;letter-spacing:-.035em;font-weight:800;line-height:1.1}
 @media(max-height:760px) and (max-width:760px){#hoy{height:506px}#kcal{font-size:88px}}
 @media(max-width:365px){#kcal{font-size:118px}.disco i{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#queda{text-shadow:0 0 3px var(--fondo),0 0 3px var(--fondo),0 0 3px var(--fondo),0 0 3px var(--fondo),0 0 3px var(--fondo),0 0 3px var(--fondo)}
 </style>
 </head>
 <body>
 <main>
 <section id="panel"><h1>Fitness: muestra de estilo</h1><details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
-<fieldset><legend>Movimientos</legend><div class="ops" id="op-mov"></div></fieldset><fieldset><legend>El día</legend><div class="ops" id="op-dia"></div></fieldset><fieldset><legend>Apariencia</legend><div class="ops" id="op-tema"></div></fieldset>
+<fieldset><legend>Ayudante</legend><div class="ops" id="op-quien"></div></fieldset><fieldset><legend>Movimientos</legend><div class="ops" id="op-mov"></div></fieldset><fieldset><legend>El día</legend><div class="ops" id="op-dia"></div></fieldset><fieldset><legend>Apariencia</legend><div class="ops" id="op-tema"></div></fieldset>
 <p class="largo">Las fotos y las tablas de los productos son de la app. El día, el peso y las metas son de ejemplo.</p></details></section>
 <div id="tel"><div id="rueda"></div><nav id="barra" aria-label="Secciones"></nav><div id="aviso" role="status"></div><div id="velo"></div><div id="hoja" role="dialog" aria-modal="true" inert></div></div>
 </main>
@@ -120,7 +121,7 @@ function botones() { $('#discos').innerHTML = Object.keys(dia).map(m => { const 
 const mod = {};
 async function montar() {
   const yo = ++vez, caja = $('#lienzo'); gorila = null;
-  try { mod[estado.quien] ??= Promise.all([import('./marioneta.js')]); const [g] = await mod[estado.quien]; if (yo !== vez || !caja.isConnected) return; const nuevo = await g.crearAyudante(caja, { alto: caja.clientHeight < 400 ? 1640 : 1580, alTocar: cae }); if (yo !== vez) return nuevo?.soltar(); gorila = nuevo; if (!gorila) throw 0; }
+  try { mod[estado.quien] ??= Promise.all([import('./marioneta.js')]); const [g] = await mod[estado.quien]; if (yo !== vez || !caja.isConnected) return; const nuevo = await g.crearAyudante(caja, { quien: estado.quien, alto: caja.clientHeight < 400 ? 1640 : 1580, alTocar: cae }); if (yo !== vez) return nuevo?.soltar(); gorila = nuevo; if (!gorila) throw 0; }
   catch (e) { console.warn(e); caja.innerHTML = `<img src="${estado.quien}-contenta.webp" alt="">`; return; }
   $('#alzar').onclick = () => { const si = !gorila.arriba(); gorila.levantar(si); $('#alzar').textContent = si ? 'Bajar' : 'Levantar'; };
   // La entrada: los discos llegan de a uno y el gorila levanta.
@@ -184,7 +185,7 @@ function avisar(x, d) { const a = $('#aviso'); a.innerHTML = `${x}<button>Deshac
 const TABS = { Hoy: hoy, Progreso: progreso, Alimentos: alimentos };
 function pintar(foca) { vez++; gorila?.soltar?.(); gorila = null; $('#rueda').scrollTop = 0; TABS[estado.tab](); for (const b of $$('.tabs button')) b.onclick = () => { if (b.textContent === estado.tab) return; estado.tab = b.textContent; pintar(true); }; if (foca) $('.tabs [aria-selected=true]').focus({ preventScroll: true }); }
 $('#barra').innerHTML = [['casa', 'Inicio'], ['gastos', 'Gastos'], ['escanear', 'Escanear'], ['fitness', 'Fitness'], ['compra', 'Mi compra']].map(([i, t]) => `<button ${t === 'Fitness' ? 'aria-current="page"' : ''}>${i === 'escanear' ? `<i>${ic(i)}</i>` : ic(i)}${t}</button>`).join('');
-const OPS = {  dia: { normal: 'Con comidas', vacio: 'Sin anotar' }, tema: { light: 'Clara', dark: 'Oscura' } };
+const OPS = { quien: { gorila: 'Gorila', coneja: 'Coneja' },  dia: { normal: 'Con comidas', vacio: 'Sin anotar' }, tema: { light: 'Clara', dark: 'Oscura' } };
 async function movimientos() { const q = estado.quien, { gestosDe } = await import('./marioneta.js'); if (q !== estado.quien) return; $('#op-mov').innerHTML = gestosDe(q).map(([id, n]) => `<button data-g="${id}">${n}</button>`).join(''); for (const b of $$('#op-mov button')) b.onclick = () => { if (innerWidth <= 760) $('#casos').open = false; const ya = !!gorila; if (estado.tab !== 'Hoy') { estado.tab = 'Hoy'; pintar(); } $('#rueda').scrollTo({ top: 0 }); if ($('#alzar')) $('#alzar').textContent = 'Levantar'; setTimeout(() => gorila?.hacer(b.dataset.g), ya ? 0 : 1800); }; }
 function opciones() { for (const k in OPS) { $('#op-' + k).innerHTML = Object.entries(OPS[k]).map(([v, t]) => `<button data-v="${v}" aria-pressed="${estado[k] === v}">${t}</button>`).join(''); for (const b of $$('#op-' + k + ' button')) b.onclick = () => { estado[k] = b.dataset.v; if (k === 'dia') { estado.tab = 'Hoy'; empezar(); } else if (k === 'quien') { estado.tab = 'Hoy'; pintar(); opciones(); movimientos(); } else { $('#tel').dataset.t = estado.tema; opciones(); } if (innerWidth <= 760) $('#casos').open = false; }; } }
 function empezar() { $('#tel').dataset.t = estado.tema; dia = structuredClone(DIA); orden = Object.keys(DIA); if (estado.dia === 'vacio') for (const m in dia) dia[m] = []; orden = ['Cena', 'Colación', 'Desayuno', 'Merienda', 'Almuerzo']; opciones(); pintar(); }

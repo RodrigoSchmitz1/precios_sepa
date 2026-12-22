@@ -19,7 +19,7 @@
 
 **2. De dónde sale cada pieza.** La barra (resorte, flexión, polvo, ola de color, letra que engorda) sale de la de Emir Albayrak, redibujada con la línea de las ilustraciones; el mazo, de ham7a311. Los arcos, las barras de la semana y la curva del peso son propios, con la estructura de "Vitals Widget", "Mini Chart" y "Peak Chart". No se piden esas copias salvo que haga falta: son dos por día.
 
-**3. El ayudante es una marioneta hecha con las ilustraciones.** `recortar-gorila.cjs` toma las cinco imágenes de `docs/maquetas/ayudantes-originales/`, saca el fondo, corta las piezas y completa lo que tapaba otra parte. `marioneta.js` las dobla con mallas de dos huesos. Hay dos dibujos de brazos y dos de piernas, y tres vistas de la cabeza: se cambia de uno a otro cuando la pose coincide. No se dibuja ni se modela nada nuevo del personaje. Se descartó el 3D: no gustó y era lento.
+**3. El ayudante es una marioneta hecha con las ilustraciones.** `recortar-gorila.cjs` y `recortar-coneja.cjs` toman las imágenes de `docs/maquetas/ayudantes-originales/`, sacan el fondo, cortan las piezas y completan lo que tapaba otra parte. `marioneta.js` las dobla con mallas de dos huesos. Hay dos dibujos de brazos y dos de piernas en el gorila, y hasta tres vistas de la cabeza: se cambia de uno a otro cuando la pose coincide. No se dibuja ni se modela nada nuevo del personaje. Se descartó el 3D: no gustó y era lento.
 
 **3b. Movimientos.** Cada uno es una función corta en `GESTOS` que dice dónde van manos, pies, cintura y cabeza. En reposo el ayudante respira y cambia de pierna; cada 0,9 a 2,4 s hace un movimiento al azar, sin repetir el último. Para los que necesitan las manos, apoya la barra y la vuelve a levantar. Anotar, "Levantar" y los toques interrumpen el movimiento.
 
@@ -27,7 +27,7 @@
 
 **5. Fluidez, condición para salir.** Medido en la maqueta con la CPU frenada 6 veces: 60 cuadros por segundo en movimiento, un pico de 50 ms al anotar y 2 s hasta que aparece. En la app no puede empeorar, y falta comprobarlo en un Android barato real.
 
-**5b. La coneja.** Usa el mismo motor con sus propias piezas y medidas; las orejas suman un hueso con retraso. Hasta tener sus ilustraciones aprobadas en la maqueta, sigue con su dibujo actual, y los discos se ven en los botones.
+**5b. Un motor, dos cuerpos.** Las medidas de cada uno están en `PERSONAJES`. Los movimientos se escriben una vez, con las medidas del gorila, y `lleva` los pasa al otro cuerpo. La coneja tiene rodillas, orejas y cola que se mueven con retraso, y parpadea. No tiene dibujo de cabeza de frente, así que mira a los dos lados. Sus piezas pesan unos 120 KB.
 
 **6. Guardar primero.** La anotación se guarda antes de cualquier movimiento. Color y cifra cambian cuando el disco golpea, con un tope de 1,1 s por si la animación no corre. Al salir de Hoy se libera la escena.
 
@@ -56,4 +56,4 @@ Solo frontend, sin datos que migrar. Volver atrás es revertir el commit.
 
 ## Open Questions
 
-- La coneja animada depende de que Rodrigo sume sus cinco ilustraciones y apruebe la maqueta. El resto del change no la espera.
+Ninguna.
