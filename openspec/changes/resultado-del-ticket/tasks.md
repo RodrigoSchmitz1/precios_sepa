@@ -19,7 +19,7 @@
 - [x] 3.5 Parte de los puntos y parte de gastos y comidas, con el enlace que cierra y lleva al movimiento. Verificar con tests que, con los puntos apagados, no aparece la palabra "puntos"
 - [x] 3.6 Botón para elegir la zona desde el resultado. Verificar con un test que dispara el evento y no cierra la pantalla, y en el panel que el selector queda arriba y que al elegir se completa la comparación
 - [x] 3.7 Sacar la oferta de compartir, `ticketDescartado` y `descartarTicket`, y conservar lo de los meses. Verificar que los tests de Tu mes pasan y que no quedan usos con una búsqueda
-- [ ] 3.8 Actualizar `e2e/ticket.spec.ts` (el `dialog`, cerrar antes de ir a Tu mes). Verificar que pasa en local, con la revisión de accesibilidad incluida
+- [x] 3.8 Actualizar `e2e/ticket.spec.ts` (el `dialog`, cerrar antes de ir a Tu mes). Verificar que pasa en local, con la revisión de accesibilidad incluida (22-12: 6/6 en la nube con datos de ejemplo en lugar de los marts y el perfil iphone en Chromium; no probado en WebKit)
 
 ## 4. Integración
 

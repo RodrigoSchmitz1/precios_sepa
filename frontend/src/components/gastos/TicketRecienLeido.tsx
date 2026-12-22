@@ -124,6 +124,11 @@ function fraseDeLaMasBarata(gasto: Gasto): string {
     : "En tu zona no había un súper más barato para estos productos.";
 }
 
+/** La cifra grande entra en un renglon: una larga se achica segun sus caracteres. */
+function tamanoDeCifra(texto: string, base: string) {
+  return { fontSize: `min(${base}, calc((min(100vw, 420px) - 2.5rem) / ${(texto.length * 0.53).toFixed(2)}))` };
+}
+
 export default function TicketRecienLeido({
   gasto,
   sinZona = false,
@@ -205,8 +210,9 @@ export default function TicketRecienLeido({
     document.documentElement.style.overflow = "hidden";
     app?.setAttribute("inert", "");
     const tecla = (e: KeyboardEvent) => {
-      // Con otro cuadro arriba (el selector de zona), Escape es de ese cuadro.
-      const otro = [...document.querySelectorAll('[role="dialog"]')].some((d) => d !== capa.current);
+      // Con otro cuadro arriba (el selector de zona), Escape es de ese cuadro. Los que
+      // quedaron tapados en la pagina (la pregunta de subir los gastos) no cuentan.
+      const otro = [...document.querySelectorAll('[role="dialog"]')].some((d) => d !== capa.current && !d.closest("[inert]"));
       if (e.key === "Escape" && !otro) cerrar.current();
     };
     window.addEventListener("keydown", tecla);
@@ -301,7 +307,7 @@ export default function TicketRecienLeido({
                             Ahorraste
                           </h2>
                           <span aria-hidden="true" className="luz-de-ahorro" />
-                          <p data-ahorro className="relative text-[clamp(3.5rem,19vw,4.5rem)] leading-none font-extrabold tracking-tight text-sobre-oscuro-barato whitespace-nowrap numero">
+                          <p data-ahorro style={tamanoDeCifra(formatearPesos(ahorro.total), "clamp(3.5rem, 19vw, 4.5rem)")} className="relative leading-none font-extrabold tracking-tight text-sobre-oscuro-barato whitespace-nowrap numero">
                             {formatearPesos(Math.round(cifra))}
                           </p>
                         </>
@@ -310,7 +316,7 @@ export default function TicketRecienLeido({
                           <h2 ref={titulo} tabIndex={-1} className="text-lg font-bold outline-none">
                             Ticket guardado
                           </h2>
-                          <p className="text-[clamp(3rem,16vw,4rem)] leading-none font-extrabold tracking-tight whitespace-nowrap numero">
+                          <p style={tamanoDeCifra(formatearPesos(gasto.total), "clamp(3rem, 16vw, 4rem)")} className="leading-none font-extrabold tracking-tight whitespace-nowrap numero">
                             {formatearPesos(gasto.total)}
                           </p>
                         </>

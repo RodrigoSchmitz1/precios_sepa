@@ -145,6 +145,17 @@ describe("resultado después del ticket", () => {
     expect(onCerrar).toHaveBeenCalledTimes(2);
   });
 
+  it("Escape cierra aunque atrás haya un cuadro tapado en la página", async () => {
+    const onCerrar = vi.fn();
+    const app = document.body.appendChild(document.createElement("div"));
+    app.id = "root";
+    app.appendChild(document.createElement("section")).setAttribute("role", "dialog");
+    await ver(gasto(), { onCerrar });
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(onCerrar).toHaveBeenCalledTimes(1);
+    app.remove();
+  });
+
   it("toma el foco, deja el fondo quieto y lo devuelve todo al cerrarse", async () => {
     const antes = document.body.appendChild(document.createElement("button"));
     antes.focus();
