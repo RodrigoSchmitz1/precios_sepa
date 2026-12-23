@@ -5,6 +5,7 @@ import { obtenerCortes, obtenerFrutasYVerduras, obtenerPlatos } from "../../api/
 import Anotar from "../comidas/Anotar";
 import { GuardarComida } from "../comidas/ComidasGuardadas";
 import AnotarPeso from "./AnotarPeso";
+import CaminatasYCorridas from "./CaminatasYCorridas";
 import Hoja from "../HojaDeFitness";
 import Icono from "../Icono";
 import { useDictado } from "../../contexto/useDictado";
@@ -152,6 +153,8 @@ function Hoy() {
   // Objetivo y perfil (openspec objetivo-y-progreso) y el peso: se vuelve a montar al cambiar lo que dicen.
   const [objetivoAbierto, setObjetivoAbierto] = useState(false);
   const [versionDePeso, setVersionDePeso] = useState(0);
+  // Para volver a dibujar las calorias de caminatas y corridas al anotar el peso.
+  const [, setPesoAnotado] = useState(0);
   // null: el dia de hoy, tambien si pasa la medianoche con la pagina abierta.
   const [elegida, setElegida] = useState<string | null>(null);
   const [borrando, setBorrando] = useState(false);
@@ -430,7 +433,8 @@ function Hoy() {
         )}
 
         <div className="mt-6">
-          <AnotarPeso key={`peso-${versionDePeso}`} plegado />
+          <CaminatasYCorridas key={`actividad-${versionDePeso}`} fecha={fecha} />
+          <AnotarPeso key={`peso-${versionDePeso}`} plegado alCambiar={() => setPesoAnotado((n) => n + 1)} />
           <EstadoDelRespaldo />
         </div>
 
@@ -485,7 +489,7 @@ function Hoy() {
         <div className="mt-4">
         {borrando ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-tinta">{cuenta ? "Se borran tus comidas, comidas guardadas, metas, productos, peso y objetivo de este teléfono y de tu cuenta." : "Se borran tus comidas, comidas guardadas, metas, productos, peso y objetivo de este teléfono."}</p>
+            <p className="text-sm text-tinta">{cuenta ? "Se borran tus comidas, comidas guardadas, metas, productos, caminatas, corridas, peso y objetivo de este teléfono y de tu cuenta." : "Se borran tus comidas, comidas guardadas, metas, productos, caminatas, corridas, peso y objetivo de este teléfono."}</p>
             <button
               type="button"
               onClick={() => {

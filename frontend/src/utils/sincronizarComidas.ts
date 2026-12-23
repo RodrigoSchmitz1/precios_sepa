@@ -24,7 +24,10 @@ import {
   guardarMetas,
   guardarPorciones,
   guardarPerfil,
+  guardarActividades,
   guardarPesos,
+  leerActividades,
+  actividadesPorMes,
   guardarPropios,
   leerComidasGuardadas,
   leerDias,
@@ -51,6 +54,7 @@ import {
   ID_METAS,
   ID_PERFIL,
   ID_AYUDANTE,
+  idDeMesDeActividad,
   idDeMesDePeso,
   ID_PORCIONES,
   leerPendientesComidas,
@@ -62,11 +66,12 @@ import {
   type PendienteComida,
   type TipoComida,
 } from "./comidasPendientes";
+import { esActividad } from "./actividad";
 import { leerCuenta } from "./sincronizar";
 import { ESTADO_VACIO, guardarAyudante, leerAyudante, validarEstado } from "./ayudante/almacen";
 
 export const TANDA_COMIDAS = 50;
-const TIPOS: ReadonlySet<string> = new Set<TipoComida>(["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "perfil_fitness", "ayudante"]);
+const TIPOS: ReadonlySet<string> = new Set<TipoComida>(["comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "actividad", "perfil_fitness", "ayudante"]);
 const CAMPOS_ANOTACION = ["id", "momento", "codigo", "nombre", "origen", "estado", "como", "nota", "porcion", "personas", "desde", "del_ticket", "gramos", "por100"] as const;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -120,6 +125,11 @@ export function registroDeComidas(p: PendienteComida): RegistroSubida | null {
     const dias = Object.fromEntries(Object.entries(leerPesos()).filter(([f]) => f.startsWith(`${mes}-`)));
     return Object.keys(dias).length === 0 ? { id: p.id, tipo: p.tipo, borrado: true } : { id: p.id, tipo: p.tipo, datos: { mes, dias } };
   }
+  if (p.tipo === "actividad") {
+    const mes = p.id.slice(3);
+    const entradas = actividadesPorMes(leerActividades()).get(p.id) ?? [];
+    return entradas.length === 0 ? { id: p.id, tipo: p.tipo, borrado: true } : { id: p.id, tipo: p.tipo, datos: { mes, entradas } };
+  }
   if (p.tipo === "perfil_fitness") {
     const perfil = leerPerfil();
     return perfil ? { id: p.id, tipo: p.tipo, datos: Object.fromEntries(CAMPOS_PERFIL.filter((c) => perfil[c] !== undefined).map((c) => [c, perfil[c]])) } : { id: p.id, tipo: p.tipo, borrado: true };
@@ -145,6 +155,7 @@ function marcarTodoLoLocal(): void {
   if (Object.keys(metasParaSubir()).length > 0) marcas.push({ id: ID_METAS, tipo: "comidas_metas", borrado: false });
   if (Object.keys(leerPorciones()).length > 0) marcas.push({ id: ID_PORCIONES, tipo: "comidas_porciones", borrado: false });
   for (const id of pesosPorMes(leerPesos()).keys()) marcas.push({ id, tipo: "peso", borrado: false });
+  for (const id of actividadesPorMes(leerActividades()).keys()) marcas.push({ id, tipo: "actividad", borrado: false });
   if (leerPerfil()) marcas.push({ id: ID_PERFIL, tipo: "perfil_fitness", borrado: false });
   if (JSON.stringify(leerAyudante()) !== JSON.stringify(ESTADO_VACIO)) marcas.push({ id: ID_AYUDANTE, tipo: "ayudante", borrado: false });
   for (const p of leerPropios()) marcas.push({ id: idDePropio(p.id), tipo: "producto_propio", borrado: false });
@@ -178,6 +189,8 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
   let cambioPorciones = reemplazar;
   // Los pesos son de un mes por registro: con "reemplazar" quedan solo los meses con cambios sin subir.
   const pesos = Object.fromEntries(Object.entries(leerPesos()).filter(([f]) => !reemplazar || pendientes.has(`peso|${idDeMesDePeso(f.slice(0, 7))}`)));
+  let actividades = leerActividades().filter((a) => !reemplazar || pendientes.has(`actividad|${idDeMesDeActividad(a.fecha.slice(0, 7))}`));
+  let cambioActividades = reemplazar;
   let perfil = reemplazar && !pendientes.has(`perfil_fitness|${ID_PERFIL}`) ? null : leerPerfil();
   let ayudante = reemplazar && !pendientes.has(`ayudante|${ID_AYUDANTE}`) ? ESTADO_VACIO : leerAyudante();
   let cambioAyudante = reemplazar;
@@ -233,6 +246,25 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
         if (FECHA.test(f) && f.startsWith(`${mes}-`) && typeof kg === "number" && kg >= 30 && kg <= 300) pesos[f] = kg;
       }
       cambioPesos = true;
+    } else if (r.tipo === "actividad") {
+      const mes = r.id.slice(3);
+      if (!MES.test(mes)) continue;
+      const lista = (r.borrado ? null : (r.datos as { entradas?: unknown } | null))?.entradas;
+      const llegan = (Array.isArray(lista) ? lista.filter(esActividad) : []).filter((a) => a.fecha.startsWith(`${mes}-`));
+      if (!pendiente) {
+        actividades = [...actividades.filter((a) => !a.fecha.startsWith(`${mes}-`)), ...llegan];
+        cambioActividades = true;
+        continue;
+      }
+      // Con cambios sin subir se juntan por id, como los dias de comidas.
+      if (r.borrado || marcas.get(clave(r))?.borrado || JSON.stringify(r.datos) === subidos.get(clave(r))) continue;
+      const ids = new Set(actividades.map((a) => a.id));
+      const ajenas = llegan.filter((a) => !ids.has(a.id));
+      if (ajenas.length > 0) {
+        actividades = [...actividades, ...ajenas];
+        cambioActividades = true;
+        volver.push({ id: r.id, tipo: "actividad", borrado: false });
+      }
     } else if (r.tipo === "perfil_fitness") {
       if (pendiente) continue;
       perfil = !r.borrado && esPerfil(r.datos) ? (r.datos as unknown as NonNullable<typeof perfil>) : null;
@@ -261,6 +293,7 @@ export function aplicarRegistrosComidas(registros: RegistroApi[], reemplazar = f
   if (cambioMetas) guardarMetas(metas, false);
   if (cambioPorciones) guardarPorciones(porciones, false);
   if (cambioPesos) guardarPesos(pesos, false);
+  if (cambioActividades) guardarActividades(actividades, false);
   if (cambioPerfil) guardarPerfil(perfil, false);
   if (cambioAyudante) guardarAyudante(ayudante, false);
   if (cambioPropios) guardarPropios([...propios.values()], false);

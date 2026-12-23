@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usarSesion, type Sesion } from "./sesion";
 import { aplicarResumen } from "./sincronizar";
-import { anotarPeso, borrarTodo, guardarPerfil, guardarPesos, leerPerfil, leerPesos } from "./comidasGuardadas";
+import { anotarActividad, anotarPeso, borrarTodo, leerActividades, guardarPerfil, guardarPesos, leerPerfil, leerPesos } from "./comidasGuardadas";
 import { leerPendientesComidas } from "./comidasPendientes";
 import { olvidarSubidos, sincronizarComidas } from "./sincronizarComidas";
 import type { Perfil } from "./objetivo";
@@ -132,5 +132,24 @@ describe("pesos y perfil en la cuenta", () => {
     borrarTodo();
     await sincronizarComidas();
     expect(srv.vivos()).toHaveLength(0);
+  });
+});
+
+describe("caminatas y corridas en la cuenta", () => {
+  it("se suben por mes, otro teléfono las baja y al borrar quedan borradas", async () => {
+    aplicarResumen(resumen);
+    anotarActividad({ fecha: "2026-12-22", que: "correr", minutos: 30, ritmo: 360, kg: 80 });
+    await sincronizarComidas();
+    expect(srv.vivos().map((r) => r.id)).toContain("ac-2026-12");
+
+    localStorage.clear();
+    olvidarSubidos();
+    aplicarResumen(resumen);
+    await sincronizarComidas();
+    expect(leerActividades()).toHaveLength(1);
+
+    borrarTodo();
+    await sincronizarComidas();
+    expect(srv.vivos().map((r) => r.id)).not.toContain("ac-2026-12");
   });
 });

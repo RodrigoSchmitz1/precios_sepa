@@ -23,6 +23,12 @@ def perfil(**cambios):
     return {"id": "pf", "tipo": "perfil_fitness", "datos": datos}
 
 
+def actividad(mes="2026-12", **cambios):
+    entrada = {"id": "a1", "fecha": f"{mes}-14", "que": "correr", "minutos": 30, "ritmo": 360, "kg": 80}
+    entrada.update(cambios)
+    return {"id": f"ac-{mes}", "tipo": "actividad", "datos": {"mes": mes, "entradas": [entrada]}}
+
+
 class TestObjetivoYProgreso(Base):
     def setUp(self):
         super().setUp()
@@ -49,6 +55,13 @@ class TestObjetivoYProgreso(Base):
             res = self.subir("ro", id_hogar, r)
             self.assertEqual((res.status_code, res.json()["detail"]["motivo"]), (422, "dato_invalido"), r["id"])
         self.assertEqual(self.cambios("so", id_hogar).json()["registros"], [])
+
+    def test_caminatas_y_corridas(self):
+        self.entrar("ro")
+        r = self.subir("ro", "p_ro", actividad(), actividad("2026-11", que="caminar", ritmo=720))
+        self.assertEqual((r.status_code, r.json()["aceptados"]), (200, 2), r.text)
+        for cambios in ({"ritmo": 100}, {"que": "nadar"}, {"minutos": 0}, {"minutos": 30.5}, {"kg": 5}, {"fecha": "2026-12-30"}, {"extra": 1}):
+            self.rechaza(actividad(**cambios))
 
     def test_pesos_imposibles(self):
         self.entrar("ro")

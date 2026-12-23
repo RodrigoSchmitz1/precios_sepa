@@ -1,2 +1,2 @@
 // Lo escribe docs/maquetas/fitness-estilo/recortar-poses.cjs.
-export default {"ancho":677,"alto":753,"poses":{"impulso":{"u":8,"v":8,"uw":384,"vh":737,"w":512,"h":983},"bolita":{"u":400,"v":8,"uw":269,"vh":589,"w":358,"h":785}}};
+export default {"ancho":1784,"alto":1622,"poses":{"impulso":{"u":8,"v":8,"uw":384,"vh":737,"w":512,"h":983},"bolita":{"u":400,"v":8,"uw":316,"vh":613,"w":421,"h":817},"estirado":{"u":724,"v":8,"uw":350,"vh":778,"w":466,"h":1037},"saluda":{"u":1082,"v":8,"uw":343,"vh":799,"w":457,"h":1065},"saluda2":{"u":1433,"v":8,"uw":343,"vh":799,"w":457,"h":1065},"pulgar":{"u":8,"v":815,"uw":326,"vh":799,"w":434,"h":1065},"fuerza":{"u":342,"v":815,"uw":318,"vh":799,"w":424,"h":1065},"corazon":{"u":668,"v":815,"uw":293,"vh":799,"w":391,"h":1065}}};
