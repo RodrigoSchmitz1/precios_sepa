@@ -12,6 +12,7 @@ import { reiniciarCotizacionesParaTests } from "../contexto/useCotizacionLista";
 import type { CanastaPorCadena } from "../types";
 import { hoyEnArgentina } from "../utils/gastos";
 import CifraDeAhorro from "./CifraDeAhorro";
+import { cifraDeLista } from "../utils/listaEnZona";
 
 /* La cifra con la que abre la portada (openspec portada-del-ahorro). */
 
@@ -84,12 +85,29 @@ describe("CifraDeAhorro", () => {
     expect(enlaces()).toContain("/lista");
   });
 
-  it("sin lista: la canasta de una semana, con Ver un ejemplo, sin cotizar", async () => {
+  it("a la que le falta el azúcar y conviene igual: nombra el mismo súper que Mi compra", async () => {
+    dosProductos();
+    const productos = [
+      { id_producto: "1", cantidad: 1, precios: { Vea: 9000, "Día": 9500 } },
+      { id_producto: "2", cantidad: 1, precios: { "Día": 1200 } },
+    ] as unknown as ResultadoLista["productos"];
+    const cadenas = [
+      { cadena: "Vea", total: 9000, productos_con_precio: 1, completa: false, faltan: ["2"] },
+      { cadena: "Día", total: 10700, productos_con_precio: 2, completa: true, faltan: [] },
+    ];
+    vi.mocked(cotizarLista).mockResolvedValue({ ...COTIZACION, productos, zona: { cadenas, combinando_cadenas: 0, no_en_zona: [], mas_barato: {} } });
+    const texto = await mostrar(TRES_ARROYOS);
+    expect(cifraDeLista(cadenas, { productos, noEnZona: [] })!.barata.cadena).toBe("Vea");
+    expect(texto).toContain("en Vea");
+  });
+
+  it("sin lista: la canasta de una semana, sin ofrecer un ejemplo ni cotizar", async () => {
     const canasta = { ambito: "zona", categorias_comparadas: ["Pan"], total_categorias: 1, cadenas: [fila("Vea", 200000), fila("Día", 236120)] } as unknown as CanastaPorCadena;
     const texto = await mostrar(TRES_ARROYOS, canasta);
     expect(texto).toContain("Esta semana podés ahorrar $ 8.400 en tu zona");
     expect(texto).toContain("La canasta básica de un adulto por semana");
-    expect(texto).toContain("Ver un ejemplo");
+    expect(texto).not.toContain("Ver un ejemplo");
+    expect(texto).toContain("Armar mi compra");
     expect(cotizarLista).not.toHaveBeenCalled();
   });
 
@@ -115,13 +133,5 @@ describe("CifraDeAhorro", () => {
     }));
     const texto = await mostrar(TRES_ARROYOS);
     expect(texto).toContain("Esta semana tu compra sale $ 535 menos que la semana pasada.");
-  });
-
-  it("con la compra de ejemplo lo aclara", async () => {
-    dosProductos("Almacén");
-    window.localStorage.setItem("changuito.lista.ejemplo.v1", "activo");
-    const texto = await mostrar(TRES_ARROYOS);
-    expect(texto).toContain("Una compra de ejemplo de 2 productos sale $ 13.465 en Vea");
-    expect(enlaces()).toContain("/lista");
   });
 });

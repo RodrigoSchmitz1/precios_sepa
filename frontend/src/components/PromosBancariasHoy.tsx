@@ -8,7 +8,6 @@ import { formatearPesos } from "../utils/formato";
 import { hoyEnArgentina } from "../utils/gastos";
 import { nombreCadena } from "../utils/nombres";
 import {
-  cifraConTarjeta,
   condicionesDePromo,
   conCadenasDePantalla,
   diaDeLaSemana,
@@ -22,7 +21,7 @@ import {
 import { useTarjetas } from "../utils/tarjetas";
 import { ContextoLista } from "../contexto/lista";
 import { claveDeCotizacion, useCotizacionLista } from "../contexto/useCotizacionLista";
-import { vistaDeLista } from "../utils/listaEnZona";
+import { cifraDeVista, conTusTarjetas, vistaDeLista } from "../utils/listaEnZona";
 import { cadenasVisibles } from "../utils/zona";
 import MisTarjetas from "./MisTarjetas";
 
@@ -116,10 +115,12 @@ export default function PromosBancariasHoy() {
   const promosDelDiaElegido = promosDelDia(estado.promos, dia, cadenasZona, tarjetas, !verTodas);
   const proximo = promosDelDiaElegido.length === 0 ? proximoDiaConPromos(estado.promos, hoy, cadenasZona, verTodas ? null : tarjetas) : null;
   // Tu mejor opcion de ese dia: tu lista en la cadena y con la tarjeta que mas conviene.
-  const completas = cotizacion && zona ? vistaDeLista(cotizacion, cadenasVisibles(zona)).completas : [];
-  const mejor = conTarjetas && completas.length > 0
-    ? cifraConTarjeta(completas, conCadenasDePantalla(promosDelDia(estado.promos, dia, cadenasZona, null)), tarjetas, topeRestante)
-    : null;
+  const vista = cotizacion && zona ? vistaDeLista(cotizacion, cadenasVisibles(zona)) : null;
+  const cifra = cotizacion && vista?.alcance === "zona" ? cifraDeVista(cotizacion, vista) : null;
+  const mejor =
+    conTarjetas && cifra
+      ? (conTusTarjetas(cifra, conCadenasDePantalla(promosDelDia(estado.promos, dia, cadenasZona, null)), tarjetas, topeRestante)?.con ?? null)
+      : null;
   const etiquetaDia = desplazamiento === 0 ? "hoy" : desplazamiento === 1 ? "mañana" : `el ${nombreDia(dia)}`;
 
   return (

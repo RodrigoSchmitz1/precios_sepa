@@ -20,18 +20,10 @@ export type EstadoLista = {
   cambiarProducto: (idViejo: string, nuevo: ItemLista) => void;
   /** "Ya esta en el changuito", y su vuelta (lista-compartida-en-vivo). */
   tachar: (idProducto: string) => void;
-  /** Saca los tachados; durante unos segundos se puede deshacer. */
-  terminarCompra: () => void;
+  /** Saca los tachados; durante unos segundos se puede deshacer (y `alDeshacer` vuelve atras lo demas). */
+  terminarCompra: (alDeshacer?: () => void) => void;
   enLista: (idProducto: string) => boolean;
-  /** La lista es la compra de ejemplo, pedida con "Ver un ejemplo" (app-para-el-usuario). */
-  esEjemplo: boolean;
-  /** Vacia la lista; el ejemplo no vuelve. */
-  borrarEjemplo: () => void;
-  /** Saca un grupo entero de basicos sin que la lista deje de ser ejemplo. */
-  quitarGrupo: (grupo: string) => void;
-  /** Carga la compra de ejemplo a pedido ("Ver un ejemplo"). Falso si no se pudo armar. */
-  verEjemplo: () => Promise<boolean>;
-  /** Mientras se puede: deshace "Termine la compra" o devuelve el ejemplo que se reemplazo. */
+  /** Mientras se puede: devuelve lo que se saco al quitar, vaciar o terminar. */
   deshacer: (() => void) | null;
   textoDeshacer: string;
 };

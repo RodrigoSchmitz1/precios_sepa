@@ -3,19 +3,17 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buscarProductos, cotizarLista, interpretarLista, obtenerSugeridos } from "../api/client";
+import { buscarProductos, cotizarLista, obtenerSugeridos } from "../api/client";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
 import { useLista } from "../contexto/lista";
-import type { ItemLista, ProductoComparado, RenglonInterpretado, ResultadoLista } from "../types";
+import type { ItemLista, ProductoComparado, ResultadoLista } from "../types";
 import type { Zona } from "../utils/zona";
 import CambiarProducto from "./CambiarProducto";
-import DictarLista from "./DictarLista";
 import ProveedorLista from "./ProveedorLista";
 
-/* Dictar o escribir lo que falta y cambiar un producto (openspec dictar-la-lista). */
+/* Cambiar un producto (openspec dictar-la-lista). */
 
 vi.mock("../api/client", () => ({
-  interpretarLista: vi.fn(),
   obtenerSugeridos: vi.fn(),
   cotizarLista: vi.fn(),
   buscarProductos: vi.fn(),
@@ -40,12 +38,6 @@ const producto = (id: string, descripcion: string, categoria = "Fideos secos"): 
   cadenas_descartadas: 0,
   extremos_respaldados: true,
 });
-
-const RENGLONES: RenglonInterpretado[] = [
-  { texto: "dos leches", busqueda: "leches", cantidad: 2, candidatos: [producto("10", "LECHE ENTERA 1L", "Leche")] },
-  { texto: "fideos", busqueda: "fideos", cantidad: 1, candidatos: [producto("20", "FIDEOS SPAGHETTI LUCCHETTI 500G")] },
-  { texto: "xzqw", busqueda: "xzqw", cantidad: 1, candidatos: [] },
-];
 
 const ZONA: Zona = { nombre: "Caballito", provincia: "CABA", latitud: -34.6, longitud: -58.4, cadenas: ["Dia", "Coto"], mayoristas: [] } as unknown as Zona;
 
@@ -96,82 +88,6 @@ const ESPACIOS_FINOS = new RegExp("[\\u00a0\\u202f]", "g");
 const texto = () => (contenedor.textContent ?? "").replace(ESPACIOS_FINOS, " ");
 const boton = (nombre: string) => [...contenedor.querySelectorAll("button")].find((b) => b.textContent?.includes(nombre) || b.getAttribute("aria-label") === nombre)!;
 
-async function escribir(valor: string) {
-  const area = contenedor.querySelector("textarea")!;
-  await act(async () => {
-    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
-    set.call(area, valor);
-    area.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await act(async () => contenedor.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-}
-
-describe("dictar o escribir lo que falta", () => {
-  it("sin dictado en el navegador, se escribe y se anota directo con lo pedido", async () => {
-    vi.mocked(interpretarLista).mockResolvedValue(RENGLONES);
-    await mostrar(<DictarLista />);
-    expect(boton("Dictar la lista")).toBeUndefined();
-    expect(texto()).toContain("micrófono de tu teclado");
-    await escribir("dos leches fideos xzqw");
-    expect(interpretarLista).toHaveBeenCalledWith("dos leches fideos xzqw", { dictado: true });
-    expect(listaGuardada()).toEqual([
-      ["10", 2, "Leches"],
-      ["20", 1, "Fideos"],
-    ]);
-    expect(texto()).toContain("Anotamos 2 cosas");
-    expect(texto()).toContain("No encontramos: “xzqw”");
-    // Lo que no se encontró queda en el campo para corregirlo.
-    expect(contenedor.querySelector("textarea")!.value).toBe("xzqw");
-  });
-
-  it("una lista pegada de varios renglones se lee renglón por renglón", async () => {
-    vi.mocked(interpretarLista).mockResolvedValue(RENGLONES.slice(0, 2));
-    await mostrar(<DictarLista />);
-    await escribir("2 leches\nfideos");
-    expect(interpretarLista).toHaveBeenCalledWith("2 leches\nfideos", { dictado: false });
-  });
-
-  it("Deshacer deja la lista como estaba", async () => {
-    window.localStorage.setItem("changuito.lista.v1", JSON.stringify([{ id_producto: "1", nombre: "Yerba", cantidad: 1 }]));
-    vi.mocked(interpretarLista).mockResolvedValue(RENGLONES.slice(0, 2));
-    await mostrar(<DictarLista compacta />);
-    await escribir("leche y fideos");
-    expect(listaGuardada()).toHaveLength(3);
-    await act(async () => boton("Deshacer").click());
-    expect(listaGuardada()).toEqual([["1", 1, null]]);
-  });
-
-  it("dictando, lo dicho se anota al terminar", async () => {
-    const voz: { actual: { onresult: ((e: unknown) => void) | null } | null } = { actual: null };
-    class VozFalsa {
-      onresult: ((e: unknown) => void) | null = null;
-      onerror: ((e: unknown) => void) | null = null;
-      onend: (() => void) | null = null;
-      lang = "";
-      continuous = false;
-      interimResults = false;
-      maxAlternatives = 1;
-      constructor() {
-        voz.actual = this;
-      }
-      start() {}
-      stop() {
-        this.onend?.();
-      }
-      abort() {}
-    }
-    (window as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = VozFalsa;
-    vi.mocked(interpretarLista).mockResolvedValue(RENGLONES.slice(0, 2));
-    await mostrar(<DictarLista />);
-    await act(async () => boton("Dictar la lista").click());
-    expect(texto()).toContain("Escuchando");
-    await act(async () => voz.actual!.onresult?.({ results: [{ isFinal: true, 0: { transcript: "dos leches fideos" }, length: 1 }] }));
-    expect(texto()).toContain("dos leches fideos");
-    await act(async () => boton("Terminar de dictar").click());
-    expect(interpretarLista).toHaveBeenCalledWith("dos leches fideos", { dictado: true });
-    expect(listaGuardada()).toHaveLength(2);
-  });
-});
 
 describe("cambiar un producto", () => {
   const ITEM: ItemLista = { id_producto: "20", nombre: "Lucchetti spaghetti 500 g", cantidad: 2, categoria: "Fideos secos", pedido: "Fideos" };

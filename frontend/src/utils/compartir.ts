@@ -79,6 +79,8 @@ export type DatosDelResultado = {
   /** Hoy en la Argentina, "AAAA-MM-DD". */
   hoy: string;
   formatearPesos: (valor: number) => string;
+  /** Lo que no vende la primera de `completas` (la que conviene), en palabras cortas. */
+  falta?: string[];
 };
 
 /** "de hoy", "del domingo 6 de diciembre" o "" si la fecha no sirve. */
@@ -101,18 +103,23 @@ export function textoDelResultado(d: DatosDelResultado): string {
   const total = items.length;
   const productos = `${total} ${total === 1 ? "producto" : "productos"}`;
   // El mismo orden que la cifra de la pantalla (cifraDeLista): total y, si empata, nombre.
-  const ordenadas = zona ? [...d.completas].sort((a, b) => a.total - b.total || a.cadena.localeCompare(b.cadena)) : [];
+  // Con algo que falta, la que conviene ya viene primera y no se reordena.
+  const falta = d.falta?.length ? `sin ${d.falta.join(" ni ")}` : "";
+  const ordenadas = !zona ? [] : falta ? d.completas : [...d.completas].sort((a, b) => a.total - b.total || a.cadena.localeCompare(b.cadena));
   const lineas: string[] = [];
   if (ordenadas.length > 0) {
     lineas.push(`🛒 Mi compra de ${productos} en ${zona}:`);
     if (comparados < total) lineas.push(`(comparando ${comparados} de los ${total} productos)`);
     const [barata] = ordenadas;
-    if (ordenadas.length === 1) {
+    if (ordenadas.length === 1 && falta) {
+      lineas.push(`${barata.cadena}, ${falta}: ${formatearPesos(barata.total)}`);
+    } else if (ordenadas.length === 1) {
       lineas.push(`Solo ${barata.cadena} tiene todo cerca: ${formatearPesos(barata.total)}`);
     } else {
       for (const [i, c] of ordenadas.slice(0, CADENAS_EN_EL_MENSAJE).entries()) {
-        const extra = i === 0 ? "(la más barata)" : `(+${formatearPesos(c.total - barata.total)})`;
-        lineas.push(`• ${c.cadena} ${formatearPesos(c.total)} ${extra}`);
+        const mas = c.total - barata.total;
+        const extra = i === 0 ? (falta ? `(conviene, ${falta})` : "(la más barata)") : mas >= 0 ? `(+${formatearPesos(mas)})` : "";
+        lineas.push(`• ${c.cadena} ${formatearPesos(c.total)}${extra && ` ${extra}`}`);
       }
     }
     lineas.push(`Precios oficiales (SEPA)${cuandoSonLosPrecios(d.fecha, d.hoy)}.`);

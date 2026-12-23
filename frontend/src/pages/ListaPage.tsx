@@ -1,161 +1,281 @@
-import { useCallback, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import Titular from "../components/Titular";
-import TuLista from "../components/TuLista";
-import ArmadoRapido from "../components/ArmadoRapido";
-import ListaRecibida from "../components/ListaRecibida";
-import DictarLista from "../components/DictarLista";
-import ArmarCompra from "../components/ArmarCompra";
-import DondeComprarLista from "../components/DondeComprarLista";
-import EjemploDeCompra, { BotonVerEjemplo } from "../components/EjemploDeCompra";
-import ArmarConLoQueCompras from "../components/ArmarConLoQueCompras";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { Mic, Plus, ScanBarcode, Search, ShoppingCart } from "lucide-react";
+import Buscar from "../components/compra/Buscar";
+import Changuito from "../components/compra/Changuito";
+import Dictado from "../components/compra/Dictado";
+import DondeComprar, { Totales } from "../components/compra/DondeComprar";
+import EnElSuper from "../components/compra/EnElSuper";
+import Ficha from "../components/compra/Ficha";
+import Listado from "../components/compra/Listado";
+import Respuesta from "../components/compra/Respuesta";
+import { useAnotar, type Aviso } from "../components/compra/useAnotar";
+import { useDeSiempre } from "../components/compra/useDeSiempre";
+import { usePlan, type Plan } from "../components/compra/usePlan";
+import BotonCompartir from "../components/BotonCompartir";
 import BotonEscanear from "../components/BotonEscanear";
-import { useLista } from "../contexto/lista";
-import { dondeSeGuarda, listaDelLink } from "../utils/lista";
+import AtribucionFotos from "../components/AtribucionFotos";
+import FotoProducto from "../components/FotoProducto";
+import Icono from "../components/Icono";
+import ListaRecibida from "../components/ListaRecibida";
+import PreguntaZona from "../components/PreguntaZona";
+import { nombreCorto } from "../components/compra/nombres";
+import "../components/compra/compra.css";
 import { useCuenta } from "../contexto/cuenta";
+import { useDictado } from "../contexto/useDictado";
+import { useLista } from "../contexto/lista";
+import { useZona } from "../contexto/zona";
+import type { ItemLista } from "../types";
+import { origenPublico } from "../utils/plataforma";
+import { textoDelResultado } from "../utils/compartir";
+import { formatearPesos } from "../utils/formato";
+import { hoyEnArgentina } from "../utils/gastos";
+import { dondeSeGuarda, listaALink, listaDelLink, MAXIMO_PRODUCTOS } from "../utils/lista";
+import { rotuloZona } from "../utils/zona";
 
 /*
-  Tu lista en su pagina (openspec lista-a-mano). Antes vivia solo al fondo de
-  Mismo producto, en una seccion que no se llamaba "lista". Aca se consulta;
-  en Mismo producto se sigue armando.
+  Mi compra (openspec mi-compra-con-buscar): la lista, buscar y el super en un
+  solo lugar. Cada vista tiene su direccion, asi "atras" vuelve:
+  /lista?buscar=yerba es la busqueda y /lista?super=1, "Estoy en el super".
 */
 function ListaPage() {
-  const { lista, cambiarCantidad, quitar, vaciar, esEjemplo, cambiarProducto, tachar, terminarCompra } = useLista();
+  const { lista, sumar, reemplazar, vaciar } = useLista();
   const { cuenta } = useCuenta();
   const navegar = useNavigate();
-  const [texto, setTexto] = useState("");
-  // Si se entro con la lista vacia, el armado rapido queda abierto toda la
-  // visita: al sumar el primer basico la pagina pasa a "con productos", y
-  // plegarlo ahi escondia los demas justo cuando se estaba armando la lista.
-  const [armadoAbierto] = useState(lista.length === 0);
-  // La compra de ejemplo llega un momento despues de abrir con la lista vacia
-  // (ejemplo-para-empezar): si se vio, el armado rapido no va arriba ni
-  // aparece de golpe cuando la lista pasa a ser propia.
-  const [vioEjemplo, setVioEjemplo] = useState(esEjemplo);
-  if (esEjemplo && !vioEjemplo) setVioEjemplo(true);
-  const armadoArriba = lista.length === 0 || (armadoAbierto && !vioEjemplo);
-  // Una lista compartida por link (openspec compartir-y-pegar-la-lista). Se lee
-  // una vez; al resolverla se saca "l" de la URL, asi recargar no repite la
-  // pregunta.
   const [parametros, setParametros] = useSearchParams();
+  const plan = usePlan(lista);
+  const deSiempre = useDeSiempre();
+  const [ficha, setFicha] = useState<string | null>(null);
+  const [donde, setDonde] = useState(false);
+  const [dictando, setDictando] = useState(false);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const { anotar, anotando } = useAnotar(setAviso);
+  const { disponible: conMicrofono } = useDictado(() => undefined);
+
+  const enElSuper = parametros.get("super") === "1";
+  const buscando = parametros.get("buscar");
+
+  // Una lista compartida por link (openspec compartir-y-pegar-la-lista).
   const [recibidos] = useState(() => listaDelLink(parametros.get("l")));
   const [recibidaAbierta, setRecibidaAbierta] = useState(recibidos.length > 0);
+
+  const poner = useCallback(
+    (nombre: string, valor: string | null, reemplazar: boolean) =>
+      setParametros(
+        (previos) => {
+          const nuevos = new URLSearchParams(previos);
+          if (valor === null) nuevos.delete(nombre);
+          else nuevos.set(nombre, valor);
+          return nuevos;
+        },
+        { replace: reemplazar, state: reemplazar ? undefined : { desdeMiCompra: true } },
+      ),
+    [setParametros],
+  );
+  // Volver de la busqueda o del super: "atras" si se entro desde aca; si no, sacar el parametro.
+  const volver = useCallback(
+    (nombre: string) => {
+      if ((window.history.state as { usr?: { desdeMiCompra?: boolean } } | null)?.usr?.desdeMiCompra) navegar(-1);
+      else poner(nombre, null, true);
+    },
+    [navegar, poner],
+  );
   const cerrarRecibida = useCallback(() => {
     setRecibidaAbierta(false);
-    setParametros(
-      (previos) => {
-        const nuevos = new URLSearchParams(previos);
-        nuevos.delete("l");
-        return nuevos;
-      },
-      { replace: true },
-    );
-  }, [setParametros]);
+    poner("l", null, true);
+  }, [poner]);
 
-  const buscar = (e: FormEvent) => {
-    e.preventDefault();
-    const consulta = texto.trim();
-    if (consulta.length >= 2) navegar(`/mismo-producto?q=${encodeURIComponent(consulta)}`);
+  // Entre llaves: en los navegadores nuevos scrollTo devuelve una promesa, y un efecto no puede devolverla.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [enElSuper]);
+  useEffect(() => {
+    if (!aviso) return;
+    const espera = setTimeout(() => setAviso(null), 8000);
+    return () => clearTimeout(espera);
+  }, [aviso]);
+
+  const dictar = () => setDictando(true);
+  const faltanDeSiempre = deSiempre.items.filter((i) => !lista.some((x) => x.id_producto === i.id_producto));
+  const sumarDeSiempre = (items: ItemLista[], texto: string) => {
+    const antes = lista;
+    const nuevos = items.slice(0, Math.max(0, MAXIMO_PRODUCTOS - antes.length));
+    sumar(nuevos);
+    setAviso({ texto, deshacer: () => reemplazar(antes) });
   };
-
-  const armarCompra = <ArmarCompra onVer={(id) => navegar(`/mismo-producto?p=${encodeURIComponent(id)}`)} />;
+  const tachados = lista.filter((i) => i.tachado).length;
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <Titular antetitulo="Mi compra" compacto>
-        {lista.length > 0 ? "Dónde te conviene la compra" : "¿Qué te falta comprar?"}
-      </Titular>
+    <>
+      {enElSuper ? (
+        <EnElSuper plan={plan} onAtras={() => volver("super")} onFicha={setFicha} onTerminado={(texto) => { setAviso({ texto }); volver("super"); }} />
+      ) : (
+        <div className="compra dos-columnas">
+          <div className="escena">
+            <Respuesta plan={plan} onDonde={() => setDonde(true)} />
+            <Changuito cosas={lista.map((i) => ({ id: i.id_producto, nombre: i.nombre, envase: plan.envaseDe(i.id_producto) }))} onTocar={setFicha} />
+          </div>
+          <div className="min-w-0">
+            <div className="cuerpo-compra">
+              {recibidaAbierta && <ListaRecibida recibidos={recibidos} onListo={cerrarRecibida} />}
 
-      {recibidaAbierta && <ListaRecibida recibidos={recibidos} onListo={cerrarRecibida} />}
-      {/* Dictar o escribir lo que falta (dictar-la-lista): lo primero de Mi
-          compra. Grande con la lista vacia; con productos, una barra. */}
-      <DictarLista compacta={lista.length > 0 && !esEjemplo} />
-      <ArmarConLoQueCompras />
+              <div className="buscar">
+                <button type="button" className="campo" onClick={() => poner("buscar", "", false)}>
+                  <Icono de={Search} />
+                  {lista.length === 0 ? "Yerba, leche, jabón…" : "¿Qué más falta?"}
+                </button>
+                {conMicrofono && (
+                  <button type="button" onClick={dictar} aria-label="Dictar lo que falta" disabled={anotando}>
+                    <Icono de={Mic} />
+                  </button>
+                )}
+                <BotonEscanear icono={<Icono de={ScanBarcode} />} onEncontrado={setFicha} />
+              </div>
 
-      {/* Con la lista vacia al entrar, el armado rapido va primero y queda
-          arriba toda la visita: si quedara abajo de la comparacion, cada
-          producto sumado empujaria los botones hacia abajo. */}
-      {armadoArriba && (
-        <section className="tarjeta p-5 sm:p-6 mb-10">
-          {/* Lista vacia: lo primero es armarla con un toque (lista-en-el-centro). */}
-          <h2 className="text-lg font-bold text-tinta mb-1">Empezá con lo de siempre</h2>
-          {/* Idea de Convi (app-para-el-usuario): el ejemplo se pide, no se carga solo. */}
-          {lista.length === 0 && (
-            <div className="rounded-2xl bg-marca-tenue/60 p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-tinta min-w-0">¿Querés ver cómo funciona? Armamos una compra de 12 productos comunes.</p>
-              <BotonVerEjemplo />
+              {faltanDeSiempre.length > 0 && (
+                <section aria-labelledby="titulo-siempre">
+                  <div className="titulo-compra">
+                    <h2 id="titulo-siempre">{deSiempre.titulo}</h2>
+                    {faltanDeSiempre.length > 1 && (
+                      <button type="button" className="accion-texto" onClick={() => sumarDeSiempre(faltanDeSiempre, `Sumamos ${faltanDeSiempre.length} productos.`)}>
+                        Sumar los {faltanDeSiempre.length}
+                      </button>
+                    )}
+                  </div>
+                  <div className="desliza">
+                    {faltanDeSiempre.map((i) => (
+                      <button key={i.id_producto} type="button" className="suelto" aria-label={`Sumar ${i.nombre}`} onClick={() => sumarDeSiempre([i], `Sumamos ${i.nombre}.`)}>
+                        <span className="marco" aria-hidden="true">
+                          <FotoProducto idProducto={i.id_producto} tam={72} />
+                          <span className="mas">
+                            <Icono de={Plus} tam={18} />
+                          </span>
+                        </span>
+                        <span className="nombre">{i.nombre}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <PreguntaZona texto="Con tu zona te decimos qué súper conviene y las promos cerca." className="mt-4" />
+
+              {lista.length > 0 && (
+                <section aria-labelledby="titulo-lista">
+                  <div className="titulo-compra">
+                    <h2 id="titulo-lista">
+                      Tu lista <span className="text-tinta-media">· {lista.length}</span>
+                    </h2>
+                    <Compartir plan={plan} />
+                  </div>
+                  <Listado plan={plan} onFicha={setFicha} />
+                  <Notas plan={plan} />
+                  <button type="button" className="accion-texto" onClick={vaciar}>
+                    Vaciar la lista
+                  </button>
+                </section>
+              )}
+
+              {plan.r && !plan.cifra && plan.vista && lista.length > 0 && (
+                <section aria-label="Total en cada cadena">
+                  <h2 className="titulo-compra text-lg font-extrabold">Todas las cadenas</h2>
+                  <Totales filas={[...plan.vista.completas, ...plan.vista.incompletas]} de={plan.r.productos.length} />
+                </section>
+              )}
+              <p className="mt-5 text-xs text-tinta-suave">{dondeSeGuarda(cuenta !== null)}</p>
+              <AtribucionFotos />
             </div>
-          )}
-          <p className="text-sm text-tinta-media mb-4">Tocá los productos que comprás y se suman a tu lista.</p>
-          <ArmadoRapido />
-          <p className="text-base text-tinta leading-relaxed mt-6">
-            Buscá los productos que comprás siempre y tocá <strong>+ Lista</strong>. Acá vas a ver cuánto sale la compra
-            entera en cada cadena de tu zona. {dondeSeGuarda(cuenta !== null)}
-          </p>
-          <form onSubmit={buscar} className="mt-4 flex items-center gap-2 bg-papel rounded-2xl p-1.5 pl-4 shadow-flotante">
-            <span aria-hidden="true" className="text-lg">
-              🔍
-            </span>
-            <input
-              type="search"
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              placeholder="Buscá un producto: yerba, aceite, leche…"
-              aria-label="Buscar un producto"
-              className="flex-1 min-w-0 bg-transparent text-tinta text-base py-2 placeholder:text-tinta-suave focus:outline-none"
-            />
-            <button type="submit" className="shrink-0 fondo-marca text-white text-sm font-bold rounded-xl px-4 py-2.5">
-              Buscar
-            </button>
-          </form>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-tinta-media">
-            ¿Lo tenés a mano? <BotonEscanear />
-          </p>
-        </section>
-      )}
-      <EjemploDeCompra />
-      {/* Con la compra de ejemplo, lo primero es cuanto sale en cada cadena: el armado por categorias va al final. */}
-      {!esEjemplo && armarCompra}
-      {lista.length > 0 && (
-        <TuLista
-          lista={lista}
-          onCambiarCantidad={cambiarCantidad}
-          onQuitar={quitar}
-          onVaciar={vaciar}
-          onVer={(id) => navegar(`/mismo-producto?p=${encodeURIComponent(id)}`)}
-          onCambiarProducto={cambiarProducto}
-          onTachar={tachar}
-          onTerminar={terminarCompra}
-        />
-      )}
-      {lista.length > 0 && (
-        <div className="-mt-6 mb-6 flex flex-wrap items-center gap-2">
-          <Link to="/mismo-producto" className="inline-flex items-center gap-2 rounded-xl border border-linea-fuerte bg-papel px-4 py-2.5 min-h-11 text-sm font-bold text-tinta hover:border-marca">
-            <span aria-hidden="true">🔎</span> Buscar
-          </Link>
-          <BotonEscanear />
+            {lista.length > 0 && (
+              <div className="pie-compra">
+                <button type="button" className="boton" onClick={() => poner("super", "1", false)}>
+                  <Icono de={ShoppingCart} />
+                  {tachados > 0 ? `Seguir en el súper · ${tachados} de ${lista.length}` : "Estoy en el súper"}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
-      <DondeComprarLista lista={lista} plegado />
-      {lista.length > 0 && (
-        <p className="-mt-6 mb-10 text-base text-tinta-media">
-          ¿Y lo que ya gastaste este mes?{" "}
-          <Link to="/gastos" className="py-1 font-bold text-marca underline underline-offset-2">
-            Mirá Mis gastos
-          </Link>
+
+      {buscando !== null && (
+        <Buscar
+          texto={buscando}
+          onTexto={(texto) => poner("buscar", texto, true)}
+          plan={plan}
+          sugeridos={faltanDeSiempre}
+          onFicha={setFicha}
+          onAnotar={(texto) => anotar(texto, false)}
+          onVolver={() => volver("buscar")}
+        />
+      )}
+      {ficha && <Ficha id={ficha} onCerrar={() => setFicha(null)} sinCantidad={enElSuper} />}
+      {donde && <DondeComprar plan={plan} onCerrar={() => setDonde(false)} />}
+      {dictando && <Dictado onDicho={(texto) => void anotar(texto, true)} onCerrar={() => setDictando(false)} />}
+      {aviso && (
+        <div
+          role="status"
+          className="fixed inset-x-3 bottom-[calc(150px+env(safe-area-inset-bottom))] z-[1400] flex items-center justify-between gap-3 rounded-2xl bg-tinta px-4 py-3 text-papel shadow-flotante sm:left-auto sm:right-6 sm:bottom-6 sm:w-96"
+        >
+          <span className="text-sm">{aviso.texto}</span>
+          {aviso.deshacer && (
+            <button
+              type="button"
+              className="min-h-11 shrink-0 px-1 text-sm font-bold underline underline-offset-2"
+              onClick={() => {
+                aviso.deshacer?.();
+                setAviso(null);
+              }}
+            >
+              Deshacer
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Lo que no se consigue en la zona, dicho una sola vez. */
+function Notas({ plan }: { plan: Plan }) {
+  const { lista } = useLista();
+  const afuera = plan.vista?.noEnZona ?? [];
+  const sinPrecio = plan.alDia ? (plan.r?.no_encontrados.length ?? 0) : 0;
+  const nombres = lista.filter((i) => afuera.includes(i.id_producto)).map((i) => i.nombre);
+  return (
+    <>
+      {nombres.length > 0 && <p className="py-2 text-sm text-aviso">No se consigue en tu zona: {nombres.join(", ")}. No entra en la comparación.</p>}
+      {sinPrecio > 0 && (
+        <p className="py-2 text-sm text-aviso">
+          {sinPrecio === 1 ? "Un producto de tu lista ya no tiene precio" : `${sinPrecio} productos de tu lista ya no tienen precio`} en dos o más cadenas.
         </p>
       )}
-      {esEjemplo && armarCompra}
-      {/* Con productos al entrar, los basicos quedan plegados para no tapar la comparacion. */}
-      {!armadoArriba && lista.length > 0 && (
-        <details className="tarjeta p-5 sm:p-6 mb-10">
-          <summary className="cursor-pointer text-base font-bold text-tinta">Sumar básicos</summary>
-          <div className="mt-4">
-            <ArmadoRapido />
-          </div>
-        </details>
-      )}
-    </div>
+    </>
+  );
+}
+
+function Compartir({ plan }: { plan: Plan }) {
+  const { lista } = useLista();
+  const { zona } = useZona();
+  if (!plan.r) return null;
+  return (
+    <BotonCompartir
+      copiarTexto
+      clase="accion-texto"
+      datos={() => ({
+        titulo: "Mi compra",
+        texto: textoDelResultado({
+          items: lista,
+          zona: zona ? rotuloZona(zona) : null,
+          completas: plan.cifra ? plan.cifra.mismos : (plan.vista?.completas ?? []),
+          comparados: lista.length - (plan.vista?.noEnZona.length ?? 0),
+          fecha: plan.r?.fecha_datos ?? null,
+          hoy: hoyEnArgentina(),
+          formatearPesos,
+          falta: lista.filter((i) => plan.cifra?.faltan.includes(i.id_producto)).map(nombreCorto),
+        }),
+        url: `${origenPublico()}/lista?l=${listaALink(lista)}`,
+      })}
+    />
   );
 }
 

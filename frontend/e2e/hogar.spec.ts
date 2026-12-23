@@ -64,15 +64,16 @@ test("dos telefonos del mismo hogar", async ({ browser, contextOptions, viewport
   })
 
   await test.step("lo que A agrega y tacha se ve en B", async () => {
-    await a.page.goto("/lista")
-    await b.page.goto("/lista")
-    await a.page.getByRole("textbox", { name: "Escribí lo que falta" }).fill("leche")
-    await a.page.getByRole("button", { name: "Sumar", exact: true }).click()
+    await a.page.goto("/lista?buscar=leche")
+    await b.page.goto("/lista?super=1")
+    await a.page.getByRole("search").getByRole("button", { name: /^Sumar .*leche/i }).first().click()
+    await a.page.getByRole("search").getByRole("button", { name: "Listo" }).click()
     const enB = b.page.getByRole("checkbox", { name: /leche.*en el changuito/i })
     // soft: si tarda mas que lo pedido es una falla, pero el recorrido sigue.
     await expect.soft(enB, "A agrega y B lo ve en menos de 15 s").toBeVisible(EN_VIVO)
     await expect(enB).toBeVisible()
-    await a.page.getByRole("checkbox", { name: /leche.*en el changuito/i }).check()
+    await a.page.goto("/lista?super=1")
+    await a.page.getByRole("checkbox", { name: /leche.*en el changuito/i }).click()
     await expect.soft(enB, "A tacha y B lo ve tachado en menos de 15 s").toBeChecked(EN_VIVO)
     await expect(enB).toBeChecked()
     await revisarPantalla(a.vigia, "Lista del hogar en A")

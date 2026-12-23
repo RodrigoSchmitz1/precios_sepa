@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { buscarProductos, obtenerProducto, obtenerProductosDestacados } from "../api/client";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { obtenerProducto } from "../api/client";
 import Titular, { Resaltado } from "../components/Titular";
 import FilaDeCifras from "../components/FilaDeCifras";
 import TiraDePuntos from "../components/TiraDePuntos";
-import CuantoConvieneComparar from "../components/CuantoConvieneComparar";
-import BotonEscanear from "../components/BotonEscanear";
 import { fechaEnPalabras, formatearNumero, formatearPesos, tamanoQueFalta } from "../utils/formato";
 import { listarConY, nombreLegible } from "../utils/texto";
 import { useZona } from "../contexto/zona";
@@ -61,15 +59,11 @@ function nombreConTamano(p: ProductoComparado): string {
   return tamano ? `${legible} (${tamano})` : legible;
 }
 
-const EJEMPLOS = ["coca cola 2.25", "taragui 1kg"];
+
+
+type Detalle = { id: string; producto?: ProductoDetalle; error?: string };
 
 const SUCURSALES_MINIMAS = 3;
-// Igual que EMPRESAS_MINIMAS_DESTACADO en api/mismo_producto.py.
-const EMPRESAS_MINIMAS = 3;
-
-type Busqueda = { consulta: string; productos?: ProductoComparado[]; error?: string };
-type Detalle = { id: string; producto?: ProductoDetalle; error?: string };
-type Destacados = { productos?: ProductoComparado[]; error?: string };
 
 function porcentaje(valor: number): string {
   return `${Math.round(valor).toLocaleString("es-AR")}%`;
@@ -130,48 +124,6 @@ function Aviso({ children }: { children: React.ReactNode }) {
   );
 }
 
-/*
-  Un ejemplo de la portada: el nombre del producto, la visual con los precios de
-  cada cadena y el despliegue por super. Sin Titular a proposito: VistaProducto
-  lo incluye, y dos de esas en la portada repetian la banda oscura tres veces en
-  la misma pantalla.
-*/
-function EjemploComparacion({ p, onVer }: { p: ProductoDetalle; onVer: (id: string) => void }) {
-  const nombre = nombreConTamano(p);
-  const baratos = p.precios.filter((x) => x.precio_mediano === p.precio_mas_bajo);
-  const caros = p.precios.filter((x) => x.precio_mediano === p.precio_mas_alto);
-  const hayDiferencia = p.precio_mas_alto > p.precio_mas_bajo;
-
-  return (
-    <article className="mb-8">
-      <button onClick={() => onVer(p.id_producto)} className="group text-left mb-1">
-        <h3 className="font-display text-2xl text-tinta group-hover:text-marca transition-colors">{nombre}</h3>
-      </button>
-      <p className="text-sm text-tinta-media mb-4">
-        {hayDiferencia ? (
-          <>
-            <span className="text-alerta font-medium">{porcentaje(p.diferencia_pct)} más caro</span> en{" "}
-            {nombrarCadenas(caros.map((x) => x.cadena))} que en {nombrarCadenas(baratos.map((x) => x.cadena))} · {p.cadenas} cadenas
-          </>
-        ) : (
-          <>El mismo precio en las {p.cadenas} cadenas</>
-        )}
-      </p>
-
-      {hayDiferencia && (
-        <div className="mb-4">
-          <TiraDePuntos
-            puntos={puntosComparables(p)}
-            formatear={formatearPesos}
-            descripcion={`Precio de ${nombre} en cada cadena, de ${formatearPesos(p.precio_mas_bajo)} a ${formatearPesos(p.precio_mas_alto)}`}
-          />
-        </div>
-      )}
-
-      <ListaDePrecios p={p} />
-    </article>
-  );
-}
 
 /** Las filas de precios de un grupo de cadenas. */
 export function FilasDePrecios({ precios, fechaDatos, deZona = false }: { precios: PrecioEnCadena[]; fechaDatos?: string; deZona?: boolean }) {
@@ -356,42 +308,6 @@ function BotonLista({ enLista, onAgregar, compacto = false }: { enLista: boolean
   );
 }
 
-/** Sin canasta ni lista: los dos caminos para armar la compra. */
-function DosCaminos() {
-  return (
-    <section aria-labelledby="titulo-dos-caminos" className="mb-10">
-      <h2 id="titulo-dos-caminos" className="font-display text-2xl text-tinta mb-1">
-        ¿Dónde te conviene hacer la compra?
-      </h2>
-      <p className="text-sm text-tinta-media mb-4">
-        Con tus productos exactos te decimos en qué cadena te sale más barata la compra entera y cuánto ahorrás.
-      </p>
-      <div className="grid sm:grid-cols-2 gap-3">
-        <Link
-          to="/lista"
-          className="group block rounded-2xl border border-marca-borde bg-marca-tenue/40 p-4 sm:p-5 hover:bg-marca-tenue transition-colors"
-        >
-          <span className="inline-block text-xs font-bold text-marca bg-papel rounded-full px-2.5 py-1 mb-2">La compra del mes</span>
-          <span className="block font-display text-xl text-tinta mb-1">Armá tu compra</span>
-          <span className="block text-sm text-tinta-media leading-relaxed">
-            Contanos quiénes viven en tu casa y la armamos con vos: elegís la marca de cada cosa con un toque.
-          </span>
-          <span className="inline-block mt-3 text-sm font-medium text-marca group-hover:translate-x-0.5 transition-transform">
-            Ir a Mi compra →
-          </span>
-        </Link>
-        <div className="rounded-2xl border border-linea bg-papel p-4 sm:p-5">
-          <span className="block text-base font-bold text-tinta mb-2">Algunos productos</span>
-          <span className="block font-display text-xl text-tinta mb-1">Armá tu lista</span>
-          <span className="block text-sm text-tinta-media leading-relaxed">
-            Buscá arriba lo que comprás siempre -tu yerba, tu aceite, tu café- y sumalo con{" "}
-            <span className="text-marca font-medium">+ Lista</span>.
-          </span>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 function VistaProducto({
   estado,
@@ -420,7 +336,7 @@ function VistaProducto({
   // seccion, donde no hay de donde volver.
   const volver = onVolver ? (
     <button onClick={onVolver} className="text-sm text-tinta-media hover:text-tinta mb-4">
-      ← Todos los productos
+      ← Mi compra
     </button>
   ) : null;
 
@@ -554,125 +470,17 @@ function VistaProducto({
   );
 }
 
-function FilaProducto({
-  producto,
-  onElegir,
-  enLista,
-  onAgregar,
-}: {
-  producto: ProductoComparado;
-  onElegir: (id: string) => void;
-  enLista: boolean;
-  onAgregar: (p: ProductoComparado) => void;
-}) {
-  const hayDiferencia = producto.precio_mas_alto > producto.precio_mas_bajo;
-  return (
-    <li className="flex items-center gap-2 pr-3 hover:bg-papel-hundido transition-colors">
-      <button
-        onClick={() => onElegir(producto.id_producto)}
-        className="flex-1 min-w-0 flex items-baseline gap-4 pl-4 py-3 text-left"
-      >
-        <span className="flex-1 min-w-0">
-          <span className="block text-sm text-tinta truncate">
-            {nombreConTamano(producto)}
-          </span>
-          <span className="block text-xs text-tinta-suave numero">
-            {producto.cadenas} cadenas · {formatearPesos(producto.precio_mas_bajo)}
-            {hayDiferencia && ` a ${formatearPesos(producto.precio_mas_alto)}`}
-          </span>
-        </span>
-        <span
-          className={`numero text-sm font-semibold shrink-0 ${
-            hayDiferencia && producto.extremos_respaldados ? "text-alerta" : "text-tinta-suave"
-          }`}
-        >
-          {hayDiferencia ? `+${porcentaje(producto.diferencia_pct)}` : "igual"}
-        </span>
-      </button>
-      <BotonLista enLista={enLista} onAgregar={() => onAgregar(producto)} compacto />
-    </li>
-  );
-}
 
 function MismoProductoPage() {
   const [params, setParams] = useSearchParams();
+  const navegar = useNavigate();
   const id = params.get("p");
-
-  const [texto, setTexto] = useState(() => params.get("q") ?? ""); // ?q= llega del buscador de la portada
-  const consulta = texto.trim();
-  const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
   const [detalle, setDetalle] = useState<Detalle | null>(null);
-  const [destacados, setDestacados] = useState<Destacados | null>(null);
-  const [ejemplos, setEjemplos] = useState<ProductoDetalle[]>([]);
   // La lista es la de todo el sitio (ProveedorLista, lista-a-mano).
-  const { lista, agregar: agregarItem, enLista } = useLista();
-  // Tu canasta, si ya la armo en este navegador: sus categorias son las filas
-  // de "De tu canasta". Se lee una vez; la canasta se edita en su pagina.
+  const { agregar: agregarItem, enLista } = useLista();
 
   const agregar = (p: ProductoComparado, cantidad = 1) =>
     agregarItem({ id_producto: p.id_producto, nombre: nombreConTamano(p), cantidad, categoria: p.categoria });
-
-  useEffect(() => {
-    let cancelado = false;
-    obtenerProductosDestacados()
-      .then((productos) => {
-        if (!cancelado) setDestacados({ productos });
-      })
-      .catch((err) => {
-        if (!cancelado) setDestacados({ error: err.message });
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (consulta.length < 2) return;
-    let cancelado = false;
-    const espera = setTimeout(() => {
-      buscarProductos(consulta)
-        .then((productos) => {
-          if (!cancelado) setBusqueda({ consulta, productos });
-        })
-        .catch((err) => {
-          if (!cancelado) setBusqueda({ consulta, error: err.message });
-        });
-    }, 300);
-    return () => {
-      cancelado = true;
-      clearTimeout(espera);
-    };
-  }, [consulta]);
-
-  /*
-    La portada de la seccion abria con una lista de nombres y un porcentaje. Lo
-    que hace interesante a esta pagina -la comparacion del mismo codigo de
-    barras entre cadenas- quedaba a un click de distancia y no se descubria: el
-    visitante veia productos que no le importaban y se iba antes de buscar el
-    suyo.
-
-    Ahora se despliegan dos ejemplos ya armados. No cuesta cuota: los detalles
-    salen del mismo indice en memoria que ya se cargo para los destacados.
-  */
-  useEffect(() => {
-    if (id) return;
-    let cancelado = false;
-    Promise.all(
-      EJEMPLOS.map((consulta) =>
-        buscarProductos(consulta).then((r) => (r.length > 0 ? obtenerProducto(r[0].id_producto) : null))
-      )
-    )
-      .then((todos) => todos.filter((x): x is ProductoDetalle => x !== null))
-      .then((detalles) => {
-        if (!cancelado) setEjemplos(detalles);
-      })
-      .catch(() => {
-        // Sin ejemplos la pagina sigue sirviendo: el buscador es lo principal.
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -689,160 +497,29 @@ function MismoProductoPage() {
     };
   }, [id]);
 
-  // Estados de carga derivados, como en el resto de las paginas: lo cargado
-  // solo cuenta si corresponde a lo que se esta pidiendo ahora.
-  const busquedaVigente = consulta.length >= 2 && busqueda?.consulta === consulta ? busqueda : null;
-  const detalleVigente = id && detalle?.id === id ? detalle : null;
+  // Buscar vive en Mi compra (openspec mi-compra-con-buscar): las direcciones
+  // viejas llevan alla con lo buscado y la zona.
+  if (!id) {
+    const destino = new URLSearchParams(params);
+    destino.set("buscar", destino.get("q") ?? "");
+    destino.delete("q");
+    return <Navigate to={`/lista?${destino}`} replace />;
+  }
 
   const elegir = (idProducto: string) => {
     setParams({ p: idProducto });
-    setTexto("");
     window.scrollTo({ top: 0 });
   };
 
-  // Con una busqueda, el titular sale de los resultados que se ven
-  // (app-para-el-usuario): decia "260%" de otro producto del dia mientras la
-  // yerba buscada iba de 28% a 94%.
-  const mayor =
-    consulta.length >= 2
-      ? (busquedaVigente?.productos ?? []).reduce<ProductoComparado | undefined>(
-          (m, p) => (p.diferencia_pct > 0 && (!m || p.diferencia_pct > m.diferencia_pct) ? p : m),
-          undefined
-        )
-      : destacados?.productos?.[0];
-
   return (
     <div className="max-w-4xl mx-auto">
-      {id ? (
-        <VistaProducto
-          estado={detalleVigente}
-          onVolver={() => setParams({})}
-          enLista={enLista}
-          onAgregar={agregar}
-          onElegir={elegir}
-        />
-      ) : (
-        <>
-        <Titular
-          antetitulo="El mismo producto"
-          compacto={consulta.length >= 2}
-          bajada="Mismo código de barras, misma presentación: la única diferencia es dónde lo comprás. Buscá un producto y mirá cuánto cuesta en cada cadena, o armá tu lista con lo que comprás siempre y fijate dónde te conviene la compra entera."
-        >
-          {mayor ? (
-            <>
-              El mismo producto puede costar <Resaltado>{porcentaje(mayor.diferencia_pct)} más</Resaltado> según la
-              cadena
-            </>
-          ) : (
-            "El mismo producto, otro precio"
-          )}
-        </Titular>
-        <AvisoCadenasDeOtroDia className="mb-6" />
-        </>
-      )}
-
-      <section className="mb-10" aria-label="Buscar un producto">
-        <input
-          type="search"
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder={id ? "Buscar otro producto" : "Buscar: yerba playadito, aceite natura, coca cola 2,25"}
-          aria-label="Buscar un producto"
-          autoComplete="off"
-          className="w-full bg-papel rounded-2xl shadow-flotante px-5 py-4 text-base focus:outline-none focus:ring-2 focus:ring-marca/40"
-        />
-        {!id && (
-          <div className="mt-3">
-            <BotonEscanear />
-          </div>
-        )}
-
-        {consulta.length >= 2 && busquedaVigente === null && (
-          <p className="mt-3 text-sm text-tinta-suave">Buscando…</p>
-        )}
-        {busquedaVigente?.error && (
-          <div className="mt-3">
-            <Aviso>{busquedaVigente.error}</Aviso>
-          </div>
-        )}
-        {busquedaVigente?.productos && busquedaVigente.productos.length === 0 && (
-          <p className="mt-3 text-sm text-tinta-suave">
-            Ningún producto con esas palabras tiene precio en dos o más cadenas.
-          </p>
-        )}
-        {busquedaVigente?.productos && busquedaVigente.productos.length > 0 && (
-          <ul className="mt-3 tarjeta divide-y divide-linea overflow-hidden">
-            {busquedaVigente.productos.map((producto) => (
-              <FilaProducto
-                key={producto.id_producto}
-                producto={producto}
-                onElegir={elegir}
-                enLista={enLista(producto.id_producto)}
-                onAgregar={agregar}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* La lista ya no se repite debajo de los resultados (app-para-el-usuario): un acceso alcanza. */}
-      {lista.length > 0 && (
-        <Link
-          to="/lista"
-          className="mb-10 flex items-center justify-between gap-3 tarjeta px-4 py-3 text-base font-bold text-tinta hover:text-marca"
-        >
-          <span>
-            🛒 Ver mi compra ({lista.length})
-          </span>
-          <span aria-hidden="true" className="text-marca">→</span>
-        </Link>
-      )}
-
-      {!id && lista.length === 0 && <DosCaminos />}
-
-      {!id && consulta.length < 2 && ejemplos.length > 0 && (
-        <section aria-labelledby="titulo-ejemplos" className="mb-12">
-          <h2 id="titulo-ejemplos" className="text-base font-bold text-tinta mb-4">
-            Así se ve la comparación
-          </h2>
-          {ejemplos.map((producto) => (
-            <EjemploComparacion key={producto.id_producto} p={producto} onVer={elegir} />
-          ))}
-        </section>
-      )}
-
-      {!id && consulta.length < 2 && <CuantoConvieneComparar />}
-
-      {!id && consulta.length < 2 && (
-        <section aria-labelledby="titulo-destacados">
-          <h2 id="titulo-destacados" className="text-base font-bold text-tinta mb-3">
-            Las mayores diferencias de hoy
-          </h2>
-          {destacados === null && <p className="text-sm text-tinta-suave">Cargando…</p>}
-          {destacados?.error && <Aviso>{destacados.error}</Aviso>}
-          {destacados?.productos && (
-            <>
-              <ul className="tarjeta divide-y divide-linea overflow-hidden">
-                {destacados.productos.map((producto) => (
-                  <FilaProducto
-                    key={producto.id_producto}
-                    producto={producto}
-                    onElegir={elegir}
-                    enLista={enLista(producto.id_producto)}
-                    onAgregar={agregar}
-                  />
-                ))}
-              </ul>
-              <p className="mt-3 text-xs text-tinta-suave leading-relaxed">
-                Solo productos que venden {EMPRESAS_MINIMAS} o más empresas distintas -no banderas de la misma,
-                como las cuatro de Carrefour-, con el precio más bajo y el más alto informados por{" "}
-                {SUCURSALES_MINIMAS} o más sucursales cada uno: así una sucursal con un precio mal cargado no puede
-                aparecer como la mayor diferencia del día.
-              </p>
-            </>
-          )}
-        </section>
-      )}
+      <VistaProducto
+        estado={detalle?.id === id ? detalle : null}
+        onVolver={() => navegar("/lista")}
+        enLista={enLista}
+        onAgregar={agregar}
+        onElegir={elegir}
+      />
     </div>
   );
 }

@@ -20,7 +20,18 @@ let sinRecorte = false;
 const puedeRecortar = () =>
   !sinRecorte && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" && typeof createImageBitmap === "function";
 
-const entera = (id: string): Figurita => ({ src: urlFoto(id, 480), recortada: false });
+/*
+  La misma foto se pide en dos tamanos: la de 480 para las destacadas y la
+  miniatura de 160 para el changuito (openspec mi-compra-con-buscar). Cada
+  pedido se anota con su tamano.
+*/
+export type LadoDeFigurita = 480 | 160;
+const clave = (id: string, lado: LadoDeFigurita) => (lado === 480 ? id : `${id}@${lado}`);
+const direccion = (pedido: string) => {
+  const [id, lado] = pedido.split("@");
+  return urlFoto(id, lado ? undefined : 480);
+};
+const entera = (pedido: string): Figurita => ({ src: direccion(pedido), recortada: false });
 
 function avisar(id: string, figurita: Figurita) {
   esperando.get(id)?.forEach((ver) => ver(figurita));
@@ -57,14 +68,15 @@ function seguir() {
       obrero.onerror = rendirse;
     }
     enCurso = id;
-    obrero.postMessage({ id, url: urlFoto(id, 480) } satisfies PedidoDeRecorte);
+    obrero.postMessage({ id, url: direccion(id) } satisfies PedidoDeRecorte);
   } catch {
     rendirse();
   }
 }
 
 /** Pide la figurita de un producto. urgente: es la que se esta mirando y va primero. */
-export function pedirFigurita(id: string, ver: (f: Figurita) => void, urgente = false): () => void {
+export function pedirFigurita(idProducto: string, ver: (f: Figurita) => void, urgente = false, lado: LadoDeFigurita = 480): () => void {
+  const id = clave(idProducto, lado);
   const lista = listas.get(id);
   if (lista || !puedeRecortar()) {
     ver(lista ?? entera(id));

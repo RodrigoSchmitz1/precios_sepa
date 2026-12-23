@@ -12,7 +12,6 @@ function AccesoLista() {
   return (
     <NavLink
       to="/lista"
-      aria-label={n === 0 ? "Tu lista, vacía" : `Tu lista, ${n} ${n === 1 ? "producto" : "productos"}`}
       className={({ isActive }) =>
         [
           "relative shrink-0 hidden sm:flex items-center gap-1.5 h-10 rounded-full px-2.5 sm:px-3.5 text-sm font-semibold transition-colors",
@@ -26,12 +25,13 @@ function AccesoLista() {
         <circle cx="16.5" cy="19.5" r="1.8" fill="currentColor" />
       </svg>
       <span className="hidden sm:inline">Lista</span>
+      {/* El nombre sale de lo que se ve, mas esto: asi se puede pedir por voz. */}
+      {n === 0 && <span className="sr-only"> de Mi compra, vacía</span>}
       {n > 0 && (
-        <span
-          aria-hidden="true"
-          className="absolute -top-0.5 -right-0.5 sm:static min-w-5 h-5 px-1 rounded-full bg-ahorro text-white text-[11px] font-bold leading-5 text-center numero"
-        >
+        <span className="absolute -top-0.5 -right-0.5 sm:static min-w-5 h-5 px-1 rounded-full bg-ahorro text-white text-[11px] font-bold leading-5 text-center numero">
+          {" "}
           {n}
+          <span className="sr-only"> {n === 1 ? "producto" : "productos"}</span>
         </span>
       )}
     </NavLink>

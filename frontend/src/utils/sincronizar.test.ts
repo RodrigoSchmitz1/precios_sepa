@@ -23,7 +23,6 @@ import {
   TANDA,
 } from "./sincronizar";
 import { cambiarEnLista, guardarLista, leerLista, tacharEnLista } from "./lista";
-import { guardarMarcaEjemplo } from "./ejemploDeCompra";
 import type { ItemLista } from "../types";
 import type { ResumenCuenta } from "../api/cuentas";
 
@@ -461,16 +460,6 @@ describe("la lista del hogar (lista-compartida-en-vivo)", () => {
     olvidarCuenta(false);
     expect(nombres()).toEqual(["Leche", "Pan"]);
     expect(leerPendientes()).toEqual([]);
-  });
-
-  it("la lista de ejemplo no se sube", async () => {
-    srv.crear("p_ro", "personal", ["ro"]);
-    guardarLista([leche, pan]);
-    guardarMarcaEjemplo("activo");
-    aplicarResumen(resumen("ro", "p_ro"));
-    await sincronizar();
-    expect(srv.espacios.get("p_ro")!.registros.size).toBe(0);
-    expect(nombres()).toEqual(["Leche", "Pan"]);
   });
 
   it("un cambio sin subir no se pisa con lo que llega", async () => {
