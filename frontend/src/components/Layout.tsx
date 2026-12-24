@@ -7,13 +7,12 @@ import ProveedorLista from "./ProveedorLista";
 import ProveedorCuenta from "./ProveedorCuenta";
 import ProveedorSincronizar from "./ProveedorSincronizar";
 import AvisoDelHogar from "./AvisoDelHogar";
-import AccesoLista from "./AccesoLista";
+import BarraEscritorio from "./BarraEscritorio";
 import SelectorZona from "./SelectorZona";
 import BarraCelular from "./BarraCelular";
 import BotonMas from "./MenuMas";
 import AvisoDeshacer from "./AvisoDeshacer";
 import { HojaDatosAnonimos, LinkDatosAnonimos } from "./DatosAnonimos";
-import { SECCIONES } from "../utils/secciones";
 import { useEsCelular } from "../contexto/useEsCelular";
 import { useBienvenida } from "../utils/bienvenida";
 
@@ -61,42 +60,14 @@ function Layout() {
                 <circle cx="16.5" cy="19.5" r="1.8" fill="white" />
               </svg>
             </span>
-            <span className="font-display text-xl sm:text-2xl leading-none text-tinta">Changuito</span>
+            <span className="hidden md:inline font-display text-2xl leading-none text-tinta">Changuito</span>
           </NavLink>
           {/* La zona del usuario, en todas las paginas (zona compartida, 2026-11). */}
           <SelectorZona sobreCampo={sobreCampo} />
           </div>
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
 
-          {/*
-            La nav scrollea en horizontal en pantallas chicas en vez de cortarse
-            en dos lineas y empujar el contenido hacia abajo.
-          */}
-          {/* min-w-0: sin eso la nav no puede achicarse por debajo de su
-              contenido y, con el logo mas grande, empujaba la barra hasta
-              meter scroll horizontal en pantallas angostas. Con min-w-0 hace
-              lo que dice el comentario de arriba: scrollea ella sola. */}
-          <nav className="hidden sm:flex gap-0.5 overflow-x-auto -mx-1 px-1 min-w-0">
-            {SECCIONES.map((seccion) => (
-              <NavLink
-                key={seccion.ruta}
-                to={seccion.ruta}
-                end={seccion.ruta === "/"}
-                className={({ isActive }) =>
-                  [
-                    "whitespace-nowrap rounded-full px-2 py-2 text-sm font-semibold transition-colors",
-                    isActive
-                      ? "bg-marca text-white shadow-[0_4px_12px_rgb(91_61_245/0.3)]"
-                      : "text-tinta-media hover:text-marca hover:bg-marca-tenue",
-                  ].join(" ")
-                }
-              >
-                {seccion.nombre}
-              </NavLink>
-            ))}
-          </nav>
-          {/* Tu lista, en la computadora; en el celular esta en la barra (app-para-el-usuario). */}
-          <AccesoLista />
+          <BarraEscritorio />
           <BotonMas sobreCampo={sobreCampo} />
           </div>
         </div>

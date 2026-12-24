@@ -1,6 +1,6 @@
 /*
   Las secciones del sitio, en un solo lugar: el menu de la computadora, la
-  barra del celular y la hoja "Mas" leen de aca (openspec
+  barra del celular (los mismos botones) y la hoja "Mas" leen de aca (openspec
   mis-gastos-y-barra-nueva).
 
   La barra del celular (openspec estilo-nuevo-e-inicio): Inicio, Gastos, el
@@ -11,23 +11,12 @@
 */
 
 import {
-  CalendarDays, ChartColumn, CreditCard, Flame, Handshake, House, Info, Lock, Salad, ShoppingCart, Tag, Wallet,
+  CalendarDays, ChartColumn, CreditCard, Handshake, House, Info, Lock, Salad, ShoppingCart, Tag, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { COMUNIDAD_VISIBLE } from "./comunidad";
 
 export type Seccion = { ruta: string; nombre: string; corto: string; icono: LucideIcon };
-
-/** El menu de arriba, en la computadora: todas las secciones. */
-export const SECCIONES: Seccion[] = [
-  { ruta: "/", nombre: "Promos", corto: "Promos", icono: Flame },
-  { ruta: "/fitness", nombre: "Fitness", corto: "Fitness", icono: Salad },
-  { ruta: "/lista", nombre: "Mi compra", corto: "Mi compra", icono: ShoppingCart },
-  { ruta: "/gastos", nombre: "Mis gastos", corto: "Mis gastos", icono: Wallet },
-  { ruta: "/tarjeta", nombre: "Tarjetas", corto: "Tarjetas", icono: CreditCard },
-  { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: Tag },
-  { ruta: "/inflacion", nombre: "Inflación", corto: "Inflación", icono: ChartColumn },
-];
 
 const INICIO: Seccion = { ruta: "/", nombre: "Inicio", corto: "Inicio", icono: House };
 const GASTOS: Seccion = { ruta: "/gastos", nombre: "Mis gastos", corto: "Gastos", icono: Wallet };
@@ -40,6 +29,14 @@ export function barraCelular(conComunidad: boolean): Seccion[] {
   return [INICIO, GASTOS, FITNESS, conComunidad ? COMUNIDAD : MI_COMPRA];
 }
 export const BARRA_CELULAR = barraCelular(COMUNIDAD_VISIBLE);
+
+/*
+  Pantallas que se abren desde una seccion de la barra y la dejan marcada:
+  Ofertas es la segunda parte de Inicio, Tarjetas la otra pestaña de Gastos y el
+  detalle de un producto se abre desde Mi compra.
+*/
+const PARTE_DE: Record<string, string> = { "/ofertas": "/", "/tarjeta": "/gastos", "/mismo-producto": "/lista" };
+export const esParteDe = (pathname: string, ruta: string): boolean => PARTE_DE[pathname] === ruta;
 
 /** Adonde lleva el boton central de la barra: cargar un gasto en Mis gastos. */
 export const RUTA_CARGAR_TICKET = "/gastos?cargar=1";

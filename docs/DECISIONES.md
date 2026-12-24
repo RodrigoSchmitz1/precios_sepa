@@ -3709,3 +3709,7 @@ La maqueta de referencia es `docs/maquetas/compra-estilo/index.html`.
 **Lo que se sacó:** armar la compra con los básicos o describiendo el hogar, la canasta básica y la canasta guardada (la del teléfono se borra sin aviso), la compra de ejemplo, "Dónde comprarla cerca" con su mapa, "Cuánto conviene comparar" y la búsqueda de Mismo producto, que quedó solo con el detalle. Las direcciones viejas sin producto llevan a `/lista?buscar=`.
 
 **Medido y sin medir.** Con la CPU frenada 6 veces, en un navegador sin pantalla y con el build de producción, hubo cuadros de hasta 133 ms al abrir y al sumar 9, 67 ms al entrar al súper y ninguno de más de 50 al tachar. Los valores cambiaron mucho entre corridas, así que no alcanza para afirmar que no hay cuadros largos: falta un Android barato y un iPhone.
+
+## 2026-12-23 — En la computadora, los mismos botones que en el celular
+
+El menú de arriba mostraba siete secciones, algunas ya juntas en el celular. Ahora sale de la misma lista que la barra de abajo (`barraCelular` en `utils/secciones.ts`), con Escanear en el medio si la lectura de fotos está prendida y el resto en "Más", que en la computadora abre un panel debajo del botón. Se sacó el acceso aparte a la lista. Queda por reconciliar la spec `navegacion`, que todavía habla del menú de la computadora con todas las secciones.
