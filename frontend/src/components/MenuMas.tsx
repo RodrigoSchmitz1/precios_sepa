@@ -7,7 +7,8 @@ import { CircleUser, UserRound } from "lucide-react";
 import Icono from "./Icono";
 
 /*
-  "Mas", arriba a la derecha en el celular (openspec app-para-el-usuario).
+  "Mas", arriba a la derecha (openspec app-para-el-usuario). En la computadora
+  abre un panel debajo del boton; en el celular, una hoja desde abajo.
   Reemplaza al carrito del encabezado, que repetia Mi compra de la barra, y
   libera el lugar del centro de la barra para el boton de cargar un ticket.
   La hoja con las demas secciones sigue siendo la misma.
@@ -40,25 +41,25 @@ export default function BotonMas({ sobreCampo = false }: { sobreCampo?: boolean 
         aria-controls="hoja-mas"
         aria-current={enMas ? "page" : undefined}
         onClick={() => setAbiertaEn(abierta ? null : pathname)}
-        className={`sm:hidden shrink-0 grid place-items-center w-11 h-11 rounded-full ${
+        className={`shrink-0 grid place-items-center w-11 h-11 rounded-full ${
           sobreCampo ? "bg-white/15 text-white focus-visible:outline-lima" : enMas || abierta ? "bg-marca-tenue text-marca" : "bg-papel-hundido text-tinta"
         }`}
       >
         <Icono de={UserRound} />
       </button>
       {abierta && (
-        <div className="sm:hidden fixed inset-0 z-[1250]" role="presentation">
+        <div className="fixed inset-0 z-[1250]" role="presentation">
           <button
             type="button"
             aria-label="Cerrar el menú"
-            className="absolute inset-0 w-full h-full bg-tinta/30"
+            className="absolute inset-0 w-full h-full bg-tinta/30 sm:bg-transparent"
             onClick={() => setAbiertaEn(null)}
           />
           <div
             id="hoja-mas"
             role="menu"
             aria-label="Más secciones"
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-papel px-4 pt-4 pb-[calc(84px+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(20_20_80/0.15)]"
+            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-papel px-4 pt-4 pb-[calc(84px+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(20_20_80/0.15)] sm:inset-x-auto sm:bottom-auto sm:right-5 sm:top-[4.5rem] sm:w-80 sm:max-h-[calc(100dvh-6rem)] sm:overflow-y-auto sm:rounded-3xl sm:pb-4 sm:shadow-[0_8px_30px_rgb(20_20_80/0.2)]"
           >
             <ul className="grid gap-1">
               {MENU_MAS.map((s) => (

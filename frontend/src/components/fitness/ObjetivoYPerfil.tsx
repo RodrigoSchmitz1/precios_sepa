@@ -11,7 +11,7 @@ import {
   FACTORES_DE_ACTIVIDAD,
   FRACCION_DE_GRASAS,
   MINIMO_KCAL,
-  NOMBRES_DE_ACTIVIDAD,
+  DETALLE_DE_ACTIVIDAD, NOMBRES_DE_ACTIVIDAD,
   PROTEINA_POR_KILO,
   PESO_MAXIMO,
   PESO_MINIMO,
@@ -159,10 +159,11 @@ export default function ObjetivoYPerfil({ onGuardado, onCerrar }: Props) {
         <select name="actividad" value={actividad} onChange={(e) => setActividad(e.target.value)} className={`${CAMPO} w-full`}>
           {NOMBRES_DE_ACTIVIDAD.map((nombre, i) => (
             <option key={nombre} value={i}>
-              {nombre}
+              {nombre} · {DETALLE_DE_ACTIVIDAD[i]}
             </option>
           ))}
         </select>
+        <span className="block text-xs text-tinta-suave mt-1">Contá todo el ejercicio: pesas, caminar, correr o deporte.</span>
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="block min-w-0">

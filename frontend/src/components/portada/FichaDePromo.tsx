@@ -31,15 +31,20 @@ const LADO_FOTO = 204;
 
 const selectorDeTarjeta = (id: string) => `a[href="/?ver=${encodeURIComponent(id)}"]`;
 
-/** Desde donde crece: el recuadro de la tarjeta y su foto, medidos en la pantalla. */
+/**
+ * Desde donde crece, medido en la pantalla: el recuadro de la tarjeta y su foto, o
+ * el producto recortado de una destacada.
+ */
 function origenDe(id: string) {
-  const plato = document.querySelector(`${selectorDeTarjeta(id)} [data-plato]`)?.getBoundingClientRect();
+  const enlace = document.querySelector(selectorDeTarjeta(id));
+  const figurita = enlace?.matches("[data-figurita]") ? enlace : null;
+  const plato = (figurita ?? enlace?.querySelector("[data-plato]"))?.getBoundingClientRect();
   if (!plato || plato.width === 0) return null;
   const ancho = document.documentElement.clientWidth;
   const alto = window.innerHeight;
   return {
-    capa: { clipPath: `inset(${plato.top}px ${ancho - plato.right}px ${alto - plato.bottom}px ${plato.left}px round 18px)` },
-    foto: { x: plato.left + plato.width / 2 - ancho / 2, y: plato.top + plato.height / 2 - ALTO_FOTO / 2, scale: 136 / LADO_FOTO },
+    capa: { clipPath: `inset(${plato.top}px ${ancho - plato.right}px ${alto - plato.bottom}px ${plato.left}px round ${figurita ? 22 : 18}px)` },
+    foto: { x: plato.left + plato.width / 2 - ancho / 2, y: plato.top + plato.height / 2 - ALTO_FOTO / 2, scale: (figurita ? plato.width : 136) / LADO_FOTO },
   };
 }
 

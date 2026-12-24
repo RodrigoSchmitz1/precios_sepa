@@ -115,17 +115,18 @@ describe("BarraCelular", () => {
     expect(contenedor.querySelector('nav[aria-label="Secciones"] a[href="/gastos"]')!.className).toContain("text-marca");
   });
 
-  it.each(["/mismo-producto"])("en %s queda marcado Más, y la sección no está en la barra", (ruta) => {
-    mostrar(ruta);
-    expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBe("page");
-    expect([...contenedor.querySelectorAll('nav[aria-label="Secciones"] a')].some((a) => a.getAttribute("href") === ruta)).toBe(false);
+  it("con el detalle de un producto queda marcado Mi compra, no Más", () => {
+    mostrar("/mismo-producto");
+    const link = [...contenedor.querySelectorAll("nav a")].find((a) => a.textContent === "Mi compra")!;
+    expect(link.className).toContain("text-marca");
+    expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
   });
 
   it("la hoja tiene las secciones en orden", () => {
     mostrar("/gastos");
     act(() => contenedor.querySelector<HTMLButtonElement>("button[aria-controls='hoja-mas']")!.click());
     const items = [...contenedor.querySelectorAll("#hoja-mas a")].map((a) => a.getAttribute("href"));
-    expect(items).toEqual(["/mes", "/tarjeta", "/mismo-producto", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
+    expect(items).toEqual(["/mes", "/tarjeta", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
   });
 
   it.each([["/gastos", "Gastos"], ["/fitness", "Fitness"], ["/ofertas", "Inicio"]])("en %s marca %s y no Más", (ruta, nombre) => {
@@ -137,7 +138,7 @@ describe("BarraCelular", () => {
 
   it("con Comunidad visible, Comunidad ocupa el lugar de Mi compra, que pasa a Más", () => {
     expect(barraCelular(true).map((x) => x.corto)).toEqual(["Inicio", "Gastos", "Fitness", "Comunidad"]);
-    expect(menuMas(true).map((x) => x.ruta)).toEqual(["/mes", "/tarjeta", "/mismo-producto", "/lista", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
+    expect(menuMas(true).map((x) => x.ruta)).toEqual(["/mes", "/tarjeta", "/lista", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
   });
 });
 

@@ -50,3 +50,7 @@ export const EVENTO_ABRIR_PANEL = "changuito:ayudante-abrir";
 export function abrirPanelDelAyudante(pregunta?: PreguntaId): void {
   window.dispatchEvent(new CustomEvent(EVENTO_ABRIR_PANEL, { detail: { pregunta } }));
 }
+
+/** Abre la eleccion de mascota y apodo desde cualquier parte de Fitness. */
+export const EVENTO_ELEGIR_AYUDANTE = "changuito:elegir-ayudante";
+export const elegirOtroAyudante = () => window.dispatchEvent(new Event(EVENTO_ELEGIR_AYUDANTE));

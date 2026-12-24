@@ -1,0 +1,69 @@
+/*
+  Baja la foto mediana y la recorta fuera del hilo de la pantalla (openspec
+  inicio-con-promos-destacadas). La foto no sale del telefono.
+*/
+import { agregarBorde, recortar } from "./recorte";
+
+export type PedidoDeRecorte = { id: string; url: string };
+export type RespuestaDeRecorte =
+  | { id: string; foto: Blob; recortada: boolean }
+  /** hayQueReintentar: fallo la red, no es que el producto no tenga foto. */
+  | { id: string; foto: null; hayQueReintentar: boolean };
+
+const LADO = 400;
+const PIEZA = 340;
+const BORDE = 5;
+
+async function figurita(foto: Blob): Promise<Blob | null> {
+  const imagen = await createImageBitmap(foto);
+  const lienzo = new OffscreenCanvas(imagen.width, imagen.height);
+  const x = lienzo.getContext("2d", { willReadFrequently: true })!;
+  x.fillStyle = "#fff";
+  x.fillRect(0, 0, imagen.width, imagen.height);
+  x.drawImage(imagen, 0, 0);
+  const datos = x.getImageData(0, 0, imagen.width, imagen.height);
+  const caja = recortar(datos.data, imagen.width, imagen.height);
+  if (!caja) return null;
+  x.putImageData(datos, 0, 0);
+
+  const escala = PIEZA / Math.max(caja.ancho, caja.alto);
+  const ancho = caja.ancho * escala;
+  const alto = caja.alto * escala;
+  const pegatina = new OffscreenCanvas(LADO, LADO);
+  const y = pegatina.getContext("2d", { willReadFrequently: true })!;
+  y.drawImage(lienzo, caja.x, caja.y, caja.ancho, caja.alto, (LADO - ancho) / 2, (LADO - alto) / 2 - 4, ancho, alto);
+  const borde = y.getImageData(0, 0, LADO, LADO);
+  agregarBorde(borde.data, LADO, LADO, BORDE);
+  y.putImageData(borde, 0, 0);
+
+  // La sombra va dibujada en la imagen: un filtro CSS encima de algo que se mueve cuesta cuadros.
+  const final = new OffscreenCanvas(LADO, LADO);
+  const z = final.getContext("2d")!;
+  z.shadowColor = "rgba(20, 10, 60, 0.34)";
+  z.shadowBlur = 14;
+  z.shadowOffsetY = 8;
+  z.drawImage(pegatina, 0, 0);
+  return final.convertToBlob({ type: "image/webp", quality: 0.86 });
+}
+
+const responder = (r: RespuestaDeRecorte) => (self as unknown as { postMessage: (m: RespuestaDeRecorte) => void }).postMessage(r);
+
+self.onmessage = async ({ data: { id, url } }: MessageEvent<PedidoDeRecorte>) => {
+  let foto: Blob;
+  try {
+    // Con la web y la API en direcciones distintas (la app, desarrollo), la cache puede tener la
+    // foto que pidio un <img>, sin permiso para leerla: ahi se pide de nuevo.
+    const respuesta = await fetch(url).catch(() => fetch(url, { cache: "reload" }));
+    if (!respuesta.ok) return responder({ id, foto: null, hayQueReintentar: respuesta.status !== 404 });
+    foto = await respuesta.blob();
+  } catch {
+    return responder({ id, foto: null, hayQueReintentar: true });
+  }
+  try {
+    const recortada = await figurita(foto);
+    responder({ id, foto: recortada ?? foto, recortada: recortada !== null });
+  } catch {
+    // Si no se pudo recortar, va la foto entera.
+    responder({ id, foto, recortada: false });
+  }
+};

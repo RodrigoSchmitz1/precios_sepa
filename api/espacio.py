@@ -39,7 +39,7 @@ DIAS_LAPIDA = 90
 DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
 # Mis comidas (openspec comidas-en-la-cuenta): van solo al espacio personal.
-TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "perfil_fitness", "ayudante"}
+TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "actividad", "perfil_fitness", "ayudante"}
 TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "fundador"} | TIPOS_COMIDAS
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
@@ -275,6 +275,10 @@ def _comidas_porciones_validas(d: dict, id_reg: str) -> bool:
 
 PESO_MINIMO, PESO_MAXIMO = 30, 300
 ALTURA_MINIMA, ALTURA_MAXIMA = 100, 250
+# Caminatas y corridas (openspec caminatas-y-corridas): los limites de utils/actividad.ts.
+RITMOS = {"caminar": (480, 1200), "correr": (180, 600)}  # segundos por km
+MAXIMO_MINUTOS = 600
+MAXIMO_ACTIVIDADES_DE_MES = 200
 ANIO_MINIMO = 1900  # mismos limites que utils/objetivo.ts
 MAXIMO_DIAS_DE_MES = 31
 
@@ -296,6 +300,37 @@ def _peso_valido(d: dict, id_reg: str) -> bool:
         except ValueError:
             return False
     return True
+
+
+def _entrada_de_actividad_valida(e, mes: str, limite: date) -> bool:
+    if not isinstance(e, dict) or set(e) - {"kg"} != {"id", "fecha", "que", "minutos", "ritmo"}:
+        return False
+    ident, fecha, que = e["id"], e["fecha"], e["que"]
+    if not isinstance(ident, str) or not 0 < len(ident) <= 40 or que not in RITMOS:
+        return False
+    if type(e["minutos"]) is not int or not 1 <= e["minutos"] <= MAXIMO_MINUTOS:
+        return False
+    if type(e["ritmo"]) is not int or not RITMOS[que][0] <= e["ritmo"] <= RITMOS[que][1]:
+        return False
+    if "kg" in e and not _numero(e["kg"], PESO_MINIMO, PESO_MAXIMO):
+        return False
+    if not isinstance(fecha, str) or not _FECHA.match(fecha) or not fecha.startswith(f"{mes}-"):
+        return False
+    try:
+        return date.fromisoformat(fecha) <= limite
+    except ValueError:
+        return False
+
+
+def _actividad_valida(d: dict, id_reg: str) -> bool:
+    """Las caminatas y corridas de un mes: un registro por mes, como el peso."""
+    mes, entradas = d.get("mes"), d.get("entradas")
+    if set(d) != {"mes", "entradas"} or not isinstance(mes, str) or not _MES.match(mes) or id_reg != f"ac-{mes}":
+        return False
+    if not isinstance(entradas, list) or not 1 <= len(entradas) <= MAXIMO_ACTIVIDADES_DE_MES:
+        return False
+    limite = c.hoy_utc() + timedelta(days=1)
+    return all(_entrada_de_actividad_valida(e, mes, limite) for e in entradas) and len({e["id"] for e in entradas}) == len(entradas)
 
 
 def _perfil_fitness_valido(d: dict, id_reg: str) -> bool:
@@ -399,6 +434,7 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
         else _comidas_metas_validas(datos, id_reg) if tipo == "comidas_metas"
         else _comidas_porciones_validas(datos, id_reg) if tipo == "comidas_porciones"
         else _peso_valido(datos, id_reg) if tipo == "peso"
+        else _actividad_valida(datos, id_reg) if tipo == "actividad"
         else _perfil_fitness_valido(datos, id_reg) if tipo == "perfil_fitness"
         else _ayudante_valido(datos, id_reg) if tipo == "ayudante"
         else _producto_propio_valido(datos, id_reg) if tipo == "producto_propio"

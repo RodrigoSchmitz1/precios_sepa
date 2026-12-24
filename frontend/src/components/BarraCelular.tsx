@@ -1,6 +1,7 @@
 import { NavLink, Link, useLocation } from "react-router";
 import { useLista } from "../contexto/lista";
-import { BARRA_CELULAR, RUTA_CARGAR_TICKET } from "../utils/secciones";
+import { useBienvenida } from "../utils/bienvenida";
+import { BARRA_CELULAR, esParteDe, RUTA_CARGAR_TICKET } from "../utils/secciones";
 import { useFotosActivas } from "../contexto/useFotosActivas";
 import { vibrar } from "../utils/app/vibrar";
 import { ScanLine, type LucideIcon } from "lucide-react";
@@ -32,20 +33,18 @@ function Lugar({ icono, activo, children }: { icono: LucideIcon; activo: boolean
 const CLASE_BOTON = "flex flex-col items-center justify-end gap-0.5 min-h-14 w-full pt-1.5 pb-2 text-xs font-bold transition-[color,scale] duration-[140ms] ease-[var(--sale)] active:scale-95";
 
 function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
-  // Ofertas es la segunda parte de Promos: deja marcada esa seccion.
   const { pathname } = useLocation();
-  // Y Tarjetas es la otra pestaña de Gastos (openspec gastos-y-tarjetas-con-estilo-nuevo).
-  const enOfertas = (pathname === "/ofertas" && seccion.ruta === "/") || (pathname === "/tarjeta" && seccion.ruta === "/gastos");
+  const parte = esParteDe(pathname, seccion.ruta);
   return (
     <li>
       <NavLink
         to={seccion.ruta}
         end={seccion.ruta === "/"}
         viewTransition
-        className={({ isActive }) => `${CLASE_BOTON} ${isActive || enOfertas ? "text-marca" : "text-tinta-media"}`}
+        className={({ isActive }) => `${CLASE_BOTON} ${isActive || parte ? "text-marca" : "text-tinta-media"}`}
       >
         {({ isActive: propia }) => {
-          const isActive = propia || enOfertas;
+          const isActive = propia || parte;
           return (
             <>
               <Lugar icono={seccion.icono} activo={isActive}>
@@ -71,10 +70,11 @@ export default function BarraCelular() {
   const derecha = BARRA_CELULAR.slice(2);
   // Con la lectura de fotos apagada, el boton no promete una camara (arreglos-del-consejo).
   const fotos = useFotosActivas();
+  const oculta = useBienvenida() === "tapa";
   return (
     <nav
       aria-label="Secciones"
-      className="sm:hidden fixed bottom-0 inset-x-0 z-[1300] bg-papel border-t border-linea pb-[env(safe-area-inset-bottom)]"
+      className={`sm:hidden fixed bottom-0 inset-x-0 z-[1300] bg-papel border-t border-linea pb-[env(safe-area-inset-bottom)] transition-[translate,visibility] duration-300 ease-[var(--sale)] motion-reduce:transition-none ${oculta ? "invisible translate-y-full" : ""}`}
     >
       <ul className={`grid items-end ${fotos ? "grid-cols-[1fr_1fr_84px_1fr_1fr]" : "grid-cols-4"}`}>
         {izquierda.map((s) => (

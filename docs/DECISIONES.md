@@ -3682,6 +3682,38 @@ La maqueta de referencia es `docs/maquetas/fitness-estilo/`.
 - Quedan los gramos que sobran de hidratos, proteínas y grasas en Nutrientes ("+23 g"): la regla es sobre calorías y peso.
 - Sin medir: fluidez con la CPU frenada y en un teléfono.
 
+## 2026-12-22 — Inicio con promos destacadas (openspec inicio-con-promos-destacadas)
+
+La maqueta de referencia es `docs/maquetas/inicio-estilo/index.html`.
+
+- **El efecto va en pocas promos:** hasta 6 destacadas del súper elegido caen y rebotan. Las tarjetas de abajo y "Ver todo lo de…" no se mueven solas.
+- **El ahorro pasa a una fila** debajo del buscador; la primera pantalla es la de la promo.
+- **El recorte se hace en el teléfono** (`utils/recorte.ts`, en un Web Worker). Ante la duda, la foto va entera sobre una tarjeta blanca. En una muestra de 53 destacadas de seis zonas: 29 recortadas, sin cortes ni huecos a la vista, y 24 con tarjeta blanca, la mayoría por un cartel que llega a una esquina.
+- **La bienvenida es el comienzo de la página** (`Apertura.tsx`): se retira cuando la promo quedó en su lugar, sin que la página salte.
+- **"Ver todo lo de…" se abre sin transición de pantalla:** con ella, WebKit cerraba la página al entrar a las tarjetas en dos columnas.
+- **Medido** con la CPU frenada 6 veces y el build de producción: bienvenida y pasar promos, sin cuadros de más de 50 ms; cambiar de súper, hasta 100 ms; abrir la ficha, hasta 133 ms. Que caigan dos en vez de tres no lo mejoró, así que caen tres.
+- **Peso:** la descarga inicial creció unos 6,4 KB comprimidos, arriba de los 5 KB que pedía el cambio.
+- **Sin medir:** un teléfono real y la inercia de iPhone.
+
+## 2026-12-22 — Mi compra con la búsqueda adentro (openspec mi-compra-con-buscar)
+
+La maqueta de referencia es `docs/maquetas/compra-estilo/index.html`.
+
+**Dónde conviene.** La regla vive en `utils/listaEnZona.ts` y la usan Inicio, Mi compra y el texto para compartir (`utils/reglasDeMiCompra.test.ts`).
+
+- A la cadena que le falta algo se le suma lo que cuesta conseguirlo al precio más bajo de otra cadena de la zona, así faltar no abarata. El total que se muestra es solo lo que esa cadena tiene.
+- Con más de 1 faltante, o más del 10 % en listas de más de 10, va después de las demás.
+- Lo que no vende ninguna cadena de la zona no cuenta.
+- La diferencia se mide contra la siguiente más barata con los mismos productos; con menos de 5 % se dice "casi lo mismo".
+
+**Lo que se sacó:** armar la compra con los básicos o describiendo el hogar, la canasta básica y la canasta guardada (la del teléfono se borra sin aviso), la compra de ejemplo, "Dónde comprarla cerca" con su mapa, "Cuánto conviene comparar" y la búsqueda de Mismo producto, que quedó solo con el detalle. Las direcciones viejas sin producto llevan a `/lista?buscar=`.
+
+**Medido y sin medir.** Con la CPU frenada 6 veces, en un navegador sin pantalla y con el build de producción, hubo cuadros de hasta 133 ms al abrir y al sumar 9, 67 ms al entrar al súper y ninguno de más de 50 al tachar. Los valores cambiaron mucho entre corridas, así que no alcanza para afirmar que no hay cuadros largos: falta un Android barato y un iPhone.
+
+## 2026-12-23 — En la computadora, los mismos botones que en el celular
+
+El menú de arriba mostraba siete secciones, algunas ya juntas en el celular. Ahora sale de la misma lista que la barra de abajo (`barraCelular` en `utils/secciones.ts`), con Escanear en el medio si la lectura de fotos está prendida y el resto en "Más", que en la computadora abre un panel debajo del botón. Se sacó el acceso aparte a la lista. Queda por reconciliar la spec `navegacion`, que todavía habla del menú de la computadora con todas las secciones.
+
 ## 2026-12-22 — Comunidad como red social (openspec comunidad-como-red-social)
 
 La maqueta de referencia es `docs/maquetas/comunidad-estilo/index.html`. Sigue oculta en producción y todo es inventado, con la etiqueta "Ejemplo".

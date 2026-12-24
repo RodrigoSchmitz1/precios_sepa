@@ -13,15 +13,19 @@ export type Reaccion = { texto: string; humor: Humor };
 
 const CON_ARTICULO: Partial<Record<Momento, string>> = { desayuno: "el desayuno", almuerzo: "el almuerzo", merienda: "la merienda", cena: "la cena" };
 
+const FELICITACION: Reaccion = { texto: "¡Bien ahí! Anotado. Venís cuidándote de diez.", humor: "festejando" };
+
 export function reaccionAlAnotar(ctx: Ctx, momento: Momento | undefined): Reaccion | null {
-  if (!momento || !CON_ARTICULO[momento]) return null;
+  if (!momento) return null;
   const lista = deMomento(del(ctx, ctx.hoy), momento);
   if (lista.length === 0) return null;
-  if (comeMuyPoco(ctx)) return { texto: "Anotado. Para rendir hay que comer: sumale algo más a tu día.", humor: "alentando" };
+  if (comeMuyPoco(ctx)) return { texto: "¡Bien por anotarlo! Para rendir hay que comer: sumale algo más a tu día, que te lo merecés.", humor: "alentando" };
+  // Lo que no tiene meta de proteina (la colacion) se festeja igual.
+  if (!CON_ARTICULO[momento]) return FELICITACION;
   const proteinas = totalDe({ ...ctx, dias: { [ctx.hoy]: lista } }, ctx.hoy).proteinas;
   const redondo = Math.round(proteinas);
-  if (proteinas >= ctx.proteinaPorComida) return { texto: `¡${formatearValor(redondo)} g de proteína en ${CON_ARTICULO[momento]}, bien ahí!`, humor: "festejando" };
-  if (momento === "merienda") return null;
+  if (proteinas >= ctx.proteinaPorComida) return { texto: `¡${formatearValor(redondo)} g de proteína en ${CON_ARTICULO[momento]}, sos un crack!`, humor: "festejando" };
+  if (momento === "merienda") return FELICITACION;
   const falta = Math.ceil(ctx.proteinaPorComida - proteinas);
-  return { texto: `Anotado: ${formatearValor(redondo)} g de proteína. Para llegar a ${ctx.proteinaPorComida} g sumale un huevo o un yogur (faltan ${falta} g).`, humor: "contenta" };
+  return { texto: `¡Bien ahí! Ya van ${formatearValor(redondo)} g de proteína. Con un huevo o un yogur llegás a ${ctx.proteinaPorComida} g (faltan ${falta} g).`, humor: "contenta" };
 }

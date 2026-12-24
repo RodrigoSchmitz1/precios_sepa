@@ -773,6 +773,9 @@ def promos_de_cadena(
         fila = _fila(indice, pos, propias)
         fila["requiere_compra_multiple"] = bool(indice.multiple[pos])
         fila["vigente_hasta"] = indice.vigente_hasta[pos]
+        condicion = condicion_de(indice.leyenda[pos])
+        if condicion:
+            fila["condicion"] = condicion
         filas.append(fila)
     return filas, len(seleccion) > limite
 

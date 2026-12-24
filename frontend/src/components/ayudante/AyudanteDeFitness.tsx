@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { PreguntaId } from "../../utils/ayudante/consejos";
-import { EVENTO_ABRIR_PANEL } from "../../utils/ayudante/desdeAlmacen";
+import { EVENTO_ABRIR_PANEL, EVENTO_ELEGIR_AYUDANTE, elegirOtroAyudante } from "../../utils/ayudante/desdeAlmacen";
+import Hoja from "../HojaDeFitness";
 import AvisoDelAyudante from "./AvisoDelAyudante";
 import CaraDelAyudante from "./CaraDelAyudante";
 import ElegirAyudante from "./ElegirAyudante";
@@ -18,6 +19,12 @@ import { useEstadoAyudante } from "./useAyudante";
 export default function AyudanteDeFitness({ enHoy = false, children }: { enHoy?: boolean; children?: ReactNode }) {
   const [estado, cambiar] = useEstadoAyudante();
   const [panel, setPanel] = useState<{ pregunta?: PreguntaId; n: number } | null>(null);
+  const [eligiendo, setEligiendo] = useState(false);
+  useEffect(() => {
+    const elegir = () => setEligiendo(true);
+    window.addEventListener(EVENTO_ELEGIR_AYUDANTE, elegir);
+    return () => window.removeEventListener(EVENTO_ELEGIR_AYUDANTE, elegir);
+  }, []);
   useEffect(() => {
     const abrir = (e: Event) => setPanel((p) => ({ pregunta: (e as CustomEvent<{ pregunta?: PreguntaId }>).detail?.pregunta, n: (p?.n ?? 0) + 1 }));
     window.addEventListener(EVENTO_ABRIR_PANEL, abrir);
@@ -41,6 +48,27 @@ export default function AyudanteDeFitness({ enHoy = false, children }: { enHoy?:
             <span className="ml-auto text-xs text-tinta-suave">¿Qué ceno? ¿Cómo voy?</span>
           </button>
         </div>
+      )}
+      {estado.mascota !== null && !enHoy && (
+        <div className="px-5 sm:px-0">
+          <button type="button" onClick={elegirOtroAyudante} className="min-h-11 text-sm font-bold text-marca underline underline-offset-2">
+            Cambiar mascota o apodo
+          </button>
+        </div>
+      )}
+      {eligiendo && (
+        <Hoja etiqueta="Cambiar mascota o apodo" onCerrar={() => setEligiendo(false)}>
+          <div className="px-3 pt-3 pb-4">
+            <ElegirAyudante
+              estado={estado}
+              onGuardar={(mascota, apodo) => {
+                cambiar((e) => ({ ...e, mascota, apodo }));
+                setEligiendo(false);
+              }}
+              onCerrar={() => setEligiendo(false)}
+            />
+          </div>
+        </Hoja>
       )}
       {panel && <HojaDelAyudante key={panel.n} pregunta={panel.pregunta} onCerrar={() => setPanel(null)} />}
       <AvisoDelAyudante />

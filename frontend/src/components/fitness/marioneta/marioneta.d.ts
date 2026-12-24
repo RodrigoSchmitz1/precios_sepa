@@ -7,6 +7,8 @@ export type Escena = {
   cargar: (placas: Placa[]) => void;
   hacer: (id: string) => void;
   alAzar: () => void;
+  /** El gesto de felicitar: la coneja manda un corazon, el gorila hace un mortal hacia atras. */
+  felicitar: () => void;
   levantar: (si: boolean) => void;
   arriba: () => boolean;
   /** El punto del primer disco, en % de la caja: de ahi sale la ola de color. */
