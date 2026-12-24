@@ -1731,6 +1731,87 @@
       "fuente": "https://diaonline.supermercadosdia.com.ar/medios-de-pago-y-promociones",
       "revisada": "2026-12-13",
       "nota": "Cabal, con MODO o la app del banco"
+    },
+    {
+      "id": "carrefour-modo-miercoles-fiestas-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)"
+      ],
+      "entidad": "MODO",
+      "medio": "qr",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 10,
+      "tipo": "descuento",
+      "canal": "sucursal",
+      "tope": 10000,
+      "tope_periodo": "mes",
+      "compra_minima": 20000,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-23",
+      "vigente_hasta": "2026-12-30",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-24",
+      "nota": "el tope es por cada banco"
+    },
+    {
+      "id": "carrefour-provincia-sabado-fiestas-2026-12",
+      "cadenas": [
+        "Carrefour",
+        "Market (Carrefour)",
+        "Express (Carrefour)"
+      ],
+      "entidad": "Banco Provincia",
+      "medio": "credito",
+      "dias": [
+        "sabado"
+      ],
+      "porcentaje": 25,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 20000,
+      "tope_periodo": "compra",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "si",
+      "vigente_desde": "2026-12-26",
+      "vigente_hasta": "2026-12-26",
+      "fuente": "https://www.carrefour.com.ar/descuentos-bancarios?formato=hyper",
+      "revisada": "2026-12-24",
+      "nota": "Visa y Mastercard; sin electro, bazar ni textil"
+    },
+    {
+      "id": "cenco-hipotecario-miercoles-fiestas-2026-12",
+      "cadenas": [
+        "Jumbo",
+        "Disco",
+        "Vea"
+      ],
+      "entidad": "Banco Hipotecario",
+      "medio": "qr",
+      "dias": [
+        "miercoles"
+      ],
+      "porcentaje": 30,
+      "tipo": "reintegro",
+      "canal": "ambos",
+      "tope": 25000,
+      "tope_periodo": "mes",
+      "compra_minima": null,
+      "segmento": null,
+      "rubros": null,
+      "acumula": "no_se_sabe",
+      "vigente_desde": "2026-12-23",
+      "vigente_hasta": "2026-12-30",
+      "fuente": "https://www.jumbo.com.ar/descuentos-del-dia?type=por-dia&day=3",
+      "revisada": "2026-12-24",
+      "nota": "débito o crédito Visa, con QR de MODO o la app BH; un solo tope para los dos miércoles"
     }
   ]
 }
