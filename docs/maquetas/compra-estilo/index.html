@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@700;800&display=swap">
 <style>
 /*
-  Muestra de estilo (2026-12-22): Mi compra con Buscar adentro. No es codigo de la app.
+  Muestra de estilo (2026-12-22, ampliada el 23): Mi compra con Buscar adentro, el logo que dicta y terminar la compra. No es codigo de la app.
   Misma base que Inicio y Gastos: Manrope, cifra de cartel, violeta pleno, lima solo para lo que se ahorra.
   Piezas de partida (21st.dev, reescritas): "Sticker Pile" (ReactHive UI) y "Gravity Pile" (systra-tools) para el
   changuito; "Slide to Confirm" (emiralbayrak038) para terminar;
@@ -35,7 +35,7 @@ main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:cen
 .ops button{min-height:44px;padding:0 14px;border-radius:10px;background:light-dark(#fff,#211e3d);font-size:14px;font-weight:700}
 .ops button[aria-pressed=true]{background:#5b3df5;color:#fff}
 #panel p{font-size:13px;max-width:36ch}
-#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;overflow:clip;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
   --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--hundido:#f1eef9;--marca:#5b3df5;--marca-texto:#4a2de0;--lima:#c8ff4d;--noche:#14122b;--sol:#ffc62e;--k:1;
   background:var(--papel);color:var(--tinta);display:flex;flex-direction:column}
 #tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1f1b3a;--marca-texto:#ab9cff}
@@ -112,8 +112,13 @@ main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:cen
 #barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);padding:0 4px 10px;position:relative;z-index:1}
 #barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}
 #barra [aria-current]{color:var(--marca-texto)}#barra [aria-current] svg{fill:color-mix(in srgb,currentColor 22%,transparent)}
-#barra .escanear{color:var(--tinta)}#barra .escanear i{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--marca);color:#fff}.escanear svg{width:29px;height:29px}
+#barra .centro{color:var(--tinta)}#barra .centro i{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--marca);color:#fff}.centro i>svg{grid-area:1/1;width:32px;height:32px;fill:none!important;transition:transform .3s var(--sale),opacity .18s}.centro .micro{opacity:0;transform:scale(.5) rotate(-30deg)}.centro.dicta .micro{opacity:1;transform:none}.centro.dicta .marca{opacity:0;transform:translateX(26px)}.centro b{position:absolute;right:-7px;top:-7px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--sol);color:#14122b;font-size:14px;line-height:26px;text-align:center}.centro i:active{transform:scale(.95)}
 .en-super #barra{display:none}.en-super #pie{padding-bottom:22px}
+
+/* ---- inicio (captura) y pedido ---- */
+#inicio{position:absolute;inset:0 0 76px;z-index:1;background:var(--papel) url(inicio.webp) center top/100% auto no-repeat;display:none}.en-inicio #inicio{display:block}.en-inicio :is(#rueda,#pie){visibility:hidden}
+.espera{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:8px 8px 8px 18px;margin-bottom:14px;border-radius:18px;background:var(--marca);color:#fff;font-weight:800;line-height:1.2;--foco:#c8ff4d}.espera button{flex:none;white-space:nowrap;min-height:48px;padding:0 16px;border-radius:13px;background:#fff;color:#4a2de0}
+.pago{padding:14px 20px 0}.pago h2{font-size:40px;line-height:1;letter-spacing:-.045em;font-weight:800;text-wrap:balance}.pago p{font-weight:600;margin:10px 0 18px}.pago div{display:flex;gap:10px}.pago .boton{background:var(--noche)}.pago .boton.suave{background:rgb(20 18 43/.1);color:#14122b}
 
 /* ---- capas ---- */
 #velo{position:absolute;inset:0;background:rgb(10 8 35/.6);z-index:7;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
@@ -132,6 +137,17 @@ main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:cen
 .bolsa div{display:flex;justify-content:space-between;align-items:baseline;font-size:19px;font-weight:800;letter-spacing:-.02em}.bolsa .cifra{font-size:42px}
 .bolsa p{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin-top:8px}.bolsa img{height:calc(var(--a)*.5px)}
 .gano{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:16px;background:var(--lima);color:#14122b;font-weight:700;line-height:1.25;margin:4px 0 14px}.gano .cifra{font-size:44px}
+.como{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;width:100%;min-height:104px;padding:14px 18px;border-radius:22px;margin-bottom:10px;background:var(--hundido);line-height:1.2;transition:transform .14s var(--sale)}.como:active{transform:scale(.98)}
+.como b{font-size:23px;font-weight:800;letter-spacing:-.03em}.como .cifra{font-size:54px;grid-row:span 2}.como small{font-size:14px;font-weight:600}
+.como.retira{background:var(--sol);color:#14122b}.como.traen{background:var(--marca);color:#fff}
+.elige{display:flex;gap:8px;overflow-x:auto;margin:6px -20px 16px;padding:3px 20px;scrollbar-width:none}.elige::-webkit-scrollbar{display:none}.elige button{flex:none;min-height:56px;padding:0 15px;line-height:1.2;border-radius:13px;background:var(--hundido);font-weight:700}.elige [aria-pressed=true]{background:var(--noche);color:#fff}#tel[data-t=dark] .elige [aria-pressed=true]{background:#f1effc;color:#14122b}
+.gordo{display:flex;font-size:92px;margin:0 0 12px -3px}.cuenta{display:flex;justify-content:space-between;min-height:34px;font-weight:600}.cuenta span:last-child{font-weight:800}
+.quedan{display:flex;align-items:center;gap:12px;margin:12px 0 18px;padding:10px 14px;border-radius:16px;background:var(--hundido);font-weight:600;font-size:15px;line-height:1.3}.quedan img{max-height:46px;max-width:40px}
+.elige small{display:block;font-size:14px;font-weight:600;opacity:.8}.en-inicio #aviso{bottom:104px}
+.baja{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;margin-top:12px;border-radius:16px;background:var(--lima);color:#14122b;font-weight:700;line-height:1.2;transition:transform .14s var(--sale)}.baja:active{transform:scale(.98)}.baja .cifra{font-size:40px}.baja span:nth-child(2){flex:1}
+.cambio{display:grid;grid-template-columns:52px 20px 52px 1fr 34px;align-items:center;gap:8px;width:100%;min-height:88px;border-top:1px solid var(--linea);line-height:1.2;font-weight:700}header+.cambio{border-top:0}.cambio img{max-width:50px;max-height:62px;justify-self:center}.cambio>svg{width:18px;height:18px;color:var(--media)}.cambio small{display:block;font-size:14px;font-weight:600;color:var(--media);margin-top:2px}
+.cambio .hueco{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;border:2.5px solid var(--media);color:transparent}.cambio .hueco svg{width:22px;height:22px;stroke-width:3.2}.cambio[aria-checked=true] .hueco{background:var(--marca);border-color:var(--marca);color:#fff}.cambio[aria-checked=false] img{opacity:.4}#bajar .boton{margin-top:14px}
+.suelto small{font-weight:600;color:var(--media);margin-top:2px}
 .nota{font-size:13px;color:var(--media);margin-top:12px}
 
 #busca{top:0;max-height:none;border-radius:0;padding:12px 0 0;display:flex;flex-direction:column;overflow:hidden}
@@ -160,9 +176,11 @@ main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:cen
   <section id="panel">
     <h1>Mi compra</h1>
     <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
-      <fieldset><legend>Momento</legend><div class="ops" data-op="caso"><button data-v="armada">Lista armada</button><button data-v="vacia">Lista vacía</button><button data-v="super">En el súper</button></div></fieldset>
+      <fieldset><legend>Momento</legend><div class="ops" data-op="caso"><button data-v="inicio">Desde Inicio</button><button data-v="armada">Lista armada</button><button data-v="vacia">Lista vacía</button><button data-v="super">En el súper</button></div></fieldset>
+      <fieldset><legend>Súper que abren el carrito</legend><div class="ops" data-op="acuerdo"><button data-v="hoy">Los de hoy</button><button data-v="todos">Con acuerdos</button></div></fieldset>
+      <fieldset><legend>Con quién</legend><div class="ops" data-op="hogar"><button data-v="solo">Sin hogar</button><button data-v="juntos">En un hogar</button><button data-v="otra">La pide Sofía</button></div></fieldset>
       <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
-      <p>Los precios y las promos son reales, de Almagro, del 21 de diciembre. "Lo de siempre" y el dictado son de ejemplo. Probá arrastrar los productos del changuito.</p>
+      <p>Los precios y las promos son reales, de Almagro, del 21 de diciembre. El envío y las fechas de "Te estará faltando" son de ejemplo, igual que el dictado. Inicio es una captura. Probá arrastrar los productos del changuito.</p>
     </details>
   </section>
   <div id="tel">
@@ -177,12 +195,16 @@ main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:cen
       <section id="lista"></section>
     </div>
     <div id="pie"></div>
+    <div id="inicio" role="img" aria-label="Pantalla de Inicio"></div>
     <nav id="barra" aria-label="Secciones"></nav>
     <div id="velo"></div>
     <div class="capa" id="opciones" role="dialog" aria-modal="true" aria-label="Dónde comprarla" inert></div>
     <div class="capa" id="busca" role="dialog" aria-modal="true" aria-label="Buscar productos" inert></div>
     <div class="capa" id="voz" role="dialog" aria-modal="true" aria-label="Dictar la lista" inert></div>
     <div class="capa" id="ficha" role="dialog" aria-modal="true" aria-label="Producto" inert></div>
+    <div class="capa" id="como" role="dialog" aria-modal="true" aria-label="Terminar la compra" inert></div>
+    <div class="capa" id="bajar" role="dialog" aria-modal="true" aria-label="Bajar el total" inert></div>
+    <div class="capa" id="pedir" role="dialog" aria-modal="true" aria-label="Pedir la compra" inert></div>
     <div class="capa" id="fin" role="dialog" aria-modal="true" aria-label="Terminar la compra" inert></div>
     <div id="aviso" role="status"></div>
   </div>

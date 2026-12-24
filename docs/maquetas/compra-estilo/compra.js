@@ -23,6 +23,12 @@ for (const k in FIGURAS) { const [t, b] = FIGURAS[k][0].split(','), n = atob(b),
 
 const ARMADA = [['7793704000928', 1], ['7790742363107', 2], ['7790070336316', 2], ['7790272001029', 1], ['7790250015536', 1], ['7793940054006', 1], ['7790990003022', 1], ['7790150006320', 1], ['7790895000997', 1], ['7791337061361', 1], ['7790580146115', 2], ['7798051590078', 1]];
 const SIEMPRE = ['7793704000928', '7790742363107', '7790150006320', '7790070433114', '7790070336293', '7792540250450', '7622201735258', '7790132098459', '7792180004871', '7790742625304', '7794000006072', '7791337010802'];
+const HACE = Object.fromEntries(SIEMPRE.map((i, n) => [i, [6, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2][n]]));
+// Mismo tipo y tamaño, otra marca o version: solo se ofrece si ahi sale menos.
+const PARECIDOS = { '7790250015536': '7790250016182', '7790070336316': '7790070336118', '7790272001029': '7790060023684' };
+const cambios = () => { const P = plan(); return [...compra].flatMap(([id, n]) => { const o = PARECIDOS[id], a = precio(id, P.de(id)), b = o && precio(o, P.de(id)); return b && a > b && !compra.has(o) ? [{ id, o, n, d: (a - b) * n }] : []; }).sort((x, y) => y.d - x.d); };
+const DE_SOFIA = ['7793940054006', '7790895000997', '7798051590078'];
+let hogar = 'solo', pedido = null, acuerdo = 'hoy', enInicio = false;
 let compra = new Map(), elegido = null, enSuper = false, tachados = new Set(), tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', caso = 'armada';
 
 /* ---- cuentas ---- */
@@ -115,16 +121,17 @@ async function rodar(enElMedio) {
 /* ---- pantalla ---- */
 function medirCarro() { const h = tel.clientHeight; tel.style.setProperty('--k', enSuper ? (h < 700 ? .5 : .68) : h < 700 ? .7 : h < 780 ? .84 : 1); $('#total') && ($('#total').style.fontSize = h < 700 ? '84px' : ''); }
 function arriba() {
-  const T = $('#texto'), P = plan(); tel.classList.toggle('en-super', enSuper); tel.classList.toggle('vacio', !compra.size);
-  const modo = enSuper ? 'super' : compra.size ? 'lista' : 'vacio';
+  const T = $('#texto'), P = plan(); tel.classList.toggle('en-super', enSuper); tel.classList.toggle('vacio', !compra.size && !pedido?.pagando);
+  const modo = enSuper ? 'super' : pedido?.pagando ? 'pago' : compra.size ? 'lista' : 'vacio';
   if (T.dataset.modo !== modo) { T.dataset.modo = modo; const zona = `<div class="arriba"><button>${ic('lugar')}Almagro${ic('baja')}</button><button class="yo" aria-label="Tu perfil y más">${ic('yo')}</button></div>`;
-    T.innerHTML = enSuper ? `<div class="arriba"><button id="salir">${ic('atras')}<span></span></button></div><div class="llevas"><div>Llevás<div class="cifra" id="van"></div></div><span></span></div>`
+    T.innerHTML = modo === 'pago' ? `${zona}<div class="pago"><h2>¿Ya pagaste en ${pedido.s}?</h2><p>${pedido.modo === 'retira' ? 'Tu compra queda lista para retirar.' : 'Te la llevan a tu casa.'}</p><div><button class="boton" id="pague">Sí, pagué</button><button class="boton suave" id="no-pague">Todavía no</button></div></div>` : enSuper ? `<div class="arriba"><button id="salir">${ic('atras')}<span></span></button></div><div class="llevas"><div>Llevás<div class="cifra" id="van"></div></div><span></span></div>`
       : compra.size ? `${zona}<button id="donde"><span class="frase"></span><span class="cifra" id="total"></span><span class="menos"></span></button>`
       : `${zona}<div id="donde"><h2>¿Qué falta en casa?</h2><p>Sumá productos y te decimos dónde conviene.</p></div>`;
     if ($('#salir')) $('#salir').onclick = () => rodar(() => { enSuper = false; caso = 'armada'; vaciarCarro(); todo(); llenar([...compra.keys()]); });
-    if (compra.size && !enSuper) $('#donde').onclick = opciones; }
+    if (modo === 'pago') { $('#pague').onclick = pagado; $('#no-pague').onclick = () => { pedido.pagando = false; pedido.sin = true; todo(); llenar([...compra.keys()]); }; }
+    if (modo === 'lista') $('#donde').onclick = opciones; }
   if (enSuper) { const v = [...tachados].reduce((s, id) => s + (precio(id, P.de(id)) || 0) * compra.get(id), 0); $('#salir span').textContent = P.nombre; rollos($('#van'), '$' + num(v)); $('.llevas>span').innerHTML = `${tachados.size} de ${compra.size}<br>de ${pesos(P.t)}`; }
-  else if (compra.size) { $('#donde .frase').innerHTML = `${elegido ? 'Comprás en' : 'Te conviene'} ${P.nombre}${ic('sigue')}`; rollos($('#total'), '$' + num(P.t));
+  else if (modo === 'lista') { $('#donde .frase').innerHTML = `${elegido ? 'Comprás en' : 'Te conviene'} ${P.nombre}${ic('sigue')}`; rollos($('#total'), '$' + num(P.t));
     const b = totales()[0], solo = P.dos ? b.t - P.t : 0, m = $('#donde .menos'); m.hidden = false;
     if (P.dos) m.textContent = `${pesos(solo)} menos que solo en ${b.s}`; else if (P.faltan.length > 1) m.textContent = `Le faltan ${P.faltan.length} productos`;
     else if (P.otro && P.otro.t > P.t) m.textContent = P.faltan.length ? `${pesos(P.otro.t - P.t)} menos, pero sin ${corto(P.faltan[0])}` : `${pesos(P.otro.t - P.t)} menos que en ${P.otro.s}`; else if (P.otro) m.textContent = `${P.otro.s} sale ${pesos(P.t - P.otro.t)} menos`; else m.hidden = true; }
@@ -132,14 +139,15 @@ function arriba() {
 }
 const pasos = (id, n) => `<div class="mas-menos" data-id="${id}"><button data-d="-1" aria-label="Una menos de ${PRODUCTOS[id].n}">${ic(n > 1 ? 'menos' : 'x')}</button><span>${n}</span><button data-d="1" aria-label="Una más de ${PRODUCTOS[id].n}">${ic('mas')}</button></div>`;
 function lista(nuevo) {
-  const L = $('#lista'), P = plan(); if (enSuper) return listaSuper(L, P);
+  const L = $('#lista'), P = plan(); if (enSuper) return listaSuper(L, P); if (pedido?.pagando) return L.replaceChildren();
   const x = $('.desliza', L)?.scrollLeft || 0, quedan = SIEMPRE.filter(i => !compra.has(i));
-  L.innerHTML = `<div class="buscar"><button class="campo" id="abre-busca">${ic('lupa')}Sumá yerba, leche…</button><button id="dictar" aria-label="Dictar la lista">${ic('micro')}</button><button aria-label="Escanear un código de barras" style="width:52px">${ic('codigo')}</button></div>
-  ${quedan.length ? `<div class="titulo"><h2>Lo de siempre</h2><button id="todo">Sumar ${quedan.length === 1 ? 'el que falta' : `los ${quedan.length}`}</button></div><div class="desliza">${quedan.map(i => `<button class="suelto" data-id="${i}" aria-label="Sumar ${PRODUCTOS[i].n} ${PRODUCTOS[i].t}"><span>${foto(i)}<i>${ic('mas')}</i></span>${PRODUCTOS[i].n}</button>`).join('')}</div>` : ''}
+  const C = compra.size ? cambios() : [], baja$ = C.reduce((t, c) => t + c.d, 0);
+  L.innerHTML = `${pedido?.sin ? `<div class="espera"><span>Sin pagar en ${pedido.s}</span><button id="ya-pague">Ya pagué</button></div>` : pedido ? `<div class="espera"><span>${hogar === 'solo' ? pedido.modo === 'retira' ? 'Retirás en' : 'Te la trae' : pedido.modo === 'retira' ? 'Para retirar en' : 'La trae'} ${pedido.s}</span><button id="tengo">Ya la tengo</button></div>` : hogar === 'otra' && compra.size ? '<div class="espera"><span>Sofía la está pidiendo en Día</span></div>' : ''}<div class="buscar"><button class="campo" id="abre-busca">${ic('lupa')}Sumá yerba, leche…</button><button aria-label="Escanear un código de barras" style="width:52px">${ic('codigo')}</button></div>${baja$ ? `<button class="baja" id="baja"><span class="cifra">$${num(baja$)}</span><span>menos cambiando ${C.length === 1 ? '1 producto' : C.length + ' productos'}</span>${ic('sigue')}</button>` : ''}
+  ${quedan.length ? `<div class="titulo"><h2>Te estará faltando</h2><button id="todo">Sumar ${quedan.length === 1 ? 'el que falta' : `los ${quedan.length}`}</button></div><div class="desliza">${quedan.map(i => `<button class="suelto" data-id="${i}" aria-label="Sumar ${PRODUCTOS[i].n} ${PRODUCTOS[i].t}"><span>${foto(i)}<i>${ic('mas')}</i></span>${PRODUCTOS[i].n}<small>hace ${HACE[i] || 4} semanas</small></button>`).join('')}</div>` : ''}
   ${compra.size ? `<div class="titulo"><h2>${compra.size === 1 ? '1 producto' : compra.size + ' productos'}</h2><button id="manda">${ic('manda')}Compartir</button></div><div>${[...compra].reverse().map(([id, n]) => { const p = PRODUCTOS[id], s = P.de(id), $p = precio(id, s), o = p.o && p.o.c !== s && !p.o.v && (!$p || p.o.p < $p) ? p.o : null;
-    return `<div class="ren ${id === nuevo ? 'alta' : ''}"><button class="prod" data-ficha="${id}"><span class="mini">${foto(id)}</span><span><b>${p.n}</b><small>${$p ? pesos($p * n) : `No está en ${s}`} · ${p.t}</small>${o ? `<small class="promo">En ${o.c}, ${pesos(o.p)} hasta el ${o.h}</small>` : ''}</span></button>${pasos(id, n)}</div>`; }).join('')}</div>` : ''}`;
+    return `<div class="ren ${id === nuevo ? 'alta' : ''}"><button class="prod" data-ficha="${id}"><span class="mini">${foto(id)}</span><span><b>${p.n}</b><small>${$p ? pesos($p * n) : `No está en ${s}`} · ${p.t}${hogar !== 'solo' && DE_SOFIA.includes(id) ? ' · Sofía' : ''}</small>${o ? `<small class="promo">En ${o.c}, ${pesos(o.p)} hasta el ${o.h}</small>` : ''}</span></button>${pasos(id, n)}</div>`; }).join('')}</div>` : ''}`;
   if ($('.desliza', L)) $('.desliza', L).scrollLeft = x;
-  $('#abre-busca').onclick = () => buscar(); $('#dictar').onclick = dictar; if ($('#manda')) $('#manda').onclick = () => avisar('Lista copiada para mandar');
+  $('#abre-busca').onclick = () => buscar(); if ($('#ya-pague')) $('#ya-pague').onclick = pagado; if ($('#baja')) $('#baja').onclick = bajar; if ($('#tengo')) $('#tengo').onclick = () => { pedido = null; todo(); avisar('¡Listo!'); }; if ($('#manda')) $('#manda').onclick = () => avisar('Lista copiada para mandar');
   if ($('#todo')) $('#todo').onclick = () => { const antes = new Map(compra); quedan.forEach(i => compra.set(i, 1)); todo(); $('#rueda').scrollTo({ top: 0, behavior: quieto() ? 'auto' : 'smooth' }); llenar(quedan); avisar(`${quedan.length} productos sumados`, () => { compra = antes; quedan.forEach(sacar); todo(); }); };
   $$('.suelto', L).forEach(b => b.onclick = () => { const i = b.dataset.id; volar($('img', b), i, () => {}); compra.set(i, 1); todo(i); });
 }
@@ -162,10 +170,34 @@ function listaSuper(L, P) {
   $$('.tacha', L).forEach(b => b.onclick = () => { const id = b.dataset.id, si = !tachados.has(id); b.setAttribute('aria-checked', si); navigator.vibrate?.(10); if (si) { tachados.add(id); volar($('img', b), id); } else { tachados.delete(id); sacar(id); } arriba(); pie(); });
 }
 function pie() {
-  const p = $('#pie'); if (!compra.size) return p.replaceChildren(); const modo = enSuper ? 'super' : 'lista'; if (p.dataset.modo !== modo || !p.children.length) { p.dataset.modo = modo;
-    p.innerHTML = enSuper ? `<div class="corre suelta"><div class="lleno"></div><p>Deslizá para terminar</p><button aria-label="Terminar la compra">${ic('va')}</button></div>` : `<button class="boton" id="ir">${ic('compra')}Estoy en el súper</button>`;
-    if (enSuper) deslizador($('.corre')); else $('#ir').onclick = () => irAlSuper(); }
+  const p = $('#pie'); centro(); if (pedido?.pagando) return p.replaceChildren(); const modo = enSuper ? 'super' : compra.size ? 'lista' : 'vacia'; if (p.dataset.modo !== modo || !p.children.length) { p.dataset.modo = modo;
+    p.innerHTML = enSuper ? `<div class="corre suelta"><div class="lleno"></div><p>Deslizá para terminar</p><button aria-label="Terminar la compra">${ic('va')}</button></div>` : compra.size ? `<button class="boton" id="ir">Terminar la compra${ic('va')}</button>` : '<button class="boton" id="repite">Repetir la última compra</button>';
+    if (enSuper) deslizador($('.corre')); else if (compra.size) $('#ir').onclick = como; else $('#repite').onclick = () => { compra = new Map(ARMADA); todo(); llenar([...compra.keys()]); avisar(`${compra.size} productos sumados`, () => { compra = new Map(); vaciarCarro(); todo(); }); }; }
 }
+function bajar() {
+  const B = abrir('#bajar'), C = cambios(), si = new Set(C.map(c => c.id));
+  const ver = () => { const T = C.filter(c => si.has(c.id)), t = T.reduce((x, c) => x + c.d, 0); $('#cambiar').textContent = T.length ? `Cambiar ${T.length === 1 ? '1' : 'los ' + T.length}, ${pesos(t)} menos` : 'Dejar como está'; };
+  B.innerHTML = `<header>Bajá el total${cierra}</header>${C.map(c => `<button class="cambio" role="checkbox" aria-checked="true" data-id="${c.id}" aria-label="Cambiar ${PRODUCTOS[c.id].n} por ${PRODUCTOS[c.o].n}, ${pesos(c.d)} menos">${foto(c.id)}${ic('va')}${foto(c.o)}<span>${PRODUCTOS[c.o].n}<small>${pesos(c.d)} menos · ${PRODUCTOS[c.o].t}</small></span><span class="hueco">${ic('si')}</span></button>`).join('')}<button class="boton" id="cambiar"></button>`;
+  $$('.cambio', B).forEach(b => b.onclick = () => { const id = b.dataset.id; si.has(id) ? si.delete(id) : si.add(id); b.setAttribute('aria-checked', si.has(id)); ver(); });
+  $('#cambiar').onclick = () => { cerrar(); const T = C.filter(c => si.has(c.id)); if (!T.length) return; const antes = new Map(compra); compra = new Map([...compra].map(([i, n]) => { const c = T.find(x => x.id === i); return c ? [c.o, n] : [i, n]; })); T.forEach(c => { sacar(c.id); soltar(c.o); }); todo(); avisar(`${T.length === 1 ? '1 cambiado' : T.length + ' cambiados'}`, () => { T.forEach(c => { sacar(c.o); soltar(c.id); }); compra = antes; todo(); }); }; ver();
+}
+/* ---- terminar: retirar, que la traigan o ir ---- */
+const ABREN = { hoy: ['Día', 'Carrefour Market'], todos: ['Día', 'Carrefour Market', 'Vea', 'Coto', 'Disco', 'Jumbo'] }, ENVIO = { 'Día': 4999, 'Carrefour Market': 3990 }, RETIRO = { 'Día': 799 }; // vistos el 23/12; Carrefour no confirma el retiro
+const extra = (m, s) => m === 'retira' ? RETIRO[s] ?? 0 : ENVIO[s] ?? 4000;
+const abren = m => totales().filter(q => ABREN[acuerdo].includes(q.s) && (m !== 'retira' || acuerdo === 'todos' || RETIRO[q.s])).sort((x, y) => x.corto - y.corto || x.e + extra(m, x.s) - y.e - extra(m, y.s)), sinQue = q => q.faltan.length ? `, sin ${q.faltan.length > 2 ? q.faltan.length + ' productos' : enumera(q.faltan.map(corto))}` : '';
+function como() {
+  const C = abrir('#como'), P = plan(), a = abren('retira')[0], b = abren('traen')[0];
+  C.innerHTML = `<header>¿Cómo la terminás?${cierra}</header>${hogar === 'otra' ? '<p style="font-weight:700;margin:0 0 12px">Ojo: Sofía la está pidiendo en Día.</p>' : ''}<button class="como retira" data-m="retira"><b>La retiro</b><span class="cifra">$${num(a.t + extra('retira', a.s))}</span><small>en ${a.s}${sinQue(a)}</small></button><button class="como traen" data-m="traen"><b>Me la traen</b><span class="cifra">$${num(b.t + extra('traen', b.s))}</span><small>de ${b.s}, con envío${sinQue(b)}</small></button><button class="como" data-m="voy"><b>Voy yo</b><span class="cifra">$${num(P.t)}</span><small>a ${P.nombre}${P.faltan ? sinQue(P) : ''}</small></button>`;
+  $$('.como', C).forEach(x => x.onclick = () => { const m = x.dataset.m; if (m === 'voy') { cerrar(); irAlSuper(); } else { cerrar(); pedir(m, (m === 'retira' ? a : b).s); } });
+}
+function pedir(modo, s) {
+  const D = $('#pedir'); if (!D.classList.contains('ve')) abrir('#pedir'); const T = abren(modo), q = T.find(x => x.s === s), env = extra(modo, s);
+  D.innerHTML = `<header>${modo === 'retira' ? 'La retirás en' : 'Te la trae'} ${s}${cierra}</header><div class="elige" role="group" aria-label="Súper">${T.map(x => `<button aria-pressed="${x.s === s}">${x.s}<small>${pesos(x.t + extra(modo, x.s))}</small></button>`).join('')}</div><div class="cifra gordo">$${num(q.t + env)}</div>${env ? `<div class="cuenta"><span>Tu compra</span><span>${pesos(q.t)}</span></div><div class="cuenta"><span>${modo === 'retira' ? 'Retiro en sucursal' : 'Envío'}</span><span>${pesos(env)}</span></div>` : ''}${q.faltan.length ? `<div class="quedan">${q.faltan.slice(0, 3).map(foto).join('')}<span>${s} no ${q.faltan.length > 1 ? 'los tiene. Quedan' : 'lo tiene. Queda'} en tu lista.</span></div>` : ''}<button class="boton" id="pagar">Pagar en ${s}${ic('va')}</button><p class="nota">Se abre ${s} con todo cargado. Ahí elegís ${modo === 'retira' ? '“Retiro”, ' : ''}el horario y pagás.</p>`;
+  $$('.elige button', D).forEach((b, i) => b.onclick = () => { const x = $('.elige', D).scrollLeft; pedir(modo, T[i].s); $('.elige', D).scrollLeft = x; $$('.elige button', D)[i].focus({ preventScroll: true }); });
+  $('#pagar').onclick = () => { while (abiertas.length) cerrar(); $('#rueda').scrollTop = 0; rodar(() => { pedido = { modo, s, total: q.t + env, faltan: q.faltan, pagando: true }; vaciarCarro(); todo(); }); };
+}
+function pagado() { const total = pedido.total; pedido.pagando = pedido.sin = false; compra = new Map([...compra].filter(([i]) => pedido.faltan.includes(i))); elegido = null; todo(); llenar([...compra.keys()]); avisar(`Guardada en Gastos: ${pesos(total)}`, () => corregir(total), 'Corregir'); }
+function corregir(t) { const F = abrir('#fin'); F.innerHTML = `<header>¿Cuánto pagaste?${cierra}</header><label class="pague cifra">$<input inputmode="numeric" aria-label="Cuánto pagaste" value="${num(t)}"></label><button class="boton" id="guardar">Guardar</button>`; $('input', F).oninput = e => { const v = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = v ? num(v) : ''; }; $('#guardar').onclick = () => { cerrar(); avisar('Corregido'); }; }
 function irAlSuper() { rodar(() => { enSuper = true; caso = 'super'; tachados = new Set(); vaciarCarro(); todo(); $('#rueda').scrollTop = 0; }); }
 function deslizador(c) {
   const b = $('button', c); let x0 = null, x = 0, arrastro = false; const fin = () => c.clientWidth - 60, pon = v => { x = v; c.style.setProperty('--x', v + 'px'); $('p', c).style.opacity = 1 - v / fin() * 1.6; };
@@ -178,8 +210,8 @@ function todo(nuevo) { arriba(); lista(nuevo); pie(); }
 
 /* ---- capas ---- */
 let abiertas = [];
-function abrir(s) { const c = $(s); if (!abiertas.some(a => a.c === c)) { abiertas.push({ c, foco: document.activeElement }); c.style.zIndex = 8 + abiertas.length; } c.inert = false; c.scrollTop = 0; c.classList.add('ve'); $('#velo').classList.add('ve'); $('#rueda').inert = $('#pie').inert = $('#barra').inert = true; return c; }
-function cerrar() { const a = abiertas.pop(); if (!a) return; a.c.classList.remove('ve'); a.c.inert = true; if (!abiertas.length) { $('#velo').classList.remove('ve'); $('#rueda').inert = $('#pie').inert = $('#barra').inert = false; } if (a.c.id === 'voz') clearTimeout(reloj); a.foco?.isConnected && a.foco.focus({ preventScroll: true }); }
+function abrir(s) { const c = $(s); $('#aviso').classList.remove('ve'); if (!abiertas.some(a => a.c === c)) { abiertas.push({ c, foco: document.activeElement }); c.style.zIndex = 8 + abiertas.length; } c.inert = false; c.scrollTop = 0; c.classList.add('ve'); $('#velo').classList.add('ve'); $('#rueda').inert = $('#pie').inert = $('#barra').inert = true; return c; }
+function cerrar() { const a = abiertas.pop(); if (!a) return; a.c.classList.remove('ve'); a.c.inert = true; if (!abiertas.length) { $('#velo').classList.remove('ve'); $('#barra').inert = false; $('#rueda').inert = $('#pie').inert = enInicio; } if (a.c.id === 'voz') clearTimeout(reloj); a.foco?.isConnected && a.foco.focus({ preventScroll: true }); }
 $('#velo').onclick = cerrar; addEventListener('keydown', e => e.key === 'Escape' && cerrar());
 tel.addEventListener('click', e => e.target.closest('.cierra') && cerrar());
 const cierra = `<button class="cierra" aria-label="Cerrar">${ic('x')}</button>`;
@@ -218,7 +250,7 @@ let reloj;
 function dictar() {
   const DICE = [['doce', 'huevos,', '7798051590245', 1], ['dos', 'arroces,', '7790070433114', 2], ['unas', 'Oreo', '7622201735258', 1], ['y', 'una', null], ['cerveza', 'Quilmes', '7792798007387', 1]], V = abrir('#voz');
   V.innerHTML = `<header style="font-size:17px">Te escucho${cierra}</header><p>${DICE.map(d => `<span>${d[0]} ${d[1]}</span>`).join(' ')}</p><div class="onda" aria-hidden="true">${Array.from({ length: 13 }, (_, n) => `<i style="--n:${n};--m:${(.35 + .65 * Math.abs(Math.sin(n * 1.9))).toFixed(2)}"></i>`).join('')}</div>`;
-  let i = 0; const S = $$('p span', V); const sigue = () => { if (i < S.length) { S[i++].classList.add('si'); reloj = setTimeout(sigue, 430); } else reloj = setTimeout(() => { cerrar(); $('#rueda').scrollTop = 0; const nuevos = DICE.filter(d => d[2]); nuevos.forEach(d => compra.set(d[2], (compra.get(d[2]) || 0) + d[3])); todo(nuevos.at(-1)[2]); nuevos.forEach((d, k) => setTimeout(() => soltar(d[2]), quieto() ? 0 : 250 + k * 170)); avisar('Sumamos 4 productos'); }, 520); }; reloj = setTimeout(sigue, 650);
+  let i = 0; const S = $$('p span', V); const sigue = () => { if (i < S.length) { S[i++].classList.add('si'); reloj = setTimeout(sigue, 430); } else reloj = setTimeout(() => { cerrar(); $('#rueda').scrollTop = 0; const nuevos = DICE.filter(d => d[2]); nuevos.forEach(d => compra.set(d[2], (compra.get(d[2]) || 0) + d[3])); todo(nuevos.at(-1)[2]); nuevos.forEach((d, k) => setTimeout(() => soltar(d[2]), quieto() ? 0 : 250 + k * 170)); avisar(enInicio ? 'Anotado en tu compra' : 'Sumamos 4 productos'); }, 520); }; reloj = setTimeout(sigue, 650);
 }
 function terminar() {
   const P = plan(), van = [...tachados], quedan = [...compra.keys()].filter(i => !tachados.has(i)), t = van.reduce((s, i) => s + (precio(i, P.de(i)) || 0) * compra.get(i), 0);
@@ -228,15 +260,21 @@ function terminar() {
   $('input', F).oninput = e => { const v = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = v ? num(v) : ''; };
   $('#guardar').onclick = $('#ticket').onclick = () => { cerrar(); rodar(() => { van.forEach(i => compra.delete(i)); enSuper = false; elegido = null; tachados = new Set(); vaciarCarro(); todo(); $('#rueda').scrollTop = 0; llenar([...compra.keys()]); avisar('Guardado en Gastos'); }); };
 }
-let relojAviso; function avisar(t, deshacer) { const a = $('#aviso'); a.innerHTML = `<span>${t}</span>${deshacer ? '<button>Deshacer</button>' : ''}`; a.classList.add('ve'); clearTimeout(relojAviso); relojAviso = setTimeout(() => a.classList.remove('ve'), 4200); if (deshacer) $('button', a).onclick = () => { deshacer(); a.classList.remove('ve'); }; }
+let relojAviso; function avisar(t, deshacer, rotulo = 'Deshacer') { const a = $('#aviso'); a.innerHTML = `<span>${t}</span>${deshacer ? `<button>${rotulo}</button>` : ''}`; a.classList.add('ve'); clearTimeout(relojAviso); relojAviso = setTimeout(() => a.classList.remove('ve'), 4200); if (deshacer) $('button', a).onclick = () => { deshacer(); a.classList.remove('ve'); }; }
 
-$('#barra').innerHTML = [['casa', 'Inicio'], ['gastos', 'Gastos'], ['escanear', 'Escanear'], ['fitness', 'Fitness'], ['compra', 'Mi compra']].map(([i, n]) => `<button ${i === 'escanear' ? 'class="escanear"' : ''} ${i === 'compra' ? 'aria-current="page"' : ''}>${i === 'escanear' ? `<i>${ic(i)}</i>` : ic(i)}${n}</button>`).join('');
+// El boton del medio es el logo: abre Mi compra desde cualquier lado y, ya adentro, es el microfono. Mantenerlo apretado dicta siempre.
+const LOGO = '<svg class="marca" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 2.5h2.6l1 4.2m0 0L7.4 15h10.2l2.9-8.3H5.1z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.1 6.7h15.4l-2.9 8.3H7.4z" fill="#fff" fill-opacity=".3"/><circle cx="9" cy="19.5" r="1.8" fill="#fff"/><circle cx="16.5" cy="19.5" r="1.8" fill="#fff"/></svg>';
+$('#barra').innerHTML = [['casa', 'Inicio'], ['gastos', 'Gastos'], ['', 'Mi compra'], ['fitness', 'Fitness'], ['escanear', 'Escanear']].map(([i, n]) => i ? `<button data-ir="${i}">${ic(i)}${n}</button>` : `<button class="centro"><i>${LOGO}${ic('micro').replace('class="i"', 'class="i micro"')}<b></b></i><span>${n}</span></button>`).join('');
+function centro() { const c = $('.centro'); c.classList.toggle('dicta', !enInicio); $('span', c).textContent = enInicio ? 'Mi compra' : 'Dictar'; c.setAttribute('aria-label', enInicio ? `Mi compra, ${compra.size} productos` : 'Dictar lo que falta'); $('b', c).textContent = compra.size; $('b', c).hidden = !enInicio || !compra.size; tel.classList.toggle('en-inicio', enInicio); $('[data-ir=casa]').toggleAttribute('aria-current', enInicio); $('#rueda').inert = $('#pie').inert = enInicio || abiertas.length > 0; }
+$('[data-ir=casa]').onclick = () => { enInicio = true; caso = 'inicio'; centro(); panel(); };
+{ const c = $('.centro'); let espera, largo = false; c.onpointerdown = () => { largo = false; espera = setTimeout(() => { largo = true; navigator.vibrate?.(15); dictar(); }, 450); }; c.onpointerup = c.onpointerleave = c.onpointercancel = () => clearTimeout(espera); c.oncontextmenu = e => e.preventDefault();
+  c.onclick = () => { if (largo) { largo = false; return; } if (!enInicio) return dictar(); enInicio = false; caso = 'armada'; vaciarCarro(); todo(); llenar([...compra.keys()]); panel(); }; }
 function empezar() {
-  while (abiertas.length) cerrar(); vaciarCarro(); elegido = null; tachados = new Set(); enSuper = caso === 'super'; compra = new Map(caso === 'vacia' ? [] : ARMADA); $('#rueda').scrollTop = 0; $('#aviso').classList.remove('ve');
-  todo(); if (caso === 'armada') llenar([...compra.keys()]); else if (enSuper) { ['7793704000928', '7790070336316', '7790272001029'].forEach(i => tachados.add(i)); todo(); llenar([...tachados]); } panel();
+  while (abiertas.length) cerrar(); vaciarCarro(); elegido = null; tachados = new Set(); enSuper = caso === 'super'; enInicio = caso === 'inicio'; pedido = null; compra = new Map(caso === 'vacia' ? [] : ARMADA); $('#rueda').scrollTop = 0; $('#aviso').classList.remove('ve');
+  todo(); if (caso === 'armada' || enInicio) llenar([...compra.keys()]); else if (enSuper) { ['7793704000928', '7790070336316', '7790272001029'].forEach(i => tachados.add(i)); todo(); llenar([...tachados]); } panel();
 }
-function panel() { tel.dataset.t = tema; $$('[data-op]').forEach(g => $$('button', g).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (g.dataset.op === 'tema' ? tema : caso)))); }
-$$('[data-op] button').forEach(b => b.onclick = () => { if (b.parentNode.dataset.op === 'tema') { tema = b.dataset.v; panel(); } else { caso = b.dataset.v; empezar(); } });
+function panel() { tel.dataset.t = tema; $$('[data-op]').forEach(g => $$('button', g).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ({ tema, caso, acuerdo, hogar })[g.dataset.op]))); }
+$$('[data-op] button').forEach(b => b.onclick = () => { if (b.parentNode.dataset.op === 'tema') { tema = b.dataset.v; panel(); } else if (b.parentNode.dataset.op === 'acuerdo') { acuerdo = b.dataset.v; panel(); } else if (b.parentNode.dataset.op === 'hogar') { hogar = b.dataset.v; caso = 'armada'; empezar(); } else { caso = b.dataset.v; empezar(); } });
 if (matchMedia('(max-width:800px)').matches) $('#casos').open = false;
 new ResizeObserver(medirCarro).observe(tel); empezar();
 }
