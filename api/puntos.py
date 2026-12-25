@@ -30,6 +30,8 @@ from fastapi import APIRouter, Body, Depends
 
 import cuenta as c
 from cuenta import Persona, falla, persona_actual
+# La regla de marca es la misma que la de Comunidad (openspec comunidad-con-marcas-reales).
+from marcas import id_de_marca, nombre_de_marca, normalizar_marca  # noqa: F401
 
 log = logging.getLogger("puntos")
 router = APIRouter()
@@ -83,41 +85,6 @@ proveedor_indice: Callable[[], dict] = lambda: {}
 # ---------------------------------------------------------------------------
 # Reglas puras
 # ---------------------------------------------------------------------------
-_GENERICAS = {"SIN MARCA", "S/M", "S/D", "SM", "GENERICO", "GENERICA", "NULL", "NONE", "MARCA PROPIA", "OTROS", "OTRAS", "VARIOS", "VARIAS"}
-# La razon social (S.A., S.R.L., S.A.C.I.F.I.A., LTDA...) no es parte de la marca, vaya donde vaya:
-# "MOLINO CAÑUELAS S.A.C.I.F.I.A. ACEITES" y "MOLINO CAÑUELAS S.A.C.I.F.I.A." son MOLINO CAÑUELAS.
-# Se corta desde la primera sociedad en adelante (nunca antes de la primera palabra).
-_SOCIEDAD = re.compile(
-    r" (?:S A S|S A U|S A I C|S A C I|S R L|S A|SRL|SAS|SAU|SCA|SA|SAIC|SACI|SACIF|SACIFI|SACIFIA|SACIFA|SAAI|SAI|IYCSA|LTDA|INC)(?: |$).*"
-)
-_SIGLA_CON_PUNTOS = re.compile(r"\b([A-Z])\.(?=[A-Z]\b)")
-
-
-def normalizar_marca(marca) -> str | None:
-    """Mayusculas, sin tildes, puntuacion ni sufijos de sociedad ("COLA-CO", "Cola Co S.A." -> "COLA CO").
-    None si no hay una marca de verdad (sin marca, marca propia, otros)."""
-    if not isinstance(marca, str):
-        return None
-    texto = unicodedata.normalize("NFD", marca)
-    texto = "".join(ch for ch in texto if unicodedata.category(ch) != "Mn").upper()
-    # "S.A.C.I.F.I.A." -> "SACIFIA." antes de tirar la puntuacion, para que no queden letras sueltas.
-    for _ in range(3):
-        texto = _SIGLA_CON_PUNTOS.sub(r"\1", texto)
-    texto = re.sub(r"[^A-Z0-9/]+", " ", texto.replace("&", " Y ")).strip()
-    if texto in _GENERICAS:
-        return None
-    texto = _SOCIEDAD.sub("", texto).strip()
-    if len(texto) < 2 or texto in _GENERICAS:
-        return None
-    return texto[:60]
-
-
-def id_de_marca(marca: str) -> str:
-    """Un id de documento seguro: la marca sin simbolos y un sufijo contra choques."""
-    base = re.sub(r"[^A-Z0-9]+", "_", marca).strip("_")[:40] or "M"
-    return f"{base}_{hashlib.sha1(marca.encode()).hexdigest()[:6]}"
-
-
 def _resumen(texto: str) -> str:
     return hashlib.sha256(texto.encode()).hexdigest()
 
@@ -205,10 +172,10 @@ def agrupar_por_marca(lineas, indice: dict, total, descuentos=0) -> dict[str, di
             continue
         suma += importe
         producto = indice.get(id_producto)
-        marca = normalizar_marca(producto.get("marca")) if producto else None
+        marca = id_de_marca(producto.get("marca"), id_producto) if producto else None
         if not marca:
             continue
-        m = marcas.setdefault(marca, {"nombre": marca, "productos": {}})
+        m = marcas.setdefault(marca, {"nombre": nombre_de_marca(marca, producto.get("marca")), "productos": {}})
         p = m["productos"].setdefault(id_producto, {"nombre": str(producto.get("descripcion") or "")[:80], "pesos": 0.0})
         p["pesos"] = round(p["pesos"] + float(importe), 2)
     desc = descuentos if isinstance(descuentos, (int, float)) and not isinstance(descuentos, bool) else 0
@@ -308,7 +275,7 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
         if t.get("tickets_contados", k_ticket) or t.get("tickets_contados", k_cae):
             return {"suma": False, "puntos": 0, "motivo": "repetido", "mensaje": mensaje_de("repetido")}
         libro = t.get("puntos", uid) or {"saldo": 0, "tickets": 0, "movimientos": [], "creado": ahora_ms}
-        previas = {m: t.get(_ruta_marcas(uid), id_de_marca(m)) for m in marcas}
+        previas = {m: t.get(_ruta_marcas(uid), m) for m in marcas}
         inv = t.get("invitaciones", id_inv) if id_inv else None
         if inv and inv.get("usada_por") != uid:
             inv = None
@@ -321,7 +288,7 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
         detalle, total_base = [], 0
         nuevas = {}
         for marca, info in marcas.items():
-            doc = previas[marca] or {"nombre": marca, "pesos": 0.0, "base": 0, "puntos": 0, "productos": {}, "tickets": 0}
+            doc = previas[marca] or {"nombre": info["nombre"], "pesos": 0.0, "base": 0, "puntos": 0, "productos": {}, "tickets": 0}
             pesos_antes = float(doc["pesos"])
             ganados = sum(p["pesos"] for p in info["productos"].values())
             doc["pesos"] = round(pesos_antes + ganados, 2)
@@ -337,7 +304,7 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
             nuevas[marca] = doc
             total_base += base
             if base:
-                detalle.append({"marca": marca, "puntos": base * multiplicador})
+                detalle.append({"marca": info["nombre"], "puntos": base * multiplicador})
         puntos = total_base * multiplicador
 
         libro["tickets"] += 1
@@ -356,7 +323,7 @@ def sumar_ticket(al, uid: str, datos: dict, indice: dict, hoy_: date | None = No
         t.set("tickets_contados", k_cae, {"fecha": ahora_ms})
         t.set("puntos", uid, libro)
         for marca, doc in nuevas.items():
-            t.set(_ruta_marcas(uid), id_de_marca(marca), doc)
+            t.set(_ruta_marcas(uid), marca, doc)
         if invitante:
             mult_inv = MULTIPLICADOR_FUNDADOR if fundador_invitante else 1
             premio = PUNTOS_INVITADA * mult_inv

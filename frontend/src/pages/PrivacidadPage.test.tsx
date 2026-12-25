@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import PrivacidadPage from "./PrivacidadPage";
 
 /* Privacidad (openspec pagina-de-privacidad). */
@@ -120,4 +120,27 @@ it("dice qué se guarda de cada ticket y cómo borrarlo (openspec ahorro-por-tic
   expect(historial).toContain("Con cada ticket se guarda");
   expect(historial).toContain("se borra al borrar el gasto");
   act(() => raiz.unmount());
+});
+
+it("dice que guarda un pedido de desafío y qué viaja de las marcas (comunidad-con-marcas-reales)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const marcas = contenedor.querySelector("#marcas")?.textContent ?? "";
+  expect(marcas).toContain("guardamos la marca, la fecha y un número al azar");
+  expect(marcas).toContain("cuánta gente lo pidió");
+  expect(marcas).toContain("Para deshacerlo");
+  act(() => raiz.unmount());
+});
+
+it("con Comunidad apagada dice que todavía no está activa", async () => {
+  vi.resetModules();
+  vi.doMock("../utils/comunidad", () => ({ COMUNIDAD_VISIBLE: false, COMUNIDAD_DEMO: false }));
+  const { default: Apagada } = await import("./PrivacidadPage");
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><Apagada /></MemoryRouter>));
+  expect(contenedor.querySelector("#marcas")?.textContent).toContain("Comunidad todavía no está activa");
+  act(() => raiz.unmount());
+  vi.doUnmock("../utils/comunidad");
 });

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Comunidad con marcas reales</title>
+<meta name="claude:search" content="Maqueta navegable de Comunidad en la app Changuito, tamaño celular: una pared curva y un catálogo de marcas reales para seguir, la página de cada marca con sus ofertas cerca, los desafíos todavía vacíos con el pedido a la marca, y las marcas seguidas.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+/*
+  Maqueta de Comunidad, cuarta vuelta (2026-12-24). No es codigo de la app.
+  Marcas, productos, precios y promos son reales; no hay personas ni premios inventados.
+  La pared y las solapas son las de index.html (Edge Blur Marquee Hero 53755 y Liquid Glass Tab Bar 47128, de 21st.dev).
+  La grilla parte de "Shop by Brand Grid" (29329). El color de cada marca sale de su envase: no se usan logos.
+*/
+:root{color-scheme:light dark;--sale:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:#dcd8ec;color:#17142e;font:500 16px/1.45 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}img{display:block}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,#5b3df5);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:30px;line-height:1.08;letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+#panel fieldset{border:0;padding:0;margin:0 0 18px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#17142e;font-size:14px;font-weight:700}
+.ops button[aria-pressed=true]{background:#5b3df5;color:#fff}#panel p{font-size:13px;max-width:34ch}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+  --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--hundido:#f0edf9;--marca-texto:#4a2de0;--ahorro:#0b6b43;--barra:79px;background:var(--papel);color:var(--tinta)}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1d1a35;--marca-texto:#ab9cff;--ahorro:#c8ff4d}
+.rueda{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}.rueda::-webkit-scrollbar,.tira::-webkit-scrollbar{display:none}
+
+#pared{position:relative;padding-bottom:44px;background:radial-gradient(120% 70% at 50% 58%,#7c60ff,#5b3df5 45%,#3a21bd);color:#fff;--foco:#fff;overflow:hidden;-webkit-user-select:none;user-select:none}
+#tel[data-t=dark] #pared{background:radial-gradient(120% 70% at 50% 58%,#5b3df5,#3f25c4 45%,#1d1064)}
+.arriba{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 0}.arriba button{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700}.arriba .yo{width:44px;justify-content:center;border-radius:50%;background:rgb(255 255 255/.16)}
+#pared h2{padding:4px 20px 0;font-size:34px;line-height:1.02;letter-spacing:-.045em;font-weight:800}
+#lente{display:block;width:100%;height:330px;cursor:pointer}
+#pausa{position:absolute;right:10px;top:62px;width:44px;height:44px;display:grid;place-items:center}#pausa svg{width:20px;height:20px}
+.hoja{position:relative;background:var(--papel);border-radius:26px 26px 0 0;margin-top:-26px;padding-bottom:calc(var(--barra) + 28px);min-height:560px}
+#solapas{position:sticky;top:36px;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 16px;transform:translateY(-26px);padding:5px;border-radius:28px;background:rgb(255 255 255/.8);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 0 0 1px rgb(255 255 255/.8),0 8px 24px rgb(20 10 60/.2);color:#14122b}
+#tel[data-t=dark] #solapas{background:rgb(34 29 66/.84);color:#fff;box-shadow:inset 0 0 0 1px rgb(255 255 255/.16),0 8px 24px rgb(0 0 0/.5)}
+#solapas button{position:relative;z-index:1;min-height:46px;text-align:center;font-size:15px;font-weight:800;border-radius:23px}#solapas [aria-selected=true]{color:#fff}
+#solapas i{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/3);border-radius:23px;background:#5b3df5;transition:transform .28s var(--sale)}
+#muro{margin-top:-8px}
+.dice{padding:0 20px;font-size:25px;line-height:1.12;letter-spacing:-.035em;font-weight:800;text-wrap:balance}
+.boton{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:0 18px;border-radius:16px;background:#5b3df5;color:#fff;font-weight:800;font-size:17px;transition:transform .14s var(--sale)}.boton:active{transform:scale(.97)}
+.boton[aria-pressed=true]{background:var(--hundido);color:var(--tinta)}
+
+/* ---- las que ya compra: un toque y listo ---- */
+.tuyas{overflow:hidden;margin:0 14px 26px;padding:18px 16px 16px;border-radius:26px;background:var(--hundido)}
+.tuyas p{font-size:21px;line-height:1.15;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+.monton{display:flex;justify-content:center;align-items:flex-end;height:124px;margin:10px 0 14px}
+.monton button{flex:1 1 0;display:grid;place-items:end center;height:100%}.monton img{max-width:76px;max-height:116px;width:auto;height:auto;filter:drop-shadow(0 5px 6px rgb(20 10 60/.22));transform:rotate(var(--g))}
+
+.busca{display:block;position:relative;margin:0 14px}.busca svg{position:absolute;left:16px;top:15px;color:var(--media);pointer-events:none}
+.busca input{width:100%;height:54px;padding:0 16px 0 50px;border:1.5px solid transparent;border-radius:18px;background:var(--hundido);color:var(--tinta);font:700 17px Manrope,sans-serif}.busca input::placeholder{color:var(--media);opacity:1}.busca input:focus{outline:0;border-color:#5b3df5}
+.tira{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px;padding:8px 14px 12px}.tira button{flex:none;min-height:44px;padding:0 13px;border-radius:14px;font-weight:800;font-size:15px;color:var(--media)}.tira [aria-pressed=true]{background:var(--tinta);color:var(--papel)}
+
+.grilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 14px}
+.marca{position:relative;height:186px;border-radius:24px;overflow:hidden;isolation:isolate;background:radial-gradient(110% 80% at 30% 0,var(--luz),var(--c) 70%);color:var(--t);--foco:var(--t);content-visibility:auto;contain-intrinsic-size:auto 186px}
+.marca.ancha{grid-column:1/-1}
+.marca .entra{position:absolute;inset:0;width:100%;padding:15px 56px 0 15px;display:flex;align-items:flex-start;font-size:19.5px;line-height:1.02;letter-spacing:-.035em;font-weight:800;overflow-wrap:anywhere}
+.marca .pro{position:absolute;left:0;right:0;bottom:-8px;height:126px;display:flex;justify-content:flex-end;padding-right:12px;align-items:flex-end;pointer-events:none;transition:transform .3s var(--sale)}.marca:active .pro{transform:translateY(-6px) scale(1.03)}
+.pro img{max-width:112px;max-height:126px;width:auto;height:auto;filter:drop-shadow(0 7px 8px rgb(0 0 0/.25))}.ancha .pro{padding-right:62px;gap:2px;height:160px}.ancha .pro img{max-height:150px;max-width:108px}
+.mas{position:absolute;right:8px;top:8px;z-index:1;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#14122b}.mas[aria-pressed=true]{background:#14122b;color:#fff}
+.oferta{position:absolute;left:10px;bottom:10px;z-index:1;padding:5px 9px;border-radius:9px;background:#c8ff4d;color:#14122b;font-size:12.5px;font-weight:800;pointer-events:none}
+.nada{padding:22px 20px;font-weight:600;color:var(--media)}
+
+/* ---- desafios: el escalon vacio ---- */
+.escalon{position:relative;height:338px;margin:16px 14px 0;border-radius:30px;overflow:hidden;isolation:isolate;background:radial-gradient(90% 60% at 50% 34%,#7c60ff,#5b3df5 50%,#2f1a9e);color:#fff;transition:background .3s}
+.escalon .luz{position:absolute;left:50%;top:-40px;width:300px;height:330px;transform:translateX(-50%);background:linear-gradient(rgb(255 255 255/.3),transparent 88%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+.escalon svg.base{position:absolute;left:50%;bottom:0;width:300px;transform:translateX(-50%)}
+.escalon .sube{position:absolute;left:50%;bottom:106px;width:0;height:0}.escalon .sube img{position:absolute;bottom:0;left:0;translate:-50% 0;max-width:170px;max-height:186px;width:auto;height:auto;filter:drop-shadow(0 12px 12px rgb(10 5 50/.4))}
+.escalon .hueco{position:absolute;left:50%;bottom:112px;translate:-50% 0;font-size:120px;line-height:.9;font-weight:800;color:rgb(255 255 255/.34)}
+.escalon p{position:absolute;left:20px;right:20px;bottom:20px;text-align:center;font-weight:800;font-size:17px;line-height:1.2}
+.pedir{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:12px 14px 4px}.pedir::-webkit-scrollbar{display:none}
+.pedir button{position:relative;flex:none;width:92px;text-align:center;font-weight:700;font-size:13.5px;line-height:1.15}.pedir span{display:grid;place-items:center;height:92px;margin-bottom:7px;border-radius:22px;background:var(--c)}.pedir img{max-width:68px;max-height:76px;width:auto;height:auto}
+.pedir i{position:absolute;right:-3px;top:-3px;width:30px;height:30px;border-radius:50%;display:none;place-items:center;background:#14122b;color:#fff;box-shadow:0 0 0 3px var(--papel)}#tel[data-t=dark] .pedir i{background:#fff;color:#14122b}.pedir i svg{width:17px;height:17px;stroke-width:3}.pedir [aria-pressed=true] i{display:grid}
+h3{font-size:20px;letter-spacing:-.025em;font-weight:800;margin:30px 20px 0}
+.pasos{margin:16px 20px 0;counter-reset:p}.pasos li{position:relative;padding:3px 0 20px 48px;counter-increment:p;font-weight:700;font-size:17px;line-height:1.3;text-wrap:pretty}
+.pasos li::before{content:counter(p);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--hundido);color:var(--marca-texto)}
+
+/* ---- siguiendo ---- */
+.seguidas{display:grid;gap:12px;padding:16px 14px 0}
+.sigue{position:relative;height:132px;border-radius:24px;overflow:hidden;isolation:isolate;background:radial-gradient(110% 100% at 10% 0,var(--luz),var(--c) 70%);color:var(--t);--foco:var(--t)}
+.sigue .entra{position:absolute;inset:0;width:100%;padding:16px 170px 16px 16px;display:flex;flex-direction:column;justify-content:space-between}.sigue b{font-size:23px;line-height:1.02;letter-spacing:-.035em;font-weight:800}.sigue small{font-size:14.5px;line-height:1.2;font-weight:700}
+.sigue img{position:absolute;right:62px;bottom:-8px;max-width:104px;max-height:122px;width:auto;height:auto;filter:drop-shadow(0 6px 7px rgb(0 0 0/.25));pointer-events:none}
+.pastilla{display:inline-block;padding:4px 8px;margin-bottom:5px;border-radius:8px;background:#c8ff4d;color:#14122b;font-size:12.5px;font-weight:800}
+
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:absolute;inset:auto 0 0;z-index:3}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}#barra [aria-current]{color:var(--marca-texto)}
+#barra .escanear{color:var(--tinta)}#barra .escanear i{display:grid;place-items:center;width:62px;height:62px;border-radius:20px;background:#5b3df5;color:#fff;margin-top:-14px;box-shadow:0 0 0 5px var(--papel)}.escanear svg{width:30px;height:30px}
+
+/* ---- la pagina de una marca ---- */
+.capa{position:absolute;inset:0;z-index:5;background:var(--papel)}
+.volver{position:absolute;left:14px;top:14px;width:48px;height:48px;border-radius:50%;background:#fff;color:#14122b;display:grid;place-items:center;z-index:3;box-shadow:0 2px 10px rgb(0 0 0/.22)}
+.encab{position:relative;height:392px;overflow:hidden;background:radial-gradient(100% 70% at 40% 10%,var(--luz),var(--c) 75%);color:var(--t)}
+.encab h2{position:absolute;left:20px;right:20px;top:76px;font-size:var(--tam,58px);line-height:.92;letter-spacing:-.055em;font-weight:800;overflow-wrap:anywhere}
+.encab .pro{position:absolute;left:0;right:0;bottom:26px;height:200px;padding:0;display:flex;justify-content:center;align-items:flex-end}.encab .pro img{max-width:148px;max-height:196px;margin:0 -8px}.encab .pro img:first-child{order:2;z-index:1;max-width:172px}.encab .pro img:nth-child(2){order:1}.encab .pro img:nth-child(3){order:3}
+.cuerpo{position:relative;background:var(--papel);border-radius:28px 28px 0 0;margin-top:-28px;padding:20px 0 40px}
+.doble{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 20px}.doble .boton.claro{background:var(--hundido);color:var(--tinta)}
+.suave{margin:12px 20px 0;color:var(--media);font-size:14.5px;font-weight:600;text-wrap:pretty}
+.item{display:flex;align-items:center;gap:12px;margin:0 20px;padding:12px 0;border-bottom:1px solid var(--linea)}
+.item .foto{flex:none;width:62px;height:62px;display:grid;place-items:center}.item .foto img{max-width:60px;max-height:62px;width:auto;height:auto}
+.item .que{flex:1;font-weight:700;font-size:15px;line-height:1.22}.item small{display:block;margin-top:3px;color:var(--media);font-size:13.5px;font-weight:600}
+.precio{flex:none;text-align:right;font:800 32px/.86 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}.precio s{display:block;margin-bottom:5px;font:600 13px/1 Manrope,sans-serif;color:var(--media)}.precio small{font:600 13px/1 Manrope,sans-serif;margin:0 0 5px}.baja{color:var(--ahorro)}
+.item .suma{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--hundido);color:var(--marca-texto)}.suma[aria-pressed=true]{background:#5b3df5!important;color:#fff!important}
+.link{font-weight:800;color:var(--marca-texto);text-decoration:underline;text-underline-offset:3px;min-height:44px}
+#dicho{position:absolute;left:20px;right:20px;bottom:96px;z-index:9;padding:14px 16px;border-radius:14px;background:#14122b;color:#fff;font-weight:700;font-size:15px;opacity:0;transform:translateY(8px);transition:.2s var(--sale);pointer-events:none}#dicho.si{opacity:1;transform:none}#tel[data-t=dark] #dicho{background:#f1effc;color:#14122b}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#17142e;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}#panel details[open]{padding-bottom:4px}
+  #tel{width:100%;height:calc(100dvh - 45px);border-radius:0;box-shadow:none}}
+@media(min-width:761px){#panel summary{display:none}}
+@media(max-width:379px){.marca .entra{font-size:17px;padding-right:54px}}
+@media(max-height:700px){#lente{height:264px}#pared h2{font-size:29px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#pausa{display:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="panel">
+    <h1>Comunidad con marcas reales</h1>
+    <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+      <fieldset><legend>Esta persona</legend><div class="ops" data-op="caso"><button data-v="si">Carga sus tickets</button><button data-v="no">Recién llega</button></div></fieldset>
+      <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
+      <p class="largo">Marcas, productos, precios y promos cerca de Almagro son reales, del 24/12. Lo que "compra seguido" es de ejemplo.</p>
+    </details>
+  </section>
+  <div id="tel">
+    <div id="inicio" class="rueda">
+      <section id="pared" aria-label="Marcas">
+        <div class="arriba"><button id="zona"></button><button class="yo" aria-label="Tu cuenta"></button></div>
+        <h2>¿Cuáles son tus marcas?</h2>
+        <canvas id="lente" aria-hidden="true"></canvas><button id="pausa"></button><ul id="lista" class="sr"></ul>
+      </section>
+      <div class="hoja">
+        <div id="solapas" role="tablist" aria-label="Qué ver"><i aria-hidden="true"></i><button role="tab" data-s="marcas" aria-controls="muro">Marcas</button><button role="tab" data-s="retos" aria-controls="muro">Desafíos</button><button role="tab" data-s="sigo" aria-controls="muro">Siguiendo</button></div>
+        <div id="muro" role="tabpanel" aria-label="Contenido"></div>
+      </div>
+    </div>
+    <nav id="barra" aria-label="Secciones"></nav>
+    <div id="dicho" role="status"></div>
+  </div>
+</main>
+<script src="marcas-fotos.js"></script>
+<script src="marcas-datos.js"></script>
+<script src="marcas.js"></script>
+</body>
+</html>

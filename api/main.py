@@ -28,6 +28,7 @@ from interpretar_canasta import CATEGORIAS, interpretar_descripcion
 from calcular_canasta import calcular_costo_canasta
 import compartir
 import mapa_promos
+import marcas
 import carrito
 import cuenta
 import especial
@@ -2184,6 +2185,89 @@ def obtener_ejemplos_por_categoria():
     if _ejemplos_armados.get("indice") is not indice:
         _ejemplos_armados.update(indice=indice, ejemplos=mismo_producto.ejemplos_por_categoria(indice))
     return _ejemplos_armados["ejemplos"]
+
+
+# ---------------------------------------------------------------------------
+# Marcas de Comunidad (openspec comunidad-con-marcas-reales). Todo sale de los
+# indices en memoria: no consulta BigQuery. Lo que lleva zona, marcas seguidas o
+# compras va por POST: Cloud Run registra la direccion y no el cuerpo.
+# ---------------------------------------------------------------------------
+def _marcas() -> tuple[dict, bytes, str]:
+    return marcas.del_indice(_indice_mismo_producto(), fotos.sin_foto)
+
+
+@api.get("/marcas")
+def obtener_marcas(request: Request):
+    _, cuerpo, etag = _marcas()
+    encabezados = {"ETag": etag, "Cache-Control": "no-cache"}
+    if etag in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=encabezados)
+    return Response(content=cuerpo, media_type="application/json", headers=encabezados)
+
+
+@api.get("/marcas/{id_marca}")
+def obtener_marca(id_marca: str):
+    if not marcas.ID_VALIDO.match(id_marca):
+        return JSONResponse(status_code=422, content={"detail": "Marca inválida."})
+    resultado = marcas.pagina(_marcas()[0], id_marca)
+    if resultado is None:
+        return JSONResponse(status_code=404, content={"detail": "Esa marca no está en los precios de hoy."})
+    return resultado
+
+
+class OfertasDeMarcas(BaseModel):
+    latitud: float = Field(..., ge=-90, le=90)
+    longitud: float = Field(..., ge=-180, le=180)
+    marcas: list[str] | None = Field(None, max_length=marcas.MAXIMO_MARCAS_SEGUIDAS)
+
+
+@api.post("/marcas/ofertas")
+def obtener_ofertas_de_marcas(req: OfertasDeMarcas):
+    ids = None if req.marcas is None else [i for i in req.marcas if marcas.ID_VALIDO.match(i)]
+    return JSONResponse(marcas.ofertas(_marcas()[0], _indice_mapa(), req.latitud, req.longitud, _hoy_en_argentina(), ids))
+
+
+class MarcasDeProductos(BaseModel):
+    codigos: list[str] = Field(..., min_length=1, max_length=30)
+
+
+@api.post("/marcas/de-productos")
+def obtener_marcas_de_productos(req: MarcasDeProductos):
+    return {"marcas": marcas.de_productos(_indice_mismo_producto(), _marcas()[0], [c[:40] for c in req.codigos])}
+
+
+class PedidoDeMarca(BaseModel):
+    marca: str = Field(..., max_length=60)
+    numero: str = Field(..., max_length=36)
+    sacar: bool = False
+
+
+@api.post("/marcas/pedido")
+def pedir_desafio(req: PedidoDeMarca, request: Request):
+    if not marcas.pedidos_activos():
+        return JSONResponse(status_code=503, content={"detail": "Los pedidos todavía no están activos."})
+    if not marcas.NUMERO_VALIDO.match(req.numero):
+        return JSONResponse(status_code=422, content={"detail": "No se entendió el pedido."})
+    # Arrepentirse se puede siempre, aunque la marca ya no este en la lista.
+    if not req.sacar:
+        marca = _marcas()[0].get(req.marca)
+        if marca is None:
+            return JSONResponse(status_code=404, content={"detail": "Esa marca no está en los precios de hoy."})
+        if not marca["pedible"]:
+            return JSONResponse(status_code=422, content={"detail": "A esta marca no se le puede pedir un desafío."})
+    elif not marcas.ID_VALIDO.match(req.marca):
+        return JSONResponse(status_code=422, content={"detail": "Marca inválida."})
+    # El ultimo de x-forwarded-for es el que agrega Google; los de antes los escribe quien llama.
+    reenviada = request.headers.get("x-forwarded-for", "")
+    ip = reenviada.split(",")[-1].strip() or (request.client.host if request.client else "")
+    if not marcas.topes.aceptar(ip):
+        return JSONResponse(status_code=429, content={"detail": "Hay muchos pedidos ahora. Se manda más tarde."})
+    try:
+        marcas.anotar_pedido(cuenta.obtener_almacen(), req.marca, req.numero, req.sacar)
+    except Exception as error:  # noqa: BLE001 - sin Firestore, el telefono reintenta en otra visita
+        print(f"No se pudo anotar un pedido de marca ({type(error).__name__})")
+        return JSONResponse(status_code=503, content={"detail": "No se pudo anotar ahora."})
+    return {"anotado": not req.sacar}
 
 
 @api.get("/mismo-producto/{id_producto}")

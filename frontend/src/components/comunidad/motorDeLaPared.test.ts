@@ -60,10 +60,13 @@ describe("la pared solo dibuja cuando se ve", () => {
     vi.unstubAllGlobals();
   });
 
+  const pintada = vi.fn();
+  const tarjeta = async (i: number) => () => pintada(i);
+
   async function armar() {
     const lienzo = document.createElement("canvas");
     Object.defineProperties(lienzo, { clientWidth: { value: 390 }, clientHeight: { value: 366 } });
-    const pared = crearPared(lienzo, Array.from({ length: 16 }, (_, i) => ({ id: i + 1, nombre: `P${i}` })));
+    const pared = crearPared(lienzo, 16, tarjeta);
     await new Promise((r) => setTimeout(r));
     return pared;
   }
@@ -76,6 +79,15 @@ describe("la pared solo dibuja cuando se ve", () => {
   it("sin WebGL se ve plana: pinta las dos filas", async () => {
     await armar();
     expect(dibujo.mock.calls.filter((c) => c.length === 9)).toHaveLength(4);
+  });
+
+  it("cuando llega una foto se rehace solo esa tarjeta", async () => {
+    const pared = await armar();
+    expect(pintada).toHaveBeenCalledTimes(16);
+    pintada.mockClear();
+    pared.repintar(3);
+    await new Promise((r) => setTimeout(r));
+    expect(pintada.mock.calls).toEqual([[3]]);
   });
 
   it("frenada (o fuera de vista, o tapada) no dibuja ningun cuadro", async () => {

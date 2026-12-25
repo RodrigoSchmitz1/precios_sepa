@@ -1,5 +1,6 @@
 import { NavLink, Link, useLocation } from "react-router";
 import { useLista } from "../contexto/lista";
+import { usePunto } from "../utils/punto";
 import { useBienvenida } from "../utils/bienvenida";
 import { BARRA_CELULAR, esParteDe, RUTA_CARGAR_TICKET } from "../utils/secciones";
 import { useFotosActivas } from "../contexto/useFotosActivas";
@@ -21,9 +22,19 @@ function ContadorLista() {
   );
 }
 
+/* Hay una oferta nueva de una marca seguida. */
+function Punto() {
+  if (!usePunto()) return null;
+  return (
+    <span className="absolute top-0 right-1 size-2.5 rounded-full bg-[#e0357a] ring-2 ring-papel">
+      <span className="sr-only">Hay novedades</span>
+    </span>
+  );
+}
+
 function Lugar({ icono, activo, children }: { icono: LucideIcon; activo: boolean; children?: React.ReactNode }) {
   return (
-    <span aria-hidden="true" className="relative grid place-items-center w-11 h-7">
+    <span className="relative grid place-items-center w-11 h-7">
       <Icono de={icono} className={activo ? "fill-current/20" : undefined} />
       {children}
     </span>
@@ -49,6 +60,7 @@ function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
             <>
               <Lugar icono={seccion.icono} activo={isActive}>
                 {seccion.ruta === "/lista" && <ContadorLista />}
+                {seccion.ruta === "/comunidad" && <Punto />}
               </Lugar>
               {seccion.corto}
             </>

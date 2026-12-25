@@ -1,8 +1,9 @@
 /*
-  Comunidad (openspec comunidad-como-red-social). Todavia no hay ninguna marca,
-  asi que todo es de ejemplo y la seccion solo se ve en desarrollo (o compilando
-  con VITE_COMUNIDAD=1). En produccion y en la app de Android no aparece: no se
-  muestran premios que no existen. Las reglas y los ejemplos viven en
-  components/comunidad, para que no pesen en la primera descarga.
+  Comunidad (openspec comunidad-con-marcas-reales). La seccion real, con las
+  marcas de los precios, se ve en desarrollo y compilando con VITE_COMUNIDAD=1.
+  La demostracion con personas y premios inventados (/comunidad/demo) va aparte:
+  solo en desarrollo o con VITE_COMUNIDAD_DEMO=1, y nunca en produccion. Apagada,
+  ni se compila.
 */
 export const COMUNIDAD_VISIBLE = import.meta.env.DEV || import.meta.env.VITE_COMUNIDAD === "1";
+export const COMUNIDAD_DEMO = import.meta.env.DEV || import.meta.env.VITE_COMUNIDAD_DEMO === "1";

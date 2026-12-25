@@ -1,14 +1,9 @@
 /*
-  La pared de elegidos: dos filas de gente en una sola imagen que pasan en
+  La pared de Comunidad: dos filas de tarjetas en una sola imagen que pasan en
   sentidos contrarios. Con WebGL se curva, se estira y se borronea a los
-  costados; sin WebGL se ve plana. Va aparte de React: recibe el lienzo y la
-  lista, y devuelve andar, pintar, tocar y destruir.
+  costados; sin WebGL se ve plana. Va aparte de React: recibe el lienzo y como
+  dibujar cada tarjeta (marcas en la seccion, personas en la demostracion).
 */
-import { colorDe, figuraSvg } from "./figura";
-import { DEGRADADOS, TONOS } from "./trazos";
-
-export type EnLaPared = { id: number; nombre: string };
-
 export const POR_FILA = 8;
 /** Ancho de cada persona en la pantalla, en px. */
 const ANCHO = 122;
@@ -77,17 +72,15 @@ vec4 l(float x,float y,float f){return abs(y)>1.?vec4(0.):texture2D(t,vec2(x,(cl
 void main(){float a=abs(v.x),s=sign(v.x),q=max(0.,a-${MEDIO})/${(1 - MEDIO).toFixed(2)},e=q*q*(3.-2.*q),y=v.y/(u.w*(1.+${FLARE}*e)),f=step(0.,y),x=(a+q*q*.22)*s*u.z+mix(u.x,u.y,f),b=.055*e*s;
 vec4 c=vec4(0.);for(int i=0;i<12;i++){float o=float(i)/11.*b;vec4 m=l(x-o,y,f);c+=vec4(l(x-o-b*.14,y,f).r,m.g,l(x-o+b*.14,y,f).b,m.a);}gl_FragColor=c/12.*(1.-.75*smoothstep(.93,1.,a));}`;
 
-function cargarImagen(svg: string): Promise<HTMLImageElement> {
-  return new Promise((ok, mal) => {
-    const imagen = new Image();
-    imagen.onload = () => ok(imagen);
-    imagen.onerror = mal;
-    imagen.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  });
-}
+/**
+ * Como dibujar la tarjeta `i`. Recibe su tamaño (ya recortada y en su lugar) y
+ * devuelve con que pintarla; lo que haya que esperar (una figura, una foto) se
+ * espera antes. El borde lo pone la pared.
+ */
+export type Tarjeta = (i: number, ancho: number, alto: number) => Promise<(x: CanvasRenderingContext2D) => void>;
 
-/** La imagen con las 16 personas. `aplaste` compensa que despues se dibuja mas baja. */
-async function armarImagen(lienzo: HTMLCanvasElement, gente: readonly EnLaPared[]): Promise<HTMLCanvasElement> {
+/** La imagen con las 16 tarjetas, y como rehacer una. `aplaste` compensa que despues se dibuja mas baja. */
+async function armarImagen(lienzo: HTMLCanvasElement, cuantas: number, tarjeta: Tarjeta) {
   const atlas = document.createElement("canvas");
   atlas.width = POR_FILA * COLUMNA;
   atlas.height = 2 * FILA;
@@ -99,45 +92,33 @@ async function armarImagen(lienzo: HTMLCanvasElement, gente: readonly EnLaPared[
   const x = atlas.getContext("2d")!;
   const aplaste = FILA / ((lienzo.clientHeight || 366) * 0.39) / (atlas.width / POR_FILA / ANCHO);
   const alto = TARJETA_H / aplaste;
-  const altoVista = (alto / TARJETA_W) * 100;
-  const zoom = Math.min(1.1, (altoVista - 4) / 114);
-  const imagenes = await Promise.all(
-    gente.map((g) =>
-      cargarImagen(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${TARJETA_W}" height="${alto}" viewBox="0 0 100 ${altoVista}"><defs>${DEGRADADOS}</defs><rect width="100" height="${altoVista}" fill="url(#com-f${colorDe(g.id)})"/><g transform="translate(${50 - 50 * zoom} ${altoVista - 114 * zoom}) scale(${zoom})">${figuraSvg(g.id)}</g></svg>`,
-      ),
-    ),
-  );
-  imagenes.forEach((imagen, i) => {
-    const color = TONOS[colorDe(gente[i].id)][5];
+  const dibujarTarjeta = (i: number, dibujo: (x: CanvasRenderingContext2D) => void) => {
+    const izquierda = (i % POR_FILA) * COLUMNA;
+    const arriba = Math.floor(i / POR_FILA) * FILA;
+    x.clearRect?.(izquierda, arriba, COLUMNA, FILA);
     x.save();
-    x.translate((i % POR_FILA) * COLUMNA + MARGEN_X, Math.floor(i / POR_FILA) * FILA + MARGEN_Y);
+    x.translate(izquierda + MARGEN_X, arriba + MARGEN_Y);
     x.scale(1, aplaste);
     x.beginPath();
     x.roundRect?.(0, 0, TARJETA_W, alto, 36);
     x.clip();
-    x.drawImage(imagen, 0, 0, TARJETA_W, alto);
-    const sombra = x.createLinearGradient(0, alto - 96, 0, alto);
-    sombra.addColorStop(0, `${color}00`);
-    sombra.addColorStop(0.62, `${color}e6`);
-    sombra.addColorStop(1, color);
-    x.fillStyle = sombra;
-    x.fillRect(0, alto - 96, TARJETA_W, 96);
-    x.fillStyle = "#fff";
-    x.textAlign = "center";
-    x.font = "800 37px Manrope,sans-serif";
-    x.fillText(gente[i].nombre, TARJETA_W / 2, alto - 16, TARJETA_W - 16);
+    dibujo(x);
     x.strokeStyle = "rgb(255 255 255/.55)";
     x.lineWidth = 4;
     x.beginPath();
     x.roundRect?.(1, 1, TARJETA_W - 2, alto - 2, 35);
     x.stroke();
     x.restore();
-  });
-  return atlas;
+  };
+  const dibujos = await Promise.all(Array.from({ length: cuantas }, (_, i) => tarjeta(i, TARJETA_W, alto)));
+  dibujos.forEach((dibujo, i) => dibujarTarjeta(i, dibujo));
+  return { atlas, repintar: async (i: number) => dibujarTarjeta(i, await tarjeta(i, TARJETA_W, alto)) };
 }
 
-type Dibujante = (corrimiento: readonly [number, number]) => void;
+type Dibujante = ((corrimiento: readonly [number, number]) => void) & {
+  /** Vuelve a subir la tarjeta `i` de la imagen. Solo con WebGL. */
+  subir?: (i: number) => void;
+};
 
 function conWebGl(gl: WebGLRenderingContext, lienzo: HTMLCanvasElement, atlas: HTMLCanvasElement): Dibujante | null {
   const programa = gl.createProgram()!;
@@ -164,13 +145,26 @@ function conWebGl(gl: WebGLRenderingContext, lienzo: HTMLCanvasElement, atlas: H
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  return (corrimiento) => {
+  const dibujar: Dibujante = (corrimiento) => {
     gl.viewport(0, 0, lienzo.width, lienzo.height);
     gl.uniform4f(u, corrimiento[0], corrimiento[1], lienzo.clientWidth / 2 / (POR_FILA * ANCHO), ALTO_FILA);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
+  const pedazo = document.createElement("canvas");
+  pedazo.width = COLUMNA;
+  pedazo.height = FILA;
+  dibujar.subir = (i) => {
+    const x = (i % POR_FILA) * COLUMNA;
+    const y = Math.floor(i / POR_FILA) * FILA;
+    const p = pedazo.getContext("2d")!;
+    p.clearRect(0, 0, COLUMNA, FILA);
+    p.drawImage(atlas, x, y, COLUMNA, FILA, 0, 0, COLUMNA, FILA);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, pedazo);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  };
+  return dibujar;
 }
 
 function plana(d: CanvasRenderingContext2D, lienzo: HTMLCanvasElement, atlas: HTMLCanvasElement): Dibujante {
@@ -189,12 +183,14 @@ export type Pared = {
   /** Con false no se dibuja ningun cuadro hasta que se vuelva a pedir. */
   andar: (si: boolean) => void;
   pintar: () => void;
+  /** Rehace la tarjeta `i`: llego su foto. */
+  repintar: (i: number) => void;
   /** La posicion en la lista de la persona tocada, o null. Coordenadas de la ventana. */
   tocar: (clientX: number, clientY: number) => number | null;
   destruir: () => void;
 };
 
-export function crearPared(lienzo: HTMLCanvasElement, gente: readonly EnLaPared[]): Pared {
+export function crearPared(lienzo: HTMLCanvasElement, cuantas: number, tarjeta: Tarjeta): Pared {
   const corrimiento: [number, number] = [0, 0.06];
   let dibujar: Dibujante | null = null;
   let curva = true;
@@ -203,6 +199,9 @@ export function crearPared(lienzo: HTMLCanvasElement, gente: readonly EnLaPared[
   let andando = false;
   let viva = true;
   let atlas: HTMLCanvasElement | null = null;
+  let rehacer: ((i: number) => Promise<void>) | null = null;
+  // Las que cambiaron antes de que la imagen estuviera armada.
+  const pendientes = new Set<number>();
   const gl = lienzo.getContext("webgl", { antialias: false, premultipliedAlpha: true });
 
   const medir = () => {
@@ -257,11 +256,27 @@ export function crearPared(lienzo: HTMLCanvasElement, gente: readonly EnLaPared[
   };
   lienzo.addEventListener("webglcontextlost", perdido);
   lienzo.addEventListener("webglcontextrestored", armar);
-  void armarImagen(lienzo, gente)
-    .then((a) => {
+  const repintar = (i: number) => {
+    if (!rehacer) {
+      pendientes.add(i);
+      return;
+    }
+    void rehacer(i)
+      .then(() => {
+        if (!viva) return;
+        dibujar?.subir?.(i);
+        pintar();
+      })
+      .catch(() => {});
+  };
+  void armarImagen(lienzo, cuantas, tarjeta)
+    .then((imagen) => {
       if (!viva) return;
-      atlas = a;
+      atlas = imagen.atlas;
+      rehacer = imagen.repintar;
       armar();
+      pendientes.forEach(repintar);
+      pendientes.clear();
     })
     .catch(() => {
       // Sin imagen no hay pared; la lista para teclado y lectores sigue estando.
@@ -270,6 +285,7 @@ export function crearPared(lienzo: HTMLCanvasElement, gente: readonly EnLaPared[
   return {
     andar,
     pintar,
+    repintar,
     tocar: (clientX, clientY) => {
       const r = lienzo.getBoundingClientRect();
       return personaEnToque(clientX - r.left, clientY - r.top, r.width, r.height, corrimiento, curva);

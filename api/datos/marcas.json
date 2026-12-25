@@ -1,0 +1,51 @@
+{
+  "no_es_marca": ["noaplicamarca", "elaboracionpropia", "prvariossupermerc", "prvariosperfumeria", "provvarioslimpieza", "genericbrand", "otraspropiedades", "azucarvarios", "006", "66", "308", "317", "1804"],
+  "excepciones": {"BULLDOG": "bulldoggin"},
+  "lineas_de_cadena": {
+    "carrefour": ["carrefourclassic", "carrefourcristal", "carrefourelmercado", "carrefouressential", "carrefourextra", "carrefourhome", "carrefoursoft", "carrefourhuellanat", "carrefourexpert", "carrefoursinglut", "carrefoursingluten", "carrefourselection", "carrefouretiquetan", "carrefourorganico", "carrefourmybaby", "carnescarrefour", "bulnez"],
+    "changomas": ["hg", "hghome", "hgsport", "check", "nuestracarniceria", "nuestracocina", "greatvalue"],
+    "jumbo": ["cuisineyco", "cuisineycoimpo", "maximamp", "freshmp", "petsfunmp", "lahaciendamp", "homecaremp"]
+  },
+  "uniones": {
+    "johnsonbaby": "johnsonsbaby",
+    "marvelotras": "marvel", "disneyotras": "disney",
+    "bodegasantajulia": "santajulia", "bodegasalentein": "salentein", "bodegassalentein": "salentein", "bodeganorton": "norton", "bodegachandon": "chandon", "bodegatrapiche": "trapiche",
+    "trapichealaris": "trapiche", "trapichereserva": "trapiche", "almamorareserva": "almamora", "navarrocorreasrese": "navarrocorreas", "terrazasreserv": "terrazas", "laceliareserv": "lacelia", "laceliapionee": "lacelia", "triventoreserve": "trivento", "colonselecto": "colon", "sanfeliperobl": "sanfelipe", "fonddecaveclasico": "fonddecave", "qzuccardi": "zuccardi", "fincalalinda": "lalinda",
+    "nietoysenetiner": "nietosenetiner", "piatelli": "piattelli", "petclass": "petsclass", "goicochea": "goicoechea", "cannettine": "cannetine",
+    "molinocanuelas": "canuelas", "cauelas": "canuelas",
+    "purezadlassierras": "purezadelassierras", "purezadelassierra": "purezadelassierras",
+    "niveamen": "nivea", "niveaformen": "nivea", "niveabody": "nivea",
+    "colgatetotal": "colgate", "colgatetotal12": "colgate", "colgateluminous": "colgate", "colgatetwister": "colgate", "colgatepalmolive": "colgate", "colgatepalmoliveargentina": "colgate",
+    "pantenenutrientblends": "pantene",
+    "huggiesnaturalcare": "huggies", "huggiesactivesec": "huggies", "huggiesclassic": "huggies", "huggiesprotectplus": "huggies", "huggiesultraconfort": "huggies",
+    "pampers2532": "pampers", "pampersbabydry": "pampers", "pampersbabysan": "pampers", "pampersdeluxe": "pampers",
+    "algabobaby": "algabo", "algaboperfumeria": "algabo", "algabofoot": "algabo", "algabocare": "algabo", "algabokids": "algabo", "algaboprimerprecio": "algabo",
+    "laserenisimababy": "laserenisima", "laserenisimacremon": "laserenisima", "laserenisimaclasico": "laserenisima",
+    "gladeautosport": "glade", "gladetoque": "glade",
+    "cocacolalight": "cocacola", "cocacolazero": "cocacola",
+    "pepsilight": "pepsi", "pepsicolaenvdesca": "pepsi", "pepsicolaenvdesc": "pepsi", "pepsicoladesc": "pepsi", "pepsisevenup": "pepsi",
+    "plusbelleesencia": "plusbelle", "plusbellekids": "plusbelle",
+    "procenexpisosplast": "procenex", "procenexblanco": "procenex",
+    "mogulextreme": "mogul", "mogulextrem": "mogul",
+    "kinderjoy": "kinder", "kinderbueno": "kinder",
+    "bagovitsolar": "bagovit", "bagovitcapilar": "bagovit",
+    "plenitudfuerte": "plenitud", "plenitudfemme": "plenitud",
+    "vanishprelavadogat": "vanish", "vanishprelavadogel": "vanish",
+    "fructishairfood": "fructis", "issueultrabrillo": "issue", "hileretzucra": "hileret", "frigorificopaladini": "paladini", "tonaditapatagonia": "tonadita",
+    "quilmes1890": "quilmes", "molinoarrocerodoshermanos": "doshermanos", "sancorcooperativasunidas": "sancor",
+    "laplanta": "laplantadecafe", "primeskyn": "prime", "espadoldettol": "espadol", "nutrilon1": "nutrilon", "felpitadisney": "felpita",
+    "sinfoniaoblea": "sinfonia",
+    "notburger": "notco", "notburguer": "notco", "notchicken": "notco", "notprotein": "notco", "notmila": "notco"
+  },
+  "separar": {"sancor": {"7798181": "sancorbebe"}, "chacabuco": {"7791843": "chacabucovinos"}, "topline": {"7796725": "toplinepinturas"}},
+  "nombres": {
+    "carrefour": "Carrefour", "changomas": "Changomás", "jumbo": "Jumbo",
+    "9deoro": "9 de Oro", "ades": "AdeS", "aguila": "Águila", "ayudin": "Ayudín", "bc": "BC", "bonobon": "Bon o Bon", "canuelas": "Cañuelas", "cocacola": "Coca-Cola", "danica": "Dánica", "dogchow": "Dog Chow", "donapupa": "Doña Pupa", "donanoly": "Doña Noly", "drlemon": "Dr. Lemon", "gum": "GUM", "h2oh": "H2Oh!", "headyshoulders": "Head & Shoulders", "hellmanns": "Hellmann's", "jackdaniels": "Jack Daniel's", "johnsonsbaby": "Johnson's Baby", "gordons": "Gordon's", "kelloggs": "Kellogg's", "lacasa": "Lacasa", "laespanola": "La Española", "lasaltena": "La Salteña", "laserenisima": "La Serenísima", "lastresninas": "Las Tres Niñas", "lays": "Lay's", "leauvive": "L'Eau Vive", "levite": "Levité", "loreal": "L'Oréal", "luccianos": "Lucciano's", "mamacocina": "Mamá Cocina", "sancorbebe": "Sancor Bebé", "chacabucovinos": "Chacabuco Vinos", "toplinepinturas": "Top Line Pinturas", "mccain": "McCain", "mrmusculo": "Mr. Músculo", "nescafe": "Nescafé", "nestle": "Nestlé", "oralb": "Oral-B", "pasodelostoros": "Paso de los Toros", "petsclass": "Pet's Class", "purezadelassierras": "Pureza de las Sierras", "qsoft": "Q-Soft", "seitu": "Sei Tu", "stropez": "St. Tropez", "taragui": "Taragüí", "tionacho": "Tío Nacho", "tresemme": "TRESemmé", "unionganadera": "Unión Ganadera", "villadagri": "Villa d'Agri", "yogurisimo": "Yogurísimo", "kitkat": "Kit Kat", "redbull": "Red Bull", "menthoplus": "Menthoplus", "notco": "NotCo", "topline": "Topline"
+  },
+  "rubros": {"paty": "Congelados", "swift": "Congelados", "frigor": "Congelados", "granjadelsol": "Congelados", "lasaltena": "Congelados", "mccain": "Congelados"},
+  "productos": {"carrefour": "7791720002872", "changomas": "7798123139563", "laserenisima": "7793940052002", "dosanclas": "7792900000428", "taragui": "7790387013610", "colgate": "7509546686516"},
+  "pared": ["playadito", "cocacola", "lucchetti", "poett", "oreo", "quilmes", "cocinero", "milkaut", "pedigree", "fanta", "hellmanns", "rexona", "laserenisima", "lays", "sedal", "arcor"],
+  "categorias_sin_pedido": ["Cerveza", "Vinos y licores", "Alimentos para bebe"],
+  "sin_pedido": ["nido"],
+  "ocultas": []
+}

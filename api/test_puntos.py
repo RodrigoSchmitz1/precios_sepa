@@ -82,13 +82,13 @@ class TestReglas(unittest.TestCase):
 
     def test_los_productos_de_una_marca_suman_a_la_marca(self):
         m = puntos.agrupar_por_marca(ticket([("7790001", 2000), ("7790002", 1500)])["lineas"], INDICE, 3500)
-        self.assertEqual(list(m), ["COLA CO"])
-        self.assertEqual({k: v["pesos"] for k, v in m["COLA CO"]["productos"].items()}, {"7790001": 2000.0, "7790002": 1500.0})
+        self.assertEqual(list(m), ["colaco"])
+        self.assertEqual({k: v["pesos"] for k, v in m["colaco"]["productos"].items()}, {"7790001": 2000.0, "7790002": 1500.0})
 
     def test_lineas_sin_producto_o_sin_marca_no_suman(self):
         lineas = [{"id_producto": None, "importe": 900}, {"id_producto": "9999", "importe": 900},
                   {"id_producto": "7790004", "importe": 900}, {"id_producto": "7790003", "importe": 1000}]
-        self.assertEqual(list(puntos.agrupar_por_marca(lineas, INDICE, 3700)), ["DON PASTA"])
+        self.assertEqual(list(puntos.agrupar_por_marca(lineas, INDICE, 3700)), ["donpasta"])
 
     def test_importes_que_pasan_del_total_no_suman(self):
         self.assertEqual(puntos.agrupar_por_marca(ticket([("7790001", 9000)])["lineas"], INDICE, 1000), {})
@@ -171,7 +171,7 @@ class TestReglas(unittest.TestCase):
     def test_los_descuentos_entran_en_la_cuenta_del_total(self):
         lineas = ticket([("7790001", 10_000)])["lineas"]
         self.assertEqual(puntos.agrupar_por_marca(lineas, INDICE, 8000), {})
-        self.assertEqual(list(puntos.agrupar_por_marca(lineas, INDICE, 8000, descuentos=2000)), ["COLA CO"])
+        self.assertEqual(list(puntos.agrupar_por_marca(lineas, INDICE, 8000, descuentos=2000)), ["colaco"])
 
     def test_el_mensaje_usa_el_valor_del_punto_vigente(self):
         with mock.patch.object(puntos, "PESOS_POR_PUNTO", 2_000):
@@ -272,9 +272,9 @@ class TestLibro(PuntosBase):
         libro = self.post("/puntos", "ro").json()
         self.assertEqual(libro["saldo"], 7)
         por_marca = {m["marca"]: m for m in libro["marcas"]}
-        self.assertEqual((por_marca["COLA CO"]["puntos"], por_marca["COLA CO"]["resto"]), (5, 400.0))
-        self.assertEqual((por_marca["DON PASTA"]["puntos"], por_marca["DON PASTA"]["resto"]), (2, 300.0))
-        self.assertEqual([p["nombre"] for p in por_marca["COLA CO"]["productos"]], ["Jugo naranja 1 L", "Gaseosa cola 2,25 L"])
+        self.assertEqual((por_marca["Cola Co"]["puntos"], por_marca["Cola Co"]["resto"]), (5, 400.0))
+        self.assertEqual((por_marca["Don Pasta"]["puntos"], por_marca["Don Pasta"]["resto"]), (2, 300.0))
+        self.assertEqual([p["nombre"] for p in por_marca["Cola Co"]["productos"]], ["Jugo naranja 1 L", "Gaseosa cola 2,25 L"])
         # El resto se junta con el ticket siguiente.
         r = self.sumar("ro", ticket([("7790001", 600)], comprobante="0001-00000002", cae="71234567890124"))
         self.assertEqual(r["puntos"], 1)

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import Titular from "../components/Titular";
+import { COMUNIDAD_VISIBLE } from "../utils/comunidad";
+import { CONTACTO } from "../utils/contacto";
 import { estadoDePuntos } from "../api/puntos";
 import { useCuenta } from "../contexto/cuenta";
 import { consultarActivos } from "../utils/especial";
@@ -14,8 +16,7 @@ import { consultarActivos } from "../utils/especial";
 */
 
 const RESPONSABLE = "Rodrigo Schmitz";
-const CONTACTO = "rodri.schmitz@gmail.com";
-const ACTUALIZADA = "21 de diciembre de 2026";
+const ACTUALIZADA = "24 de diciembre de 2026";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
@@ -38,6 +39,15 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosAc
       "Sin cuenta, tu zona, Mi compra, Mis gastos, tus avisos de oferta y tu presupuesto se guardan en el navegador de tu teléfono y no se mandan a ningún servidor para guardarse. Buscar precios, las promos y cargar gastos en el teléfono no necesitan cuenta.",
       "Para mostrarte precios y promos cerca, la app le pide a nuestro servidor los datos de tu zona (el centro del barrio o la localidad que elegiste, no tu ubicación exacta) o los productos de tu lista, y el servidor contesta sin guardarlos en ninguna base.",
       "Podés borrar todo esto cuando quieras: en Mis gastos con \"Borrar todos mis gastos\", o borrando los datos del sitio en tu navegador.",
+    ],
+  },
+  {
+    id: "marcas",
+    titulo: "Tus marcas en Comunidad",
+    parrafos: [
+      ...(COMUNIDAD_VISIBLE ? [] : ["Comunidad todavía no está activa."]),
+      "Las marcas que seguís quedan en tu teléfono. Viajan a nuestro servidor solo para buscar sus ofertas en tu zona, igual que los productos que comprás seguido viajan para reconocer su marca, y no se guardan.",
+      "Si le pedís un desafío a una marca, guardamos la marca, la fecha y un número al azar distinto para cada marca. No sabemos de quién es, y a la marca se le muestra solo cuánta gente lo pidió. Para deshacerlo, tocá de nuevo la marca: el pedido deja de contarse.",
     ],
   },
   {

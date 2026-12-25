@@ -1,11 +1,11 @@
 /* El contenido de las tres solapas. */
 import { useEffect, useRef } from "react";
 import { Bell, BellOff, Check, Plus } from "lucide-react";
-import Icono from "../Icono";
+import Icono from "../../Icono";
 import { sinVer, useComunidad, type DesafioDeHoy } from "./contexto";
 import { Dibujo } from "./Dibujos";
 import { estiloDeMarca } from "./figura";
-import { animar, SALE } from "./movimiento";
+import { animar, SALE } from "../movimiento";
 import { BotonSeguir, Llave, Logo, MiniaturaDeVideo, type Ir } from "./Piezas";
 import { textoDeCierre } from "./reglas";
 
@@ -36,7 +36,7 @@ export function ParaVos({ ir }: { ir: Ir }) {
   const yaSumo = publicaciones.some((p) => p.personaId === yo.id);
   const abiertos = desafios.filter((d) => d.abierto);
   const paraSumar = abiertos.find((d) => d.compra && !d.participa);
-  const destino = paraSumar ? `/comunidad/sumar/${paraSumar.id}` : abiertos[0] ? `/comunidad/desafio/${abiertos[0].id}` : null;
+  const destino = paraSumar ? `/comunidad/demo/sumar/${paraSumar.id}` : abiertos[0] ? `/comunidad/demo/desafio/${abiertos[0].id}` : null;
   const invitar = !yaSumo && destino !== null;
 
   // Dos columnas parejas: cada publicacion va a la que viene mas corta.
@@ -79,7 +79,7 @@ function Naipe({ desafio, indice, ir }: { desafio: DesafioDeHoy; indice: number;
       type="button"
       className="naipe"
       style={{ ...estiloDeMarca(marca), "--n": indice } as React.CSSProperties}
-      onClick={(e) => ir(`/comunidad/desafio/${desafio.id}`, e.currentTarget)}
+      onClick={(e) => ir(`/comunidad/demo/desafio/${desafio.id}`, e.currentTarget)}
     >
       <span className="de">
         <Logo marca={marca} />
@@ -130,7 +130,7 @@ export function Siguiendo({ ir }: { ir: Ir }) {
           const muda = c.mudas.includes(m.id);
           return (
             <li key={m.id} className="sigue" style={estiloDeMarca(m)}>
-              <button type="button" className="entera" onClick={(e) => ir(d ? `/comunidad/desafio/${d.id}` : `/comunidad/marca/${m.id}`, e.currentTarget)}>
+              <button type="button" className="entera" onClick={(e) => ir(d ? `/comunidad/demo/desafio/${d.id}` : `/comunidad/demo/marca/${m.id}`, e.currentTarget)}>
                 <b>{m.nombre}</b>
                 <small>
                   {d && nuevos.includes(d.id) && <span className="nuevo">Nuevo</span>}
@@ -150,7 +150,7 @@ export function Siguiendo({ ir }: { ir: Ir }) {
           <h2>{seguidas.length ? "Otras marcas" : "Marcas"}</h2>
           {otras.map((m) => (
             <div key={m.id} className="fila">
-              <button type="button" onClick={(e) => ir(`/comunidad/marca/${m.id}`, e.currentTarget)}>
+              <button type="button" onClick={(e) => ir(`/comunidad/demo/marca/${m.id}`, e.currentTarget)}>
                 <Logo marca={m} />
                 <span>
                   {m.nombre}

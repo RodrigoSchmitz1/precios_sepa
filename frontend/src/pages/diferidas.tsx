@@ -12,6 +12,9 @@ export const ComoSeCalculaPage = lazy(() => import("./ComoSeCalculaPage"));
 export const PrivacidadPage = lazy(() => import("./PrivacidadPage"));
 // Sumarse a un hogar con una invitacion (gastos-compartidos): pocas visitas, se descarga aparte.
 export const ComunidadPage = lazy(() => import("./ComunidadPage"));
+// La demostracion. La condicion va escrita aca: importada de otro modulo, la compilacion no la saca.
+// eslint-disable-next-line react-refresh/only-export-components
+export const ComunidadDemo = import.meta.env.DEV || import.meta.env.VITE_COMUNIDAD_DEMO === "1" ? lazy(() => import("../components/comunidad/demo/ComunidadDemo")) : null;
 export const UnirsePage = lazy(() => import("./UnirsePage"));
 // Tarjeta de credito (tarjeta-de-credito): no es lo primero que se abre, se descarga aparte.
 export const TarjetaPage = lazy(() => import("./TarjetaPage"));

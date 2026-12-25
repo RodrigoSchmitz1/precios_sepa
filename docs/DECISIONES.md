@@ -3726,3 +3726,17 @@ La maqueta de referencia es `docs/maquetas/comunidad-estilo/index.html`. Sigue o
 - **Distinto de la maqueta:** sin "Poner mi foto" (subir fotos quedó afuera) y las ofertas de una marca no dicen "cerca tuyo" (el precio es por cadena).
 - **Miniaturas, caras y premios quietos son imágenes** y no SVG en la página: abrir una pantalla pasaba los 100 ms. El premio que se arma al abrir el desafío queda en la página.
 - **Medido** (build de producción, Chrome en una PC con la CPU 6 veces más lenta, dos vueltas): la pared y el desplazamiento, sin cuadros de más de 33 ms. Cambiar de solapa, hasta 83 ms la primera vez. Abrir video o perfil, hasta 67 ms; abrir un desafío, 150 ms la primera vez y 67 la segunda; volver, hasta 117 ms. No cumple del todo el tope de 50 ms en listas ni el de 100 ms al abrir. Falta un teléfono real y Safari en un iPhone.
+
+## 2026-12-24 — Las marcas de Comunidad (openspec comunidad-con-marcas-reales)
+
+La regla de marca está en `api/marcas.py` y la usan Comunidad y los puntos. La clave es la marca normalizada sin espacios ("LAY S" y "LAYS" son la misma). Lo que la regla no puede saber está a mano en `api/datos/marcas.json`: lo que no es marca, uniones, líneas de cadena (Carrefour con Bulnez, Changomás, y Jumbo con Cuisine & Co y las "MP"), nombres que son de dos empresas y se separan por código de barras (Sancor y su fórmula infantil, Chacabuco y su vino, Top Line chicles y pinturas), excepciones, nombres y el producto principal de algunas. No se une por parecido de texto. Cuando exista el panel de marcas, cada empresa corrige lo suyo (nombre, foto, productos) por encima de esta lista.
+
+Se muestran las marcas con al menos 2 productos y alguno en 3 cadenas. Sobre los datos del 2026-12-23: 51.440 productos, 3.832 marcas escritas distinto y **2.359 marcas** en la lista, con 38.050 productos. 1.894 tienen rubro; las otras 465 ("No alimentario" y "Otros") solo se encuentran buscando. SEPA no tiene una categoría de congelados: ese rubro va a mano (6 marcas).
+
+No se puede pedir un desafío si la cuarta parte o más de los productos de la marca son cerveza, vino y licores o alimentos para bebé, ni a las que están en `sin_pedido`.
+
+El pedido de desafío va aparte de las señales: es un botón que la persona toca para que se cuente, sin identificador que la siga, y tiene su propio interruptor (`PEDIDOS_ACTIVOS`). Medido con esos datos: el listado pesa 40 KB comprimido, las ofertas de todas las marcas en Almagro tardan 150 ms (492 marcas con ofertas) y la memoria sube unos 12 MB con las 64 zonas llenas.
+
+Pantallas (mismo change). La demostración con datos inventados quedó aparte, en `/comunidad/demo`, con su propio interruptor (`COMUNIDAD_DEMO`) que la imagen de producción no prende y que no se compila. Las fotos se recortan en el teléfono; si un recorte no es confiable (un envase blanco sobre blanco), va la foto entera. La primera descarga no creció (214,6 KB comprimidos contra 216,9 KB antes).
+
+Medido y pendiente: al bajar 240 marcas no hay cuadros de más de 50 ms sin frenar la CPU; frenada 4 o 6 veces en el Chromium sin pantalla sí los hay, con mediciones que varían mucho entre corridas y el tiempo en el dibujado, no en JavaScript. Falta medirlo en un teléfono de gama baja antes de prender (tarea 5.2).

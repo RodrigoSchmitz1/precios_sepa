@@ -2,23 +2,24 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ArrowUpRight, Check, ChevronRight, Heart, ReceiptText, ScanLine } from "lucide-react";
-import Icono from "../Icono";
-import { estadoDePuntos, type EstadoDePuntos } from "../../api/puntos";
-import { RUTA_CARGAR_TICKET } from "../../utils/secciones";
-import { nombreSegun } from "../../utils/puntos";
-import { vibrar } from "../../utils/app/vibrar";
-import Capa from "./Capa";
+import Icono from "../../Icono";
+import { estadoDePuntos, type EstadoDePuntos } from "../../../api/puntos";
+import { RUTA_CARGAR_TICKET } from "../../../utils/secciones";
+import { nombreSegun } from "../../../utils/puntos";
+import { vibrar } from "../../../utils/app/vibrar";
+import Capa from "../Capa";
 import { useComunidad, type DesafioDeHoy } from "./contexto";
 import type { Marca, Persona, Publicacion } from "./ejemplos";
 import { Cara, Dibujo, Escena } from "./Dibujos";
 import { estiloDeMarca } from "./figura";
-import { animar, SALE } from "./movimiento";
-import type { Entrada } from "./navegacion";
+import { animar, SALE } from "../movimiento";
+import type { Entrada } from "../navegacion";
+import type { Ruta } from "./rutas";
 import { BotonSeguir, Llave, Logo, MiniaturaDeVideo, type Ir } from "./Piezas";
 import { fechaCorta, textoDeCierre, validarLink } from "./reglas";
 
 export type PropsDePantalla = {
-  entrada: Entrada;
+  entrada: Entrada<Ruta>;
   tapada: boolean;
   ir: Ir;
   volver: () => void;
@@ -73,7 +74,7 @@ function Video({ video, marco, ir, decir }: { video: Publicacion; marco: Marco; 
       cabecera={
         <div className="heroe">
           <Escena personaId={persona.id} dibujo={video.dibujo} />
-          <button type="button" className="vidrio" onClick={(e) => ir(`/comunidad/persona/${persona.id}`, e.currentTarget)}>
+          <button type="button" className="vidrio" onClick={(e) => ir(`/comunidad/demo/persona/${persona.id}`, e.currentTarget)}>
             <Cara id={persona.id} />
             <span>
               <b>{persona.nombre}</b>
@@ -120,13 +121,13 @@ function Video({ video, marco, ir, decir }: { video: Publicacion; marco: Marco; 
           <span>{video.meGusta + (gusta ? 1 : 0)}</span>
         </button>
       </div>
-      <button type="button" className="prueba" onClick={(e) => ir(`/comunidad/marca/${marca.id}`, e.currentTarget)}>
+      <button type="button" className="prueba" onClick={(e) => ir(`/comunidad/demo/marca/${marca.id}`, e.currentTarget)}>
         <Icono de={ReceiptText} />
         <span>Compró {marca.nombre}, con ticket</span>
         <Icono de={ChevronRight} />
       </button>
       <h3>El desafío</h3>
-      <button type="button" className="fila" onClick={(e) => ir(`/comunidad/desafio/${desafio.id}`, e.currentTarget)}>
+      <button type="button" className="fila" onClick={(e) => ir(`/comunidad/demo/desafio/${desafio.id}`, e.currentTarget)}>
         <Logo marca={marca} />
         <span>
           {desafio.premio}
@@ -163,7 +164,7 @@ function Encabezado({ desafio, marca, ir }: { desafio: DesafioDeHoy; marca: Marc
   const palabras = desafio.premio.split(" ");
   return (
     <div ref={caja} className="heroe encab" style={estiloDeMarca(marca)}>
-      <button type="button" className="de" onClick={(e) => ir(`/comunidad/marca/${marca.id}`, e.currentTarget)}>
+      <button type="button" className="de" onClick={(e) => ir(`/comunidad/demo/marca/${marca.id}`, e.currentTarget)}>
         <Logo marca={marca} />
         {marca.nombre}
         <Icono de={ChevronRight} />
@@ -184,7 +185,7 @@ function Encabezado({ desafio, marca, ir }: { desafio: DesafioDeHoy; marca: Marc
 
 function Elegidos({ personas, ir }: { personas: Persona[]; ir: Ir }) {
   return personas.map((p) => (
-    <button key={p.id} type="button" className="fila" onClick={(e) => ir(`/comunidad/persona/${p.id}`, e.currentTarget)}>
+    <button key={p.id} type="button" className="fila" onClick={(e) => ir(`/comunidad/demo/persona/${p.id}`, e.currentTarget)}>
       <Cara id={p.id} />
       <span>
         {p.nombre}
@@ -218,7 +219,7 @@ function Pasos({ desafio, marca, ir }: { desafio: DesafioDeHoy; marca: Marca; ir
         <b>{va ? "Sumaste tu video" : "Subí el video a tu red y sumalo acá"}</b>
         <p>{va ? "Ya se ve en Para vos." : `En Instagram o TikTok, nombrando a @changuito y a ${marca.arroba}. Marcalo como publicidad.`}</p>
         {compro && !va && (
-          <button type="button" className="boton" onClick={(e) => ir(`/comunidad/sumar/${desafio.id}`, e.currentTarget)}>
+          <button type="button" className="boton" onClick={(e) => ir(`/comunidad/demo/sumar/${desafio.id}`, e.currentTarget)}>
             Sumar mi video
           </button>
         )}
@@ -366,7 +367,7 @@ function PantallaDePersona({ persona, marco, ir }: { persona: Persona; marco: Ma
       {gano && (
         <>
           <h3 className="primero">Premio que ganó</h3>
-          <button type="button" className="fila" onClick={(e) => ir(`/comunidad/marca/${gano.marcaId}`, e.currentTarget)}>
+          <button type="button" className="fila" onClick={(e) => ir(`/comunidad/demo/marca/${gano.marcaId}`, e.currentTarget)}>
             <Logo marca={c.marca(gano.marcaId)} />
             <span>
               {gano.premio[0].toUpperCase() + gano.premio.slice(1)}
@@ -432,7 +433,7 @@ function PantallaDeMarca({ marca, marco, ir }: { marca: Marca; marco: Marco; ir:
       {desafio && (
         <>
           <h3>Su desafío</h3>
-          <button type="button" className="fila" onClick={(e) => ir(`/comunidad/desafio/${desafio.id}`, e.currentTarget)}>
+          <button type="button" className="fila" onClick={(e) => ir(`/comunidad/demo/desafio/${desafio.id}`, e.currentTarget)}>
             <span>
               {desafio.premio}
               <small>{textoDeCierre(desafio.faltan)}</small>

@@ -21,7 +21,7 @@ vi.mock("../api/client", () => ({
 }));
 
 // Como en produccion: sin Comunidad, Mi compra va en la barra. Con Comunidad se prueba con las funciones.
-vi.mock("../utils/comunidad", () => ({ COMUNIDAD_VISIBLE: false }));
+vi.mock("../utils/comunidad", () => ({ COMUNIDAD_VISIBLE: false, COMUNIDAD_DEMO: false }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

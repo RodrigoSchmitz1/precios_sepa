@@ -232,6 +232,11 @@ demás se usa `--update-env-vars` (`--set-env-vars` **reemplaza todas**).
 - `FOTOS_DE_TICKETS=1`: Mis gastos lee fotos de tickets con Gemini. Prender
   solo con Gemini pago: con la API gratis Google puede usar las fotos, y el
   aviso de Mis gastos promete que no se guardan.
+- `PEDIDOS_ACTIVOS=1`: pedirle un desafío a una marca en Comunidad (openspec
+  comunidad-con-marcas-reales). Guarda en Firestore la marca, la fecha y un
+  número al azar. Prender junto con la sección (`VITE_COMUNIDAD=1`), después
+  de `terminar-la-compra` y con el OK de Rodrigo. Los pedidos se cuentan con
+  `cd api && python ../scripts/pedidos_de_marcas.py`.
 - `SENALES_ACTIVAS=1`: señales anónimas para Changuito Empresas (openspec
   senales-anonimas). Antes de prenderla, revisar el texto del aviso y de "Más
   info" y confirmar que los datos anónimos no requieren registro ante la AAIP.

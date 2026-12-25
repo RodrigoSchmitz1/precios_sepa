@@ -356,48 +356,67 @@ def promos_de_productos(
     hoy es AAAA-MM-DD en la Argentina: los datos son del dia anterior, y una
     promo "hasta 17/11" leida el 18/11 ya termino.
     """
+    distancia = sucursales_a(indice, latitud, longitud, radio_km)
+    resultado: dict[str, list[dict]] = {}
+    if not distancia:
+        return resultado
+    for id_producto in dict.fromkeys(str(i) for i in ids):
+        mejores = mejor_de_cada_cadena(indice, id_producto, distancia, hoy)
+        if mejores:
+            filas = sorted((fila_de_promo(indice, id_producto, m, distancia) for m in mejores.values()), key=lambda f: (f["precio_promo"], f["distancia_km"]))
+            resultado[id_producto] = filas[:PROMOS_POR_PRODUCTO]
+    return resultado
+
+
+# El recorrido, en partes: lo comparten las promos de un producto y las ofertas
+# de cada marca (openspec comunidad-con-marcas-reales).
+def sucursales_a(indice: IndiceMapa, latitud: float, longitud: float, radio_km: float = RADIO_PROMOS_KM) -> dict[int, float]:
+    """{posicion de la sucursal: km} de las que estan a menos de radio_km."""
     distancia = {}
     for i, s in enumerate(indice.sucursales):
         d = _km(latitud, longitud, s["latitud"], s["longitud"])
         if d <= radio_km:
             distancia[i] = d
-    resultado: dict[str, list[dict]] = {}
-    if not distancia:
-        return resultado
-    for id_producto in dict.fromkeys(str(i) for i in ids):
-        mejor_por_cadena: dict[str, dict] = {}
-        for pos in indice.por_producto.get(id_producto, ()):
-            hasta = indice.vigente_hasta[pos]
-            if hasta is not None and hasta < hoy:
-                continue
-            cercanas = [s for s in indice.miembros[indice.inicio[pos] : indice.inicio[pos + 1]] if s in distancia]
-            if not cercanas:
-                continue
-            cercanas.sort(key=lambda s: distancia[s])
-            sucursal = indice.sucursales[cercanas[0]]
-            fila = {
-                "id_producto": id_producto,
-                "descripcion": indice.descripcion[pos],
-                "nombre": nombre_para_mostrar(indice.descripcion[pos], indice.categoria[pos], indice.marca[pos]),
-                **sucursal,
-                "distancia_km": round(distancia[cercanas[0]], 1),
-                "otras_sucursales_cerca": len(cercanas) - 1,
-                "precio_lista": indice.precio_lista[pos],
-                "precio_promo": indice.precio_promo[pos],
-                "descuento_pct": indice.descuento_pct[pos],
-                "leyenda": indice.leyenda[pos],
-                "nivel_evidencia": indice.nivel_evidencia[pos],
-                "vigente_hasta": hasta,
-                "requiere_compra_multiple": bool(indice.multiple[pos]),
-            }
-            clave = sucursal["cadena"] or ""
-            actual = mejor_por_cadena.get(clave)
-            if actual is None or (fila["precio_promo"], fila["distancia_km"]) < (actual["precio_promo"], actual["distancia_km"]):
-                mejor_por_cadena[clave] = fila
-        if mejor_por_cadena:
-            filas = sorted(mejor_por_cadena.values(), key=lambda f: (f["precio_promo"], f["distancia_km"]))
-            resultado[id_producto] = filas[:PROMOS_POR_PRODUCTO]
-    return resultado
+    return distancia
+
+
+def mejor_de_cada_cadena(indice: IndiceMapa, id_producto: str, distancia: dict, hoy: str) -> dict[str, tuple]:
+    """{cadena: (precio, km, promo, sucursal mas cercana, otras cercanas)} con la
+    promo vigente mas barata de cada cadena."""
+    mejor: dict[str, tuple] = {}
+    for pos in indice.por_producto.get(id_producto, ()):
+        hasta = indice.vigente_hasta[pos]
+        if hasta is not None and hasta < hoy:
+            continue
+        cercanas = [s for s in indice.miembros[indice.inicio[pos] : indice.inicio[pos + 1]] if s in distancia]
+        if not cercanas:
+            continue
+        cercana = min(cercanas, key=distancia.__getitem__)
+        clave = indice.sucursales[cercana]["cadena"] or ""
+        fila = (indice.precio_promo[pos], round(distancia[cercana], 1), pos, cercana, len(cercanas) - 1)
+        actual = mejor.get(clave)
+        if actual is None or fila[:2] < actual[:2]:
+            mejor[clave] = fila
+    return mejor
+
+
+def fila_de_promo(indice: IndiceMapa, id_producto: str, mejor: tuple, distancia: dict) -> dict:
+    _, km, pos, cercana, otras = mejor
+    return {
+        "id_producto": id_producto,
+        "descripcion": indice.descripcion[pos],
+        "nombre": nombre_para_mostrar(indice.descripcion[pos], indice.categoria[pos], indice.marca[pos]),
+        **indice.sucursales[cercana],
+        "distancia_km": km,
+        "otras_sucursales_cerca": otras,
+        "precio_lista": indice.precio_lista[pos],
+        "precio_promo": indice.precio_promo[pos],
+        "descuento_pct": indice.descuento_pct[pos],
+        "leyenda": indice.leyenda[pos],
+        "nivel_evidencia": indice.nivel_evidencia[pos],
+        "vigente_hasta": indice.vigente_hasta[pos],
+        "requiere_compra_multiple": bool(indice.multiple[pos]),
+    }
 
 
 # ---------------------------------------------------------------------------

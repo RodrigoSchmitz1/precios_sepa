@@ -10,10 +10,11 @@ import AvisoDelHogar from "./AvisoDelHogar";
 import BarraEscritorio from "./BarraEscritorio";
 import SelectorZona from "./SelectorZona";
 import BarraCelular from "./BarraCelular";
+import PuntoDeComunidad from "./PuntoDeComunidad";
 import BotonMas from "./MenuMas";
 import AvisoDeshacer from "./AvisoDeshacer";
 import { HojaDatosAnonimos, LinkDatosAnonimos } from "./DatosAnonimos";
-import { COMUNIDAD_VISIBLE } from "../utils/comunidad";
+import { COMUNIDAD_DEMO, COMUNIDAD_VISIBLE } from "../utils/comunidad";
 import { useEsCelular } from "../contexto/useEsCelular";
 import { useBienvenida } from "../utils/bienvenida";
 
@@ -23,7 +24,7 @@ function Layout() {
   const { pathname } = useLocation();
   const enInicio = pathname === "/" && parametros.get("mapa") !== "1";
   // Comunidad tambien empieza sobre el violeta y va de borde a borde en el celular.
-  const enComunidad = COMUNIDAD_VISIBLE && /^\/comunidad(\/|$)/.test(pathname);
+  const enComunidad = (COMUNIDAD_VISIBLE || COMUNIDAD_DEMO) && /^\/comunidad(\/|$)/.test(pathname);
   // Mi compra va de borde a borde; "En el super" (/lista?super=1), ademas, sin barra ni encabezado.
   const enCompra = pathname === "/lista";
   const enElSuper = enCompra && parametros.get("super") === "1";
@@ -96,6 +97,7 @@ function Layout() {
       </main>
 
       {!enElSuper && <BarraCelular />}
+      {COMUNIDAD_VISIBLE && <PuntoDeComunidad />}
       <AvisoDeshacer />
       <AvisoDelHogar />
       <HojaDatosAnonimos />

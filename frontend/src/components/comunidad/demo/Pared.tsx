@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import Icono from "../Icono";
-import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
+import Icono from "../../Icono";
+import { useMovimientoReducido } from "../../../contexto/useMovimientoReducido";
 import { useComunidad } from "./contexto";
 import { Cara } from "./Dibujos";
-import { crearPared, type Pared as LaPared } from "./motorDeLaPared";
+import { tarjetasDePersonas } from "./figurasEnPared";
+import { crearPared, type Pared as LaPared } from "../motorDeLaPared";
 
 /** Cuanto se puede correr el dedo para que siga siendo un toque. */
 const TOQUE_PX = 10;
@@ -25,7 +26,7 @@ export default function Pared({ tapada, abrirPerfil }: { tapada: boolean; abrirP
 
   useEffect(() => {
     const elegidos = personas.filter((p) => p.gano);
-    const nueva = crearPared(lienzo.current!, elegidos);
+    const nueva = crearPared(lienzo.current!, elegidos.length, tarjetasDePersonas(elegidos));
     pared.current = nueva;
     const alCambiar = () => setActiva(!document.hidden);
     document.addEventListener("visibilitychange", alCambiar);

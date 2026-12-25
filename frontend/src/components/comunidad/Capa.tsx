@@ -12,6 +12,8 @@ import { HOJA, hayMovimiento } from "./movimiento";
 
 type Props = {
   nombre: string;
+  /** Prefijo de las clases: "com" la demostracion, "mar" la seccion real. */
+  clase?: string;
   saliendo: boolean;
   /** Si no es la de arriba, no recibe toques. */
   tapada: boolean;
@@ -36,7 +38,7 @@ function esconder(el: HTMLElement | null, si: boolean) {
 
 const COSTADO: Keyframe[] = [{ transform: "translateX(100%)" }, { transform: "none" }];
 
-export default function Capa({ nombre, saliendo, tapada, desde, volver, salio, cabecera, children }: Props) {
+export default function Capa({ nombre, clase = "com", saliendo, tapada, desde, volver, salio, cabecera, children }: Props) {
   const capa = useRef<HTMLDivElement>(null);
   const rueda = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -125,7 +127,7 @@ export default function Capa({ nombre, saliendo, tapada, desde, volver, salio, c
   return createPortal(
     <div
       ref={capa}
-      className={creciendo ? "com com-capa crece" : "com com-capa"}
+      className={`${clase} ${clase}-capa${creciendo ? " crece" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={nombre}

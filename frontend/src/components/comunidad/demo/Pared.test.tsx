@@ -6,7 +6,7 @@ import Pared from "./Pared";
 import ProveedorComunidad from "./ProveedorComunidad";
 
 const andar = vi.fn();
-vi.mock("./motorDeLaPared", () => ({ crearPared: () => ({ andar, pintar() {}, tocar: () => null, destruir() {} }) }));
+vi.mock("../motorDeLaPared", () => ({ crearPared: () => ({ andar, pintar() {}, repintar() {}, tocar: () => null, destruir() {} }) }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

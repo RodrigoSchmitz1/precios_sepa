@@ -17,7 +17,7 @@ test("recorrido de Comunidad", async ({ page }) => {
   const volver = () => pantalla.getByRole("button", { name: "Volver" }).click()
 
   await test.step("la pared y Para vos", async () => {
-    await page.goto("/comunidad")
+    await page.goto("/comunidad/demo")
     await expect(page.getByRole("heading", { name: "Las marcas te eligen" })).toBeInViewport()
     await expect(page.getByText("Ejemplo", { exact: true }).first()).toBeInViewport()
     // Sin animacion de entrada: las solapas estan en su lugar desde el comienzo (no heredan otras clases de la app).
@@ -36,13 +36,13 @@ test("recorrido de Comunidad", async ({ page }) => {
     await page.mouse.down()
     await page.mouse.move(x - 120, y, { steps: 6 })
     await page.mouse.up()
-    expect(new URL(page.url()).pathname).toBe("/comunidad")
+    expect(new URL(page.url()).pathname).toBe("/comunidad/demo")
     // El corrimiento depende de cuanto anduvo: se prueba al lado si cae en un hueco.
     for (const dx of [0, 30, -60]) {
       await page.mouse.click(x + dx, y)
       if (page.url().includes("/persona/")) break
     }
-    await expect(page).toHaveURL(/\/comunidad\/persona\/\d+/)
+    await expect(page).toHaveURL(/\/comunidad\/demo\/persona\/\d+/)
     await expect(pantalla.getByRole("heading", { level: 2 })).toBeVisible()
     await page.waitForTimeout(600)
     await revisarPantalla(vigia, "Perfil de una persona")
@@ -98,7 +98,7 @@ test("recorrido de Comunidad", async ({ page }) => {
     await revisarPantalla(vigia, "Siguiendo")
     await page.getByRole("button", { name: "Que Lácteos cargue un desafío" }).click()
     await page.getByRole("button", { name: /Lácteos Ejemplo cargó un desafío/ }).click()
-    await expect(page).toHaveURL(/\/comunidad\/desafio\/leche/)
+    await expect(page).toHaveURL(/\/comunidad\/demo\/desafio\/leche/)
     await page.waitForTimeout(1400)
     await revisarPantalla(vigia, "Desafio desde el aviso")
     await page.goBack()
@@ -111,7 +111,7 @@ test("recorrido de Comunidad", async ({ page }) => {
     await expect(pantalla.getByText("En oferta hoy")).toBeVisible()
     await page.waitForTimeout(500)
     await revisarPantalla(vigia, "Marca")
-    await page.goto("/comunidad/desafio/yerba")
+    await page.goto("/comunidad/demo/desafio/yerba")
     await volver()
     await expect(page).toHaveURL(/v=desafios/)
   })

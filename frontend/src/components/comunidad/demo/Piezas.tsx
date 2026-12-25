@@ -1,6 +1,6 @@
 /* Piezas que comparten las solapas y las pantallas de adentro. */
 import { Play } from "lucide-react";
-import Icono from "../Icono";
+import Icono from "../../Icono";
 import { useComunidad } from "./contexto";
 import type { Marca, Publicacion } from "./ejemplos";
 import { Cara, Escena } from "./Dibujos";
@@ -12,7 +12,7 @@ export type Ir = (ruta: string, desde: HTMLElement) => void;
 export function MiniaturaDeVideo({ video, ir, sola = false }: { video: Publicacion; ir: Ir; sola?: boolean }) {
   const persona = useComunidad().persona(video.personaId)!;
   return (
-    <button type="button" className="pieza" data-video={video.id} aria-label={sola ? `${video.titulo}, de ${persona.nombre}` : undefined} onClick={(e) => ir(`/comunidad/video/${video.id}`, e.currentTarget)}>
+    <button type="button" className="pieza" data-video={video.id} aria-label={sola ? `${video.titulo}, de ${persona.nombre}` : undefined} onClick={(e) => ir(`/comunidad/demo/video/${video.id}`, e.currentTarget)}>
       <span className="com-lamina">
         <Escena personaId={video.personaId} dibujo={video.dibujo} />
         {video.elegida && <span className="sello">Ganó el premio</span>}

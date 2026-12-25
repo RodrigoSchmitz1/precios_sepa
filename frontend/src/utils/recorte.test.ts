@@ -84,3 +84,15 @@ describe("agregarBorde", () => {
     expect(alfa(p, 20, 50)).toBe(0);
   });
 });
+
+describe("para las tarjetas de Comunidad (solo la pieza principal)", () => {
+  it("recorta aunque una esquina no sea blanca, y los pixeles de un recorte fallido no se tocan antes", () => {
+    const lado = 20;
+    const foto = new Uint8ClampedArray(lado * lado * 4).fill(255);
+    const pintar = (x: number, y: number, c: number[]) => foto.set([...c, 255], (y * lado + x) * 4);
+    for (let y = 6; y < 16; y++) for (let x = 6; x < 14; x++) pintar(x, y, [200, 30 + y * 10, x * 15]);
+    pintar(19, 0, [0, 60, 160]);
+    expect(recortar(foto.slice(), lado, lado)).toBeNull();
+    expect(recortar(foto.slice(), lado, lado, true)).toEqual({ x: 6, y: 6, ancho: 8, alto: 10 });
+  });
+});

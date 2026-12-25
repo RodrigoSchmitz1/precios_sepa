@@ -34,12 +34,14 @@ const esBlanco = (p: Uint8ClampedArray, k: number) => p[k * 4 + 3] < 128 || Math
 /**
  * Deja transparente lo que no es el producto (modifica los pixeles) y dice en que
  * recuadro quedo. null: el recorte no es confiable y los pixeles no se tocan.
+ * soloLaMayor: queda la pieza principal aunque algo se meta en su recuadro, como
+ * en las tarjetas de Comunidad (los carteles del costado se van).
  */
-export function recortar(pixeles: Uint8ClampedArray, ancho: number, alto: number): Recorte | null {
+export function recortar(pixeles: Uint8ClampedArray, ancho: number, alto: number, soloLaMayor = false): Recorte | null {
   const total = ancho * alto;
   if (total === 0) return null;
   const esquinas = [0, ancho - 1, total - ancho, total - 1];
-  if (!esquinas.every((k) => esBlanco(pixeles, k))) return null;
+  if (!soloLaMayor && !esquinas.every((k) => esBlanco(pixeles, k))) return null;
 
   // 1. El fondo: lo blanco unido al borde.
   const fondo = new Uint8Array(total);
@@ -94,16 +96,18 @@ export function recortar(pixeles: Uint8ClampedArray, ancho: number, alto: number
 
   // 3. Queda la pieza con mas colores, y las que se le parecen.
   const mejor = piezas.reduce((a, b) => (b.area * b.colores > a.area * a.colores ? b : a));
-  const quedan = piezas.filter((p) => p === mejor || (p.area > mejor.area * AREA_DE_COMPANERA && p.colores > mejor.colores * COLORES_DE_COMPANERA));
+  const quedan = piezas.filter((p) => p === mejor || (!soloLaMayor && p.area > mejor.area * AREA_DE_COMPANERA && p.colores > mejor.colores * COLORES_DE_COMPANERA));
   const area = quedan.reduce((s, p) => s + p.area, 0);
-  if (area < total * AREA_MINIMA || area > total * AREA_MAXIMA) return null;
+  if (area < total * AREA_MINIMA || (!soloLaMayor && area > total * AREA_MAXIMA)) return null;
   const x0 = Math.min(...quedan.map((p) => p.x0));
   const y0 = Math.min(...quedan.map((p) => p.y0));
   const x1 = Math.max(...quedan.map((p) => p.x1));
   const y1 = Math.max(...quedan.map((p) => p.y1));
   // Algo quitado que se mete en el recuadro puede ser un pedazo del producto, o un cartel que lo tapa.
   const seMete = piezas.some((p) => !quedan.includes(p) && p.area > total * RUIDO && p.x0 <= x1 && p.x1 >= x0 && p.y0 <= y1 && p.y1 >= y0);
-  if (seMete) return null;
+  if (seMete && !soloLaMayor) return null;
+  // Sin las otras guardas, al menos el medio de la foto: si no, quedo un cartel del costado.
+  if (soloLaMayor && !(x0 <= ancho / 2 && x1 >= ancho / 2)) return null;
 
   const sirve = new Set(quedan.map((p) => p.n));
   for (let k = 0; k < total; k++) if (!sirve.has(de[k])) pixeles[k * 4 + 3] = 0;

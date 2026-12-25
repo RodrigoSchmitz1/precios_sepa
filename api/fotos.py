@@ -212,6 +212,11 @@ def foto(codigo: str, leer=_leer, lado: int = LADO_MINIATURA) -> bytes:
     return contenido
 
 
+def sin_foto(codigo: str) -> bool:
+    """Si ya se sabe que no hay foto, sin salir a buscarla."""
+    return bool(PESABLE.match(codigo)) or _cache.get(codigo) == SIN_FOTO
+
+
 def tipo_de_imagen(contenido: bytes) -> str:
     if contenido.startswith(b"\x89PNG"):
         return "image/png"
