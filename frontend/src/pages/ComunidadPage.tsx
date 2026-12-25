@@ -164,7 +164,9 @@ function Principal({ listado }: { listado: Listado }) {
               </button>
             ))}
           </div>
-          <div ref={panel} id="mar-panel" className="panel" role="tabpanel" aria-labelledby={`mar-solapa-${solapa}`}>
+          {/* Uno nuevo por solapa: despues de abrir y cerrar una marca, Chrome de Android dejaba este
+              panel marcado como inerte y sus botones no recibian el toque. */}
+          <div key={solapa} ref={panel} id="mar-panel" className="panel" role="tabpanel" aria-labelledby={`mar-solapa-${solapa}`}>
             {solapa === "marcas" ? <SolapaMarcas listado={listado} cuantas={cuantas} /> : solapa === "desafios" ? <SolapaDesafios listado={listado} /> : <SolapaSiguiendo listado={listado} />}
           </div>
         </div>

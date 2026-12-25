@@ -88,9 +88,8 @@ test("recorrido de las marcas", async ({ page }) => {
   })
 
   await test.step("pedir un desafio", async () => {
-    // Cargada de nuevo: despues de revisar la pantalla de la marca con las reglas, el Chromium
-    // con emulacion de celular a veces deja de acertar los toques en el panel (sin reglas no pasa).
-    await page.goto("/comunidad?v=desafios")
+    // Sin recargar a proposito: con el panel reusado, el Chrome de celular dejaba de acertar los toques.
+    await solapa("Desafíos").click()
     const pedir = page.locator(".pedir button", { hasText: "Playadito" })
     // Al medio: en un borde queda debajo de las solapas o de la barra, que van fijas.
     await pedir.evaluate((e) => e.scrollIntoView({ block: "center" }))
