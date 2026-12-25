@@ -6,7 +6,7 @@ import { compraHabitual } from "../../utils/compraHabitual";
 import { hoyEnArgentina, leerGastos } from "../../utils/gastos";
 import { alternarPedido, estaPedida, useMisMarcas } from "../../utils/misMarcas";
 import { programarPedidos } from "../../utils/pedidosDeMarca";
-import { animar } from "../comunidad/movimiento";
+import { animar, SALE } from "../comunidad/movimiento";
 import Icono from "../Icono";
 import { Foto, useAcciones, useEnVista, useFotoDeMarca, Imagen } from "./comun";
 import { useHabituales } from "./habituales";
@@ -14,12 +14,8 @@ import { useHabituales } from "./habituales";
 const CONOCIDAS = ["playadito", "quilmes", "pedigree", "milka", "arcor", "cocacola", "dove", "pampers", "laserenisima", "cocinero", "lucchetti"];
 const CUANTAS = 12;
 const CAIDA: Keyframe[] = [
-  { transform: "translateY(-260px) rotate(-14deg)", easing: "cubic-bezier(.5,0,.9,.6)" },
-  { transform: "none", offset: 0.5, easing: "cubic-bezier(.1,.6,.4,1)" },
-  { transform: "translateY(-34px) rotate(4deg)", offset: 0.68, easing: "cubic-bezier(.6,0,.9,.5)" },
-  { transform: "none", offset: 0.84 },
-  { transform: "translateY(-7px)", offset: 0.92 },
-  { transform: "none" },
+  { transform: "translateY(-48px)", opacity: 0 },
+  { transform: "none", opacity: 1 },
 ];
 
 function ParaPedir({ marca, pedida, tocar }: { marca: Marca; pedida: boolean; tocar: () => void }) {
@@ -54,7 +50,7 @@ export default function SolapaDesafios({ listado }: { listado: Listado }) {
   const sube = useRef<HTMLSpanElement>(null);
   const [caidas, setCaidas] = useState(0);
   useEffect(() => {
-    if (caidas) animar(sube.current, CAIDA, { duration: 720 });
+    if (caidas) animar(sube.current, CAIDA, { duration: 320, easing: SALE });
   }, [caidas]);
   useEffect(programarPedidos, []);
 
@@ -69,7 +65,6 @@ export default function SolapaDesafios({ listado }: { listado: Listado }) {
   return (
     <>
       <div className="escalon">
-        <span className="luz" />
         <svg className="base" viewBox="0 0 300 116" aria-hidden="true">
           <path d="M20 20v96h260V20z" fill="#241180" />
           <path d="M20 20v96h130V20z" fill="#3a21bd" />

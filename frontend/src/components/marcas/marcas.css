@@ -53,11 +53,11 @@
   padding-bottom: 44px;
   overflow: hidden;
   color: #fff;
-  background: radial-gradient(120% 70% at 50% 58%, #7c60ff, #5b3df5 45%, #3a21bd);
+  background: linear-gradient(#3b2a9a, #2c1e78);
   user-select: none;
   -webkit-user-select: none;
 
-  h1 { padding: 8px 20px 0; font-size: 34px; line-height: 1.02; letter-spacing: -.045em; font-weight: 800; }
+  h1 { padding: 12px 20px 6px; font-size: 30px; line-height: 1.08; letter-spacing: -.035em; font-weight: 800; }
   canvas, .mar-hueco { display: block; width: 100%; height: 330px; }
   canvas { cursor: pointer; touch-action: pan-y; }
   .pausa { position: absolute; right: 10px; top: 58px; width: 44px; height: 44px; display: grid; place-items: center; }
@@ -67,12 +67,12 @@
   .lista button:focus { width: max-content; max-width: calc(100vw - 32px); height: auto; clip-path: none; padding: 10px 14px; border-radius: 12px; background: #fff; color: #14122b; font-weight: 800; font-size: 14px; }
 }
 @media (prefers-color-scheme: dark) {
-  .mar .mar-pared { background: radial-gradient(120% 70% at 50% 58%, #5b3df5, #3f25c4 45%, #1d1064); }
+  .mar .mar-pared { background: linear-gradient(#271b66, #170f42); }
 }
 @media (max-height: 700px) {
   .mar .mar-pared {
     canvas, .mar-hueco { height: 264px; }
-    h1 { font-size: 29px; }
+    h1 { font-size: 27px; }
   }
 }
 
@@ -94,11 +94,11 @@
 
 /* ---- marcas ---- */
 .mar {
-  .tuyas { overflow: hidden; margin: 0 14px 26px; padding: 18px 16px 16px; border-radius: 26px; background: var(--hundido); }
+  .tuyas { overflow: hidden; margin: 0 14px 26px; padding: 18px 16px 16px; border-radius: 20px; background: var(--hundido); }
   .tuyas p { font-size: 21px; line-height: 1.15; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
   .monton { display: flex; justify-content: center; align-items: flex-end; height: 124px; margin: 10px 0 14px; }
   .monton button { flex: 1 1 0; display: grid; place-items: end center; height: 100%; }
-  .monton img { max-width: min(76px, 100%); max-height: 116px; width: auto; height: auto; filter: drop-shadow(0 5px 6px rgb(20 10 60 / .22)); transform: rotate(var(--g)); }
+  .monton img { max-width: min(76px, 100%); max-height: 116px; width: auto; height: auto; filter: drop-shadow(0 3px 4px rgb(20 10 60 / .16)); }
   .busca { display: block; position: relative; margin: 0 14px; }
   .busca svg { position: absolute; left: 16px; top: 15px; color: var(--media); pointer-events: none; }
   .busca input { width: 100%; height: 54px; padding: 0 16px 0 50px; border: 1.5px solid transparent; border-radius: 18px; background: var(--hundido); color: var(--tinta); font: inherit; font-weight: 700; font-size: 17px; }
@@ -109,34 +109,33 @@
   .rubros button { flex: none; min-width: 44px; min-height: 44px; padding: 0 13px; border-radius: 14px; font-weight: 800; font-size: 15px; color: var(--media); text-align: center; }
   .rubros [aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
   .grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 14px; }
-  .marca { position: relative; height: 186px; border-radius: 24px; overflow: hidden; isolation: isolate; background: radial-gradient(110% 80% at 30% 0, var(--luz), var(--c) 70%); color: var(--t); --foco: var(--t); content-visibility: auto; contain-intrinsic-size: auto 186px; }
+  .marca { position: relative; height: 186px; border-radius: 18px; overflow: hidden; isolation: isolate; background: radial-gradient(110% 80% at 30% 0, var(--luz), var(--c) 70%); color: var(--t); --foco: var(--t); content-visibility: auto; contain-intrinsic-size: auto 186px; }
   .marca.ancha { grid-column: 1 / -1; }
-  .marca .entra { position: absolute; inset: 0; width: 100%; padding: 15px 56px 0 15px; display: flex; align-items: flex-start; font-size: 19.5px; line-height: 1.02; letter-spacing: -.035em; font-weight: 800; overflow-wrap: anywhere; }
+  .marca .entra { position: absolute; inset: 0; width: 100%; padding: 15px 56px 0 15px; display: flex; align-items: flex-start; font-size: 18px; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; overflow-wrap: anywhere; }
   .marca .pro { position: absolute; left: 0; right: 0; bottom: -8px; height: 126px; display: flex; justify-content: flex-end; padding-right: 12px; align-items: flex-end; pointer-events: none; transition: transform .3s var(--sale); }
-  .marca:active .pro { transform: translateY(-6px) scale(1.03); }
+  .marca:active .pro { transform: translateY(-2px); }
   .marca .pro > span { display: flex; align-items: flex-end; }
-  .marca .pro img { max-width: 112px; max-height: 126px; width: auto; height: auto; filter: drop-shadow(0 7px 8px rgb(0 0 0 / .25)); }
+  .marca .pro img { max-width: 112px; max-height: 126px; width: auto; height: auto; filter: drop-shadow(0 4px 5px rgb(0 0 0 / .18)); }
   .marca.ancha .pro { padding-right: 62px; gap: 2px; height: 160px; }
   .marca.ancha .pro img { max-height: 150px; max-width: 108px; }
   .mas { position: absolute; right: 8px; top: 8px; z-index: 1; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #14122b; text-align: center; }
   .mas[aria-pressed="true"] { background: #14122b; color: #fff; }
-  .oferta { position: absolute; left: 10px; bottom: 10px; z-index: 1; padding: 5px 9px; border-radius: 9px; background: #c8ff4d; color: #14122b; font-size: 12.5px; font-weight: 800; pointer-events: none; }
+  .oferta { position: absolute; left: 10px; bottom: 10px; z-index: 1; padding: 5px 9px; border-radius: 9px; background: rgb(255 255 255 / .92); color: #0b6b43; font-size: 12.5px; font-weight: 800; pointer-events: none; }
   .mas-abajo { height: 1px; }
 }
 @media (max-width: 379px) { .mar .marca .entra { font-size: 17px; padding-right: 54px; } }
 
 /* ---- desafios: el escalon vacio ---- */
 .mar {
-  .escalon { position: relative; height: 338px; margin: 16px 14px 0; border-radius: 30px; overflow: hidden; isolation: isolate; background: radial-gradient(90% 60% at 50% 34%, #7c60ff, #5b3df5 50%, #2f1a9e); color: #fff; }
-  .escalon .luz { position: absolute; left: 50%; top: -40px; width: 300px; height: 330px; transform: translateX(-50%); background: linear-gradient(rgb(255 255 255 / .3), transparent 88%); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
+  .escalon { position: relative; height: 300px; margin: 16px 14px 0; border-radius: 20px; overflow: hidden; isolation: isolate; background: linear-gradient(#3b2a9a, #2c1e78); color: #fff; }
   .escalon .base { position: absolute; left: 50%; bottom: 0; width: 300px; transform: translateX(-50%); }
   .escalon .sube { position: absolute; left: 50%; bottom: 106px; width: 0; height: 0; }
-  .escalon .sube img { position: absolute; bottom: 0; left: 0; translate: -50% 0; max-width: 170px; max-height: 186px; width: auto; height: auto; filter: drop-shadow(0 12px 12px rgb(10 5 50 / .4)); }
-  .escalon .hueco { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; font-size: 120px; line-height: .9; font-weight: 800; color: rgb(255 255 255 / .34); }
+  .escalon .sube img { position: absolute; bottom: 0; left: 0; translate: -50% 0; max-width: 150px; max-height: 164px; width: auto; height: auto; filter: drop-shadow(0 12px 12px rgb(10 5 50 / .4)); }
+  .escalon .hueco { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; font-size: 96px; line-height: .9; font-weight: 700; color: rgb(255 255 255 / .28); }
   .escalon p { position: absolute; left: 20px; right: 20px; bottom: 20px; text-align: center; font-weight: 800; font-size: 17px; line-height: 1.2; }
   .pedir { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 12px 14px 4px; }
   .pedir button { position: relative; flex: none; width: 92px; text-align: center; font-weight: 700; font-size: 13.5px; line-height: 1.15; display: flex; flex-direction: column; }
-  .pedir button > span { display: grid; place-items: center; height: 92px; width: 92px; margin-bottom: 7px; border-radius: 22px; background: var(--c); }
+  .pedir button > span { display: grid; place-items: center; height: 92px; width: 92px; margin-bottom: 7px; border-radius: 18px; background: var(--c); }
   .pedir img { max-width: 68px; max-height: 76px; width: auto; height: auto; }
   .pedir i { position: absolute; right: -3px; top: -3px; width: 30px; height: 30px; border-radius: 50%; display: none; place-items: center; background: #14122b; color: #fff; box-shadow: 0 0 0 3px var(--papel); }
   .pedir [aria-pressed="true"] i { display: grid; }
@@ -149,12 +148,12 @@
 /* ---- siguiendo ---- */
 .mar {
   .seguidas { display: grid; gap: 12px; padding: 16px 14px 0; }
-  .sigue { position: relative; height: 132px; border-radius: 24px; overflow: hidden; isolation: isolate; background: radial-gradient(110% 100% at 10% 0, var(--luz), var(--c) 70%); color: var(--t); --foco: var(--t); }
+  .sigue { position: relative; height: 132px; border-radius: 18px; overflow: hidden; isolation: isolate; background: radial-gradient(110% 100% at 10% 0, var(--luz), var(--c) 70%); color: var(--t); --foco: var(--t); }
   .sigue .entra { position: absolute; inset: 0; width: 100%; padding: 16px 150px 16px 16px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
-  .sigue b { font-size: 23px; line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
+  .sigue b { font-size: 21px; line-height: 1.1; letter-spacing: -.02em; font-weight: 700; }
   .sigue small { font-size: 14.5px; line-height: 1.2; font-weight: 700; }
   .sigue > img { position: absolute; right: 62px; bottom: -8px; max-width: 90px; max-height: 122px; width: auto; height: auto; filter: drop-shadow(0 6px 7px rgb(0 0 0 / .25)); pointer-events: none; }
-  .pastilla { display: inline-block; padding: 4px 8px; margin-bottom: 5px; border-radius: 8px; background: #c8ff4d; color: #14122b; font-size: 12.5px; font-weight: 800; }
+  .pastilla { display: inline-block; padding: 4px 8px; margin-bottom: 5px; border-radius: 8px; background: rgb(255 255 255 / .92); color: #0b6b43; font-size: 12.5px; font-weight: 800; }
 }
 
 /* ---- la pagina de una marca ---- */
@@ -170,7 +169,7 @@
   .rueda > * { width: 100%; max-width: 430px; margin-left: auto; margin-right: auto; }
   .volver { position: absolute; left: max(14px, calc(50% - 201px)); top: calc(14px + env(safe-area-inset-top)); z-index: 3; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: #14122b; display: grid; place-items: center; box-shadow: 0 2px 10px rgb(0 0 0 / .22); }
   .encab { position: relative; height: 392px; overflow: hidden; background: radial-gradient(100% 70% at 40% 10%, var(--luz), var(--c) 75%); color: var(--t); }
-  .encab h2 { position: absolute; left: 20px; right: 20px; top: 76px; font-size: var(--tam, 58px); line-height: .92; letter-spacing: -.055em; font-weight: 800; overflow-wrap: anywhere; }
+  .encab h2 { position: absolute; left: 20px; right: 20px; top: 76px; font-size: var(--tam, 46px); line-height: 1; letter-spacing: -.035em; font-weight: 800; overflow-wrap: anywhere; }
   .encab .pro { position: absolute; left: 0; right: 0; bottom: 26px; height: 200px; display: flex; justify-content: center; align-items: flex-end; }
   .encab .pro > span { display: flex; align-items: flex-end; }
   .encab .pro img { max-width: 120px; max-height: 196px; width: auto; height: auto; margin: 0 -4px; }

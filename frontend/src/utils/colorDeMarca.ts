@@ -51,11 +51,15 @@ const css = (c: Rgb) => `rgb(${c.join(" ")})`;
 
 /** El fondo (con su luz) y el texto de un color: los claros llevan tinta, los demas blanco. */
 export function pintura(color: Rgb): Pintura {
-  const claro = luminancia(color) > 0.3;
-  let c = color;
+  // Un poco apagado: el tono del envase se reconoce sin que la grilla grite.
+  const [r, v, a] = color;
+  const gris = Math.round(0.3 * r + 0.59 * v + 0.11 * a);
+  const apagado = mezcla(mezcla(color, [gris, gris, gris], 0.17), TINTA, luminancia(color) > 0.3 ? 0.02 : 0.08);
+  const claro = luminancia(apagado) > 0.3;
+  let c = apagado;
   let luz = c;
   for (let k = 0; k < 40; k++) {
-    luz = mezcla(c, BLANCO, claro ? 0.3 : 0.1);
+    luz = mezcla(c, BLANCO, claro ? 0.14 : 0.05);
     if (claro ? contraste(c, TINTA) >= 4.8 : contraste(luz, BLANCO) >= 4.6) break;
     c = mezcla(c, claro ? BLANCO : NEGRO, 0.05);
   }

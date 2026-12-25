@@ -15,18 +15,20 @@ export type RespuestaDeRecorte =
 const LADO = 400;
 const PIEZA = 340;
 const BORDE = 5;
+/* En Comunidad el borde es apenas un filo: el de calcomania la hacia parecer un juego. */
+const FILO = 2;
 
 /* La pieza con su borde blanco, con su propia proporcion. */
 async function pieza(lienzo: OffscreenCanvas, caja: { x: number; y: number; ancho: number; alto: number }) {
   const escala = PIEZA / Math.max(caja.ancho, caja.alto);
-  const margen = BORDE + 2;
+  const margen = FILO + 2;
   const ancho = Math.round(caja.ancho * escala) + 2 * margen;
   const alto = Math.round(caja.alto * escala) + 2 * margen;
   const hoja = new OffscreenCanvas(ancho, alto);
   const x = hoja.getContext("2d", { willReadFrequently: true })!;
   x.drawImage(lienzo, caja.x, caja.y, caja.ancho, caja.alto, margen, margen, ancho - 2 * margen, alto - 2 * margen);
   const borde = x.getImageData(0, 0, ancho, alto);
-  agregarBorde(borde.data, ancho, alto, BORDE);
+  agregarBorde(borde.data, ancho, alto, FILO);
   x.putImageData(borde, 0, 0);
   return { foto: await hoja.convertToBlob({ type: "image/webp", quality: 0.86 }), ancho, alto };
 }

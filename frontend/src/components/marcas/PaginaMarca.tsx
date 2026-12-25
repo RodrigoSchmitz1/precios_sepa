@@ -59,7 +59,7 @@ function Encabezado({ marca, productos }: { marca: Marca; productos: ProductoDeM
   const otros = productos.filter((p) => p.id_producto !== marca.producto).slice(0, 2);
   const larga = Math.max(...marca.nombre.split(" ").map((t) => t.length));
   return (
-    <div className="heroe encab" style={{ ...estilo, "--tam": `${larga > 10 ? 50 : 60}px` } as React.CSSProperties}>
+    <div className="heroe encab" style={{ ...estilo, "--tam": `${larga > 10 ? 40 : 48}px` } as React.CSSProperties}>
       <h2>{marca.nombre}</h2>
       <span className="pro">
         <Imagen foto={foto} />

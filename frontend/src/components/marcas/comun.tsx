@@ -64,7 +64,7 @@ export function Foto({ producto, className }: { producto: string; className?: st
   );
 }
 
-export const latido = (el: Element) => animar(el, [{ transform: "scale(.8)" }, { transform: "scale(1.12)" }, { transform: "none" }], { duration: 260, easing: SALE });
+export const latido = (el: Element) => animar(el, [{ transform: "scale(.9)" }, { transform: "none" }], { duration: 180, easing: SALE });
 
 /** Seguir o dejar de seguir, diciendo lo que paso. */
 export function useSeguir(marca: { id: string; nombre: string }) {

@@ -3739,4 +3739,6 @@ El pedido de desafío va aparte de las señales: es un botón que la persona toc
 
 Pantallas (mismo change). La demostración con datos inventados quedó aparte, en `/comunidad/demo`, con su propio interruptor (`COMUNIDAD_DEMO`) que la imagen de producción no prende y que no se compila. Las fotos se recortan en el teléfono; si un recorte no es confiable (un envase blanco sobre blanco), va la foto entera. La primera descarga no creció (214,6 KB comprimidos contra 216,9 KB antes).
 
+Tono (25-12): Rodrigo pidió Comunidad menos animada que Fitness (un 5 de 10 contra un 10). Colores de envase apagados, sin reflector, rebotes, fotos inclinadas ni borde de calcomanía. La maqueta `marcas.html` quedó más viva que la app.
+
 Medido y pendiente: al bajar 240 marcas no hay cuadros de más de 50 ms sin frenar la CPU; frenada 4 o 6 veces en el Chromium sin pantalla sí los hay, con mediciones que varían mucho entre corridas y el tiempo en el dibujado, no en JavaScript. Falta medirlo en un teléfono de gama baja antes de prender (tarea 5.2).

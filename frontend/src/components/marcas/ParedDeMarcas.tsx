@@ -32,15 +32,15 @@ function tarjetas(marcas: Marca[], fotos: (Foto | undefined)[]): Tarjeta {
         const e = Math.min((ancho - 40) / g.width, (alto - 74) / g.height);
         const w = g.width * e;
         const h = g.height * e;
-        x.shadowColor = "rgb(0 0 0/.3)";
-        x.shadowBlur = 14;
-        x.shadowOffsetY = 8;
+        x.shadowColor = "rgb(0 0 0/.2)";
+        x.shadowBlur = 8;
+        x.shadowOffsetY = 4;
         x.drawImage(g, (ancho - w) / 2, 62 + (alto - 74 - h) / 2, w, h);
         x.shadowColor = "transparent";
       }
       x.fillStyle = p.t;
       x.textAlign = "center";
-      x.font = "800 34px Manrope,sans-serif";
+      x.font = "700 32px Manrope,sans-serif";
       x.fillText(marca.nombre, ancho / 2, 45, ancho - 24);
     };
   };
