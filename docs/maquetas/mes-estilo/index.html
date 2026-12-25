@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Tu mes y el menú de Changuito</title>
+<meta name="claude:search" content="Maqueta navegable de dos partes de la app Changuito en tamaño de celular: Tu mes, con lo que la persona ahorró en bloques de color y un calendario que junta compras y vencimientos, y el menú Más, con accesos en bloques. Se tocan los días, se cambia el presupuesto y se arma una imagen para compartir.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+/*
+  Maqueta de Tu mes y el menu Mas (2026-12-25). No es codigo de la app.
+  Arriba, lo que ahorraste (lima: es ahorro). Despues, un solo calendario que
+  junta los dias con compras, los proximos 7 dias y el presupuesto, que hoy son
+  tres bloques. El unico efecto: las compras suben en el calendario.
+*/
+:root{color-scheme:light dark;--sale:cubic-bezier(.23,1,.32,1);--hoja:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:#dcd8ec;color:#17142e;font:500 16px/1.4 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1,h2,h3,p,ul{margin:0;padding:0;list-style:none}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,#5b3df5);outline-offset:2px}h2:focus{outline:0}
+.cifra{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:.86;white-space:nowrap;letter-spacing:-.005em}
+main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:30px;line-height:1.08;letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+#panel fieldset{border:0;padding:0;margin:0 0 18px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#17142e;font-size:14px;font-weight:700}
+.ops button[aria-pressed=true]{background:#5b3df5;color:#fff}#panel p{font-size:13px;max-width:36ch}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+  --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--hundido:#f0edf9;--marca:#5b3df5;--marca-texto:#4a2de0;--compra:#5b3df5;--noche:#14123a;--lima:#c8ff4d;--ahorro:#0a7a56;background:var(--papel);color:var(--tinta)}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1d1a35;--marca-texto:#ab9cff;--compra:#8570ff;--noche:#27225a;--ahorro:#c8ff4d}
+#rueda{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}#rueda::-webkit-scrollbar{display:none}
+#rueda::after{content:"";display:block;height:104px}
+
+/* ---- lo que ahorraste ---- */
+#ahorro{background:var(--lima);color:#14122b;--foco:#14122b;padding:8px 0 0}
+#ahorro.nuevo{background:#5b3df5;color:#fff;--foco:#fff;padding-bottom:24px}
+.arriba{display:flex;align-items:center;gap:4px;padding:0 20px 0 10px;min-height:48px}.arriba h1{flex:1;font-size:21px;font-weight:800;letter-spacing:-.03em}
+.arriba button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}.arriba .yo{background:rgb(20 18 43/.1)}.nuevo .yo{background:rgb(255 255 255/.17)}
+.alcance{display:flex;gap:20px;padding:4px 20px 0}.alcance button{min-height:44px;font-weight:700;border-bottom:3px solid transparent}.alcance [aria-pressed=true]{border-color:currentColor;font-weight:800}
+.total{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:16px 20px 18px 18px}.total .cifra{font-size:84px}
+.redondo{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:#14122b;color:#fff;transition:transform .14s var(--sale)}.redondo:active,.boton:active{transform:scale(.96)}
+.bloques li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;font-weight:700;line-height:1.2}
+.bloques li:nth-child(1){background:#14122b;color:#fff}.bloques li:nth-child(2){background:#5b3df5;color:#fff}.bloques li:nth-child(3){background:#ff9ed2;color:#14122b}
+.bloques .cifra{font-size:34px;padding-top:4px}
+.nuevo h2{font-size:33px;line-height:1.08;letter-spacing:-.035em;padding:10px 20px 18px;text-wrap:balance}
+.boton{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:54px;border-radius:16px;background:var(--marca);color:#fff;font-weight:800;transition:transform .14s var(--sale)}.boton.claro{background:var(--hundido);color:var(--tinta)}.boton.lima{background:var(--lima);color:#14122b;width:calc(100% - 40px);margin:0 20px}
+
+/* ---- el mes: presupuesto y calendario ---- */
+.queda{padding:24px 20px 0}.queda p{font-weight:700}.queda .cifra{display:block;font-size:64px;margin:7px 0 9px -2px}
+.queda .fila2{display:flex;justify-content:space-between;align-items:center;gap:12px}.queda .fila2 p{font-size:15px;font-weight:600;color:var(--media);line-height:1.3}.queda .fila2 b{color:var(--tinta)}
+.enlace{flex:none;min-height:44px;font-weight:800;font-size:15px;color:var(--marca-texto)}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:12px 16px 0}
+#cal span{font-size:13px;font-weight:700;color:var(--media);text-align:center;padding-bottom:3px}
+#cal button{position:relative;height:60px;border-radius:9px;background:var(--hundido);font-size:13px;font-weight:700;text-align:center;padding-top:5px;display:flex;flex-direction:column;align-items:center;overflow:hidden;line-height:18px}
+#cal button.vacio{background:none;color:var(--media)}#cal button.viene{background:none;box-shadow:inset 0 0 0 1.5px var(--linea)}
+#cal button.hoy{box-shadow:inset 0 0 0 2.5px var(--tinta)}
+#cal button[aria-pressed=true]{background:var(--tinta);color:var(--papel);box-shadow:none}
+#cal i{position:absolute;inset:auto 0 0;height:33px;background:var(--compra);transform-origin:50% 100%;transform:scaleY(var(--h));transition:transform .5s var(--sale) calc(var(--n)*22ms)}
+#cal.quieto-aun i{transform:scaleY(0)}
+#cal .marcas{display:flex;gap:1px;margin-top:3px;color:var(--marca-texto)}#cal [aria-pressed=true] .marcas{color:inherit}#cal .marcas svg{width:19px;height:19px;stroke-width:2.1}#cal .marcas.dos svg{width:17px;height:17px}
+#dia{padding:16px 20px 0}#dia header{display:flex;align-items:center;justify-content:space-between;min-height:44px}#dia h2,.sec h2{font-size:21px;font-weight:800;letter-spacing:-.025em}
+.ren{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:8px 0;border-top:1px solid var(--linea);font-weight:700;line-height:1.25}.ren>div{flex:1}.ren small{display:block;font-size:14px;font-weight:500;color:var(--media);margin-top:1px}.ren .cifra{font-size:29px;padding-top:3px}
+.fecha{flex:none;width:42px;text-align:center;font-size:13px;font-weight:700;color:var(--media);line-height:1.1}.fecha b{display:block;color:var(--tinta);font-size:28px;margin-top:4px}
+.gano{color:var(--ahorro)}
+.pregunta{margin:18px 20px 0;padding:15px 16px 8px;border-radius:16px;background:var(--hundido);font-weight:700;line-height:1.3}.pregunta div{display:flex;gap:22px;margin-top:4px}.pregunta button{min-height:44px;font-weight:800;color:var(--marca-texto)}.pregunta button+button{color:var(--media);font-weight:700}
+
+/* ---- donde gastar menos ---- */
+.sec{padding:30px 20px 0}.sec h2{margin-bottom:12px}
+.par{border-top:1px solid var(--linea);padding:14px 0 16px}.par h3{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;font-weight:700}.par h3 b{font-weight:800}
+.barra{position:relative;display:flex;align-items:center;justify-content:space-between;height:40px;margin-top:6px;padding:0 12px;font-size:14px;font-weight:700;isolation:isolate}.barra::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c);border-radius:7px;z-index:-1}.barra .cifra{font-size:25px;padding-top:3px;position:absolute;right:calc(100% - var(--w) + 12px)}
+.barra.a{--c:var(--tinta);color:var(--papel)}.barra.b{--c:var(--lima);color:#14122b}.barra.c{--c:var(--compra);color:#fff}.barra.d{--c:var(--linea);color:var(--tinta)}#tel[data-t=dark] .barra.c{color:#100e20}
+.cierre-nota{padding:20px 20px 0;font-size:13px;color:var(--media)}
+
+/* ---- barra, la aprobada en terminar-la-compra ---- */
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:absolute;inset:auto 0 0;z-index:3}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}
+#barra .centro{color:var(--tinta)}#barra .centro i{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--marca);margin-top:-12px;box-shadow:0 0 0 5px var(--papel)}.centro svg{width:32px;height:32px}
+.centro b{position:absolute;right:-7px;top:-7px;min-width:26px;height:26px;border-radius:13px;background:#ffc83d;color:#14122b;font:800 14px/26px Manrope;text-align:center}
+
+/* ---- hojas ---- */
+#velo{position:absolute;inset:0;z-index:5;background:rgb(12 8 34/.58);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}#velo.ve{opacity:1;visibility:visible}
+.sube{position:absolute;inset:auto 0 0;z-index:6;max-height:calc(100% - 24px);overflow-y:auto;background:var(--papel);border-radius:26px 26px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .34s var(--hoja),visibility .34s}.sube.ve{transform:none;visibility:visible}
+.sube header{display:flex;align-items:center;padding:12px 12px 8px 20px}.sube header h2{flex:1;font-size:21px;letter-spacing:-.025em}.cierra{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--hundido)}
+
+/* el menu: lo que se usa, en bloques que ya dicen algo; lo de consulta, en renglones */
+.fichas{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 16px 0}
+.fichas button{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:124px;border-radius:20px;padding:15px 16px 14px;font-weight:800;font-size:17px;line-height:1.2;transition:transform .14s var(--sale);overflow:hidden}.fichas button:active{transform:scale(.97)}
+.fichas small{display:block;font-size:14px;font-weight:600}.fichas .cifra{font-size:34px;display:block;margin-top:3px}
+.f-mes{grid-column:1/-1;background:var(--lima);color:#14122b;--foco:#14122b;min-height:132px!important}.f-mes .cifra{font-size:60px;margin-top:0}.f-mes .mini{position:absolute;right:16px;bottom:16px;display:flex;align-items:flex-end;gap:4px;height:70px}.mini i{width:11px;border-radius:3px;background:#14122b}
+.f-tar{background:var(--noche);color:#fff}.f-hog{background:#ff9ed2;color:#14122b}
+.caras{display:flex}.caras i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#14122b;color:#fff;font:800 14px Manrope;margin-right:-7px;box-shadow:0 0 0 3px #ff9ed2}
+.lineas{padding:12px 20px 0}.lineas .ren{min-height:58px}.lineas .ren:first-child{border-top:0}
+.pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 20px 0;border-top:1px solid var(--linea);padding:6px 0 20px;font-size:14px}.pie div{display:flex;gap:20px}.pie button{min-height:44px;font-weight:700;color:var(--media)}
+.llave{display:flex;align-items:center;gap:10px}.llave i{width:42px;height:26px;border-radius:13px;background:#8a86a3;position:relative;transition:background .16s}.llave i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .16s var(--sale)}.llave[aria-checked=true] i{background:var(--marca)}.llave[aria-checked=true] i::after{transform:translateX(16px)}
+.monto{display:flex;align-items:center;font-size:84px;padding:0 20px;margin-bottom:16px}.monto input{border:0;background:none;color:inherit;font:inherit;width:100%;outline:0;padding:0 0 0 12px;height:84px}.monto:focus-within{box-shadow:inset 0 -3px var(--marca)}
+.cuerpo{padding:0 20px 24px}
+#afiche{display:block;width:min(100%,290px);aspect-ratio:1;margin:0 auto 14px;border-radius:18px;background:var(--lima);color:#14122b;padding:22px 20px;display:flex;flex-direction:column;justify-content:space-between;font-weight:800;font-size:22px;line-height:1.1;letter-spacing:-.02em}
+#afiche .cifra{display:block;font-size:76px;margin:8px 0 6px -3px}#afiche .firma{display:flex;align-items:center;gap:8px;font-size:17px}#afiche .firma i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#5b3df5}#afiche .firma svg{width:21px}
+#aviso{position:absolute;left:20px;right:20px;bottom:98px;z-index:8;background:#14122b;color:#fff;border-radius:14px;padding:13px 16px;font-weight:700;font-size:15px;opacity:0;transform:translateY(8px);transition:.2s var(--sale);pointer-events:none}#aviso.ve{opacity:1;transform:none}#tel[data-t=dark] #aviso{background:#f1effc;color:#14122b}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#17142e;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}#panel details{padding-bottom:1px}
+  #tel{width:100%;height:calc(100dvh - 45px);border-radius:0;box-shadow:none}}
+@media(min-width:761px){#panel summary{display:none}}
+@media(max-width:374px){.total .cifra{font-size:76px}.f-mes .cifra{font-size:54px}.f-mes .mini{gap:3px}.mini i{width:9px}#cal{padding-inline:14px;gap:2px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="panel"><h1>Tu mes y el menú “Más”</h1>
+    <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+      <fieldset><legend>Quién entra</legend><div class="ops" data-op="quien"><button data-v="usa">Carga tickets</button><button data-v="sin">Sin presupuesto</button><button data-v="paso">Se pasó</button><button data-v="nuevo">Recién llega</button></div></fieldset>
+      <fieldset><legend>Ver</legend><div class="ops"><button id="ver-menu">Abrir el menú</button></div></fieldset>
+      <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
+      <p class="largo">Los montos son un ejemplo. Las promos de banco son las reales de esta semana.</p>
+    </details></section>
+  <div id="tel">
+    <div id="rueda"><section id="ahorro"></section><section class="queda" id="queda"></section>
+      <section id="calendario"><div id="cal" class="quieto-aun" role="group" aria-label="Diciembre"></div></section>
+      <section id="dia" aria-live="polite"></section><div id="pregunta"></div><div id="menos"></div>
+      <p class="cierre-nota" id="nota"></p></div>
+    <nav id="barra" aria-label="Secciones"></nav>
+    <div id="aviso" role="status"></div><div id="velo"></div>
+    <section id="menu" class="sube" role="dialog" aria-modal="true" aria-label="Más" inert></section>
+    <section id="tope" class="sube" role="dialog" aria-modal="true" aria-label="Presupuesto" inert></section>
+    <section id="mostrar" class="sube" role="dialog" aria-modal="true" aria-label="Compartir" inert></section>
+  </div>
+</main>
+<script src="mes.js"></script>
+</body>
+</html>
