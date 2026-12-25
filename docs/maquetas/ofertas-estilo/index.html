@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Ofertas de Changuito</title>
+<meta name="claude:search" content="Maqueta navegable de la pantalla Ofertas de la app Changuito, en tamaño de celular. Se elige el supermercado, aparecen las ofertas de la sucursal más cercana ordenadas por góndola, con estantes y etiquetas de precio, y un mapa para cambiar de sucursal.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+/*
+  Maqueta de Ofertas en una sola pantalla (2026-12-25). No es codigo de la app.
+  Junta lo que hoy son /ofertas, /promos/:rubro, /promos/super/:cadena y el mapa.
+  Elegis el super, ves lo que hay en la sucursal mas cercana, por gondola.
+  Nada se mueve solo: lo unico que se mueve es lo que se toca.
+*/
+:root{color-scheme:light dark;--sale:cubic-bezier(.23,1,.32,1);--hoja:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:#dcd8ec;color:#17142e;font:500 16px/1.4 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1,h2,h3,p{margin:0}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,#5b3df5);outline-offset:2px}
+.cifra{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:.86;white-space:nowrap}
+main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:30px;line-height:1.08;letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+#panel fieldset{border:0;padding:0;margin:0 0 18px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#17142e;font-size:14px;font-weight:700}
+.ops button[aria-pressed=true]{background:#5b3df5;color:#fff}#panel p{font-size:13px;max-width:36ch}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+  --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--hundido:#f0edf9;--marca:#5b3df5;--marca-texto:#4a2de0;--campo:#5b3df5;--pared:#f1eef9;--estante:#d9d3ef;--canto:#b9b0de;--lima:#c8ff4d;--barra:79px;background:var(--papel);color:var(--tinta)}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1d1a35;--marca-texto:#ab9cff;--campo:#4529cf;--pared:#e6e2f4;--estante:#2c2750;--canto:#453d78}
+#rueda{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+#rueda::after{content:"";display:block;height:calc(var(--barra) + 24px)}
+#rueda::-webkit-scrollbar,.desliza::-webkit-scrollbar{display:none}
+.desliza{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+
+/* ---- la cabeza, sobre el violeta como Inicio ---- */
+#cabeza{background:var(--campo);color:#fff;--foco:#fff;padding:8px 0 14px}
+.arriba{display:flex;align-items:center;gap:4px;padding:0 20px 0 10px;min-height:48px}
+.arriba h1{flex:1;font-size:21px;font-weight:800;letter-spacing:-.03em}
+.arriba button{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:700}.arriba .volver{width:44px;justify-content:center}
+#ver-mapa{padding:0 14px 0 11px;border-radius:22px;background:rgb(255 255 255/.17);font-size:15px}
+#supers{position:relative;gap:22px;padding:0 20px}
+#supers button{flex:none;min-width:44px;text-align:center;min-height:46px;font-weight:800;font-size:17px;opacity:.86;transition:opacity .18s}#supers button[aria-pressed=true]{opacity:1}
+#raya{position:absolute;left:0;bottom:5px;height:4px;width:100px;background:currentColor;transform-origin:0 50%;transition:transform .28s cubic-bezier(.77,0,.175,1)}
+#donde{display:flex;align-items:center;gap:8px;width:calc(100% - 40px);margin:4px 20px 10px;min-height:48px;font-weight:700;font-size:15px;line-height:1.25}
+#donde span{flex:1}#donde small{display:block;font-size:13px;font-weight:600}#donde .cifra{font-size:36px;color:var(--lima)}
+#gondolas{gap:4px;padding:0 14px}
+#gondolas button{flex:none;width:82px;display:grid;justify-items:center;gap:3px;font-size:13px;font-weight:700;border-radius:14px;padding:4px 0 6px;transition:transform .14s var(--sale)}#gondolas button:active{transform:scale(.95)}
+#gondolas img{width:74px;height:74px;display:block}
+
+/* ---- al bajar, las gondolas quedan como nombres ---- */
+#fija{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;background:var(--papel);border-bottom:1px solid var(--linea);height:52px;transform:translateY(-102%);transition:transform .24s var(--sale),visibility .24s;visibility:hidden}
+#fija.ve{transform:none;visibility:visible}
+#fija>button{flex:none;display:flex;align-items:center;gap:3px;height:52px;padding:0 8px 0 16px;font-weight:800;border-right:1px solid var(--linea)}#fija>button svg{width:18px;height:18px}
+#nombres{flex:1;height:52px;padding:0 10px}#nombres button{flex:none;height:52px;padding:0 10px;font-size:15px;font-weight:700;color:var(--media);box-shadow:none}
+#nombres [aria-current]{color:var(--marca-texto);box-shadow:inset 0 -4px var(--marca-texto)}
+
+.buscar{display:flex;align-items:center;gap:10px;margin:16px 20px 0;background:var(--hundido);border-radius:14px;padding:0 4px 0 14px;height:52px}
+.buscar input{flex:1;border:0;background:none;font:600 16px Manrope,sans-serif;color:inherit;outline:0;height:100%;-webkit-appearance:none}.buscar input::-webkit-search-cancel-button{display:none}.buscar input::placeholder{color:var(--media);opacity:1}.buscar:focus-within{outline:3px solid var(--marca-texto)}
+.buscar button{width:44px;height:44px;display:grid;place-items:center}.buscar button[hidden]{display:none}
+#banco{display:flex;align-items:center;gap:10px;margin:10px 20px 0;font-size:14px;font-weight:600;color:var(--media)}#banco:empty{display:none}#banco b{color:var(--tinta);font-weight:800}
+
+/* ---- la gondola: el cartel, los estantes y las etiquetas ---- */
+.gondola{scroll-margin-top:52px;padding-top:24px;contain:layout style}
+.cartel{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 20px 10px}
+.cartel h2{font-size:42px;letter-spacing:-.005em;text-transform:uppercase;color:var(--marca-texto)}.cartel span{font-size:14px;font-weight:600;color:var(--media);line-height:1.2;padding-bottom:1px}
+.estantes{display:grid;grid-template-columns:1fr 1fr;list-style:none;margin:0;padding:0}
+.pro{position:relative;display:flex;flex-direction:column}
+.pro .abre{display:flex;flex-direction:column;flex:1;width:100%}
+.lugar-pro{position:relative;display:flex;align-items:flex-end;justify-content:center;height:146px;background:var(--pared);padding:12px 8px 0}
+.lugar-pro img{display:block;max-width:122px;max-height:126px;transition:transform .16s var(--sale);transform-origin:50% 100%}
+.abre:active .lugar-pro img{transform:scale(.95)}
+.suelto{align-self:center;margin-bottom:10px;padding:0 14px;text-align:center;color:#2c6a1c;font-size:38px;text-transform:uppercase}
+.estante{flex:1;display:flex;background:var(--estante);border-top:5px solid var(--canto);padding:0 5px 12px}
+.pro:nth-child(odd) .estante{padding-left:12px}.pro:nth-child(even) .estante{padding-right:12px}
+.etiqueta{flex:1;display:flex;flex-direction:column;background:var(--papel);border-radius:0 0 8px 8px;padding:9px 10px 9px}
+.etiqueta b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:600;line-height:1.28;min-height:2.56em}
+.precio{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:9px}
+.precio .cifra{font-size:37px}.precio .baja{font-size:21px;background:var(--lima);color:#14122b;padding:5px 7px 3px;border-radius:5px}
+.etiqueta small{display:block;margin-top:7px;font-size:12px;line-height:16px;color:var(--media)}
+.suma{position:absolute;right:6px;top:6px;width:44px;height:44px;display:grid;place-items:center}
+.pro:nth-child(even) .suma{right:12px}
+.suma i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#fff;color:#14122b;box-shadow:0 1px 5px rgb(20 10 60/.22);transition:transform .14s var(--sale),background .14s,color .14s}.suma:active i{transform:scale(.88)}
+.suma[aria-pressed=true] i{background:#5b3df5;color:#fff}.suma svg{width:21px;height:21px;stroke-width:2.4}
+.mas{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 40px);margin:12px 20px 0;min-height:48px;border-radius:14px;background:var(--hundido);color:var(--marca-texto);font-weight:800;font-size:15px}
+.mas[hidden]{display:none}.nota{font-size:13px;font-weight:600;color:var(--media);padding:12px 20px 0}
+.vacio{padding:34px 20px 0}.vacio h2{font-size:22px;letter-spacing:-.02em;line-height:1.2;text-wrap:balance;margin-bottom:16px}
+.boton{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:16px;background:var(--marca);color:#fff;font-weight:800;margin-top:10px;transition:transform .14s var(--sale)}.boton:active{transform:scale(.98)}.boton.claro{background:var(--hundido);color:var(--marca-texto)}
+
+/* ---- la barra, la aprobada en terminar-la-compra ---- */
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:absolute;inset:auto 0 0;z-index:3}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}
+#barra [aria-current]{color:var(--marca-texto)}#barra [aria-current] svg{fill:color-mix(in srgb,currentColor 22%,transparent)}
+#barra .centro{color:var(--tinta)}#barra .centro i{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--marca);margin-top:-12px;box-shadow:0 0 0 5px var(--papel)}.centro svg{width:32px;height:32px}
+.centro b{position:absolute;right:-7px;top:-7px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:#ffc83d;color:#14122b;font-size:14px;line-height:26px;text-align:center}.centro b:empty{display:none}
+.vuela{position:absolute;z-index:4;pointer-events:none;left:0;top:0;object-fit:contain}
+
+/* ---- el mapa y la ficha suben desde abajo ---- */
+#velo{position:absolute;inset:0;z-index:5;background:rgb(12 8 34/.55);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}#velo.ve{opacity:1;visibility:visible}
+.sube{position:absolute;inset:auto 0 0;z-index:6;background:var(--papel);border-radius:26px 26px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .34s var(--hoja),visibility .34s;display:flex;flex-direction:column;overflow:hidden}.sube.ve{transform:none;visibility:visible}
+.sube header{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 20px}.sube header h2{flex:1;font-size:20px;letter-spacing:-.02em;line-height:1.2}.cierra{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--hundido)}
+#mapa{top:44px}
+#plano{position:relative;flex:1;min-height:200px;overflow:hidden;background:#ece9f6;touch-action:none;cursor:grab}#tel[data-t=dark] #plano{background:#1a1731}
+#plano canvas{position:absolute;inset:0;width:100%;height:100%}
+#plano p{position:absolute;left:12px;bottom:8px;font-size:12px;font-weight:600;color:var(--media)}
+#cercanas{flex:none;padding:4px 20px 0;max-height:236px;overflow-y:auto}
+.sucu{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;border-bottom:1px solid var(--linea);line-height:1.25}.sucu span{flex:1;font-weight:700;font-size:15px}.sucu small{display:block;font-size:13px;font-weight:600;color:var(--media)}.sucu .cifra{font-size:30px}
+.punto{width:14px;height:14px;border-radius:50%;flex:none}.sucu[aria-pressed=true] span{color:var(--marca-texto)}
+#mapa footer{padding:8px 20px 20px}
+#ficha .cuerpo{padding:0 20px 22px;overflow-y:auto}
+#ficha .foto{display:grid;place-items:end center;height:206px;background:var(--pared);border-bottom:6px solid var(--canto)}#ficha .foto img{display:block;max-width:230px;height:176px;object-fit:contain;object-position:bottom}#ficha .foto .suelto{font-size:76px;margin-bottom:46px}
+#ficha .cierra{position:absolute;right:12px;top:12px;background:#fff;color:#14122b}
+#ficha h2{font-size:21px;line-height:1.2;letter-spacing:-.02em;margin:18px 0 12px;text-wrap:balance}
+#ficha .precio{flex-wrap:wrap;justify-content:flex-start;gap:10px;margin:0}#ficha .precio .cifra{font-size:72px}#ficha .precio .baja{font-size:34px;padding:8px 10px 5px;margin-bottom:2px}#ficha s{font-size:16px;font-weight:600;color:var(--media);line-height:1.1}
+#ficha .cual{display:flex;gap:10px;align-items:center;margin:14px 0 4px;font-weight:700;font-size:15px}#ficha .cual small{display:block;color:var(--media);font-size:13px;font-weight:600}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#17142e;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}#panel details{padding-bottom:1px}
+  #tel{width:100%;height:calc(100dvh - 45px);border-radius:0;box-shadow:none}}
+@media(min-width:761px){#panel summary{display:none}}
+@media(max-width:385px){.etiqueta .precio{gap:3px}.etiqueta .precio .cifra{font-size:33px}.etiqueta .precio .baja{font-size:18px;padding:4px 5px 2px}#supers{gap:16px}.etiqueta{padding:9px 8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="panel">
+    <h1>Ofertas en una sola pantalla</h1>
+    <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+      <fieldset><legend>Quién entra</legend><div class="ops" data-op="quien"><button data-v="tickets">Carga tickets</button><button data-v="nuevo">Recién llega</button></div></fieldset>
+      <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
+      <p class="largo">Ofertas, cantidades y sucursales reales de Almagro, del 24 de diciembre. Los productos son una muestra, y lo que comprás es un ejemplo.</p>
+    </details>
+  </section>
+  <div id="tel">
+    <div id="rueda">
+      <header id="cabeza">
+        <div class="arriba"><button class="volver" aria-label="Volver a Inicio"></button><h1>Ofertas</h1><button id="ver-mapa"></button></div>
+        <div id="supers" class="desliza" role="group" aria-label="Supermercados"></div>
+        <button id="donde"></button>
+        <nav id="gondolas" class="desliza" aria-label="Góndolas"></nav>
+      </header>
+      <label class="buscar"><span id="lupa" style="display:flex"></span><input type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscá en las ofertas" aria-label="Buscar en las ofertas"><button id="borra" aria-label="Borrar" hidden></button></label>
+      <p id="banco"></p>
+      <div id="todo" aria-live="off"></div>
+    </div>
+    <div id="fija" inert><button id="fija-super"></button><nav id="nombres" class="desliza" aria-label="Ir a una góndola"></nav></div>
+    <nav id="barra" aria-label="Secciones"></nav>
+    <div id="velo"></div>
+    <section id="mapa" class="sube" role="dialog" aria-modal="true" aria-labelledby="t-mapa" inert><header><h2 id="t-mapa"></h2><button class="cierra" aria-label="Cerrar"></button></header>
+      <div id="plano"><canvas aria-hidden="true"></canvas><p>Mapa dibujado para la maqueta</p></div><div id="cercanas" role="group" aria-label="Sucursales cercanas"></div><footer><button class="boton"></button></footer></section>
+    <section id="ficha" class="sube" role="dialog" aria-modal="true" aria-label="Producto" inert></section>
+  </div>
+</main>
+<script src="ofertas-datos.js"></script>
+<script src="ofertas-fotos.js"></script>
+<script src="ofertas-gondolas.js"></script>
+<script src="ofertas.js"></script>
+</body>
+</html>
