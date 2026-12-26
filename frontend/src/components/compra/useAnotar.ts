@@ -3,8 +3,8 @@ import { interpretarLista } from "../../api/client";
 import { useLista } from "../../contexto/lista";
 import { anotacionDeRenglones, cuantosEntran, seLeeComoDictado } from "../../utils/dictado";
 import { listarConY } from "../../utils/texto";
+import type { Aviso } from "../../contexto/anotador";
 
-export type Aviso = { texto: string; deshacer?: () => void };
 
 /** Anota lo dictado o pegado (openspec dictar-la-lista): directo, con "Deshacer". */
 export function useAnotar(avisar: (a: Aviso) => void) {

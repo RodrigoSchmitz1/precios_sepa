@@ -55,3 +55,66 @@ export function compraHabitual(gastos: Gasto[], hoy: string): ProductoHabitual[]
     }));
   return habituales.length >= MINIMO_PRODUCTOS_HABITUALES ? habituales : [];
 }
+
+/** Falta cuando ya paso este tanto del tiempo que suele haber entre dos compras. */
+export const PARTE_DEL_CICLO_PARA_FALTAR = 0.8;
+
+export type ProductoQueFalta = ProductoHabitual & { dias: number };
+
+const enDias = (fecha: string) => {
+  const [a, m, d] = fecha.split("-").map(Number);
+  return Date.UTC(a, m - 1, d) / 86_400_000;
+};
+
+/**
+ * "Te estará faltando" (openspec terminar-la-compra): de la compra habitual, lo
+ * que no esta en la lista y ya toca comprar. En un hogar los gastos son los de
+ * toda la casa. Cada cuanto = de la primera a la ultima compra, por las veces
+ * menos una.
+ */
+export function teEstaraFaltando(gastos: Gasto[], hoy: string, enLista: ReadonlySet<string>): ProductoQueFalta[] {
+  const desde = fechaHaceDias(hoy, DIAS_COMPRA_HABITUAL);
+  const fechas = new Map<string, Set<string>>();
+  for (const g of gastos) {
+    if (!esDelSuper(g) || !conProductos(g) || g.fecha < desde || g.fecha > hoy) continue;
+    for (const l of g.lineas) {
+      if (!l.id_producto || l.importe <= 0) continue;
+      fechas.set(l.id_producto, (fechas.get(l.id_producto) ?? new Set()).add(g.fecha));
+    }
+  }
+  return compraHabitual(gastos, hoy).flatMap((p) => {
+    const suyas = [...(fechas.get(p.id_producto) ?? [])].sort();
+    if (enLista.has(p.id_producto) || suyas.length < 2) return [];
+    const cada = (enDias(suyas[suyas.length - 1]) - enDias(suyas[0])) / (suyas.length - 1);
+    const dias = enDias(hoy) - enDias(suyas[suyas.length - 1]);
+    return dias >= cada * PARTE_DEL_CICLO_PARA_FALTAR ? [{ ...p, dias }] : [];
+  });
+}
+
+/** "hace 4 semanas", "ayer": hace cuanto se compro. */
+export function haceCuanto(dias: number): string {
+  if (dias <= 0) return "hoy";
+  if (dias === 1) return "ayer";
+  if (dias < 14) return `hace ${dias} días`;
+  if (dias < 60) return `hace ${Math.round(dias / 7)} semanas`;
+  return `hace ${Math.round(dias / 30)} meses`;
+}
+
+/** Con menos productos reconocidos no se ofrece repetir. */
+export const MINIMO_PARA_REPETIR = 5;
+
+/** Los productos de la ultima compra de super con suficientes reconocidos, o null. */
+export function ultimaCompra(gastos: Gasto[]): { id_producto: string; descripcion: string; cantidad: number }[] | null {
+  const orden = [...gastos].filter((g) => esDelSuper(g) && conProductos(g)).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado ?? 0) - (a.creado ?? 0));
+  for (const g of orden) {
+    const porId = new Map<string, { id_producto: string; descripcion: string; cantidad: number }>();
+    for (const l of g.lineas) {
+      if (!l.id_producto || l.importe <= 0) continue;
+      const p = porId.get(l.id_producto) ?? { id_producto: l.id_producto, descripcion: l.nombre ?? l.descripcion, cantidad: 0 };
+      p.cantidad += Math.max(1, Math.round(l.cantidad));
+      porId.set(l.id_producto, p);
+    }
+    if (porId.size >= MINIMO_PARA_REPETIR) return [...porId.values()];
+  }
+  return null;
+}

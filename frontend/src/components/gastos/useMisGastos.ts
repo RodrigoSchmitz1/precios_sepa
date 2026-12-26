@@ -1,3 +1,4 @@
+import { compraDeEseTicket, EVENTO_GASTOS } from "../../utils/terminarCompra";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../../api/client";
@@ -48,6 +49,14 @@ export function useMisGastos() {
   const [personales, setPersonales] = useState<Gasto[]>(() => leerPersonales());
   const [verMios, setVerMios] = useState(false);
   // Despues de sincronizar (o de una accion del hogar) se vuelve a leer lo guardado.
+  // "Sí, pagué" y "Corregir" guardan desde afuera de esta pagina (openspec terminar-la-compra).
+  useEffect(() => {
+    const releer = () => setGastos(leerGastos());
+    window.addEventListener(EVENTO_GASTOS, releer);
+    return () => window.removeEventListener(EVENTO_GASTOS, releer);
+  }, []);
+  // La compra con total estimado que el ticket recien cargado podria reemplazar.
+  const [reemplaza, setReemplaza] = useState<Gasto | null>(null);
   const [revisionLeida, setRevisionLeida] = useState(revision);
   if (revisionLeida !== revision) {
     setRevisionLeida(revision);
@@ -489,6 +498,7 @@ export function useMisGastos() {
     setMesElegido(mesDe(gasto.fecha));
     setRecienLeido(gasto.origen === "foto" && gasto.lineas.length > 0 ? gasto : null);
     actualizar(nuevos);
+    setReemplaza(compraDeEseTicket(nuevos, gasto));
   };
 
   const avance = presupuesto !== null && !verEjemplo && !mios ? avancePresupuesto(resumen.totalSuper, presupuesto) : null;
@@ -496,6 +506,8 @@ export function useMisGastos() {
   const inflacion = tuInflacion(mostradosSuper, mes);
 
   return {
+    reemplaza,
+    setReemplaza,
     gastos,
     setGastos,
     revisionPuntos,

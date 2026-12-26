@@ -3,7 +3,7 @@ import { useDictado } from "../../contexto/useDictado";
 import Hoja from "../Hoja";
 
 /** "Te escucho": lo que va entendiendo, en grande. Tocar de nuevo o el silencio anotan. */
-export default function Dictado({ onDicho, onCerrar }: { onDicho: (texto: string) => void; onCerrar: () => void }) {
+export default function Dictado({ onDicho, onCerrar, onEscribir }: { onDicho: (texto: string) => void; onCerrar: () => void; onEscribir?: () => void }) {
   const dictado = useDictado(
     useCallback(
       (texto: string) => {
@@ -39,6 +39,11 @@ export default function Dictado({ onDicho, onCerrar }: { onDicho: (texto: string
       >
         {dictado.estado === "escuchando" ? "Listo" : "Probar de nuevo"}
       </button>
+      {dictado.error && onEscribir && (
+        <button type="button" onClick={onEscribir} className="mt-2 w-full min-h-12 text-base font-bold underline underline-offset-2">
+          Escribir lo que falta
+        </button>
+      )}
     </Hoja>
   );
 }

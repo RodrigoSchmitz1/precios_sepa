@@ -218,6 +218,8 @@ export function editarGastoAMano(original: Gasto, cambios: CambiosAMano, ahora =
     total: cambios.total,
     actualizado: ahora,
   };
+  // Corregido a mano, el total deja de ser estimado (openspec terminar-la-compra).
+  delete editado.estimado;
   // Las promos bancarias son del super: un gasto que deja de serlo no guarda ahorro del banco.
   if (!esSuper) delete editado.pago;
   return editado;

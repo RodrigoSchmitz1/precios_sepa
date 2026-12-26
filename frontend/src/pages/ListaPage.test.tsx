@@ -7,13 +7,17 @@ import {
   buscarProductos,
   cotizarLista,
   interpretarLista,
+  llevarAlSuper,
+  pedirParecidos,
   obtenerBasicos, obtenerProducto,
   obtenerPromosBancarias,
   obtenerPromosDeLista,
   obtenerPromosDeProductos,
 } from "../api/client";
 import AvisoDeshacer from "../components/AvisoDeshacer";
+import ProveedorAnotador from "../components/ProveedorAnotador";
 import ProveedorLista from "../components/ProveedorLista";
+import { useAnotador } from "../contexto/anotador";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
 import { reiniciarPromosBancariasParaTests } from "../contexto/usePromosBancarias";
 import type { ItemLista, ProductoComparado, PromoBancaria, PromoCerca, RenglonInterpretado, ResultadoLista } from "../types";
@@ -37,6 +41,7 @@ vi.mock("../api/client", () => ({
   obtenerPromosDeLista: vi.fn(),
   obtenerPromosDeProductos: vi.fn(),
   llevarAlSuper: vi.fn(),
+  pedirParecidos: vi.fn(() => Promise.resolve({ productos: [] })),
   obtenerEstadoGastos: vi.fn(() => Promise.reject(new Error("apagado"))),
 }));
 vi.mock("../utils/gastos", async (original) => ({ ...(await original<object>()), hoyEnArgentina: () => "2026-11-27" }));
@@ -112,6 +117,7 @@ beforeEach(() => {
   vi.mocked(obtenerPromosDeLista).mockResolvedValue({ cadenas: [], poco_informan: [], radio_km: 3 });
   vi.mocked(obtenerPromosBancarias).mockResolvedValue({ promos: [], revisadas_hasta: "2026-11-27" });
   vi.mocked(obtenerBasicos).mockResolvedValue([]);
+  vi.mocked(llevarAlSuper).mockResolvedValue({ cadena: "Dia", sitio: "Día", modo: "carrito", url: "https://dia.example", faltan: [], sin_respuesta: [] });
 });
 afterEach(() => {
   act(() => raiz.unmount());
@@ -136,6 +142,12 @@ const escribir = (input: HTMLInputElement, valor: string) =>
 const filas = () => [...document.querySelectorAll<HTMLElement>("li.ren")].map((li) => (li.textContent ?? "").replace(/[\u00a0\u202f]/g, " "));
 const guardar = (lista: ItemLista[]) => window.localStorage.setItem("changuito.lista.v1", JSON.stringify(lista));
 
+/** El dictado se pide desde el boton del centro de la barra (BarraCelular.test). */
+function DictarDesdeLaBarra() {
+  const { dictar } = useAnotador();
+  return <button type="button" aria-label="Centro de la barra" onClick={dictar} />;
+}
+
 async function mostrar(ruta = "/lista", zona: Zona | null = PALERMO, cuenta: EstadoCuenta | null = null) {
   await act(async () =>
     raiz.render(
@@ -143,9 +155,12 @@ async function mostrar(ruta = "/lista", zona: Zona | null = PALERMO, cuenta: Est
         <ContextoCuenta.Provider value={cuenta ? { ...CUENTA_APAGADA, activo: true, cuenta } : CUENTA_APAGADA}>
           <ContextoZona.Provider value={estadoZona(zona)}>
             <ProveedorLista>
-              <ListaPage />
-              <AvisoDeshacer />
-              <Direccion />
+              <ProveedorAnotador>
+                <ListaPage />
+                <DictarDesdeLaBarra />
+                <AvisoDeshacer />
+                <Direccion />
+              </ProveedorAnotador>
             </ProveedorLista>
           </ContextoZona.Provider>
         </ContextoCuenta.Provider>
@@ -234,7 +249,7 @@ describe("la respuesta", () => {
     expect(texto()).toContain("¿Qué falta en casa?");
     expect(texto()).toContain("Lo que más se lleva");
     expect(texto()).not.toContain("Lo de siempre");
-    expect(boton("Estoy en el súper")).toBeUndefined();
+    expect(boton("Terminar la compra")).toBeUndefined();
     await tocar("Sumar Yerba playadito 1kg");
     expect(leerLista()).toHaveLength(1);
   });
@@ -244,17 +259,18 @@ describe("lo de siempre, quitar y vaciar", () => {
   const conCompraHabitual = () => {
     const lineas = [YERBA, LECHE, AZUCAR].map((p) => ({ id_producto: p.id_producto, nombre: p.nombre, descripcion: p.nombre, cantidad: p.cantidad, importe: 100, precio_unitario: 100 }));
     const gasto = (id: string, fecha: string) => ({ id, origen: "online", cadena: "Día", fecha, total: 300, lineas, descuentos: [], creado: 1, cadenas_sepa: [] });
-    window.localStorage.setItem("changuito.gastos.v1", JSON.stringify([gasto("a", "2026-11-10"), gasto("b", "2026-11-20")]));
+    window.localStorage.setItem("changuito.gastos.v1", JSON.stringify([gasto("a", "2026-11-05"), gasto("b", "2026-11-15")]));
   };
 
   it("ofrece lo habitual que no está y lo suma junto, con Deshacer", async () => {
     conCompraHabitual();
     guardar([YERBA]);
     await mostrar();
-    expect(texto()).toContain("Lo de siempre");
+    expect(texto()).toContain("Te estará faltando");
+    expect(texto()).toContain("hace 12 días");
     await tocar("Sumar los 2");
     expect(leerLista().map((i) => [i.id_producto, i.cantidad]).sort()).toEqual([["1", 1], ["2", 2], ["3", 1]]);
-    expect(texto()).not.toContain("Lo de siempre");
+    expect(texto()).not.toContain("Te estará faltando");
     await tocar("Deshacer");
     expect(leerLista()).toHaveLength(1);
   });
@@ -331,11 +347,11 @@ describe("¿Dónde la comprás?", () => {
     expect(boton("En dos")).toBeUndefined();
   });
 
-  it("trae el total con promos cerca, lo online y con qué precios se hizo", async () => {
+  it("trae el total con promos cerca y con qué precios se hizo; pedirla está en «Terminar la compra»", async () => {
     guardar([YERBA]);
     await mostrar();
     await tocar("Te conviene Día");
-    expect(texto()).toContain("Llevá tu compra a Día");
+    expect(texto()).not.toContain("Llevá tu compra");
     expect(texto()).toContain("Precio de lista de cada cadena");
   });
 });
@@ -495,7 +511,7 @@ describe("buscar", () => {
 });
 
 describe("dictar", () => {
-  it("sin reconocimiento de voz no hay micrófono", async () => {
+  it("el micrófono ya no está al lado del campo: es el botón del centro", async () => {
     await mostrar();
     expect(boton("Dictar lo que falta")).toBeUndefined();
   });
@@ -522,7 +538,7 @@ describe("dictar", () => {
     (window as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = VozFalsa;
     vi.mocked(interpretarLista).mockResolvedValue([{ texto: "dos leches", busqueda: "leches", cantidad: 2, candidatos: [producto("2", "LECHE 1L", "Leche")] }]);
     await mostrar();
-    await tocar("Dictar lo que falta");
+    await tocar("Centro de la barra");
     await act(async () => voz.actual!.onresult?.({ results: [{ isFinal: true, 0: { transcript: "dos leches" }, length: 1 }] }));
     expect(texto()).toContain("dos leches");
     await tocar("Listo");
@@ -539,7 +555,9 @@ describe("en el súper", () => {
   it("por góndola con lo frío al final; tachar suma y atrás no pierde lo tachado", async () => {
     guardar([LECHE, YERBA, AZUCAR]);
     await mostrar();
-    await tocar("Estoy en el súper");
+    await tocar("Terminar la compra");
+    await tocar("Voy yo");
+    await esperar(50);
     expect(ubicacion).toBe("/lista?super=1");
     expect([...document.querySelectorAll("h2.gondola")].map((h) => h.textContent)).toEqual(["Almacén", "Heladera"]);
     await act(async () => casilla("Leche").click());
@@ -668,5 +686,184 @@ describe("una lista que llega por link", () => {
     await esperar(100);
     expect(ubicacion).toBe("/lista");
     expect(leerLista()).toMatchObject([{ id_producto: "7790000000001", cantidad: 2 }]);
+  });
+});
+
+/* Terminar la compra (openspec terminar-la-compra). */
+const HOGAR: EstadoCuenta = {
+  uid: "ro",
+  nombre: "Rodrigo",
+  espacio: "h_1",
+  espacio_personal: "p_ro",
+  hogar: { id: "h_1", miembros: [{ uid: "ro", nombre: "Rodrigo" }, { uid: "so", nombre: "Sofía" }, { uid: "ex", nombre: "Beto", ex: true }] },
+  ultima_version: 0,
+  ultima_vez: null,
+  estudios: { acepta: false, version: null, fecha: null, vigente: false },
+  version_texto_estudios: "x",
+};
+const enSitio = (cadena: string) => ({
+  cadena,
+  sitio: cadena === "Dia" ? "Día" : "Carrefour",
+  modo: "carrito" as const,
+  url: `https://${cadena}.example`,
+  faltan: [],
+  sin_respuesta: [],
+  envio: { precio: cadena === "Dia" ? 4999 : 3990 },
+  retiro: cadena === "Dia" ? { lugar: "Almagro", km: 0.5, precio: 799 } : null,
+});
+const link = () => document.querySelector<HTMLAnchorElement>('[role="dialog"] a.boton')!;
+const volverAlTelefono = () => act(async () => void window.dispatchEvent(new Event("focus")));
+const pagarRetiro = async () => {
+  await tocar("Terminar la compra");
+  await esperar(100);
+  await tocar("La retiro");
+  link().addEventListener("click", (e) => e.preventDefault());
+  await act(async () => link().click());
+  await volverAlTelefono();
+};
+
+describe("¿Cómo la terminás?", () => {
+  beforeEach(() => vi.mocked(llevarAlSuper).mockImplementation(async (cadena) => enSitio(cadena)));
+
+  it("las tres salidas, cada una con su súper y el total con el costo", async () => {
+    guardar([YERBA]);
+    await mostrar();
+    await tocar("Terminar la compra");
+    await esperar(100);
+    expect(texto()).toContain("La retiro$ 4.399en Día");
+    expect(texto()).toContain("Me la traen$ 7.990de Carrefour");
+    expect(texto()).toContain("Voy yo$ 3.600a Día");
+    expect(llevarAlSuper).toHaveBeenCalledWith("Dia", [{ id_producto: "1", cantidad: 1 }], { latitud: -34.58, longitud: -58.42 });
+  });
+
+  it("si nadie retira, no ofrece retirar; y sin zona, solo ir", async () => {
+    vi.mocked(llevarAlSuper).mockImplementation(async (cadena) => ({ ...enSitio(cadena), retiro: null }));
+    guardar([YERBA]);
+    await mostrar();
+    await tocar("Terminar la compra");
+    await esperar(100);
+    expect(boton("La retiro")).toBeUndefined();
+    expect(boton("Me la traen")).toBeDefined();
+    act(() => raiz.unmount());
+    raiz = createRoot(contenedor);
+    vi.mocked(llevarAlSuper).mockClear();
+    await mostrar("/lista", null);
+    await tocar("Terminar la compra");
+    expect(boton("Me la traen")).toBeUndefined();
+    expect(boton("Voy yo")).toBeDefined();
+    expect(llevarAlSuper).not.toHaveBeenCalled();
+  });
+
+  it("sin conexión deja ir y lo dice", async () => {
+    const red = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    guardar([YERBA]);
+    await mostrar();
+    await tocar("Terminar la compra");
+    expect(texto()).toContain("Para pedirla hace falta internet");
+    expect(boton("Voy yo")).toBeDefined();
+    red.mockRestore();
+  });
+
+  it("al volver pregunta si pagó; «Sí» guarda un gasto estimado y saca lo llevado", async () => {
+    guardar([YERBA]);
+    await mostrar();
+    await pagarRetiro();
+    expect(texto()).toContain("¿Ya pagaste en Día?");
+    await tocar("Sí, pagué");
+    expect(leerGastos()).toMatchObject([{ total: 4399, estimado: true, origen: "online", cadena: "Día" }]);
+    expect(leerLista()).toEqual([]);
+    expect(texto()).toContain("Guardada en Gastos: $ 4.399");
+    expect(texto()).toContain("Retirás en Día");
+    await tocar("Ya la tengo");
+    expect(texto()).not.toContain("Retirás en Día");
+    await tocar("Deshacer");
+    expect(texto()).toContain("Retirás en Día");
+  });
+
+  it("«Todavía no» deja la lista y «Ya pagué» la confirma después", async () => {
+    guardar([YERBA]);
+    await mostrar();
+    await pagarRetiro();
+    await tocar("Todavía no");
+    expect(texto()).toContain("Sin pagar en Día");
+    expect(leerGastos()).toEqual([]);
+    expect(leerLista()).toHaveLength(1);
+    await tocar("Ya pagué");
+    expect(leerGastos()).toHaveLength(1);
+  });
+
+  it("a los 4 días ya no pregunta", async () => {
+    window.localStorage.setItem(
+      "changuito.compra-online.v1",
+      JSON.stringify({ cadena: "Día", sitio: "Día", cadenas_sepa: ["Dia"], total: 100, items: [], llevada: Date.now() - 4 * 86_400_000 }),
+    );
+    guardar([YERBA]);
+    await mostrar();
+    expect(texto()).not.toContain("¿Ya pagaste");
+  });
+});
+
+describe("en un hogar", () => {
+  it("dice quién la está haciendo, antes de elegir también, y quién pidió cada cosa", async () => {
+    window.localStorage.setItem("changuito.compras.v1", JSON.stringify([{ id: "x", sitio: "Día", modo: "traen", estado: "en_curso", de: "so", desde: Date.now() }]));
+    guardar([{ ...YERBA, autor: "so" }, { ...LECHE, autor: "ro" }, { ...AZUCAR, autor: "ex" }]);
+    await mostrar("/lista", PALERMO, HOGAR);
+    expect(texto()).toContain("Sofía la está pidiendo en Día");
+    const [azucar, leche, yerba] = filas();
+    expect(yerba).toContain("· Sofía");
+    expect(leche).not.toContain("Rodrigo");
+    expect(azucar).not.toContain("Beto");
+    await tocar("Terminar la compra");
+    expect(texto()).toContain("Ojo: Sofía la está pidiendo en Día.");
+  });
+});
+
+describe("repetir y bajar el total", () => {
+  const compra = (ids: string[]) => ({
+    id: "g",
+    origen: "online",
+    cadena: "Día",
+    fecha: "2026-11-25",
+    total: 100,
+    descuentos: [],
+    creado: 1,
+    cadenas_sepa: [],
+    lineas: ids.map((id) => ({ id_producto: id, nombre: `P${id}`, descripcion: `P${id}`, cantidad: 1, importe: 20, precio_unitario: 20 })),
+  });
+
+  it("con la lista vacía repite la última compra, y se deshace", async () => {
+    window.localStorage.setItem("changuito.gastos.v1", JSON.stringify([compra(["1", "2", "3", "4", "5"])]));
+    await mostrar();
+    await tocar("Repetir la última compra");
+    expect(leerLista()).toHaveLength(5);
+    await tocar("Deshacer");
+    expect(leerLista()).toEqual([]);
+  });
+
+  it("sin compras guardadas no lo ofrece", async () => {
+    await mostrar();
+    expect(boton("Repetir la última compra")).toBeUndefined();
+  });
+
+  it("cambia solo lo marcado, se deshace y lo destildado no insiste", async () => {
+    const parecido = (id: string, precio: number) => [{ id_producto: id, nombre: `Otra ${id}`, marca: null, categoria: null, precios: { Día: precio } }];
+    vi.mocked(pedirParecidos).mockResolvedValue({
+      productos: [
+        { id_producto: "1", precios: { Día: 3600 }, parecidos: parecido("10", 3000) },
+        { id_producto: "2", precios: { Día: 1500 }, parecidos: parecido("20", 1100) },
+      ],
+    });
+    guardar([YERBA, LECHE]);
+    await mostrar();
+    await esperar(400);
+    expect(texto()).toContain("$ 1.400menos cambiando 2 productos");
+    await tocar("menos cambiando");
+    const casillas = [...document.querySelectorAll<HTMLInputElement>('[role="dialog"] input[type="checkbox"]')];
+    await act(async () => casillas[1].click());
+    await tocar("Cambiar el marcado");
+    expect(leerLista().map((i) => i.id_producto)).toEqual(["1", "20"]);
+    expect(texto()).not.toContain("menos cambiando");
+    await tocar("Deshacer");
+    expect(leerLista().map((i) => i.id_producto)).toEqual(["1", "2"]);
   });
 });

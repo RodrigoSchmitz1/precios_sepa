@@ -375,6 +375,51 @@ class TestListaCompartida(Base):
         self.assertNotIn("so", [x["editado_por"] for x in registros])
 
 
+class TestCompraDelHogar(Base):
+    """El registro `compra` (openspec terminar-la-compra)."""
+
+    def compra(self, n=1, **datos):
+        d = {"id": f"k{n}", "sitio": "Día", "modo": "retira", "estado": "en_curso", "de": "ro", "desde": 1_000, **datos}
+        return {"id": f"c-{d['id']}", "tipo": "compra", "datos": d}
+
+    def test_los_dos_la_ven_y_cualquiera_la_cierra(self):
+        h_ = self.hogar_de_dos()
+        self.assertEqual(self.subir("ro", h_, self.compra(estado="pagada")).status_code, 200)
+        vistas = [r for r in self.cambios("so", h_).json()["registros"] if r["tipo"] == "compra"]
+        self.assertEqual(vistas[0]["datos"]["estado"], "pagada")
+        self.assertEqual(self.subir("so", h_, {"id": "c-k1", "tipo": "compra", "borrado": True}).status_code, 200)
+        self.assertEqual(self.al.get("espacios", h_)["compras"], 0)
+
+    def test_formato(self):
+        h_ = self.hogar_de_dos()
+        malas = (self.compra(modo="volando"), self.compra(estado="lista"), self.compra(de="intruso"),
+                 self.compra(total=5), self.compra(sitio=""), {**self.compra(), "id": "c-otro"})
+        for mala in malas:
+            self.assertEqual(self.subir("ro", h_, mala).status_code, 422, mala)
+
+    def test_quien_no_es_miembro_no_la_lee_ni_la_escribe(self):
+        h_ = self.hogar_de_dos()
+        self.subir("ro", h_, self.compra())
+        self.assertEqual(self.cambios("ca", h_).status_code, 403)
+        self.assertEqual(self.subir("ca", h_, self.compra(2)).status_code, 403)
+
+    def test_hasta_diez_y_el_resto_de_la_tanda_entra(self):
+        h_ = self.hogar_de_dos()
+        r = self.subir("ro", h_, *[self.compra(n) for n in range(11)], reg(gasto("g1"))).json()
+        self.assertEqual(r["rechazados"], ["c-k10"])
+        self.assertEqual(r["aceptados"], 11)
+        self.assertIn("10 compras", r["mensaje"])
+
+    def test_borrar_la_cuenta_no_deja_su_uid(self):
+        h_ = self.hogar_de_dos()
+        self.subir("ro", h_, self.compra(1, de="so"))  # la cargo otro: queda, sin el uid
+        self.subir("so", h_, self.compra(2, de="so"))  # la cargo ella: se borra
+        espacio.quitar_por_borrado(self.al, h_, "so")
+        filas = dict(self.al.query(f"espacios/{h_}/registros"))
+        self.assertEqual(filas["c-k1"]["datos"]["de"], "ex_1")
+        self.assertTrue(filas["c-k2"]["borrado"])
+
+
 class TestHogar(Base):
     def test_crear_con_lo_anterior_queda_pagado_por_quien_lo_cargo(self):
         self.entrar("ro")

@@ -40,7 +40,7 @@ DIAS_PARA_TODO_DE_NUEVO = 85
 DIAS_INVITACION = 7
 # Mis comidas (openspec comidas-en-la-cuenta): van solo al espacio personal.
 TIPOS_COMIDAS = {"comidas_dia", "comidas_metas", "producto_propio", "comida_guardada", "comidas_porciones", "peso", "actividad", "perfil_fitness", "ayudante"}
-TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "fundador"} | TIPOS_COMIDAS
+TIPOS_DEL_TELEFONO = {"gasto", "pago_entre_miembros", "rubros", "fijos", "item_lista", "compra", "fundador"} | TIPOS_COMIDAS
 CUENTAN_PARA_EL_TOPE = {"gasto", "pago_entre_miembros"}
 TANDA_COPIA = 400  # Firestore acepta 500 escrituras por transaccion
 
@@ -179,6 +179,23 @@ def _item_lista_valido(d: dict, id_reg: str) -> bool:
         and (d.get("pedido") is None or _texto(d["pedido"], 60))
         and isinstance(d.get("tachado"), bool)
         and _numero(d.get("orden"), 0, 1e14)
+    )
+
+
+CAMPOS_COMPRA = {"id", "sitio", "modo", "estado", "de", "desde"}
+
+
+def _compra_valida(d: dict, id_reg: str, conocidos: set[str] | None) -> bool:
+    """Una compra empezada o por retirar (openspec terminar-la-compra): sin
+    productos ni montos, que ya estan en la lista y en el gasto."""
+    return (
+        set(d) == CAMPOS_COMPRA
+        and isinstance(d["id"], str) and bool(_ID.match(d["id"])) and id_reg == f"c-{d['id']}"
+        and _texto(d["sitio"], 40, vacio=False)
+        and d["modo"] in ("retira", "traen", "voy")
+        and d["estado"] in ("en_curso", "pagada")
+        and _uid_valido(d["de"], conocidos)
+        and _numero(d["desde"], 0, 1e14)
     )
 
 
@@ -429,6 +446,7 @@ def validar_registro(r, conocidos: set[str] | None) -> tuple[str, str, dict | No
         else _pago_valido(datos, id_reg, conocidos) if tipo == "pago_entre_miembros"
         else _fijos_validos(datos, id_reg, conocidos) if tipo == "fijos"
         else _item_lista_valido(datos, id_reg) if tipo == "item_lista"
+        else _compra_valida(datos, id_reg, conocidos) if tipo == "compra"
         else _fundador_valido(datos, id_reg) if tipo == "fundador"
         else _comidas_dia_valido(datos, id_reg) if tipo == "comidas_dia"
         else _comidas_metas_validas(datos, id_reg) if tipo == "comidas_metas"
@@ -463,6 +481,10 @@ def _en_lista(reg: dict | None) -> bool:
     return bool(reg) and not reg.get("borrado") and reg.get("tipo") == "item_lista"
 
 
+def _es_compra(reg: dict | None) -> bool:
+    return bool(reg) and not reg.get("borrado") and reg.get("tipo") == "compra"
+
+
 def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, bool]], autor: str, exigir_miembro: str | None = None,
              rechazados: list[str] | None = None) -> int:
     """Escribe registros con la version siguiente, en una transaccion. Devuelve la version final.
@@ -487,6 +509,7 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
         escrituras = []
         en_lista = esp.get("items_lista", 0)
         en_comidas = esp.get("registros_comidas", 0)
+        compras = esp.get("compras", 0)
         afuera = []
         for id_reg, tipo, datos, borrado in cambios:
             anterior = anteriores[id_reg]
@@ -505,8 +528,13 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
             if suma_comidas > 0 and en_comidas >= c.TOPES["registros_comidas_por_espacio"]["valor"]:
                 afuera.append(id_reg)
                 continue
+            suma_compras = int(_es_compra(nuevo)) - int(_es_compra(anterior))
+            if suma_compras > 0 and compras >= c.TOPES["compras_por_espacio"]["valor"]:
+                afuera.append(id_reg)
+                continue
             en_lista += suma
             en_comidas += suma_comidas
+            compras += suma_compras
             vivos += int(_vivo(nuevo)) - int(_vivo(anterior))
             anteriores[id_reg] = nuevo
             version += 1
@@ -517,7 +545,7 @@ def escribir(al, id_espacio: str, cambios: list[tuple[str, str, dict | None, boo
         for id_reg, nuevo in escrituras:
             t.set(_registros(id_espacio), id_reg, nuevo)
         if escrituras:
-            esp.update(version=version, registros=vivos, items_lista=en_lista, registros_comidas=en_comidas)
+            esp.update(version=version, registros=vivos, items_lista=en_lista, registros_comidas=en_comidas, compras=compras)
             t.set("espacios", id_espacio, esp)
         if rechazados is not None:
             rechazados[:] = afuera  # la transaccion puede reintentarse
@@ -615,8 +643,9 @@ def subir(espacio: str = Body(...), registros: list = Body(...), p: Persona = De
     purga.quizas(al, espacio)
     respuesta = {"version": version, "aceptados": len(cambios) - len(rechazados)}
     if rechazados:
-        de_comidas = {i for i, tipo, *_ in cambios if tipo in TIPOS_COMIDAS}
-        tope = "registros_comidas_por_espacio" if any(i in de_comidas for i in rechazados) else "items_lista_por_espacio"
+        tipos = {tipo for i, tipo, *_ in cambios if i in set(rechazados)}
+        tope = ("registros_comidas_por_espacio" if tipos & TIPOS_COMIDAS
+                else "compras_por_espacio" if tipos == {"compra"} else "items_lista_por_espacio")
         respuesta.update(rechazados=rechazados, mensaje=c.TOPES[tope]["mensaje"])
     return respuesta
 

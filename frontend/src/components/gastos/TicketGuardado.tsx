@@ -107,6 +107,7 @@ export default function TicketGuardado({
               ? "a mano"
               : `${gasto.lineas.length} ${gasto.lineas.length === 1 ? "producto" : "productos"} · ${gasto.origen === "online" ? "compra online" : "ticket"}`}
             {gasto.pago && ` · ${gasto.pago.entidad}`}
+            {gasto.estimado && " · total estimado"}
           </span>
           {miembros && textoQuienPago(gasto, miembros) && <span className={`block text-[13px] font-semibold ${suave}`}>{textoQuienPago(gasto, miembros)}</span>}
           {gasto.solo_en_telefono && (

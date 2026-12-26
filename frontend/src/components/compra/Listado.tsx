@@ -1,4 +1,5 @@
 import { Minus, Plus, X } from "lucide-react";
+import { useCuenta } from "../../contexto/cuenta";
 import { useLista } from "../../contexto/lista";
 import type { ItemLista } from "../../types";
 import { fechaCorta, formatearPesos } from "../../utils/formato";
@@ -35,6 +36,10 @@ export function MasMenos({ item }: { item: ItemLista }) {
 /** El renglon de la lista: precio donde se compra y, debajo, solo si conviene, la promo o donde sale menos. */
 export default function Listado({ plan, onFicha }: { plan: Plan; onFicha: (id: string) => void }) {
   const { lista } = useLista();
+  const { cuenta } = useCuenta();
+  // En un hogar, quien pidio lo que no pedi yo (openspec terminar-la-compra).
+  const pidio = (autor?: string) =>
+    autor && autor !== cuenta?.uid ? cuenta?.hogar?.miembros.find((m) => m.uid === autor && !m.ex)?.nombre : undefined;
   return (
     <ul>
       {[...lista].reverse().map((item) => {
@@ -52,7 +57,11 @@ export default function Listado({ plan, onFicha }: { plan: Plan; onFicha: (id: s
               <span className="datos">
                 {item.pedido && <small>{item.pedido}</small>}
                 <b>{item.nombre}</b>
-                {donde && <small>{precio !== undefined ? formatearPesos(precio * item.cantidad) : `No está en ${donde}`}</small>}
+                {(donde || pidio(item.autor)) && (
+                  <small>
+                    {[donde && (precio !== undefined ? formatearPesos(precio * item.cantidad) : `No está en ${donde}`), pidio(item.autor)].filter(Boolean).join(" · ")}
+                  </small>
+                )}
                 {promo ? (
                   <small className="promo">
                     En {promo.cadena}, {formatearPesos(promo.precio_promo)}

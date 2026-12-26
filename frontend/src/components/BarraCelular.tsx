@@ -1,26 +1,14 @@
 import { NavLink, Link, useLocation } from "react-router";
-import { useLista } from "../contexto/lista";
 import { usePunto } from "../utils/punto";
 import { useBienvenida } from "../utils/bienvenida";
-import { BARRA_CELULAR, esParteDe, RUTA_CARGAR_TICKET } from "../utils/secciones";
+import { barraCelular, esParteDe, RUTA_CARGAR_TICKET, type Seccion as DatosSeccion } from "../utils/secciones";
+import { COMUNIDAD_VISIBLE } from "../utils/comunidad";
+import { useBotonCentral } from "./useBotonCentral";
+import LogoChango from "./LogoChango";
 import { useFotosActivas } from "../contexto/useFotosActivas";
 import { vibrar } from "../utils/app/vibrar";
-import { ScanLine, type LucideIcon } from "lucide-react";
+import { Keyboard, Mic, type LucideIcon } from "lucide-react";
 import Icono from "./Icono";
-
-/** El numero de productos de la lista, sobre el icono de "Mi compra". */
-function ContadorLista() {
-  const { lista } = useLista();
-  if (lista.length === 0) return null;
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-ahorro text-white text-[11px] font-bold leading-5 text-center numero"
-    >
-      {lista.length}
-    </span>
-  );
-}
 
 /* Hay una oferta nueva de una marca seguida. */
 function Punto() {
@@ -43,9 +31,20 @@ function Lugar({ icono, activo, children }: { icono: LucideIcon; activo: boolean
 
 const CLASE_BOTON = "flex flex-col items-center justify-end gap-0.5 min-h-14 w-full pt-1.5 pb-2 text-xs font-bold transition-[color,scale] duration-[140ms] ease-[var(--sale)] active:scale-95";
 
-function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
+function Seccion({ seccion, barra }: { seccion: DatosSeccion; barra: DatosSeccion[] }) {
   const { pathname } = useLocation();
-  const parte = esParteDe(pathname, seccion.ruta);
+  const parte = esParteDe(pathname, seccion.ruta, barra);
+  // Escanear abre una accion, no una pantalla: nunca queda marcado.
+  if (seccion.ruta === RUTA_CARGAR_TICKET) {
+    return (
+      <li>
+        <Link to={seccion.ruta} viewTransition onClick={() => void vibrar()} className={`${CLASE_BOTON} text-tinta-media`}>
+          <Lugar icono={seccion.icono} activo={false} />
+          {seccion.corto}
+        </Link>
+      </li>
+    );
+  }
   return (
     <li>
       <NavLink
@@ -59,7 +58,6 @@ function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
           return (
             <>
               <Lugar icono={seccion.icono} activo={isActive}>
-                {seccion.ruta === "/lista" && <ContadorLista />}
                 {seccion.ruta === "/comunidad" && <Punto />}
               </Lugar>
               {seccion.corto}
@@ -71,45 +69,64 @@ function Seccion({ seccion }: { seccion: (typeof BARRA_CELULAR)[number] }) {
   );
 }
 
+/* El centro: el logo con cuantos productos hay; en Mi compra, dictar o anotar. */
+function Central() {
+  const { pathname } = useLocation();
+  const { modo, nombre, lectura, cuantos, toques } = useBotonCentral();
+  const activo = modo !== "compra" || esParteDe(pathname, "/lista");
+  const clase = `${CLASE_BOTON} select-none [-webkit-touch-callout:none] touch-manipulation ${activo ? "text-marca" : "text-tinta"}`;
+  // En "Mi compra" el nombre se arma con lo que se ve ("Mi compra, 5 productos"),
+  // sin aria-label: asi lo escrito siempre es parte del nombre del boton. El texto
+  // va primero en el documento y debajo en la pantalla.
+  const dibujo = (
+    <>
+      <span className="order-last" aria-hidden={modo === "compra" ? undefined : true}>
+        {nombre}
+      </span>
+      {modo === "compra" && <span className="sr-only">, </span>}
+      <span className="relative -mt-5 grid place-items-center size-[58px] rounded-[19px] fondo-marca text-white ring-[5px] ring-papel">
+        {modo === "compra" ? <LogoChango tam={30} /> : <Icono de={modo === "dictar" ? Mic : Keyboard} tam={28} />}
+        {modo === "compra" && cuantos > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 min-w-6 h-6 px-1 rounded-full bg-ahorro text-white text-xs font-bold leading-6 text-center numero ring-2 ring-papel">
+            {cuantos}
+          </span>
+        )}
+      </span>
+      {modo === "compra" && <span className="sr-only">{cuantos === 0 ? "sin productos" : cuantos === 1 ? " producto" : " productos"}</span>}
+    </>
+  );
+  return (
+    <li>
+      {modo === "compra" ? (
+        <Link to="/lista" viewTransition draggable={false} className={clase} {...toques}>
+          {dibujo}
+        </Link>
+      ) : (
+        <button type="button" aria-label={lectura} className={clase} {...toques}>
+          {dibujo}
+        </button>
+      )}
+    </li>
+  );
+}
+
 /*
   En el celular, las secciones van en una barra fija abajo, como en una app
-  (2026-10-14). Desde app-para-el-usuario: dos secciones, el boton de cargar un
-  ticket en el centro y dos secciones mas. "Mas" esta arriba a la derecha
-  (MenuMas). Por encima del mapa: los controles de Leaflet llegan a z-index 1000.
+  (2026-10-14): dos secciones, Mi compra en el centro y dos mas (openspec
+  terminar-la-compra). "Mas" esta arriba a la derecha (MenuMas). Por encima del
+  mapa: los controles de Leaflet llegan a z-index 1000.
 */
 export default function BarraCelular() {
-  const izquierda = BARRA_CELULAR.slice(0, 2);
-  const derecha = BARRA_CELULAR.slice(2);
-  // Con la lectura de fotos apagada, el boton no promete una camara (arreglos-del-consejo).
-  const fotos = useFotosActivas();
+  // Con la lectura de fotos apagada no se promete una camara (arreglos-del-consejo).
+  const barra = barraCelular(COMUNIDAD_VISIBLE, useFotosActivas());
   const oculta = useBienvenida() === "tapa";
   return (
     <nav
       aria-label="Secciones"
       className={`sm:hidden fixed bottom-0 inset-x-0 z-[1300] bg-papel border-t border-linea pb-[env(safe-area-inset-bottom)] transition-[translate,visibility] duration-300 ease-[var(--sale)] motion-reduce:transition-none ${oculta ? "invisible translate-y-full" : ""}`}
     >
-      <ul className={`grid items-end ${fotos ? "grid-cols-[1fr_1fr_84px_1fr_1fr]" : "grid-cols-4"}`}>
-        {izquierda.map((s) => (
-          <Seccion key={s.ruta} seccion={s} />
-        ))}
-        {/* El boton del medio es para escanear el ticket, que es lo principal. Anotar a mano vive en
-            Mis gastos y en Fitness; sin lectura de fotos no hay nada que escanear y no se muestra. */}
-        {fotos && (
-          <li>
-            <Link to={RUTA_CARGAR_TICKET} viewTransition onClick={() => void vibrar()} className={`${CLASE_BOTON} text-tinta`}>
-              <span
-                aria-hidden="true"
-                className="-mt-5 grid place-items-center size-[62px] rounded-[20px] fondo-marca text-white ring-[5px] ring-papel"
-              >
-                <Icono de={ScanLine} tam={30} />
-              </span>
-              Escanear
-            </Link>
-          </li>
-        )}
-        {derecha.map((s) => (
-          <Seccion key={s.ruta} seccion={s} />
-        ))}
+      <ul className="grid items-end grid-cols-[1fr_1fr_84px_1fr_1fr]">
+        {barra.map((s) => (s.ruta === "/lista" ? <Central key={s.ruta} /> : <Seccion key={s.ruta} seccion={s} barra={barra} />))}
       </ul>
     </nav>
   );

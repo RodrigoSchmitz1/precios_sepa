@@ -3742,3 +3742,27 @@ Pantallas (mismo change). La demostración con datos inventados quedó aparte, e
 Tono (25-12): Rodrigo pidió Comunidad menos animada que Fitness (un 5 de 10 contra un 10). Colores de envase apagados, sin reflector, rebotes, fotos inclinadas ni borde de calcomanía. La maqueta `marcas.html` quedó más viva que la app.
 
 Medido y pendiente: al bajar 240 marcas no hay cuadros de más de 50 ms sin frenar la CPU; frenada 4 o 6 veces en el Chromium sin pantalla sí los hay, con mediciones que varían mucho entre corridas y el tiempo en el dibujado, no en JavaScript. Falta medirlo en un teléfono de gama baja antes de prender (tarea 5.2).
+
+## 2026-12-25 — Terminar la compra (openspec terminar-la-compra)
+
+La maqueta de referencia es `docs/maquetas/compra-estilo/index.html`.
+
+**La barra nueva.** Inicio, Gastos, Mi compra, Fitness y Comunidad (o Escanear, o Tarjetas, según lo que esté prendido). Mi compra va en el medio porque es lo que se usa: estando ahí, el botón dicta, y mantenerlo apretado dicta desde cualquier pantalla. Con la lista armada hay un solo botón, "Terminar la compra", con tres salidas: "La retiro", "Me la traen" y "Voy yo". Contado en el recorrido automático: 3 toques hasta la web del súper y 1 para dejar la compra guardada.
+
+**El retiro se confirma simulando, no se supone.** La web del súper solo dice que hay retiro si se simula con la dirección del punto. Se prueban hasta 8 puntos, de cerca a lejos y a no más de 10 km: en Almagro, Día recién lo confirma en el quinto. El precio es la suma por producto (así cobra Día) más la franja más barata (así cobran Carrefour y ChangoMás). Si no contesta en 6 s, esa salida no se ofrece y el carrito se arma igual. Probado el 25-12 contra las webs, entre 0,5 y 3,5 s:
+
+| Zona | Súper | Envío | Retiro |
+|---|---|---|---|
+| Almagro | Día | $4.999 | $799, a 0,5 km |
+| Almagro | ChangoMás | $3.999 | $1.000, a 8,9 km |
+| Almagro | Carrefour | $3.990 | no |
+| Mar del Plata | Carrefour | $3.990 | $0 |
+| Mar del Plata | Día | no | $799 |
+| Jujuy | Comodín | $6.000 | $0 |
+| Tres Isletas (Chaco) | ninguno | no | no |
+
+**El total es estimado y lo dice.** La app no ve el pago: pregunta "¿Ya pagaste?", guarda el gasto con la marca "estimado" y deja corregirlo. Si después se carga el ticket de esa compra, pregunta si es la misma para no contarla dos veces.
+
+**Qué es "parecido" para bajar el total.** `api/parecidos.py`: misma categoría y unidad, tamaño a no más de 10 %, el mismo tipo de producto y las mismas palabras que lo cambian (light, sin TACC, sabor, talle). Si no se puede saber qué es, no se propone nada: prefiere callarse. Se propone desde $200 y 5 % de ahorro, hasta 5 cambios, y lo que se destilda no se vuelve a proponer. Sale del índice en memoria, sin consultas. Revisado a mano en tandas de 100 con datos reales, alrededor de 97 quedaban bien; las últimas palabras agregadas no se volvieron a muestrear.
+
+**Sin probar:** en un teléfono real (en Safari, dictar desde "mantener apretado" puede pedir un toque) y el carrito en Carrefour con una sesión ya iniciada.

@@ -3,7 +3,8 @@
   local: cuentas de prueba en memoria. Lista en vivo, quien pago y "Saldamos".
 */
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test"
-import { PRODUCCION, revisarPantalla } from "./comun"
+import { elegirZona, PRODUCCION, revisarPantalla } from "./comun"
+import { superSimulado } from "./super-simulado"
 import { Vigia } from "./estricto"
 
 test.skip(PRODUCCION, "contra produccion no se inicia sesion")
@@ -101,6 +102,44 @@ test("dos telefonos del mismo hogar", async ({ browser, contextOptions, viewport
       await alAbrir(t.page, "Están a mano")
       await revisarPantalla(t.vigia, `A mano en ${t === a ? "A" : "B"}`)
     }
+  })
+
+  // openspec terminar-la-compra: quien la esta haciendo y que hay para retirar, en los dos.
+  await test.step("la compra se ve en los dos teléfonos", async () => {
+    await superSimulado(a.page)
+    await a.page.goto("/lista")
+    await elegirZona(a.page)
+    await a.page.getByRole("button", { name: /Yerba, leche, jabón|Qué más falta/ }).click()
+    await a.page.getByRole("searchbox", { name: "Buscar un producto" }).fill("yerba")
+    await a.page.getByRole("search").getByRole("button", { name: /^Sumar .*yerba/i }).first().click()
+    await a.page.getByRole("search").getByRole("button", { name: "Listo" }).click()
+    await b.page.goto("/lista")
+    // Lo que sumó A dice su nombre en el teléfono de B.
+    await expect(b.page.locator("li.ren").first()).toContainText(ana, EN_VIVO)
+
+    // La leche quedo tachada: seguir en el super es comprar en persona, y B lo ve.
+    await a.page.getByRole("button", { name: /Seguir en el súper/ }).click()
+    await expect(b.page.getByText(`${ana} está comprando en`)).toBeVisible({ timeout: 30_000 })
+    await a.page.getByRole("checkbox", { name: /leche.*en el changuito/i }).click()
+    await a.page.getByRole("button", { name: "Atrás" }).click()
+
+    await a.page.getByRole("button", { name: "Terminar la compra" }).click()
+    const como = a.page.getByRole("dialog", { name: "¿Cómo la terminás?" })
+    await como.getByRole("button", { name: /La retiro/ }).click()
+    const pestana = a.page.waitForEvent("popup")
+    await a.page.getByRole("link", { name: /^Pagar en/ }).click()
+    await (await pestana).close()
+    await expect(b.page.getByText(`${ana} la está pidiendo en`)).toBeVisible({ timeout: 30_000 })
+    await revisarPantalla(b.vigia, "Alguien la está pidiendo")
+    await a.page.getByRole("button", { name: "Sí, pagué" }).click()
+    await expect(b.page.getByText(/^Para retirar en/)).toBeVisible({ timeout: 30_000 })
+    await revisarPantalla(b.vigia, "Para retirar")
+    // Sin señal tambien se puede: se cierra para los dos cuando vuelve.
+    await b.contexto.setOffline(true)
+    await b.page.getByRole("button", { name: "Ya la tengo" }).click()
+    await expect(b.page.getByText(/^Para retirar en/)).toHaveCount(0)
+    await b.contexto.setOffline(false)
+    await expect(a.page.getByText(/^Para retirar en/)).toHaveCount(0, { timeout: 30_000 })
   })
 
   await a.contexto.close()

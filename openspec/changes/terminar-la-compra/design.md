@@ -47,7 +47,9 @@ El pedido suma el punto de la zona elegida, redondeado a 2 decimales (cerca de 1
 - `envio`: `{precio}` o `null`;
 - `retiro`: `{lugar, km, precio}` o `null`.
 
-La API simula con la zona para el envío. Para el retiro pide los puntos cercanos y simula con la dirección de hasta 3, a no más de 10 km, y se queda con el primero que ofrezca retiro para todos los productos. El precio es la suma por producto más el de la franja más barata: Día cobra por producto y Carrefour por franja. Los tres pedidos van en paralelo, con 6 s de tope; si fallan, `null`, y el carrito se arma igual.
+La API simula con la zona para el envío. Para el retiro pide los puntos cercanos y simula con la dirección de hasta 8 (los más cercanos), a no más de 10 km, y se queda con el primero que ofrezca retiro para todos los productos. El precio es la suma por producto más el de la franja más barata: Día cobra por producto y Carrefour por franja. Los tres pedidos van en paralelo, con 6 s de tope; si fallan, `null`, y el carrito se arma igual.
+
+Cambio al implementar (25-12): eran 3 puntos, y en Almagro Día recién confirma el retiro en el quinto más cercano.
 
 **Un súper ofrece retiro solo si lo confirma para esos productos.** Tener puntos publicados no alcanza: Carrefour los tiene y no lo ofreció.
 

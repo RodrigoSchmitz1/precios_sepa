@@ -6,6 +6,8 @@ import ProveedorZona from "./ProveedorZona";
 import ProveedorLista from "./ProveedorLista";
 import ProveedorCuenta from "./ProveedorCuenta";
 import ProveedorSincronizar from "./ProveedorSincronizar";
+import ProveedorAnotador from "./ProveedorAnotador";
+import LogoChango from "./LogoChango";
 import AvisoDelHogar from "./AvisoDelHogar";
 import BarraEscritorio from "./BarraEscritorio";
 import SelectorZona from "./SelectorZona";
@@ -36,6 +38,7 @@ function Layout() {
     <ProveedorCuenta>
     <ProveedorLista>
     <ProveedorSincronizar>
+    <ProveedorAnotador>
     <div className="min-h-screen bg-lienzo">
       {/* Con la bienvenida a la vista, fuera de la pantalla, del teclado y de los lectores. */}
       <header className={`sticky top-0 z-20 ${enElSuper ? "max-sm:hidden " : ""}${bienvenida === "tapa" ? "invisible " : ""}${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
@@ -47,22 +50,9 @@ function Layout() {
         <div className="px-5 sm:px-7 h-16 sm:h-[4.5rem] flex items-center justify-between gap-3 sm:gap-6">
           <div className="flex items-center gap-3 min-w-0">
           <NavLink to="/" className="hidden sm:flex items-center gap-2.5 shrink-0" aria-label="Changuito, inicio">
-            {/*
-              El chango, dibujado y no una imagen: son cuatro trazos, pesa cero y
-              toma el color del texto, asi que no hay que mantener un PNG por
-              cada fondo. La canasta va en verde -el acento de ahorro del
-              sistema- y la estructura en tinta.
-            */}
-            {/* 2026-10-14: el chango va en blanco sobre un cuadradito con el
-                degrade de la marca, como el icono de una app. */}
-            <span className="fondo-marca w-9 h-9 rounded-xl grid place-items-center shrink-0 shadow-[0_4px_12px_rgb(91_61_245/0.35)]">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M1.5 2.5h2.6l1 4.2m0 0L7.4 15h10.2l2.9-8.3H5.1z" stroke="white"
-                      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M5.1 6.7h15.4l-2.9 8.3H7.4z" fill="white" fillOpacity="0.3" />
-                <circle cx="9" cy="19.5" r="1.8" fill="white" />
-                <circle cx="16.5" cy="19.5" r="1.8" fill="white" />
-              </svg>
+            {/* El chango en blanco sobre un cuadradito con el degrade de la marca (2026-10-14). */}
+            <span className="fondo-marca w-9 h-9 rounded-xl grid place-items-center shrink-0 text-white shadow-[0_4px_12px_rgb(91_61_245/0.35)]">
+              <LogoChango />
             </span>
             <span className="hidden md:inline font-display text-2xl leading-none text-tinta">Changuito</span>
           </NavLink>
@@ -126,6 +116,7 @@ function Layout() {
         </div>
       </footer>
     </div>
+    </ProveedorAnotador>
     </ProveedorSincronizar>
     </ProveedorLista>
     </ProveedorCuenta>

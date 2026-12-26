@@ -176,11 +176,11 @@ describe("Ficha de la promo: agregar", () => {
   it("dice En tu compra y el contador de la barra sube", async () => {
     await pintar("/?ver=77");
     const miCompra = () => contenedor.querySelector('nav a[href="/lista"]')!.textContent;
-    expect(miCompra()).toBe("Mi compra");
+    expect(miCompra()).toBe("Mi compra, sin productos");
     await act(async () => boton("Agregar a mi compra").click());
     expect(boton("En tu compra")).toBeTruthy();
-    expect(miCompra()).toBe("1Mi compra");
+    expect(miCompra()).toBe("Mi compra, 1 producto");
     await act(async () => boton("En tu compra").click());
-    expect(miCompra()).toBe("1Mi compra");
+    expect(miCompra()).toBe("Mi compra, 1 producto");
   });
 });

@@ -111,6 +111,16 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosAc
     ],
   },
   {
+    // openspec terminar-la-compra: que recibe el super y que ven los demas de la casa.
+    id: "terminar-la-compra",
+    titulo: "Terminar la compra",
+    parrafos: [
+      "Cuando tocás “Terminar la compra”, Changuito le pregunta a cada súper con tienda online cuánto sale retirarla o recibirla: le manda los productos, sus cantidades y la zona aproximada que elegiste, sin tu nombre ni tu cuenta.",
+      "Lo que cargues y pagues en el sitio del súper lo recibe el súper: Changuito no cobra ni ve tus datos de pago. Qué productos llevaste y cuánto salían queda en tu teléfono hasta que confirmás que pagaste.",
+      "Si tenés un hogar, los demás ven quién está haciendo la compra, en qué súper, si hay algo para retirar o por llegar, y quién pidió cada producto de la lista.",
+    ],
+  },
+  {
     id: "cuenta",
     titulo: "Tu cuenta y tu hogar",
     parrafos: [

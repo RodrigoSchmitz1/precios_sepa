@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Mic, Plus, ScanBarcode, Search, ShoppingCart } from "lucide-react";
+import { Plus, ScanBarcode, Search, ShoppingCart } from "lucide-react";
+import BajaElTotal from "../components/compra/BajaElTotal";
 import Buscar from "../components/compra/Buscar";
+import ComoTerminar from "../components/compra/ComoTerminar";
+import ComprasEnCurso from "../components/compra/ComprasEnCurso";
 import Changuito from "../components/compra/Changuito";
-import Dictado from "../components/compra/Dictado";
 import DondeComprar, { Totales } from "../components/compra/DondeComprar";
 import EnElSuper from "../components/compra/EnElSuper";
 import Ficha from "../components/compra/Ficha";
 import Listado from "../components/compra/Listado";
 import Respuesta from "../components/compra/Respuesta";
-import { useAnotar, type Aviso } from "../components/compra/useAnotar";
-import { useDeSiempre } from "../components/compra/useDeSiempre";
+import { useCompras } from "../components/compra/useCompras";
+import { useDeSiempre, type Sugerido } from "../components/compra/useDeSiempre";
+import { useConfirmarPago } from "../components/compra/useConfirmarPago";
+import YaPagaste from "../components/compra/YaPagaste";
 import { usePlan, type Plan } from "../components/compra/usePlan";
 import BotonCompartir from "../components/BotonCompartir";
 import BotonEscanear from "../components/BotonEscanear";
@@ -21,17 +25,17 @@ import ListaRecibida from "../components/ListaRecibida";
 import PreguntaZona from "../components/PreguntaZona";
 import { nombreCorto } from "../components/compra/nombres";
 import "../components/compra/compra.css";
+import { useAnotador } from "../contexto/anotador";
 import { useCuenta } from "../contexto/cuenta";
-import { useDictado } from "../contexto/useDictado";
 import { useLista } from "../contexto/lista";
 import { useZona } from "../contexto/zona";
-import type { ItemLista } from "../types";
 import { origenPublico } from "../utils/plataforma";
 import { textoDelResultado } from "../utils/compartir";
 import { formatearPesos } from "../utils/formato";
 import { hoyEnArgentina } from "../utils/gastos";
 import { dondeSeGuarda, listaALink, listaDelLink, MAXIMO_PRODUCTOS } from "../utils/lista";
 import { rotuloZona } from "../utils/zona";
+import { empezarEnPersona, terminarEnPersona } from "../utils/terminarCompra";
 
 /*
   Mi compra (openspec mi-compra-con-buscar): la lista, buscar y el super en un
@@ -44,13 +48,19 @@ function ListaPage() {
   const navegar = useNavigate();
   const [parametros, setParametros] = useSearchParams();
   const plan = usePlan(lista);
-  const deSiempre = useDeSiempre();
+  const deSiempre = useDeSiempre(lista);
+  const { pendiente } = useCompras();
+  const { confirmar, error: errorAlPagar } = useConfirmarPago();
+  const [terminando, setTerminando] = useState(false);
+  const preguntar = pendiente && !pendiente.sin ? pendiente : null;
+  // La pregunta esta arriba: al volver del super se la tiene que ver.
+  const porPreguntar = preguntar?.id ?? preguntar?.llevada;
+  useEffect(() => {
+    if (porPreguntar) window.scrollTo(0, 0);
+  }, [porPreguntar]);
   const [ficha, setFicha] = useState<string | null>(null);
   const [donde, setDonde] = useState(false);
-  const [dictando, setDictando] = useState(false);
-  const [aviso, setAviso] = useState<Aviso | null>(null);
-  const { anotar, anotando } = useAnotar(setAviso);
-  const { disponible: conMicrofono } = useDictado(() => undefined);
+  const { anotar, avisar } = useAnotador();
 
   const enElSuper = parametros.get("super") === "1";
   const buscando = parametros.get("buscar");
@@ -89,48 +99,60 @@ function ListaPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [enElSuper]);
-  useEffect(() => {
-    if (!aviso) return;
-    const espera = setTimeout(() => setAviso(null), 8000);
-    return () => clearTimeout(espera);
-  }, [aviso]);
 
-  const dictar = () => setDictando(true);
-  const faltanDeSiempre = deSiempre.items.filter((i) => !lista.some((x) => x.id_producto === i.id_producto));
-  const sumarDeSiempre = (items: ItemLista[], texto: string) => {
+  const faltanDeSiempre = deSiempre.items;
+  const sumarDeSiempre = (items: Sugerido[], texto: string) => {
     const antes = lista;
-    const nuevos = items.slice(0, Math.max(0, MAXIMO_PRODUCTOS - antes.length));
+    const nuevos = items.slice(0, Math.max(0, MAXIMO_PRODUCTOS - antes.length)).map((i) => ({ id_producto: i.id_producto, nombre: i.nombre, cantidad: i.cantidad }));
     sumar(nuevos);
-    setAviso({ texto, deshacer: () => reemplazar(antes) });
+    avisar({ texto, deshacer: () => reemplazar(antes) });
   };
   const tachados = lista.filter((i) => i.tachado).length;
+  const irAlSuper = () => {
+    empezarEnPersona(plan.nombre);
+    poner("super", "1", false);
+  };
 
   return (
     <>
       {enElSuper ? (
-        <EnElSuper plan={plan} onAtras={() => volver("super")} onFicha={setFicha} onTerminado={(texto) => { setAviso({ texto }); volver("super"); }} />
+        <EnElSuper plan={plan} onAtras={() => volver("super")} onFicha={setFicha} onTerminado={(texto) => { terminarEnPersona(); avisar({ texto }); volver("super"); }} />
       ) : (
         <div className="compra dos-columnas">
           <div className="escena">
-            <Respuesta plan={plan} onDonde={() => setDonde(true)} />
+            {preguntar ? <YaPagaste compra={preguntar} /> : <Respuesta plan={plan} onDonde={() => setDonde(true)} />}
             <Changuito cosas={lista.map((i) => ({ id: i.id_producto, nombre: i.nombre, envase: plan.envaseDe(i.id_producto) }))} onTocar={setFicha} />
           </div>
           <div className="min-w-0">
             <div className="cuerpo-compra">
               {recibidaAbierta && <ListaRecibida recibidos={recibidos} onListo={cerrarRecibida} />}
 
+              <ComprasEnCurso onPagar={() => pendiente && confirmar(pendiente)} />
+              {errorAlPagar && (
+                <p role="alert" className="mb-3 text-sm text-alerta">
+                  {errorAlPagar}
+                </p>
+              )}
+
               <div className="buscar">
                 <button type="button" className="campo" onClick={() => poner("buscar", "", false)}>
                   <Icono de={Search} />
                   {lista.length === 0 ? "Yerba, leche, jabón…" : "¿Qué más falta?"}
                 </button>
-                {conMicrofono && (
-                  <button type="button" onClick={dictar} aria-label="Dictar lo que falta" disabled={anotando}>
-                    <Icono de={Mic} />
-                  </button>
-                )}
                 <BotonEscanear icono={<Icono de={ScanBarcode} />} onEncontrado={setFicha} />
               </div>
+
+              {lista.length > 0 && <BajaElTotal plan={plan} />}
+
+              {lista.length === 0 && deSiempre.ultima && (
+                <button
+                  type="button"
+                  className="boton suave mt-3"
+                  onClick={() => sumarDeSiempre(deSiempre.ultima!, `Sumamos ${deSiempre.ultima!.length} productos.`)}
+                >
+                  Repetir la última compra
+                </button>
+              )}
 
               {faltanDeSiempre.length > 0 && (
                 <section aria-labelledby="titulo-siempre">
@@ -152,6 +174,7 @@ function ListaPage() {
                           </span>
                         </span>
                         <span className="nombre">{i.nombre}</span>
+                        {i.detalle && <span className="hace">{i.detalle}</span>}
                       </button>
                     ))}
                   </div>
@@ -187,9 +210,9 @@ function ListaPage() {
             </div>
             {lista.length > 0 && (
               <div className="pie-compra">
-                <button type="button" className="boton" onClick={() => poner("super", "1", false)}>
+                <button type="button" className="boton" onClick={() => (tachados > 0 ? irAlSuper() : setTerminando(true))}>
                   <Icono de={ShoppingCart} />
-                  {tachados > 0 ? `Seguir en el súper · ${tachados} de ${lista.length}` : "Estoy en el súper"}
+                  {tachados > 0 ? `Seguir en el súper · ${tachados} de ${lista.length}` : "Terminar la compra"}
                 </button>
               </div>
             )}
@@ -210,26 +233,15 @@ function ListaPage() {
       )}
       {ficha && <Ficha id={ficha} onCerrar={() => setFicha(null)} sinCantidad={enElSuper} />}
       {donde && <DondeComprar plan={plan} onCerrar={() => setDonde(false)} />}
-      {dictando && <Dictado onDicho={(texto) => void anotar(texto, true)} onCerrar={() => setDictando(false)} />}
-      {aviso && (
-        <div
-          role="status"
-          className="fixed inset-x-3 bottom-[calc(150px+env(safe-area-inset-bottom))] z-[1400] flex items-center justify-between gap-3 rounded-2xl bg-tinta px-4 py-3 text-papel shadow-flotante sm:left-auto sm:right-6 sm:bottom-6 sm:w-96"
-        >
-          <span className="text-sm">{aviso.texto}</span>
-          {aviso.deshacer && (
-            <button
-              type="button"
-              className="min-h-11 shrink-0 px-1 text-sm font-bold underline underline-offset-2"
-              onClick={() => {
-                aviso.deshacer?.();
-                setAviso(null);
-              }}
-            >
-              Deshacer
-            </button>
-          )}
-        </div>
+      {terminando && lista.length > 0 && (
+        <ComoTerminar
+          plan={plan}
+          onCerrar={() => setTerminando(false)}
+          onVoy={() => {
+            setTerminando(false);
+            poner("super", "1", false);
+          }}
+        />
       )}
     </>
   );

@@ -14,7 +14,6 @@ import { lineaPromosDeLista } from "../../utils/promosDeLista";
 import { useTarjetas } from "../../utils/tarjetas";
 import { listarConY } from "../../utils/texto";
 import Hoja from "../Hoja";
-import LlevarAlSuper from "../LlevarAlSuper";
 import MayoristasDeTuLista from "../MayoristasDeTuLista";
 import MisTarjetas from "../MisTarjetas";
 import OtrasOpcionesHoy from "../OtrasOpcionesHoy";
@@ -114,7 +113,6 @@ export default function DondeComprar({ plan, onCerrar }: { plan: Plan; onCerrar:
 
 /** Tarjetas, promos cerca, compra online, mayoristas y el resto del pais. */
 function Extras({ plan }: { plan: Plan }) {
-  const { lista } = useLista();
   const { zona } = useZona();
   const estadoPromos = usePromosBancarias();
   const tarjetas = useTarjetas();
@@ -153,9 +151,6 @@ function Extras({ plan }: { plan: Plan }) {
       )}
       <OtrasOpcionesHoy opciones={otras} promosDeLaZona={deLaZona} tarjetas={tarjetas} />
       {ganadora && <ConPromos plan={plan} ganadora={ganadora} />}
-      {zona && opcion && (
-        <LlevarAlSuper cadenasZona={zona.cadenas} cadenaCifra={opcion.cadena.cadena} totales={completas} lista={lista} productos={r?.productos ?? []} />
-      )}
       {zona && r?.mayoristas && <MayoristasDeTuLista filas={r.mayoristas} />}
       {vista && vista.otras.length > 0 && (
         <details className="mb-4">

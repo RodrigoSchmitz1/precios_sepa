@@ -40,6 +40,17 @@ it("dice qué pasa con la voz al dictar la lista (openspec dictar-la-lista)", ()
   act(() => raiz.unmount());
 });
 
+it("dice qué recibe el súper y qué ven los demás del hogar (openspec terminar-la-compra)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const t = contenedor.textContent ?? "";
+  expect(t).toContain("sin tu nombre ni tu cuenta");
+  expect(t).toContain("lo recibe el súper");
+  expect(t).toContain("quién pidió cada producto");
+  act(() => raiz.unmount());
+});
+
 it("tiene las secciones de la cuenta y de los estudios, y dice que todavía no están activas mientras el interruptor esté apagado", () => {
   const contenedor = document.createElement("div");
   const raiz = createRoot(contenedor);

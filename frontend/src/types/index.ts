@@ -404,6 +404,8 @@ export type ItemLista = {
   /** La categoria, para saber que ya se eligio la marca de esa categoria de Tu
    *  canasta. Opcional: las listas guardadas antes no la tienen. */
   categoria?: string | null;
+  /** En un hogar, quien lo pidio (uid); lo pone el servidor y no viaja en el link (openspec terminar-la-compra). */
+  autor?: string;
   /** El grupo de basicos (Almacen, Lacteos...), solo en la compra de ejemplo:
    *  lo usan los chips para sacar un grupo entero (ejemplo-para-empezar). */
   grupo?: string;
@@ -652,6 +654,8 @@ export type Gasto = {
   cargado_por?: string;
   /** El gasto fijo del que salio (openspec carga-rapida-en-gastos). */
   fijo?: string;
+  /** Total calculado al pagar una compra online, sin ticket ni correccion (openspec terminar-la-compra). */
+  estimado?: boolean;
 };
 
 /* Un gasto fijo de cada mes (openspec carga-rapida-en-gastos): la plantilla. */

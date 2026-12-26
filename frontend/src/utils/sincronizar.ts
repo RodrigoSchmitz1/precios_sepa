@@ -20,6 +20,7 @@
   hogar se borro) pasan al espacio personal con aviso. Un tope muestra su motivo.
 */
 import type { Gasto, ItemLista } from "../types";
+import { guardarCompras, leerTodas, compraValida, vigente } from "./comprasDelHogar";
 import { guardarLista, leerLista, MAXIMO_PEDIDO, MAXIMO_UNIDADES, sumarListas } from "./lista";
 import { leerGastos, guardarGastos } from "./gastos";
 import { guardarFundador, leerFundador, leerGastosPropios, registrarFundador } from "./tuMes";
@@ -129,6 +130,28 @@ export function pendientesDeGastos(antes: Gasto[], despues: Gasto[], espacio: st
   return cambios;
 }
 
+/** Las compras empezadas o por retirar del hogar (openspec terminar-la-compra). */
+function aplicarCompras(registros: RegistroApi[], reemplazar: boolean, pendientes: Set<string>): void {
+  const llegan = registros.filter((r) => r.tipo === "compra" && !pendientes.has(`compra|${r.id}`));
+  if (llegan.length === 0 && !reemplazar) return;
+  const mapa = new Map(
+    (reemplazar ? leerTodas().filter((c) => pendientes.has(`compra|c-${c.id}`)) : leerTodas()).map((c) => [c.id, c]),
+  );
+  for (const r of llegan) {
+    if (!r.borrado && compraValida(r.datos)) mapa.set(r.datos.id, r.datos);
+    else mapa.delete(r.id.slice(2));
+  }
+  guardarCompras([...mapa.values()]);
+}
+
+/** Quien empezo una compra que ya vencio la borra, para que no ocupe lugar en el hogar. */
+function borrarComprasVencidas(c: EstadoCuenta, ahora: number): void {
+  const vencidas = leerTodas().filter((x) => !vigente(x, ahora) && x.de === c.uid);
+  if (vencidas.length === 0) return;
+  guardarCompras(leerTodas().filter((x) => !vencidas.some((v) => v.id === x.id)));
+  marcarPendientes(vencidas.map((x) => ({ espacio: c.espacio, id: `c-${x.id}`, tipo: "compra", borrado: true })));
+}
+
 // ---------------------------------------------------------------------------
 // Tu lista (openspec lista-compartida-en-vivo)
 // ---------------------------------------------------------------------------
@@ -189,6 +212,7 @@ function itemDe(r: RegistroApi): ItemLista | null {
     ...(typeof d.pedido === "string" ? { pedido: d.pedido } : {}),
     ...(d.tachado === true ? { tachado: true } : {}),
     ...(typeof d.orden === "number" ? { orden: d.orden } : {}),
+    ...(r.autor ? { autor: r.autor } : {}),
   };
 }
 
@@ -352,6 +376,7 @@ export function entrarAlHogar(r: ResumenCuenta, sumo: boolean, creado: boolean):
   guardarPersonales(sumo ? gastos.filter((g) => g.solo_en_telefono) : gastos);
   guardarGastos([]);
   guardarPagos([]);
+  guardarCompras([]);
   const estado = aplicarResumen(r);
   // La lista del telefono se suma a la del hogar en la proxima vuelta.
   guardarListaEn(null);
@@ -381,6 +406,7 @@ export function volverAPersonal(r?: ResumenCuenta): EstadoCuenta | null {
   guardarGastos([...soloTelefono, ...propiosSinSubir]);
   guardarPersonales(null);
   guardarPagos([]);
+  guardarCompras([]);
   // Los fijos eran los del hogar: los de la cuenta vuelven con la sincronizacion.
   guardarFijos([]);
   guardarPendientes(leerPendientes().filter((p) => p.espacio !== idHogar));
@@ -400,6 +426,7 @@ export function olvidarCuenta(conCopia: boolean): void {
   guardarGastos(conCopia ? [...leerPersonales(), ...leerGastos()].map(limpiarLocal) : []);
   guardarPagos([]);
   guardarPersonales(null);
+  guardarCompras([]);
   // Sin copia el telefono queda vacio: un fijo que sigue volveria a anotar gastos.
   if (!conCopia) {
     guardarFijos([]);
@@ -431,6 +458,10 @@ function registroDe(p: Pendiente, c: EstadoCuenta): RegistroSubida | null {
   if (p.tipo === "item_lista") {
     const item = leerLista().find((i) => idRegistro(i.id_producto) === p.id);
     return item && p.espacio === c.espacio ? { id: p.id, tipo: p.tipo, datos: datosDeItem(item) } : null;
+  }
+  if (p.tipo === "compra") {
+    const compra = leerTodas().find((x) => `c-${x.id}` === p.id);
+    return compra && p.espacio === c.espacio ? { id: p.id, tipo: p.tipo, datos: { ...compra, de: c.uid } } : null;
   }
   if (p.tipo === "fundador") {
     const f = leerFundador();
@@ -511,6 +542,7 @@ export function aplicarRegistros(registros: RegistroApi[], reemplazar: boolean, 
     }
   }
   if (conLista) aplicarALista(registros, reemplazar, pendientes);
+  aplicarCompras(registros, reemplazar, pendientes);
   guardarGastos([...gastos.values()]);
   guardarPagos([...pagos.values()]);
   if (rubros) guardarRubros(rubros);
@@ -580,6 +612,7 @@ async function vuelta(ahora: number): Promise<ResultadoSync> {
     const juntar = listaEn?.espacio !== espacio;
     // Lo anotado antes de juntar las listas no se sube suelto: sale de la lista al juntarlas.
     if (juntar) guardarPendientes(leerPendientes().filter((p) => p.tipo !== "item_lista"));
+    borrarComprasVencidas(c, ahora);
     let topeLista = await subirPendientes(c);
     const primera = juntar || c.ultima_version === 0;
     let desde = juntar ? 0 : c.ultima_version;

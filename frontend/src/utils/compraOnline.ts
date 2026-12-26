@@ -37,6 +37,11 @@ export type CompraOnline = {
   total: number;
   /** Cuando se llevo (ms desde 1970). */
   llevada: number;
+  /** openspec terminar-la-compra. Una guardada antes no los tiene: se lee como "me la traen" sin pagar. */
+  id?: string;
+  modo?: "retira" | "traen";
+  /** Dijo "Todavía no": queda "Sin pagar en {super}" y no se vuelve a preguntar sola. */
+  sin?: boolean;
 };
 
 function valida(c: unknown): c is CompraOnline {
@@ -71,7 +76,7 @@ export function leerPendiente(ahora = Date.now()): CompraOnline | null {
       window.localStorage.removeItem(CLAVE_COMPRA_ONLINE);
       return null;
     }
-    return compra;
+    return { ...compra, modo: compra.modo ?? "traen" };
   } catch {
     return null;
   }

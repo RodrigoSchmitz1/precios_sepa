@@ -6,6 +6,7 @@ y el checkout de los super se simulan.
 """
 
 import json
+import time
 import unittest
 import urllib.error
 from unittest import mock
@@ -165,6 +166,130 @@ class TestEndpoint(unittest.TestCase):
         self.assertEqual(post(items=[{"id_producto": "7790070433114", "cantidad": 100}]), 422)
         self.assertEqual(post(items=[{"id_producto": "7790070433114", "cantidad": 1}] * 101), 422)
         self.assertEqual(post(), 200)
+
+
+PUNTO = (-34.6098, -58.4211)  # Almagro
+PRECIOS_DIA = {"171393": 15337, "3381": 15337, "9423": 15337}
+
+
+def sla(canal, ident, precio=0, franjas=(), local=None, geo=None):
+    s = {"deliveryChannel": canal, "id": ident, "price": precio,
+         "availableDeliveryWindows": [{"price": p} for p in franjas]}
+    if local:
+        s["pickupStoreInfo"] = {"friendlyName": local, "address": {"geoCoordinates": geo}}
+    return s
+
+
+class Entregas:
+    """Simulacion y puntos de retiro de VTEX. `retiro(sku)` arma el sla de retiro
+    de ese producto (o None) y `envio(sku)` el de envio."""
+
+    def __init__(self, envio=None, retiro=None, puntos=1, falla=False, demora=0, km=0.2):
+        self.envio, self.retiro, self.puntos = envio, retiro, puntos
+        self.falla, self.demora, self.km = falla, demora, km
+        self.geos = []
+        self.checkout = Checkout()
+
+    def get(self, url):
+        if self.falla:
+            raise urllib.error.URLError("sin red")
+        return {"items": [
+            {"distance": self.km + i / 10,
+             "pickupPoint": {"address": {"geoCoordinates": [-58.42, -34.61 - i / 1000], "postalCode": str(1000 + i)}}}
+            for i in range(self.puntos)
+        ]}
+
+    def __call__(self, url, cuerpo):
+        if not url.endswith("/simulation"):
+            return self.checkout(url, cuerpo)
+        if self.falla:
+            raise urllib.error.URLError("sin red")
+        time.sleep(self.demora)
+        self.geos.append(cuerpo["geoCoordinates"])
+        en_punto = "postalCode" in cuerpo
+        renglones = []
+        for item in cuerpo["items"]:
+            forma = self.retiro if en_punto else self.envio
+            una = forma(item["id"], cuerpo) if forma else None
+            renglones.append({"slas": [una] if una else []})
+        return {"logisticsInfo": renglones}
+
+
+def por_producto(precio, local="Tienda Almagro", geo=(-58.42, -34.61)):
+    return lambda sku, cuerpo: sla("pickup-in-point", "retiro", precio, local=local, geo=list(geo))
+
+
+class TestRetiroYEnvio(unittest.TestCase):
+    def setUp(self):
+        carrito.vaciar_cache_para_tests()
+
+    def pedir(self, cadena, entregas, items=ITEMS, punto=PUNTO):
+        return carrito.llevar(cadena, items, leer=Catalogo(), post=entregas, punto=punto, obtener=entregas.get)
+
+    def test_dia_cobra_por_producto(self):
+        envio = lambda sku, c: sla("delivery", "envio", 100000 if sku == "171393" else 199950)
+        r = self.pedir("Dia", Entregas(envio=envio, retiro=por_producto(15337)))
+        self.assertEqual(r["envio"], {"precio": 4999.0})
+        self.assertEqual(r["retiro"], {"lugar": "Tienda Almagro", "km": 0.0, "precio": 460.11})
+
+    def test_changomas_cobra_por_franja(self):
+        envio = lambda sku, c: sla("delivery", "envio", franjas=(499900, 399900))
+        retiro = lambda sku, c: sla("pickup-in-point", "r", franjas=(150000, 100000), local="Hiper", geo=[-58.45, -34.61])
+        r = self.pedir("HiperChangomas", Entregas(envio=envio, retiro=retiro))
+        self.assertEqual(r["envio"]["precio"], 3999.0)
+        self.assertEqual(r["retiro"]["precio"], 1000.0)
+
+    def test_se_manda_el_punto_redondeado(self):
+        entregas = Entregas(envio=lambda s, c: sla("delivery", "e"), puntos=0)
+        self.pedir("Dia", entregas)
+        self.assertEqual(entregas.geos, [[-58.42, -34.61]])
+
+    def test_punto_publicado_sin_retiro(self):
+        r = self.pedir("Carrefour", Entregas(envio=lambda s, c: sla("delivery", "e", franjas=(399000,)), puntos=3))
+        self.assertIsNone(r["retiro"])
+        self.assertEqual(r["envio"]["precio"], 3990.0)
+
+    def test_un_producto_sin_retiro(self):
+        retiro = lambda sku, c: None if sku == "3381" else por_producto(100)(sku, c)
+        self.assertIsNone(self.pedir("Dia", Entregas(retiro=retiro))["retiro"])
+
+    def test_se_prueban_varios_puntos(self):
+        def retiro(sku, cuerpo):
+            return por_producto(100)(sku, cuerpo) if cuerpo["postalCode"] == "1004" else None
+
+        self.assertIsNotNone(self.pedir("Dia", Entregas(retiro=retiro, puntos=8))["retiro"])
+
+    def test_a_mas_de_10_km_no_se_ofrece(self):
+        self.assertIsNone(self.pedir("Dia", Entregas(retiro=por_producto(100), km=11))["retiro"])
+        carrito.vaciar_cache_para_tests()
+        lejos = por_producto(100, geo=(-58.60, -34.61))
+        self.assertIsNone(self.pedir("Dia", Entregas(retiro=lejos))["retiro"])
+
+    def test_con_falla_de_red_el_link_sale_igual(self):
+        r = self.pedir("Dia", Entregas(falla=True))
+        self.assertTrue(r["url"])
+        self.assertIsNone(r["envio"])
+        self.assertIsNone(r["retiro"])
+
+    def test_pasado_el_tope_el_link_sale_igual(self):
+        lento = Entregas(envio=lambda s, c: sla("delivery", "e"), retiro=por_producto(100), demora=0.5)
+        with mock.patch.object(carrito, "TOPE_ENTREGA_SEGUNDOS", 0.1):
+            r = self.pedir("Dia", lento)
+        self.assertTrue(r["url"])
+        self.assertIsNone(r["envio"])
+        self.assertIsNone(r["retiro"])
+
+    def test_sin_punto_no_se_pregunta(self):
+        entregas = Entregas(envio=lambda s, c: sla("delivery", "e"))
+        r = self.pedir("Dia", entregas, punto=None)
+        self.assertEqual(entregas.geos, [])
+        self.assertIsNone(r["envio"])
+
+    def test_el_resultado_se_recuerda(self):
+        entregas = Entregas(envio=lambda s, c: sla("delivery", "e"), puntos=0)
+        self.pedir("Dia", entregas)
+        self.pedir("Dia", entregas)
+        self.assertEqual(len(entregas.geos), 1)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import { obtenerEstadoGastos, obtenerEstadoSenales } from "../api/client";
 import { reiniciarFotosParaTests } from "../contexto/useFotosActivas";
 import { reiniciarSenalesParaTests } from "../utils/senales";
 import ProveedorLista from "./ProveedorLista";
+import { ContextoAnotador } from "../contexto/anotador";
 import BarraCelular from "./BarraCelular";
 import BotonMas from "./MenuMas";
 import { CLAVE_LISTA } from "../utils/lista";
@@ -29,7 +30,8 @@ let contenedor: HTMLDivElement;
 let raiz: Root;
 
 function Ruta() {
-  return <p data-testid="ruta">{useLocation().pathname}</p>;
+  const l = useLocation();
+  return <p data-testid="ruta">{l.pathname + l.search}</p>;
 }
 
 beforeEach(() => {
@@ -46,16 +48,18 @@ afterEach(() => {
   contenedor.remove();
 });
 
-function mostrar(ruta: string) {
+function mostrar(ruta: string, dictar = () => {}) {
   act(() => {
     raiz.render(
       <MemoryRouter initialEntries={[ruta]}>
         <ProveedorLista>
+          <ContextoAnotador.Provider value={{ dictar, anotar: () => Promise.resolve(true), anotando: false, avisar: () => {}, corregir: () => {} }}>
           <BotonMas />
           <BarraCelular />
           <Routes>
             <Route path="*" element={<Ruta />} />
           </Routes>
+          </ContextoAnotador.Provider>
         </ProveedorLista>
       </MemoryRouter>
     );
@@ -63,22 +67,83 @@ function mostrar(ruta: string) {
 }
 
 const etiquetas = () =>
-  [...contenedor.querySelectorAll('nav[aria-label="Secciones"] li')].map((li) => li.textContent?.replace(/\d+/g, "").trim());
+  [...contenedor.querySelectorAll('nav[aria-label="Secciones"] li')].map((li) => li.textContent?.replace(/, .*| sin productos|\d+/g, "").trim());
 
 describe("BarraCelular", () => {
-  it("sin lectura de fotos son cuatro lugares, sin botón del medio", async () => {
+  const central = () => contenedor.querySelectorAll<HTMLElement>('nav[aria-label="Secciones"] li')[2].firstElementChild as HTMLElement;
+
+  it("sin lectura de fotos el último lugar es Tarjetas", async () => {
     mostrar("/");
     await act(async () => {});
-    expect(etiquetas()).toEqual(["Inicio", "Gastos", "Fitness", "Mi compra"]);
+    expect(etiquetas()).toEqual(["Inicio", "Gastos", "Mi compra", "Fitness", "Tarjetas"]);
   });
 
-  it("con la lectura de fotos prendida son cinco, y el del medio es Escanear", async () => {
+  it("con la lectura de fotos prendida el último es Escanear y el centro, Mi compra", async () => {
     vi.mocked(obtenerEstadoGastos).mockResolvedValueOnce({ fotos: true });
     mostrar("/");
     await act(async () => {});
-    expect(etiquetas()).toEqual(["Inicio", "Gastos", "Escanear", "Fitness", "Mi compra"]);
-    const boton = [...contenedor.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent?.includes("Escanear"))!;
+    expect(etiquetas()).toEqual(["Inicio", "Gastos", "Mi compra", "Fitness", "Escanear"]);
+    const boton = [...contenedor.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent === "Escanear")!;
     expect(boton.getAttribute("href")).toBe("/gastos?cargar=1");
+    expect(central().getAttribute("href")).toBe("/lista");
+  });
+
+  it("en /tarjeta, con Tarjetas en la barra, se marca ese lugar y no Gastos", () => {
+    mostrar("/tarjeta");
+    expect(contenedor.querySelector('nav a[href="/tarjeta"]')!.className).toContain("text-marca");
+    expect(contenedor.querySelector('nav a[href="/gastos"]')!.className).not.toContain("text-marca");
+  });
+
+  it("en Mi compra sin dictado el centro dice Anotar y abre el campo", async () => {
+    window.localStorage.setItem(CLAVE_LISTA, JSON.stringify([{ id_producto: "1", nombre: "a", cantidad: 1 }]));
+    mostrar("/lista");
+    expect(central().textContent).toBe("Anotar");
+    expect(central().getAttribute("aria-label")).toContain("Anotar");
+    expect(central().getAttribute("aria-label")).toBe("Anotar lo que falta, 1 producto en tu lista");
+    await act(async () => central().click());
+    expect(contenedor.querySelector("[data-testid=ruta]")?.textContent).toBe("/lista?buscar=");
+  });
+
+  it("en Mi compra con dictado dice Dictar y empieza a escuchar", async () => {
+    vi.stubGlobal("SpeechRecognition", class {});
+    const dictar = vi.fn();
+    mostrar("/lista", dictar);
+    expect(central().textContent).toBe("Dictar");
+    await act(async () => central().click());
+    expect(dictar).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it("mantener apretado dicta desde cualquier pantalla y no navega", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("SpeechRecognition", class {});
+    const dictar = vi.fn();
+    mostrar("/gastos", dictar);
+    const boton = central();
+    act(() => {
+      boton.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+      vi.advanceTimersByTime(500);
+      boton.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      boton.click();
+    });
+    expect(dictar).toHaveBeenCalledOnce();
+    expect(contenedor.querySelector("[data-testid=ruta]")?.textContent).toBe("/gastos");
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    act(() => void boton.dispatchEvent(menu));
+    expect(menu.defaultPrevented).toBe(true);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("sin dictado, mantenerlo apretado abre Mi compra", () => {
+    vi.useFakeTimers();
+    mostrar("/gastos");
+    act(() => {
+      central().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+      vi.advanceTimersByTime(500);
+    });
+    expect(contenedor.querySelector("[data-testid=ruta]")?.textContent).toBe("/lista");
+    vi.useRealTimers();
   });
 
   it("Más no está en la barra: está arriba, fuera de la barra", () => {
@@ -93,8 +158,8 @@ describe("BarraCelular", () => {
       { id_producto: "2", nombre: "b", cantidad: 1 },
     ]));
     mostrar("/");
-    const miLista = [...contenedor.querySelectorAll("nav a")].find((a) => a.textContent?.includes("Mi compra"));
-    expect(miLista?.textContent).toContain("2");
+    expect(central().textContent).toContain("2");
+    expect(central().textContent).toBe("Mi compra, 2 productos");
   });
 
   it("Más abre la hoja y Más barato navega y deja Más marcado", () => {
@@ -109,16 +174,17 @@ describe("BarraCelular", () => {
     expect(mas.getAttribute("aria-current")).toBe("page");
   });
 
-  it("en /tarjeta queda marcado Gastos y no Más", () => {
+  it("con Escanear en la barra, /tarjeta marca Gastos y no Más", async () => {
+    vi.mocked(obtenerEstadoGastos).mockResolvedValueOnce({ fotos: true });
     mostrar("/tarjeta");
+    await act(async () => {});
     expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
     expect(contenedor.querySelector('nav[aria-label="Secciones"] a[href="/gastos"]')!.className).toContain("text-marca");
   });
 
   it("con el detalle de un producto queda marcado Mi compra, no Más", () => {
     mostrar("/mismo-producto");
-    const link = [...contenedor.querySelectorAll("nav a")].find((a) => a.textContent === "Mi compra")!;
-    expect(link.className).toContain("text-marca");
+    expect(central().className).toContain("text-marca");
     expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
   });
 
@@ -136,9 +202,9 @@ describe("BarraCelular", () => {
     expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
   });
 
-  it("con Comunidad visible, Comunidad ocupa el lugar de Mi compra, que pasa a Más", () => {
-    expect(barraCelular(true).map((x) => x.corto)).toEqual(["Inicio", "Gastos", "Fitness", "Comunidad"]);
-    expect(menuMas(true).map((x) => x.ruta)).toEqual(["/mes", "/tarjeta", "/lista", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
+  it("con Comunidad visible, Comunidad va al final y escanear queda en Gastos", () => {
+    expect(barraCelular(true, true).map((x) => x.corto)).toEqual(["Inicio", "Gastos", "Mi compra", "Fitness", "Comunidad"]);
+    expect(menuMas().map((x) => x.ruta)).toEqual(["/mes", "/tarjeta", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
   });
 });
 

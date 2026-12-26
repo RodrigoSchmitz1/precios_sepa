@@ -9,6 +9,7 @@ const POST_QUE_SOLO_LEEN = [
   "/mismo-producto/interpretar",
   "/mismo-producto/lista",
   "/mismo-producto/lista/donde-comprar",
+  "/mismo-producto/parecidos",
   "/mismo-producto/sugeridos",
   "/promos/lista",
   "/promos/productos",

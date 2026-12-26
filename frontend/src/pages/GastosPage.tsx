@@ -10,7 +10,9 @@ import ParaTuProximaCompra from "../components/gastos/ParaTuProximaCompra";
 import PresupuestoDelMes from "../components/gastos/PresupuestoDelMes";
 import TusRubros from "../components/gastos/TusRubros";
 import EnQueGastaste from "../components/gastos/EnQueGastaste";
-import ConfirmarCompraOnline from "../components/ConfirmarCompraOnline";
+import YaPagaste from "../components/compra/YaPagaste";
+import { useCompras } from "../components/compra/useCompras";
+import { useAnotador } from "../contexto/anotador";
 import TeTienenQueDevolver from "../components/gastos/TeTienenQueDevolver";
 import LoQueAhorraste from "../components/gastos/LoQueAhorraste";
 import LoQueMasCompraste from "../components/gastos/LoQueMasCompraste";
@@ -21,7 +23,7 @@ import CartelSocios from "../components/historial/CartelSocios";
 import PuntosDeMisGastos from "../components/gastos/PuntosDeMisGastos";
 import { descartarEjemplo } from "../utils/gastosDeEjemplo";
 import { bajarExcel } from "../utils/excelGastos";
-import { formatearPesos } from "../utils/formato";
+import { fechaCorta, formatearPesos } from "../utils/formato";
 import { MAXIMO_GASTOS, borrarTodos, hoyEnArgentina } from "../utils/gastos";
 import { encabezadoDeDia, gastoPorDia, mesDe, porDia, textoInformeDelMes } from "../utils/resumenGastos";
 import { SemanaASemana } from "../components/gastos/GraficosDelMes";
@@ -134,12 +136,17 @@ function GastosPage() {
     avisoVisible,
     verGasto,
     guardar,
+    reemplaza,
+    setReemplaza,
     avance,
     productos,
     inflacion,
   } = useMisGastos();
 
   const { hoja, abrir, cerrar } = useHoja();
+  const { pendiente } = useCompras();
+  const { corregir } = useAnotador();
+  const estimado = gastos.find((g) => g.estimado);
   const [vista, setVista] = useState<"rubro" | "dia">("rubro");
   // La lamina abierta es de su mes: al cambiar de mes quedan todas cerradas.
   const [elegida, setElegida] = useState<{ mes: string; clave: string | null }>({ mes, clave: null });
@@ -340,8 +347,43 @@ function GastosPage() {
         </section>
       )}
 
-      {/* Una compra llevada al super con "Lleva tu compra": ¿se hizo? (confirmar-compra-online). */}
-      <ConfirmarCompraOnline onGuardar={guardar} />
+      {/* Al volver del sitio del super: ¿se pago? (openspec terminar-la-compra). */}
+      {pendiente && !pendiente.sin && (
+        <div className="compra mb-5 overflow-hidden rounded-[22px] bg-[#ffc62e] pb-4 text-[#14122b]">
+          <YaPagaste compra={pendiente} />
+        </div>
+      )}
+      {estimado && (
+        <p className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-papel-hundido px-4 py-2 text-sm">
+          <span>
+            Tu compra en {estimado.cadena} tiene un total estimado: {formatearPesos(estimado.total)}
+          </span>
+          <button type="button" onClick={() => corregir(estimado.id)} className="min-h-11 font-bold underline underline-offset-2">
+            Corregir
+          </button>
+        </p>
+      )}
+      {reemplaza && (
+        <Hoja titulo="¿Es la compra que pediste?" onCerrar={() => setReemplaza(null)}>
+          <p className="mb-4 text-sm">
+            Tenés una compra en {reemplaza.cadena} del {fechaCorta(reemplaza.fecha)} con un total estimado de {formatearPesos(reemplaza.total)}. Si es la
+            misma, queda solo el ticket.
+          </p>
+          <button
+            type="button"
+            className="min-h-14 w-full rounded-2xl fondo-marca text-base font-extrabold text-white"
+            onClick={() => {
+              borrarGastos([reemplaza]);
+              setReemplaza(null);
+            }}
+          >
+            Sí, es esa
+          </button>
+          <button type="button" className="mt-2 min-h-12 w-full text-base font-bold" onClick={() => setReemplaza(null)}>
+            No, es otra
+          </button>
+        </Hoja>
+      )}
 
       {/* La carga por foto sigue en la pagina aunque no se vea, para no perder una lectura a medias. */}
       <div id="cargar-gasto" className={`scroll-mt-24 ${mios ? "hidden" : ""}`}>

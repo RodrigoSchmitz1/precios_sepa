@@ -626,14 +626,39 @@ export type CarritoDelSuper = {
   faltan: string[];
   sin_respuesta: string[];
   corregir?: string[];
+  /** openspec terminar-la-compra: null si el super no lo informa o no lo confirma para la zona. */
+  envio?: { precio: number } | null;
+  retiro?: { lugar: string; km: number; precio: number } | null;
 };
 
-export async function llevarAlSuper(cadena: string, items: { id_producto: string; cantidad: number }[]): Promise<CarritoDelSuper> {
+export async function llevarAlSuper(
+  cadena: string,
+  items: { id_producto: string; cantidad: number }[],
+  punto?: { latitud: number; longitud: number },
+): Promise<CarritoDelSuper> {
   const respuesta = await fetch(`${API_BASE}/carrito`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ cadena, items }),
+    body: JSON.stringify({ cadena, items, ...(punto ? { latitud: punto.latitud, longitud: punto.longitud } : {}) }),
   });
   if (!respuesta.ok) await fallar(respuesta, "No se pudo armar el carrito");
   return respuesta.json();
+}
+
+/** openspec terminar-la-compra, "Bajá el total": los precios de cada producto y sus parecidos. */
+export type ProductoConParecidos = {
+  id_producto: string;
+  precios: Record<string, number>;
+  parecidos: { id_producto: string; nombre: string; marca: string | null; categoria: string | null; precios: Record<string, number> }[];
+};
+
+/** `cadenas` van con su nombre de SEPA; la respuesta llega con los de pantalla. */
+export async function pedirParecidos(ids: string[], cadenas: string[]): Promise<{ productos: ProductoConParecidos[] }> {
+  const respuesta = await fetch(`${API_BASE}/mismo-producto/parecidos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, cadenas }),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "No se pudieron buscar cambios");
+  return leerJson(respuesta);
 }

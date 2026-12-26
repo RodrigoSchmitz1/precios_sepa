@@ -36,6 +36,7 @@ import espacio
 import fotos
 import indices_guardados
 import mismo_producto
+import parecidos
 import nutricion
 import nutricion_cortes
 import nutricion_frescos
@@ -760,13 +761,17 @@ def obtener_promos_de_productos_post(req: PromosDeProductosRequest):
 class CarritoRequest(BaseModel):
     cadena: str = Field(..., max_length=60)
     items: list = Field(..., min_length=1)
+    # El punto de la zona elegida, para el retiro y el envio (openspec terminar-la-compra).
+    latitud: float | None = Field(None, ge=-90, le=90)
+    longitud: float | None = Field(None, ge=-180, le=180)
 
 
 @api.post("/carrito")
 def llevar_al_super(req: CarritoRequest):
     """Llevar la compra al sitio del super (openspec carrito-del-super): carrito
     armado en Carrefour, link de carrito en Dia y un link por producto en Jumbo,
-    Disco, Vea y Coto. No guarda la lista ni consulta BigQuery."""
+    Disco, Vea y Coto. Con el punto de la zona suma el retiro y el envio con su
+    costo. No guarda la lista ni consulta BigQuery."""
     if req.cadena not in carrito.CADENAS:
         raise HTTPException(status_code=422, detail="Esa cadena no tiene tienda online soportada")
     if len(req.items) > carrito.MAXIMO_PRODUCTOS:
@@ -780,7 +785,8 @@ def llevar_al_super(req: CarritoRequest):
         if not fotos.CODIGO.match(id_producto) or not isinstance(cantidad, int) or not 1 <= cantidad <= carrito.MAXIMO_CANTIDAD:
             raise HTTPException(status_code=422, detail="Producto o cantidad invalidos")
         items.append({"id_producto": id_producto, "cantidad": cantidad})
-    return JSONResponse(carrito.llevar(req.cadena, items))
+    punto = None if req.latitud is None or req.longitud is None else (req.latitud, req.longitud)
+    return JSONResponse(carrito.llevar(req.cadena, items, punto=punto))
 
 
 class PromosDeListaRequest(BaseModel):
@@ -1657,6 +1663,19 @@ def cotizar_lista_de_productos(datos: ListaDeProductos):
         return JSONResponse(status_code=422, content={"detail": "La lista está vacía."})
     items = [i for i in datos.items if isinstance(i, dict)]
     return mismo_producto.cotizar_lista(_indice_mismo_producto(), items, datos.cadenas, datos.mayoristas)
+
+
+class PedidoDeParecidos(BaseModel):
+    ids: list[str] = Field(..., min_length=1, max_length=50)
+    cadenas: list[str] = Field(..., min_length=1, max_length=40)
+
+
+@api.post("/mismo-producto/parecidos")
+def buscar_parecidos(datos: PedidoDeParecidos):
+    """"Baja el total" (openspec terminar-la-compra): hasta 3 productos parecidos
+    y mas baratos por cada uno, con sus precios en las cadenas pedidas. Sale del
+    indice en memoria: no consulta BigQuery."""
+    return {"productos": parecidos.parecidos(_indice_mismo_producto(), datos.ids, datos.cadenas)}
 
 
 class DondeComprarLista(BaseModel):
