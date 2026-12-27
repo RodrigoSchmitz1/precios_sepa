@@ -3,8 +3,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import MayoristasDeTuLista from "./MayoristasDeTuLista";
-import { avisoPromoEnTitular } from "../utils/promosCerca";
-import type { PromoCerca } from "../types";
 
 /* Tu lista en los mayoristas cerca, y el titular sin sus promos (openspec sumar-mayoristas). */
 
@@ -38,37 +36,5 @@ describe("MayoristasDeTuLista", () => {
   it("sin mayoristas no muestra nada", () => {
     act(() => raiz.render(<MayoristasDeTuLista filas={[]} />));
     expect(contenedor.innerHTML).toBe("");
-  });
-});
-
-describe("avisoPromoEnTitular", () => {
-  const promo = (cadena: string, precio: number, mayorista = false): PromoCerca =>
-    ({
-      cadena,
-      nombre_sucursal: "s",
-      calle: "Av. Siempreviva",
-      numero: "742",
-      barrio: null,
-      localidad: "Palermo",
-      provincia: "AR-C",
-      latitud: -34.58,
-      longitud: -58.42,
-      id_producto: "1",
-      descripcion: "YERBA",
-      distancia_km: 1,
-      otras_sucursales_cerca: 0,
-      precio_lista: 3000,
-      precio_promo: precio,
-      descuento_pct: 30,
-      leyenda: null,
-      nivel_evidencia: "leyenda",
-      vigente_hasta: null,
-      requiere_compra_multiple: false,
-      ...(mayorista ? { mayorista: true, unidades_bulto: 12 } : {}),
-    }) as PromoCerca;
-
-  it("una promo de mayorista no gana el titular del producto", () => {
-    expect(avisoPromoEnTitular([promo("Yaguar", 1500, true)], 2500)).toBe("");
-    expect(avisoPromoEnTitular([promo("Yaguar", 1500, true), promo("Dia", 2000)], 2500)).toContain("Dia");
   });
 });

@@ -12,9 +12,12 @@ function BotonCompartir({
   copiarTexto = false,
   clase = "shrink-0 rounded-full border border-linea text-tinta-media hover:border-tinta hover:text-tinta transition-colors text-sm px-4 py-2 font-medium",
   claseAviso = "text-xs text-tinta-suave break-all",
+  nombre,
 }: {
   datos: () => DatosParaCompartir;
-  etiqueta?: string;
+  etiqueta?: React.ReactNode;
+  /** Como lo lee un lector de pantalla cuando la etiqueta es un icono. */
+  nombre?: string;
   /** Donde no hay menu nativo, copia el texto y el link (Tu lista) y no solo el link. */
   copiarTexto?: boolean;
   /** Las clases del boton, para ponerlo sobre un fondo de color (resultado-para-compartir). */
@@ -44,6 +47,7 @@ function BotonCompartir({
       <button
         onClick={tocar}
         aria-live="polite"
+        aria-label={estado === "copiado" ? undefined : nombre}
         className={clase}
       >
         {estado === "copiado" ? (copiarTexto ? "✓ Copiada para pegar" : "✓ Link copiado") : etiqueta}

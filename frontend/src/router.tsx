@@ -4,7 +4,6 @@ import Layout from "./components/Layout";
 import PromosPage from "./pages/PromosPage";
 import PromosRubroPage from "./pages/PromosRubroPage";
 import PromosSuperPage from "./pages/PromosSuperPage";
-import MismoProductoPage from "./pages/MismoProductoPage";
 import ListaPage from "./pages/ListaPage";
 import GastosPage from "./pages/GastosPage";
 import NoEncontradaPage from "./pages/NoEncontradaPage";
@@ -12,7 +11,7 @@ import ErrorDeSeccion from "./pages/ErrorDeSeccion";
 import RedirigirAFitness from "./components/RedirigirAFitness";
 // Lo del menu Mas se descarga recien al abrirlo (pages/diferidas.tsx).
 import { COMUNIDAD_DEMO, COMUNIDAD_VISIBLE } from "./utils/comunidad";
-import { ComoSeCalculaPage, ComunidadDemo, ComunidadPage, EspecialPage, FitnessPage, InflacionPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
+import { ComoSeCalculaPage, ComunidadDemo, ComunidadPage, EspecialPage, FitnessPage, InflacionPage, MismoProductoPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
 
 const router = createBrowserRouter([
   {

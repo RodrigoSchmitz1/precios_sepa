@@ -215,12 +215,12 @@ describe("Avisos de oferta", () => {
         </ContextoZona.Provider>,
       );
     });
-    expect(texto(contenedor)).toContain("Avisame cuando esté de oferta");
+    expect(boton("Avisame")!.getAttribute("aria-label")).toBe("Avisame cuando esté de oferta");
     await act(async () => boton("Avisame")!.click());
     expect(texto(contenedor)).toContain("Te avisamos");
     expect(boton("Te avisamos")!.getAttribute("aria-pressed")).toBe("true");
     await act(async () => boton("Te avisamos")!.click());
-    expect(texto(contenedor)).toContain("Avisame cuando esté de oferta");
+    expect(texto(contenedor)).toContain("Avisame");
   });
 });
 
@@ -406,7 +406,7 @@ describe("Señales anónimas (senales-anonimas)", () => {
   it("pedir y quitar un aviso manda aviso_pedido y aviso_quitado", async () => {
     await mostrar("/promos/limpieza");
     await act(async () => new Promise((listo) => setTimeout(listo, 10)));
-    const avisame = () => [...contenedor.querySelectorAll("button")].find((b) => b.textContent?.includes("🔔"))!;
+    const avisame = () => [...contenedor.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Avisame"))!;
     await act(async () => avisame().click());
     await act(async () => avisame().click());
     vaciarCola();

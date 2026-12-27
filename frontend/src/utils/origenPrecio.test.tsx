@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { obtenerOrigenCadenas } from "../api/client";
 import { reiniciarCadenasTiendaOnlineParaTests } from "../contexto/useCadenasTiendaOnline";
 import OtrasOpcionesHoy from "../components/OtrasOpcionesHoy";
-import { FilasDePrecios } from "../pages/MismoProductoPage";
-import type { PrecioEnCadena } from "../types";
+import { Lista } from "../components/producto/Supers";
+import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
+import type { PrecioEnCadena, ProductoDetalle } from "../types";
+import { detalleDeProducto } from "./detalleDeProducto";
 import type { OpcionCadena } from "./promosBancarias";
 import { esDeTiendaOnline, TEXTO_TIENDA_ONLINE } from "./origenPrecio";
 
@@ -41,6 +43,13 @@ function precio(cadena: string, precio_mediano: number): PrecioEnCadena {
   } as PrecioEnCadena;
 }
 
+/** La lista del detalle con las cadenas de tienda online que informa la API. */
+function ListaDe({ precios }: { precios: PrecioEnCadena[] }) {
+  const tiendaOnline = new Set(useCadenasTiendaOnline());
+  const producto = { precios, precio_mas_bajo: 2699, precio_mas_alto: 2750, diferencia_pct: 1.9, cadenas: precios.length, extremos_respaldados: true };
+  return <Lista d={detalleDeProducto(producto as ProductoDetalle, { cadenasZona: null, tiendaOnline })} zona={null} />;
+}
+
 describe("Detalle de un producto", () => {
   let contenedor: HTMLDivElement;
   let raiz: Root;
@@ -60,15 +69,15 @@ describe("Detalle de un producto", () => {
 
   it("junto al precio de Monarca dice que sale de su tienda online", async () => {
     vi.mocked(obtenerOrigenCadenas).mockResolvedValue({ tienda_online: ["Monarca"] });
-    await act(async () => raiz.render(<FilasDePrecios precios={[precio("Monarca", 2699), precio("Dia", 2750)]} />));
+    await act(async () => raiz.render(<ListaDe precios={[precio("Monarca", 2699), precio("Dia", 2750)]} />));
     const [monarca, dia] = filas();
-    expect(monarca).toContain(`Monarca · ${TEXTO_TIENDA_ONLINE}`);
+    expect(monarca).toContain(`Monarca${TEXTO_TIENDA_ONLINE}`);
     expect(dia).not.toContain(TEXTO_TIENDA_ONLINE);
   });
 
   it("si la API no responde, la fila se ve igual sin la aclaración", async () => {
     vi.mocked(obtenerOrigenCadenas).mockRejectedValue(new Error("sin red"));
-    await act(async () => raiz.render(<FilasDePrecios precios={[precio("Monarca", 2699)]} />));
+    await act(async () => raiz.render(<ListaDe precios={[precio("Monarca", 2699)]} />));
     expect(filas()[0]).toContain("Monarca");
     expect(filas()[0]).not.toContain(TEXTO_TIENDA_ONLINE);
   });

@@ -444,7 +444,13 @@ export async function obtenerTablaDeUsuarios(codigo: string): Promise<TablaDeUsu
 
 export async function obtenerProducto(idProducto: string): Promise<ProductoDetalle> {
   const respuesta = await fetch(`${API_BASE}/mismo-producto/${encodeURIComponent(idProducto)}`);
-  if (!respuesta.ok) await fallar(respuesta, "Error al traer el producto");
+  if (!respuesta.ok) {
+    // Un codigo que no esta se ofrece buscar por nombre, no reintentar (openspec detalle-de-producto).
+    await fallar(respuesta, "Error al traer el producto").catch((e: Error) => {
+      if (respuesta.status === 404) e.name = "ProductoNoEncontrado";
+      throw e;
+    });
+  }
   return leerJson(respuesta);
 }
 
