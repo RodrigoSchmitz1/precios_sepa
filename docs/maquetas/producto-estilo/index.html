@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Detalle de producto de Changuito</title>
+<meta name="claude:search" content="Maqueta navegable del detalle de un producto en la app Changuito, en tamaño de celular: la foto y el menor precio cerca, cuánto más se paga en cada súper, sumarlo a la compra y su tabla nutricional.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+/*
+  Maqueta del detalle de producto (2026-12-26). No es codigo de la app.
+  Sigue a Mi compra: el amarillo, la cifra de cartel y el producto parado.
+  La lista no repite precios sueltos: la barra es lo que se paga DE MAS contra el de arriba.
+  El unico efecto: al sumarlo, el producto vuela al changuito de la barra.
+*/
+:root{color-scheme:light dark;--sale:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:#dcd8ec;color:#17142e;font:500 16px/1.4 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0;list-style:none}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,var(--marca-texto,#5b3df5));outline-offset:2px}
+.cifra{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:.86;white-space:nowrap;letter-spacing:-.005em}
+main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:30px;line-height:1.08;letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+#panel fieldset{border:0;padding:0;margin:0 0 18px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#17142e;font-size:14px;font-weight:700}
+.ops button[aria-pressed=true]{background:#5b3df5;color:#fff}#panel p{font-size:13px;max-width:36ch}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+  --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--hundido:#f0edf9;--marca:#5b3df5;--marca-texto:#4a2de0;--mas:#bdb2f7;--lima:#c8ff4d;--ahorro:#0a7a56;background:var(--papel);color:var(--tinta)}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1d1a35;--marca-texto:#ab9cff;--mas:#5a48b8;--ahorro:#c8ff4d}
+#rueda{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}#rueda::-webkit-scrollbar{display:none}#rueda::after{content:"";display:block;height:108px}
+
+/* ---- el producto y su precio ---- */
+#cara{position:relative;background:#ffc62e;color:#14122b;--foco:#14122b;padding-top:8px;overflow:hidden}
+.arriba{display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 10px}.arriba button{display:flex;align-items:center;gap:7px;min-width:44px;min-height:44px;font-weight:700}.arriba button+button{justify-content:center;border-radius:50%;background:rgb(20 18 43/.1)}
+.pieza{position:relative;height:272px;padding:8px 20px 0}
+.pieza h1{font-size:33px;line-height:1.02;letter-spacing:-.045em;font-weight:800;max-width:7.2em;text-wrap:balance;position:relative;z-index:1}.pieza p{font-weight:700;margin-top:8px;max-width:9.5em;line-height:1.25}
+#foto{position:absolute;right:18px;bottom:0;display:block;max-width:174px;max-height:262px;object-fit:contain;object-position:right bottom}
+.donde{background:#14122b;color:#fff;--foco:#fff;padding:18px 20px 17px}
+.vale{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.vale .cifra{font-size:100px;margin-left:-3px}.oferta .vale>.cifra{color:var(--lima)}.vale span{display:grid;justify-items:end;gap:6px;font-weight:700;font-size:15px;padding-bottom:3px}.oferta .vale span b{background:var(--lima);color:#14122b;border-radius:9px;padding:8px 9px 4px;font-size:32px!important;margin:0!important}
+.donde p{font-weight:700;margin-top:11px;line-height:1.3}.donde small{display:block;font-size:14px;font-weight:500;margin-top:2px}.elegir{min-height:44px;color:var(--lima);font-weight:800;margin-bottom:-8px}
+
+.hacer{display:flex;gap:8px;padding:16px 20px 0}
+.boton{white-space:nowrap;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;border-radius:17px;background:var(--marca);color:#fff;font-weight:800;transition:transform .14s var(--sale)}.boton:active{transform:scale(.97)}
+.boton.claro{flex:none;padding:0 17px;background:var(--hundido);color:var(--tinta)}.boton.claro[aria-pressed=true]{color:var(--marca-texto)}.boton.claro[aria-pressed=true] svg{fill:currentColor}
+.cuantos{flex:1;display:grid;grid-template-columns:56px 1fr 56px;align-items:center;text-align:center;border-radius:17px;background:var(--marca);color:#fff;font-weight:800;--foco:#fff}.cuantos button{display:grid;place-items:center;height:56px}.cuantos :focus-visible{outline-offset:-5px}
+.antes{display:flex;gap:11px;align-items:center;margin:14px 20px 0;font-size:15px;font-weight:600;line-height:1.3;color:var(--media)}.antes b{color:var(--ahorro)}
+
+/* ---- cuanto de mas en cada super ---- */
+.sec{padding:30px 20px 0}.sec h2{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.15;text-wrap:balance;margin-bottom:8px}
+.super{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:13px 0 14px;border-top:1px solid var(--linea)}.super:first-child{border:0}
+.super b{font-weight:700;line-height:1.25}.super b small{display:block;font-weight:500;font-size:14px;color:var(--media)}.super .cifra{font-size:33px;padding-top:4px}
+.super p{grid-column:1/-1;display:flex;align-items:center;gap:9px;height:20px;margin-top:5px;font-size:14px;font-weight:700;color:var(--media);white-space:nowrap}.super p i{flex:none;height:12px;width:calc((100% - 86px)*var(--w));min-width:3px;border-radius:3px;background:var(--mas);transform-origin:0 50%}
+.super.gana{background:var(--lima);color:#14122b;margin:0 -20px;padding:14px 20px;border:0}.super.gana b small{color:#14122b}.super.gana .cifra{font-size:40px}.super.gana+.super{border:0}.super.parejo{background:none;color:inherit}.super.parejo b small{color:var(--media)}.super.parejo+.super{border-top:1px solid var(--linea)}
+.sube{color:var(--tinta)!important}.baja{color:var(--ahorro)!important}.gana .baja{color:#14122b!important}
+details{border-top:1px solid var(--linea)}details:last-of-type{border-bottom:1px solid var(--linea)}
+summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:9px 0;cursor:pointer;font-weight:700;line-height:1.25;list-style:none}summary::-webkit-details-marker{display:none}summary span{flex:1}summary small{display:block;font-size:14px;font-weight:500;color:var(--media)}summary>svg{transition:transform .2s var(--sale)}[open]>summary>svg{transform:rotate(90deg)}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;padding:5px 0;font-weight:600;line-height:1.25}.fila small{display:block;font-size:14px;font-weight:500;color:var(--media)}.fila .cifra{flex:none;font-size:27px;padding-top:3px}details ul,details dl{padding-bottom:12px}
+#plegados{margin:22px 20px 0}
+.cuatro{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px;padding:4px 0 14px}.cuatro div{display:flex;flex-direction:column-reverse}.cuatro .cifra{font-size:36px}.cuatro dt{font-size:14px;font-weight:600;color:var(--media);margin-top:6px}
+.otra{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:10px 14px 10px 10px;border-radius:18px;background:var(--hundido);font-weight:700;line-height:1.25}.otra span{flex:1}.otra small{display:block;font-size:14px;font-weight:500;color:var(--media);margin-top:2px}.otra i{display:grid;place-items:center;width:64px;height:72px;border-radius:12px;background:#fff}.otra img{max-width:54px;max-height:62px}
+.pie{padding:20px 20px 0;font-size:13px;color:var(--media)}
+
+/* ---- barra, la de terminar-la-compra ---- */
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:absolute;inset:auto 0 0;z-index:3}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}
+#barra .centro{color:var(--marca-texto)}#barra .centro i{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--marca);margin-top:-12px;box-shadow:0 0 0 5px var(--papel)}.centro svg{width:32px;height:32px}
+.centro b{position:absolute;right:-7px;top:-7px;min-width:26px;height:26px;border-radius:13px;background:#ffc83d;color:#14122b;font:800 14px/26px Manrope;text-align:center}
+.vuela{position:absolute;z-index:4;pointer-events:none;object-fit:contain}
+#aviso{position:absolute;left:20px;right:20px;bottom:98px;z-index:8;background:#14122b;color:#fff;border-radius:14px;padding:13px 16px;font-weight:700;font-size:15px;opacity:0;transform:translateY(8px);transition:.2s var(--sale);pointer-events:none}#aviso.ve{opacity:1;transform:none}#tel[data-t=dark] #aviso{background:#f1effc;color:#14122b}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#17142e;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;font-size:14px;padding:0}#panel details{border:0;padding-bottom:1px}
+  #tel{width:100%;height:calc(100dvh - 45px);border-radius:0;box-shadow:none}}
+@media(min-width:761px){#panel details{border:0}#panel summary{display:none}}
+@media(max-width:385px){.vale .cifra{font-size:92px}#foto{max-width:160px;max-height:236px}.pieza{height:252px}.pieza h1{font-size:30px}.boton.claro{width:56px;padding:0}.boton.claro span{display:none}}
+@media(max-height:760px){.pieza{height:206px}#foto{max-height:198px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="panel"><h1>Detalle de producto</h1>
+    <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+      <fieldset><legend>Producto</legend><div class="ops" data-op="caso"><button data-v="oferta">Con oferta cerca</button><button data-v="lista">Mucha diferencia</button><button data-v="igual">Casi lo mismo</button><button data-v="sinzona">Sin zona</button><button data-v="lejos">Nadie cerca</button></div></fieldset>
+      <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
+      <p class="largo">Precios reales en Almagro, con datos del 23 de diciembre. “Casi lo mismo” usa una zona sin Carrefour Maxi. La compra anterior es un ejemplo.</p>
+    </details></section>
+  <div id="tel"><div id="rueda"></div><nav id="barra" aria-label="Secciones"></nav><div id="aviso" role="status"></div></div>
+</main>
+<script src="producto-datos.js"></script><script src="producto-fotos.js"></script><script src="producto.js"></script>
+</body>
+</html>
