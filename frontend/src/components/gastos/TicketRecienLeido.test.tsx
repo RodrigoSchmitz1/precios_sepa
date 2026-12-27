@@ -131,6 +131,22 @@ describe("resultado después del ticket", () => {
     expect(vistos).toHaveBeenCalled();
   });
 
+  it("en el papel: sin puntos la primera fila es la del gasto, con súper, total y reconocidos", async () => {
+    productos.listos = [{ tabla: true }];
+    await ver(gasto());
+    const filas = [...capa().querySelectorAll<HTMLElement>("[data-fila]")];
+    expect(filas.map((f) => f.dataset.fila)).toEqual(["gasto", "fitness"]);
+    expect(filas[0].textContent?.replace(/\u00a0/g, " ")).toContain("CARREFOUR, $ 34.500 · 1 de 1 productos reconocidos");
+    expect(filas[1].getAttribute("href")).toBe("/fitness?anotar=super");
+  });
+
+  it("el gasto del papel lleva al movimiento", async () => {
+    const onVerGasto = vi.fn();
+    await act(async () => raiz.render(<MemoryRouter><TicketRecienLeido gasto={gasto()} onVerGasto={onVerGasto} onCerrar={() => {}} /></MemoryRouter>));
+    await act(async () => capa().querySelector<HTMLElement>('[data-fila="gasto"]')!.click());
+    expect(onVerGasto).toHaveBeenCalledTimes(1);
+  });
+
   it("cierra con Listo y con Escape, pero Escape es del selector de zona si está abierto", async () => {
     const onCerrar = vi.fn();
     await ver(gasto(), { onCerrar });
@@ -194,6 +210,8 @@ describe("las etapas del resultado", () => {
     await ver(gasto({ comparacion: undefined }), { comparando: true });
     await pasar(2000);
     expect(leido()).toContain("Comparando con los súper de tu zona…");
+    // El gasto ya está en el papel mientras se compara.
+    expect(capa().querySelector('[data-fila="gasto"]')).not.toBeNull();
     expect(cifra()).toBeUndefined();
     await ver(gasto());
     expect(cifra()).toBeDefined();
