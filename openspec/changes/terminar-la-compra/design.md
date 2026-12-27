@@ -76,6 +76,8 @@ Quien pidió cada producto sale de `autor`, que el servidor ya guarda y devuelve
 ### 5. "Te estará faltando"
 Función pura en `compraHabitual.ts`, sobre los mismos productos habituales. Cada cuánto = días entre la primera y la última compra, dividido por las veces menos una. Falta cuando pasó al menos el 80 % de ese tiempo. En un hogar, `leerGastos()` ya trae los tickets de todos. `compraHabitual` no cambia: Gastos e Inicio la usan.
 
+Cambio tras publicarlo (26-12): se sacó "Lo que más se lleva", porque ofrecía marcas que la persona no eligió. Si no falta nada, se muestra "Lo que ya compraste", desde la primera compra.
+
 ### 6. "Bajá el total"
 `POST /api/mismo-producto/parecidos` recibe hasta 50 códigos y las cadenas, y devuelve hasta 3 candidatos por producto con sus precios. Sale del índice en memoria.
 - **Parecido:** misma categoría y unidad, tamaño a no más de 10 %, y las mismas palabras de una lista cerrada que cambian el producto (descremada, light, integral, sin azúcar, sin TACC, sabor, forma del fideo, hoja doble…).
