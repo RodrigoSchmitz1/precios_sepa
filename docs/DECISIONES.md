@@ -367,6 +367,15 @@ avisar:
   noviembre, sin Cencosud, los productos comparables bajaron un 9% y en uno de
   cada cuatro la cadena más cara era de Cencosud, así que las brechas
   publicadas se achicaron por la cadena que faltaba y no por el mercado.
+- Desde el 20 de diciembre SEPA dejó de traer a Coto. El control de cadenas
+  compara con el día anterior, así que avisó una vez y después pasó en verde; al
+  tercer día Coto salió de los precios y el sitio comparaba sin ella sin
+  decirlo. Ahora el último precio se usa hasta **7 días** (eran 2), porque
+  cambian poco: en Coto, del 1 al 19 de diciembre, a 2 días cambiaba el 2,8% de
+  los productos, a 7 el 7% y a 10 el 9,2%. Dentro del tope no hay aviso general
+  (la fecha está en el detalle del producto); pasado el tope el sitio nombra la
+  cadena que falta y `dbt test` falla una sola vez
+  (`historico_cadenas_ausentes`).
 
 Los casos tienen ahora un test que falla si vuelven a aparecer. El de la
 ingesta detenida, además, cambió la ingesta: abre la retención de particiones

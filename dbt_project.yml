@@ -98,18 +98,21 @@ vars:
   mismo_producto_tolerancia_coincidencia: 0.10
   # Si una cadena falta en el ultimo dia (el ZIP de SEPA llego sin su empresa),
   # El mismo producto usa sus precios de la fecha mas reciente dentro de estos
-  # dias, con fecha_precio a la vista. Medido el 2026-11-12: de un dia al otro
-  # cambia de precio el 1% de los pares producto x cadena. Con mas dias el precio
-  # de "hoy" deja de serlo. Tiene que ser menor que la retencion de
-  # int_precio_producto_cadena (3 dias): mas atras no hay filas de donde sacarlo.
-  # Los historicos no arrastran nada. Ver docs/DECISIONES.md.
-  dias_maximos_arrastre: 2
-  # Lo mismo para los mayoristas, que publican cuando quieren: Makro y Basualdo
-  # faltaron del 13 al 14-12 y La Agricola 2 de 7 dias. Su precio de hace unos
-  # dias sirve igual (van aparte, "comprando el bulto"; la referencia y la brecha
-  # se calculan sin ellos) y fecha_precio lo avisa. Tiene que ser menor que la
-  # retencion de int_precio_producto_cadena (7 dias).
-  dias_maximos_arrastre_mayorista: 5
+  # dias, con fecha_precio a la vista en el detalle. Pasado el tope sale de la
+  # comparacion y el sitio lo avisa. Eran 2 hasta el 2026-12-26, cuando Coto
+  # falto cuatro dias seguidos. Medido en Coto del 1 al 19-12: cambia de precio
+  # el 2,8% de los productos a 2 dias, el 7% a 7 y el 9,2% a 10. Tiene que ser
+  # menor que la retencion de int_precio_producto_cadena (14 dias): mas atras no
+  # hay filas de donde sacarlo. Los historicos no arrastran nada.
+  dias_maximos_arrastre: 7
+  # Lo mismo para los mayoristas, que publican cuando quieren (van aparte,
+  # "comprando el bulto"; la referencia y la brecha se calculan sin ellos). No
+  # puede ser menor que dias_maximos_arrastre: mart_mismo_producto abre la
+  # ventana con el mayor de los dos y no limita a los mayoristas dentro de ella.
+  dias_maximos_arrastre_mayorista: 7
+  # Una cadena que paso el tope se anuncia como ausente hasta estos dias sin
+  # precios (historico_cadenas_ausentes). Despues se deja de nombrar.
+  dias_maximos_aviso_ausente: 30
   # Rubros en los que compite una farmacia en Mas barato y en la comparacion
   # por categoria (macro compite_en_rubro; openspec comercios-regionales-y-farmacity).
   rubros_farmacia: ["Higiene", "Bebes"]

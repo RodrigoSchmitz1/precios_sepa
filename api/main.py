@@ -939,11 +939,27 @@ def renovar_indices():
     return {"al_dia": True}
 
 
+@cachear
+def _cargar_cadenas_ausentes():
+    # Una fila por ausencia: unos pocos KB, sin cuota.
+    return list(leer_tabla(f"{PROYECTO}.dbt_precios.historico_cadenas_ausentes"))
+
+
+def _cadenas_ausentes() -> list:
+    """Sin la tabla (deploy antes de la corrida de dbt) o si no se puede leer, no
+    hay aviso y el resto sigue andando. La falla no queda cacheada."""
+    try:
+        return _cargar_cadenas_ausentes()
+    except Exception as error:  # noqa: BLE001
+        print(f"Sin cadenas ausentes: no se pudo leer historico_cadenas_ausentes ({error!r})")
+        return []
+
+
 @api.get("/datos/cadenas-de-otro-dia")
 def obtener_cadenas_de_otro_dia():
-    """Las cadenas que hoy se muestran con precios de otro dia (SEPA no las
-    publico en el ultimo dia), para el aviso del sitio. Vacia en un dia completo."""
-    return mismo_producto.cadenas_de_otro_dia(_indice_mismo_producto())
+    """Las cadenas que hoy se muestran con precios de otro dia y las que pasaron
+    el tope y no estan en la comparacion (estas son las que avisa el sitio)."""
+    return mismo_producto.cadenas_de_otro_dia(_indice_mismo_producto(), _cadenas_ausentes())
 
 
 # /canasta y /canasta/detalle se retiraron el 2026-10-08 junto con la seccion

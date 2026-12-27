@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { flushSync } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronRight, Search } from "lucide-react";
+import AvisoCadenasDeOtroDia from "../AvisoCadenasDeOtroDia";
 import BloqueAvisos from "../BloqueAvisos";
 import Icono from "../Icono";
 import Apertura from "./Apertura";
@@ -211,6 +212,8 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
         </form>
 
         <FraseDeAhorro />
+        {/* El ahorro y las promos se comparan sin la cadena que falta: se dice al lado. */}
+        <AvisoCadenasDeOtroDia className="mx-5 mt-3" />
 
         <div className="px-5 pt-4 empty:hidden">
           <BloqueAvisos zona={zona} />

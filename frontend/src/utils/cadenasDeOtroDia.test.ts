@@ -16,35 +16,43 @@ describe("fechaCorta", () => {
 });
 
 describe("textoCadenasDeOtroDia", () => {
-  it("sin cadenas no hay aviso", () => {
-    expect(textoCadenasDeOtroDia({ fecha_datos: "2026-11-11", cadenas: [] })).toBeNull();
+  const datos = (ausentes: { cadena: string; ultimo_precio: string }[]) => ({
+    fecha_datos: "2026-12-27",
+    cadenas: [],
+    ausentes,
+  });
+
+  it("sin ausentes no hay aviso", () => {
+    expect(textoCadenasDeOtroDia(datos([]))).toBeNull();
     expect(textoCadenasDeOtroDia(null)).toBeNull();
+    // API anterior sin el campo.
+    expect(textoCadenasDeOtroDia({ fecha_datos: "2026-12-27", cadenas: [] })).toBeNull();
   });
 
-  it("una cadena", () => {
+  it("una arrastrada dentro del tope no se avisa", () => {
     expect(
-      textoCadenasDeOtroDia({ fecha_datos: "2026-11-08", cadenas: [{ cadena: "Dia", fecha_precio: "2026-11-07" }] })
-    ).toBe("SEPA no publicó los precios de Dia del 8/11: se muestran los del 7/11.");
+      textoCadenasDeOtroDia({
+        fecha_datos: "2026-12-23",
+        cadenas: [{ cadena: "Coto", fecha_precio: "2026-12-19" }],
+        ausentes: [],
+      })
+    ).toBeNull();
   });
 
-  it("tres cadenas del mismo dia, como Cencosud el 11-11", () => {
-    const cadenas = ["Disco", "Jumbo", "Vea"].map((cadena) => ({ cadena, fecha_precio: "2026-11-10" }));
-    expect(textoCadenasDeOtroDia({ fecha_datos: "2026-11-11", cadenas })).toBe(
-      "SEPA no publicó los precios de Disco, Jumbo y Vea del 11/11: se muestran los del 10/11."
+  it("una ausente", () => {
+    expect(textoCadenasDeOtroDia(datos([{ cadena: "Coto", ultimo_precio: "2026-12-19" }]))).toBe(
+      "Sin Coto en la comparación: su último precio en SEPA es del 19/12."
     );
   });
 
-  it("dos fechas distintas nombran cada una", () => {
-    const texto = textoCadenasDeOtroDia({
-      fecha_datos: "2026-11-11",
-      cadenas: [
-        { cadena: "Dia", fecha_precio: "2026-11-09" },
-        { cadena: "Jumbo", fecha_precio: "2026-11-10" },
-      ],
-    });
-    expect(texto).toBe(
-      "SEPA no publicó los precios de Dia y Jumbo del 11/11: se muestran los más recientes: Jumbo del 10/11 y Dia del 9/11."
+  it("varias con distinta fecha", () => {
+    const texto = textoCadenasDeOtroDia(
+      datos([
+        { cadena: "Coto", ultimo_precio: "2026-12-19" },
+        { cadena: "Dia", ultimo_precio: "2026-12-18" },
+      ])
     );
+    expect(texto).toBe("Sin Coto y Dia en la comparación. Último precio en SEPA: Coto el 19/12 y Dia el 18/12.");
   });
 });
 

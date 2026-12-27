@@ -1,7 +1,8 @@
-{# Retencion 7 y no 3 (2026-12-15): la tabla es chica (~30 MB por dia) y los
-   mayoristas que no publican todos los dias (Makro, Basualdo) necesitan que su
-   ultimo precio siga aca para el arrastre. Ver dias_maximos_arrastre_mayorista
-   y RETENCION_MINIMA_POR_TABLA en ingesta_backfill.py: tienen que coincidir. #}
+{# Retencion 14 y no 3: la tabla es chica (~30 MB por dia) y una cadena que
+   falta necesita que su ultimo precio siga aca para el arrastre (tope
+   dias_maximos_arrastre, mas margen para corridas atrasadas y dias sin
+   publicar). Tiene que coincidir con RETENCION_MINIMA_POR_TABLA en
+   ingesta_backfill.py. #}
 {{
   config(
     materialized="incremental",
@@ -11,7 +12,7 @@
       "data_type": "date",
       "copy_partitions": true
     },
-    partition_expiration_days=7,
+    partition_expiration_days=14,
     on_schema_change="append_new_columns"
   )
 }}
