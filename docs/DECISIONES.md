@@ -3629,6 +3629,8 @@ Al guardar un ticket de súper con foto, el resultado tapa la pantalla y se cier
 - **Sin "Compartir mi ahorro"** en el ticket (nada de compartir sin premio). Queda en el cierre de mes de Tu mes.
 - **Cada mensaje de puntos se ve en un solo lugar:** en el resultado de su gasto o, si se cerró antes de la respuesta, junto al botón de la foto.
 - **Medido** (build de producción, Chrome con la CPU 6 veces más lenta): el resultado no tiene cuadros de más de 50 ms; la lectura tiene algunos de 67 a 117 ms, y el toque en "guardar" tarda unos 250 ms, igual que antes de este cambio. Falta probar en un Android de gama baja.
+- **Desde el 2026-12-26, con el estilo nuevo (openspec ticket-con-estilo-nuevo):** la referencia visual es `docs/maquetas/estilo/index.html#ticket` y reemplaza en lo visual a `docs/maquetas/resultado-del-ticket.html`. Hay un solo papel para las tres etapas, que al terminar la lectura baja y queda como la parte de abajo; el papel es blanco también en modo oscuro. El súper, el total y los productos reconocidos pasaron a la fila del gasto, que se ve apenas termina la lectura; los puntos siguen saliendo solo con el resultado. Sin Motion: CSS y `element.animate`.
+- **Medido el 26-12** (build de producción, Chromium con CPU 6 veces más lenta, con la placa de video y sin ella): **no cumple** el tope de 50 ms. El primer cuadro del resultado tarda de 200 a 600 ms en la pantalla anterior y de 280 a 1100 ms en la nueva, con mucha variación entre corridas. Falta medirlo en un Android de gama baja antes de decidir si se simplifica.
 
 ## 2026-12-22 — Estilo nuevo e Inicio (openspec estilo-nuevo-e-inicio)
 

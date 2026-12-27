@@ -952,7 +952,7 @@ describe("con otra cara", () => {
     }
     const leido = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Ticket leído"]')!;
     const enPantalla = async (t: string) =>
-      act(async () => [...leido().querySelectorAll("button")].find((b) => b.textContent === t)!.click());
+      act(async () => [...leido().querySelectorAll("button")].find((b) => b.textContent!.startsWith(t))!.click());
 
     it("aparecen las 20 líneas, 15 marcadas, y se saltea hasta el resumen", async () => {
       await guardarTicket();
