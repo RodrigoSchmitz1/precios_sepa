@@ -44,9 +44,9 @@ function recordarCaida() {
 const ESCENA =
   "relative flex h-[clamp(390px,calc(100svh-284px-env(safe-area-inset-bottom)),540px)] flex-col overflow-hidden bg-campo pt-1 text-white";
 
-function Fila({ a, transicion = false, children }: { a: string; transicion?: boolean; children: React.ReactNode }) {
+function Fila({ a, children }: { a: string; children: React.ReactNode }) {
   return (
-    <Link to={a} viewTransition={transicion} className="mx-5 mt-3 flex min-h-12 items-center justify-between gap-3 border-t border-linea font-bold text-tinta">
+    <Link to={a} className="mx-5 mt-3 flex min-h-12 items-center justify-between gap-3 border-t border-linea font-bold text-tinta">
       <span>{children}</span>
       <Icono de={ChevronRight} />
     </Link>
@@ -236,10 +236,10 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
             </ul>
           </>
         )}
-        {/* Sin transicion: entrando a las tarjetas en dos columnas, WebKit cerraba la pagina. */}
+        {/* Sin transicion, ni aca ni en otro link a Ofertas: entrando a las tarjetas en dos columnas, WebKit cierra la pagina. */}
         {actual && <Fila a={`/promos/super/${slugRubro(actual.cadena)}`}>Ver todo lo de {actual.cadena}</Fila>}
 
-        <Fila a="/ofertas" transicion>Todas las ofertas</Fila>
+        <Fila a="/ofertas">Todas las ofertas</Fila>
       </div>
 
       {(precargada || abierta) && (

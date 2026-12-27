@@ -3766,3 +3766,17 @@ La maqueta de referencia es `docs/maquetas/compra-estilo/index.html`.
 **Qué es "parecido" para bajar el total.** `api/parecidos.py`: misma categoría y unidad, tamaño a no más de 10 %, el mismo tipo de producto y las mismas palabras que lo cambian (light, sin TACC, sabor, talle). Si no se puede saber qué es, no se propone nada: prefiere callarse. Se propone desde $200 y 5 % de ahorro, hasta 5 cambios, y lo que se destilda no se vuelve a proponer. Sale del índice en memoria, sin consultas. Revisado a mano en tandas de 100 con datos reales, alrededor de 97 quedaban bien; las últimas palabras agregadas no se volvieron a muestrear.
 
 **Sin probar:** en un teléfono real (en Safari, dictar desde "mantener apretado" puede pedir un toque) y el carrito en Carrefour con una sesión ya iniciada.
+
+## 2026-12-26 — Ofertas en una pantalla, por sucursal (openspec ofertas-en-una-pantalla)
+
+La maqueta de referencia es `docs/maquetas/ofertas-estilo/index.html`. Manda en el aspecto; en los datos, la especificación.
+
+**Las ofertas son de una sucursal, no de "lo que hay cerca".** La página de un súper juntaba las sucursales a 3 km y le asignaba cada promo a una sola bandera, la más cercana: se mostraban cientos de ofertas que en el local de la esquina podían no estar. Ahora se elige el súper y se ve lo de su sucursal más cercana, con la dirección al lado y el mapa para cambiarla. Las cantidades bajan (en Almagro, el Express más cercano tenía 71) y son las que hay. "Todos" es la sucursal más cercana de cada súper que no es mayorista, con cada producto una sola vez al menor precio.
+
+**Un pedido aparte, `POST /api/promos/sucursales`.** Va por POST para que los productos de la persona no viajen en la dirección. Sale del índice en memoria, sin consultas. Medido el 26-12 con datos reales: Almagro 12,7 KB comprimidos y 120-145 ms; Mar del Plata 4,2 KB y 25 ms; Tandil 4,2 KB y 35 ms. Los códigos de sucursal suman 166 KB de memoria. Los pedidos de antes siguen, para la computadora y las versiones ya abiertas.
+
+**La letra de cartel ahora trae mayúsculas** (`index.html`): antes solo tenía cifras, y los títulos de góndola y los productos sin foto salían mezclados con otra letra.
+
+**Sin fundido entre pantallas al entrar o salir de Ofertas.** En el WebKit de las pruebas (Playwright en Windows), el fundido (View Transitions) con los estantes en pantalla cerraba la página: 6 de 6 veces al entrar desde Inicio y al volver con "atrás" desde Gastos. No se llegó a un estilo culpable: solo dejaba de pasar sin la cabecera entera o sin las góndolas. Queda sin probar en un iPhone real. El mismo WebKit también se cierra pasando de Inicio a Gastos por la barra, y eso ya pasaba antes de este change.
+
+**Fluidez.** Medido el 26-12 con el build de producción y la CPU frenada 6 veces: bajar va a 17 ms de mediana y 28-30 de p95 (una lista lisa, 17 y 19-21); cambiar de súper tarda 300-360 ms y abrir el mapa 725-840 ms. Falta un Android barato de verdad.

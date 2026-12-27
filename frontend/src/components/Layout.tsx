@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { esOfertas } from "../utils/secciones";
 import { Outlet, NavLink, useLocation, useSearchParams } from "react-router";
 import AvisoZona from "./AvisoZona";
 import AvisoDeLaApp from "./AvisoDeLaApp";
@@ -33,6 +34,8 @@ function Layout() {
   const celular = useEsCelular();
   const sobreCampo = (enInicio || enComunidad) && celular;
   const bienvenida = useBienvenida();
+  // Ofertas en el celular trae su propia cabecera (openspec ofertas-en-una-pantalla).
+  const enOfertas = celular && esOfertas(pathname);
   return (
     <ProveedorZona>
     <ProveedorCuenta>
@@ -41,7 +44,7 @@ function Layout() {
     <ProveedorAnotador>
     <div className="min-h-screen bg-lienzo">
       {/* Con la bienvenida a la vista, fuera de la pantalla, del teclado y de los lectores. */}
-      <header className={`sticky top-0 z-20 ${enElSuper ? "max-sm:hidden " : ""}${bienvenida === "tapa" ? "invisible " : ""}${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
+      <header className={`sticky top-0 z-20 ${enElSuper || enOfertas ? "max-sm:hidden " : ""}${bienvenida === "tapa" ? "invisible " : ""}${sobreCampo ? "bg-campo" : "bg-papel shadow-[0_1px_0_var(--color-linea)]"}`}>
         {/*
           El logo va pegado al borde izquierdo y no alineado con la columna de
           texto: un logo centrado en el contenedor del contenido se lee como un
@@ -68,7 +71,7 @@ function Layout() {
       </header>
 
       {/* Inicio va de borde a borde: el violeta sigue al encabezado. */}
-      <main className={sobreCampo ? "pb-4" : enCompra ? "sm:px-5 sm:py-8" : "py-10 px-5"}>
+      <main className={sobreCampo ? "pb-4" : enOfertas ? "" : enCompra ? "sm:px-5 sm:py-8" : "py-10 px-5"}>
         {bienvenida === "no" && !enElSuper && (
           <>
             <AvisoDeLaApp />
@@ -92,7 +95,7 @@ function Layout() {
       <AvisoDelHogar />
       <HojaDatosAnonimos />
 
-      <footer className={`bg-papel ${enElSuper ? "hidden" : enCompra ? "pb-20 sm:mt-16 sm:pb-0" : "mt-16 pb-20 sm:pb-0"}`}>
+      <footer className={`bg-papel ${enElSuper ? "hidden" : enCompra || enOfertas ? "pb-20 sm:mt-16 sm:pb-0" : "mt-16 pb-20 sm:pb-0"}`}>
         <div className="max-w-5xl mx-auto px-5 py-6 text-xs text-tinta-suave">
           Datos del{" "}
           <a

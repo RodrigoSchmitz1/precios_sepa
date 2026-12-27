@@ -33,9 +33,12 @@ test("ciclo de compra de punta a punta", async ({ page, request }) => {
     await expect(promos.getByRole("group", { name: /^Mejores promos de/ })).toBeVisible()
     await expect(promos.getByRole("button", { name: /^Agrega(r|da)$/ })).toBeInViewport()
     await page.getByRole("link", { name: /^Ver todo lo de/ }).click()
-    await expect(page.getByRole("heading", { name: /^Promos de/ })).toBeVisible()
-    await expect(page.getByRole("button", { name: /Avisame/ }).first()).toBeVisible()
+    // En el celular, Ofertas con ese súper elegido (openspec ofertas-en-una-pantalla).
+    await expect(page.getByRole("heading", { level: 1, name: "Ofertas" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Cambiar de sucursal/ })).toBeVisible()
     await revisarPantalla(vigia, "Todo lo de un súper")
+    await page.locator("[data-gondola] [data-oferta]").first().click()
+    await expect(page.getByRole("dialog").getByRole("button", { name: /Avisame/ })).toBeVisible()
   })
 
   await test.step("2. armar una lista escribiendo 5 productos", async () => {

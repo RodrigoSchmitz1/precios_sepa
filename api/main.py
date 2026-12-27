@@ -709,6 +709,37 @@ def obtener_promos_de_un_super(
     )
 
 
+class OfertasDeSucursalesRequest(BaseModel):
+    latitud: float = Field(..., ge=-90, le=90)
+    longitud: float = Field(..., ge=-180, le=180)
+    cadena: Optional[str] = Field(None, max_length=80)
+    elegidas: list[str] = Field(default_factory=list, max_length=mapa_promos.MAXIMO_SUCURSALES_ELEGIDAS)
+    gondola: Optional[str] = Field(None, max_length=60)
+    busqueda: Optional[str] = Field(None, max_length=80)
+    productos: list[str] = Field(default_factory=list, max_length=mapa_promos.MAXIMO_PRODUCTOS)
+
+
+@api.post("/promos/sucursales")
+def obtener_ofertas_de_sucursales(req: OfertasDeSucursalesRequest):
+    """Las ofertas de la sucursal mas cercana de cada super, por gondola
+    (openspec ofertas-en-una-pantalla). Va por POST porque los productos de la
+    persona no viajan en la direccion. Sale del indice del mapa, en memoria: no
+    consulta BigQuery."""
+    return JSONResponse(
+        mapa_promos.ofertas_de_sucursales(
+            _indice_mapa(),
+            req.latitud,
+            req.longitud,
+            hoy=_hoy_en_argentina(),
+            cadena=req.cadena,
+            elegidas=req.elegidas,
+            gondola=req.gondola,
+            busqueda=req.busqueda,
+            productos=req.productos,
+        )
+    )
+
+
 @api.get("/promos/productos")
 def obtener_promos_de_productos(
     ids: str = Query(..., min_length=1, max_length=2000, description="id_producto separados por coma"),

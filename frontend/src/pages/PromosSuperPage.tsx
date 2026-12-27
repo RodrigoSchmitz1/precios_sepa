@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import ListadoPromos from "../components/ListadoPromos";
+import Ofertas from "../components/ofertas/Ofertas";
 import BuscadorProducto from "../components/BuscadorProducto";
 import ChipFiltro from "../components/ChipFiltro";
-import AtribucionFotos from "../components/AtribucionFotos";
 import type { Seleccion } from "../components/FiltroCategorias";
 import { obtenerPromosDeUnSuper, SuperNoEncontrado } from "../api/client";
 import { useZona } from "../contexto/zona";
@@ -30,9 +30,14 @@ const PROMOS_POR_SUPER = 5000;
   ya vino.
 */
 function PromosSuperPage() {
+  const { cadena = "" } = useParams();
+  /* En el celular, la pantalla de Ofertas en ese super (openspec ofertas-en-una-pantalla). */
+  return useEsCelular() ? <Ofertas superInicial={cadena} /> : <PromosSuperEscritorio />;
+}
+
+function PromosSuperEscritorio() {
   const { cadena: slug = "" } = useParams();
   const { zona, lista } = useZona();
-  const celular = useEsCelular();
   const [promos, setPromos] = useState<PromoMapa[]>([]);
   const [sucursales, setSucursales] = useState<Record<string, SucursalMapa>>({});
   const [hayMas, setHayMas] = useState(false);
@@ -179,9 +184,7 @@ function PromosSuperPage() {
             lugar={lugar}
             recorte={zona ? "Buscá un producto para afinar." : "Elegí tu zona arriba para ver las de cerca."}
             conAvisame
-            tarjetas={celular}
           />
-          {celular && <AtribucionFotos />}
         </>
       )}
     </div>
