@@ -25,7 +25,8 @@ test("lo de un súper, por góndola y en una sola pantalla", async ({ page }) =>
   await expect(page.locator("[data-gondola]").first()).toBeVisible()
   await revisarPantalla(vigia, "Ofertas, todos")
 
-  await supers.getByRole("button").nth(1).click()
+  // Uno con muchas ofertas: con cuatro o menos en una gondola no hay "Ver las N".
+  await supers.getByRole("button", { name: "Día" }).click()
   await expect(page.getByRole("button", { name: /Cambiar de sucursal/ })).toBeVisible()
   await expect(page.locator("[data-gondola]").first()).toBeVisible()
 
