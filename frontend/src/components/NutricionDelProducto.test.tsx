@@ -49,10 +49,12 @@ describe("Nutrición en el detalle", () => {
     vi.mocked(obtenerNutricionDelProducto).mockResolvedValue(CON_TABLA);
     const texto = await mostrar();
     expect(texto).toContain("$ 1.500 cada 10 g de proteína en Día");
-    expect(texto).toContain("Valores cada 100 g");
+    expect(texto).toContain("Cada 100 g");
+    expect(texto).toContain("Calorías62");
+    expect(texto).not.toContain("Azúcar");
     expect(texto).toContain("Por el mismo precio por kilo: Yogur proteico, con el doble de proteína");
     expect(texto).toContain("Open Food Facts");
-    await act(async () => contenedor.querySelector("button")!.click());
+    await act(async () => contenedor.querySelector<HTMLButtonElement>("button.otra")!.click());
     expect(elegir).toHaveBeenCalledWith("2");
   });
 

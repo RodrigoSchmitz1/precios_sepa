@@ -24,3 +24,5 @@ export const EspecialPage = lazy(() => import("./EspecialPage"));
 export const TuMesPage = lazy(() => import("./TuMesPage"));
 // Fitness (seccion-fitness): se abre desde Mas; cada pestaña se descarga aparte, adentro.
 export const FitnessPage = lazy(() => import("./FitnessPage"));
+// El detalle de un producto (detalle-de-producto): la portada no lo descarga.
+export const MismoProductoPage = lazy(() => import("./MismoProductoPage"));

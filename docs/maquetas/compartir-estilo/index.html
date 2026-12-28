@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Cuentas compartidas de Changuito</title>
+<meta name="claude:search" content="Maqueta navegable de las cuentas compartidas de la app Changuito en tamaño de celular: crear un viaje, sumarse con un link, anotar gastos, ver quién puso de más y quién de menos, quedar a mano, y sumarse a un hogar cuya casa prende una luz por persona.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+/*
+  Maqueta del gasto especial y del hogar (2026-12-27). No es codigo de la app.
+  Viaje: cada persona es una columna de su color. Hacia arriba, lo que puso de mas;
+  hacia abajo, lo que le falta poner. Al pagar, las columnas vuelven a la linea.
+  Hogar: una casa de noche, una ventana prendida por persona. Un efecto por pantalla.
+*/
+:root{color-scheme:light dark;--sale:cubic-bezier(.23,1,.32,1);--hoja:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:#dcd8ec;color:#17142e;font:500 16px/1.4 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1,h2,h3,p,ul{margin:0;padding:0;list-style:none}[hidden]{display:none!important}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,var(--marca-texto,#5b3df5));outline-offset:2px}h1:focus,h2:focus{outline:0}
+.cifra{font-family:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:.86;white-space:nowrap;letter-spacing:-.005em}
+main{display:grid;grid-template-columns:300px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:30px;line-height:1.08;letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+#panel fieldset{border:0;padding:0;margin:0 0 18px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#17142e;font-size:14px;font-weight:700}
+.ops button[aria-pressed=true]{background:#5b3df5;color:#fff}#panel p{font-size:13px;max-width:36ch}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.35);
+  --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e5e2f0;--hundido:#f0edf9;--marca:#5b3df5;--marca-texto:#4a2de0;background:var(--papel);color:var(--tinta)}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1d1a35;--marca-texto:#ab9cff}
+#rueda{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}#rueda::-webkit-scrollbar{display:none}#rueda.conbarra::after{content:"";display:block;height:108px}
+.arriba{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 0 10px}.arriba button{display:flex;align-items:center;gap:7px;min-width:44px;min-height:44px;font-weight:700}
+.boton{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:56px;padding:0 16px;border-radius:17px;background:var(--marca);color:#fff;font-weight:800;line-height:1.2;transition:transform .14s var(--sale)}.boton:active{transform:scale(.97)}.boton:disabled{opacity:.4}
+.boton.claro{background:var(--hundido);color:var(--tinta)}.boton.noche{background:#14122b;color:#fff}.boton.blanco{background:#fff;color:#14122b}
+.enlace{min-height:44px;font-weight:800;font-size:15px;color:var(--marca-texto)}
+
+/* ---- el viaje ---- */
+.cielo{background:#8fd6ff;color:#14122b;--foco:#14122b;padding-bottom:22px}
+.cielo h1{font-size:19px;font-weight:800;letter-spacing:-.025em;padding:4px 20px 0}
+.cielo .resp{padding:10px 20px 0}.resp p{font-size:27px;font-weight:800;letter-spacing:-.035em;line-height:1.1}.resp.sola p{font-size:44px;line-height:1.02;letter-spacing:-.045em;text-wrap:balance}.resp .cifra{display:block;font-size:100px;margin:8px 0 0 -4px}
+#cols{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;height:238px;margin:12px 20px 0}
+#cols::before{content:"";position:absolute;inset:calc(var(--cero) - 1.5px) -20px auto;height:3px;background:#14122b;z-index:1}
+.col{position:relative}.col i{position:absolute;inset:var(--cero) 0 auto;height:var(--alto);background:var(--c);transform-origin:50% 0;transform:scaleY(var(--e));transition:transform .62s var(--sale)}
+.col.mas i{inset:auto 0 calc(100% - var(--cero));transform-origin:50% 100%}
+.col span{position:absolute;left:0;right:0;text-align:center;font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.col .cifra{overflow:visible}
+.cinco{gap:4px!important}.cinco .col .cifra{font-size:21px;letter-spacing:-.02em}.cinco span{font-size:14px}
+.col .nom{top:calc(var(--cero) - 28px)}.col.mas .nom{top:calc(var(--cero) + 7px)}
+.col .cifra{font-size:25px;line-height:1;top:calc(var(--cero) + var(--alto)*var(--e) + 6px)}.col.mas .cifra{top:calc(var(--cero) - var(--alto)*var(--e) - 27px)}
+.col .cifra,.col .nom{transition:top .62s var(--sale)}
+.sec{padding:28px 20px 0}.sec h2{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.15;text-wrap:balance}
+.sec header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.pago{display:flex;align-items:center;gap:12px;min-height:72px;border-top:1px solid var(--linea);font-weight:700;line-height:1.25}.pago:first-child{border:0}.pago>span{flex:1}.pago .cifra{display:block;font-size:34px;padding-top:5px}
+.pago button{flex:none;min-height:48px;padding:0 16px;border-radius:14px;background:var(--hundido);font-weight:800}.pago.mio button{background:var(--marca);color:#fff}
+.gasto{display:flex;align-items:center;gap:13px;width:100%;min-height:66px;border-top:1px solid var(--linea);font-weight:700;line-height:1.25}li:first-child>.gasto{border:0}.gasto>span{flex:1}.gasto small{display:block;font-size:14px;font-weight:500;color:var(--media)}.gasto .cifra{font-size:30px;padding-top:3px}
+.ini{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--c);color:var(--s);font-weight:800}
+.nota{padding:16px 20px 0;font-size:14px;color:var(--media)}.par{display:flex;gap:8px;padding-top:14px}
+
+/* ---- crear y quien sos ---- */
+.lleno{min-height:100%;display:flex;flex-direction:column}.lleno .cuerpo{flex:1;padding:14px 20px 24px;display:flex;flex-direction:column}
+.lleno h1{font-size:38px;line-height:1.03;letter-spacing:-.045em;font-weight:800;padding:0;text-wrap:balance}.lleno h1+p{font-weight:600;margin-top:12px;line-height:1.35;max-width:32ch}
+.campo{width:100%;min-height:60px;border:0;border-radius:17px;background:#fff;color:#14122b;font:700 19px Manrope;padding:0 18px;-webkit-appearance:none;appearance:none}.campo::placeholder{color:#68647f;font-weight:600}
+.cielo label{display:block;font-weight:800;margin:22px 0 8px}.fondo{margin-top:auto;padding-top:24px;display:grid;gap:8px}
+.gente{display:grid;gap:8px;margin-top:24px}.gente button{display:flex;align-items:center;gap:14px;min-height:64px;padding:0 14px 0 11px;border-radius:19px;background:#fff;font-weight:800;font-size:19px;transition:transform .14s var(--sale)}.gente button:active{transform:scale(.98)}.gente .otra{background:none;box-shadow:inset 0 0 0 2px #14122b}
+.gente .otra .ini{box-shadow:none}
+
+/* ---- la casa ---- */
+.nochecita{background:#14123a;color:#fff;--foco:#ffc62e}.nochecita .cuerpo{padding-top:22px}
+#casa{display:block;width:100%;height:292px;margin-top:8px}#casa .luz{fill:#ffc62e;opacity:0;transition:opacity .5s ease-out}#casa .prende .luz{opacity:1}#casa text{font:800 21px Manrope;fill:#14122b;text-anchor:middle;opacity:0;transition:opacity .3s .15s}#casa .prende text{opacity:1}
+.nochecita h1:focus{outline:0}
+.llave{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px 10px 16px;border-radius:17px;background:rgb(255 255 255/.1);font-weight:700;line-height:1.25}.llave>span{flex:1}.llave small{display:block;font-weight:500;font-size:14px;margin-top:2px}.llave i{flex:none;width:52px;height:32px;border-radius:16px;background:rgb(255 255 255/.28);padding:3px;transition:background .18s}.llave i::after{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .18s var(--sale)}.llave[aria-checked=true] i{background:#8570ff}.llave[aria-checked=true] i::after{transform:translateX(20px)}
+.ojo{padding:13px 16px;border-radius:15px;background:#ffc62e;color:#14122b;font-weight:700;font-size:15px;line-height:1.3}
+.nochecita .suave{min-height:48px;text-align:center;font-weight:700}
+.qr{display:block;width:196px;height:196px;margin:4px auto 16px;background:#fff;border-radius:18px;padding:14px}
+
+/* ---- hojas ---- */
+#velo{position:absolute;inset:0;z-index:5;background:rgb(12 8 34/.58);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}#velo.ve{opacity:1;visibility:visible}
+.sube{position:absolute;inset:auto 0 0;z-index:6;max-height:calc(100% - 24px);overflow-y:auto;background:var(--papel);border-radius:26px 26px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .34s var(--hoja),visibility .34s}.sube.ve{transform:none;visibility:visible}
+.sube header{display:flex;align-items:center;padding:12px 12px 4px 20px}.sube header h2{flex:1;font-size:21px;letter-spacing:-.025em}.cierra{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--hundido)}
+.sube .c{padding:4px 20px 22px}.monto{display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--tinta);margin-bottom:16px}.monto .cifra{font-size:64px;padding-top:9px}.monto input{flex:1;width:100%;height:80px;border:0;background:none;color:inherit;font-size:76px;outline-offset:-2px;padding:9px 0 0}
+.voz{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--hundido);color:var(--marca-texto)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:46px;padding:0 15px;border-radius:14px;background:var(--hundido);font-weight:700}.chips [aria-pressed=true]{background:var(--tinta);color:var(--papel)}
+.sube .campo{background:var(--hundido);color:var(--tinta);min-height:54px;font-size:16px;margin-top:8px}.sube .campo::placeholder{color:var(--media)}
+.frase{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:62px;margin:14px 0;border-block:1px solid var(--linea);font-weight:700;line-height:1.25}.frase small{display:block;font-size:14px;font-weight:500;color:var(--media)}.frase b{color:var(--marca-texto)}
+.sube h3{font-size:16px;font-weight:800;margin:14px 0 9px}.mas{padding-bottom:16px}
+
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:absolute;inset:auto 0 0;z-index:3}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}#barra [aria-current]{color:var(--marca-texto)}
+#barra .centro i{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--marca);margin-top:-12px;box-shadow:0 0 0 5px var(--papel)}.centro svg{width:32px;height:32px}
+#aviso{position:absolute;left:20px;right:20px;bottom:98px;z-index:8;display:flex;align-items:center;gap:12px;background:#14122b;color:#fff;border-radius:14px;padding:4px 6px 4px 16px;min-height:52px;font-weight:700;font-size:15px;line-height:1.3;opacity:0;visibility:hidden;transform:translateY(8px);transition:.2s var(--sale)}#aviso.ve{opacity:1;visibility:visible;transform:none}#aviso span{flex:1}#aviso button{min-height:44px;padding:0 12px;font-weight:800;color:#ffc62e;--foco:#fff}#tel[data-t=dark] #aviso{background:#2a2647}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#17142e;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;line-height:44px;font-weight:700;font-size:14px;list-style:none}#panel summary::-webkit-details-marker{display:none}#panel details{padding-bottom:1px}
+  #tel{width:100%;height:calc(100dvh - 45px);border-radius:0;box-shadow:none}}
+@media(min-width:761px){#panel summary{display:none}}
+@media(max-height:760px){.resp .cifra{font-size:80px}#cols{height:200px}#casa{height:190px}.lleno h1{font-size:33px}.gente{margin-top:16px}.gente button{min-height:56px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="panel"><h1>Cuentas compartidas</h1>
+    <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+      <fieldset><legend>Un viaje o una salida</legend><div class="ops" data-op="caso"><button data-v="crear">Crear uno</button><button data-v="link">Me pasaron el link</button><button data-v="medeben">Me deben</button><button data-v="debo">Yo debo</button><button data-v="vacio">Recién creado</button></div></fieldset>
+      <fieldset><legend>El hogar</legend><div class="ops" data-op="caso"><button data-v="invitado">Me invitaron</button><button data-v="concuenta">Ya con cuenta</button><button data-v="usado">Invitación usada</button><button data-v="hogar">Tu hogar</button></div></fieldset>
+      <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
+      <p class="largo">Las personas y los montos son de ejemplo. Las cuentas sí se calculan: probá anotar un gasto o marcar un pago.</p>
+    </details></section>
+  <div id="tel" data-t="light"><div id="rueda"></div><nav id="barra" aria-label="Secciones"></nav><div id="velo"></div><div id="aviso" role="status"></div></div>
+</main>
+<script src="compartir.js"></script>
+</body>
+</html>

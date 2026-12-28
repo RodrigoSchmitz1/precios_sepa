@@ -166,13 +166,14 @@ function ListaPage() {
                   </div>
                   <div className="desliza">
                     {faltanDeSiempre.map((i) => (
-                      <button key={i.id_producto} type="button" className="suelto" aria-label={`Sumar ${i.nombre}`} onClick={() => sumarDeSiempre([i], `Sumamos ${i.nombre}.`)}>
+                      <button key={i.id_producto} type="button" className="suelto relative" onClick={() => sumarDeSiempre([i], `Sumamos ${i.nombre}.`)}>
                         <span className="marco" aria-hidden="true">
                           <FotoProducto idProducto={i.id_producto} tam={72} />
                           <span className="mas">
                             <Icono de={Plus} tam={18} />
                           </span>
                         </span>
+                        <span className="sr-only">Sumar </span>
                         <span className="nombre">{i.nombre}</span>
                         {i.detalle && <span className="hace">{i.detalle}</span>}
                       </button>

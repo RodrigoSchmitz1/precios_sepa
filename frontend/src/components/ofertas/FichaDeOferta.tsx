@@ -63,7 +63,8 @@ export default function FichaDeOferta({
               <Icono de={puesta ? Check : Plus} />
               {puesta ? "En tu compra" : "Sumar a Mi compra"}
             </button>
-            <div className="mt-3 flex justify-center [&_button]:min-h-11">
+            {/* BotonAvisame trae su aspecto solo dentro del detalle de un producto (producto.css). */}
+            <div className="mt-2.5 flex flex-wrap gap-2 [&_button]:flex [&_button]:min-h-14 [&_button]:w-full [&_button]:items-center [&_button]:justify-center [&_button]:gap-2 [&_button]:rounded-[14px] [&_button]:bg-papel-hundido [&_button]:font-extrabold [&_button[aria-pressed=true]]:text-[var(--marca-texto)]">
               <BotonAvisame producto={{ id_producto: oferta.id_producto, descripcion: oferta.descripcion }} />
             </div>
           </>

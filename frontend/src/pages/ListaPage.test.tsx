@@ -243,15 +243,22 @@ describe("la respuesta", () => {
     expect(texto()).toContain("Te conviene Día");
   });
 
-  it("vacía: la pregunta, el campo y lo que más se lleva", async () => {
-    vi.mocked(obtenerBasicos).mockResolvedValue([{ grupo: "a", nombre: "Yerba", producto: producto("1", "YERBA PLAYADITO 1KG") }]);
+  it("vacía y sin compras: la pregunta y el campo, sin productos de nadie", async () => {
     await mostrar();
     expect(texto()).toContain("¿Qué falta en casa?");
-    expect(texto()).toContain("Lo que más se lleva");
-    expect(texto()).not.toContain("Lo de siempre");
+    expect(texto()).not.toContain("Lo que ya compraste");
+    expect(texto()).not.toContain("Te estará faltando");
+    expect(obtenerBasicos).not.toHaveBeenCalled();
     expect(boton("Terminar la compra")).toBeUndefined();
-    await tocar("Sumar Yerba playadito 1kg");
-    expect(leerLista()).toHaveLength(1);
+  });
+
+  it("con una sola compra ofrece lo que ya compraste", async () => {
+    const lineas = [{ id_producto: "1", nombre: "Yerba", descripcion: "Yerba", cantidad: 2, importe: 100, precio_unitario: 50 }];
+    window.localStorage.setItem("changuito.gastos.v1", JSON.stringify([{ id: "a", origen: "online", cadena: "Día", fecha: "2026-11-20", total: 100, lineas, descuentos: [], creado: 1, cadenas_sepa: [] }]));
+    await mostrar();
+    expect(texto()).toContain("Lo que ya compraste");
+    await tocar("Sumar Yerba");
+    expect(leerLista()).toMatchObject([{ id_producto: "1", cantidad: 2 }]);
   });
 });
 

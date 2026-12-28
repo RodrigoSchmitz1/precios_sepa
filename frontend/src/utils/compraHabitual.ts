@@ -118,3 +118,25 @@ export function ultimaCompra(gastos: Gasto[]): { id_producto: string; descripcio
   }
   return null;
 }
+
+/**
+ * "Lo que ya compraste": los productos reconocidos de tus compras de super, de
+ * la mas nueva a la mas vieja, sin los que ya estan en la lista. Alcanza con una
+ * compra; la cantidad es la de la ultima vez.
+ */
+export function loQueCompraste(gastos: Gasto[], hoy: string, enLista: ReadonlySet<string>): ProductoQueFalta[] {
+  const orden = [...gastos]
+    .filter((g) => esDelSuper(g) && conProductos(g) && g.fecha <= hoy)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado ?? 0) - (a.creado ?? 0));
+  const porId = new Map<string, ProductoQueFalta & { gasto: string }>();
+  for (const g of orden) {
+    for (const l of g.lineas) {
+      if (!l.id_producto || l.importe <= 0 || enLista.has(l.id_producto)) continue;
+      const cantidad = Math.max(1, Math.round(l.cantidad));
+      const p = porId.get(l.id_producto);
+      if (!p) porId.set(l.id_producto, { id_producto: l.id_producto, descripcion: l.nombre ?? l.descripcion, cantidad, tickets: 1, dias: enDias(hoy) - enDias(g.fecha), gasto: g.id });
+      else if (p.gasto === g.id) p.cantidad += cantidad;
+    }
+  }
+  return [...porId.values()].slice(0, MAXIMO_PRODUCTOS_HABITUALES);
+}

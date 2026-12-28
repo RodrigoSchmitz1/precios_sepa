@@ -97,7 +97,7 @@ Con productos, Mi compra SHALL mostrar de arriba a abajo: la respuesta, el chang
 - **THEN** lee que los jueves con Mercado Pago le sale menos y cuánto
 
 ### Requirement: Armar la lista con lo que comprás
-Mi compra SHALL mostrar "Te estará faltando": los productos de la compra habitual que no están en la lista y que ya toca comprar, porque pasó al menos el 80 % del tiempo que suele haber entre una compra y otra. Cada uno SHALL decir hace cuánto se compró, y sumarse con un toque, o todos juntos, con su cantidad típica y "Deshacer". En un hogar SHALL contar las compras de toda la casa. Sin compra habitual SHALL mostrar 12 productos comunes como "Lo que más se lleva".
+Mi compra SHALL mostrar "Te estará faltando": los productos de la compra habitual que no están en la lista y de los que pasó al menos el 80 % del tiempo usual entre compras. Cada uno SHALL decir hace cuánto se compró y sumarse solo o todos juntos, con "Deshacer". En un hogar SHALL contar las compras de toda la casa. Si no falta ninguno SHALL mostrar "Lo que ya compraste", desde la primera compra. Sin compras SHALL NOT ofrecer productos.
 
 #### Scenario: Productos que se repiten
 - **GIVEN** la yerba se compra cada 4 semanas, con cantidad típica 1, y la leche cada semana, con 3; pasaron 4 semanas de la yerba y 1 de la leche
@@ -107,7 +107,12 @@ Mi compra SHALL mostrar "Te estará faltando": los productos de la compra habitu
 #### Scenario: Sin compra habitual
 - **GIVEN** el usuario solo anotó montos a mano
 - **WHEN** abre Mi compra
-- **THEN** ve "Lo que más se lleva" y no "Te estará faltando"
+- **THEN** no ve productos sugeridos
+
+#### Scenario: Una sola compra
+- **GIVEN** una compra guardada con productos reconocidos
+- **WHEN** abre Mi compra
+- **THEN** ve "Lo que ya compraste" con esos productos
 
 #### Scenario: Ya está todo
 - **GIVEN** todo lo que toca comprar está en la lista

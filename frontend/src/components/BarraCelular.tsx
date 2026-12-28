@@ -90,7 +90,7 @@ function Central() {
         {nombre}
       </span>
       {modo === "compra" && <span className="sr-only">, </span>}
-      <span className="relative -mt-5 grid place-items-center size-[58px] rounded-[19px] fondo-marca text-white ring-[5px] ring-papel">
+      <span data-changuito className="relative -mt-5 grid place-items-center size-[58px] rounded-[19px] fondo-marca text-white ring-[5px] ring-papel">
         {modo === "compra" ? <LogoChango tam={30} /> : <Icono de={modo === "dictar" ? Mic : Keyboard} tam={28} />}
         {modo === "compra" && cuantos > 0 && (
           <span className="absolute -top-1.5 -right-1.5 min-w-6 h-6 px-1 rounded-full bg-ahorro text-white text-xs font-bold leading-6 text-center numero ring-2 ring-papel">
