@@ -54,14 +54,31 @@ export function recordarSucursal(zona: string, super_: string, sucursal: string)
 /**
  * "Hoy 20% con MODO, hasta $ 20.000": la mejor promo bancaria de hoy en la
  * cadena, de las tarjetas marcadas si hay alguna y sin las de un segmento que no
- * se marco. null sin promo.
+ * se marco. Primero las que sirven comprando cualquier cosa en la sucursal; una
+ * online o de algunos rubros, solo si no hay otra. `detalle` es lo que hace falta
+ * para que el porcentaje sea cierto ("con Visa credito vinculada"). null sin promo.
  */
-export function bancoDeHoy(promos: PromoBancaria[], hoy: string, cadena: string, tarjetas: Tarjetas): { principal: string; resto: string } | null {
-  const [mejor] = promosDelDia(promos, diaDeLaSemana(hoy), [cadena], tarjetas, true).filter(
+export function bancoDeHoy(
+  promos: PromoBancaria[],
+  hoy: string,
+  cadena: string,
+  tarjetas: Tarjetas,
+): { principal: string; resto: string; detalle: string } | null {
+  const usables = promosDelDia(promos, diaDeLaSemana(hoy), [cadena], tarjetas, true).filter(
     (p) => !p.segmento || tarjetas.segmentos.includes(p.segmento),
   );
+  const mejor = usables.find((p) => p.canal !== "online" && !p.rubros?.length) ?? usables[0];
   if (!mejor) return null;
-  const tope = mejor.tope ? `, hasta ${formatearPesos(mejor.tope)}` : "";
-  return { principal: `Hoy ${mejor.porcentaje}% con ${mejor.entidad}`, resto: tope };
+  const detalle = [
+    mejor.canal === "online" && "solo online",
+    mejor.rubros?.length && `en ${mejor.rubros.join(", ")}`,
+    mejor.compra_minima && `desde ${formatearPesos(mejor.compra_minima)}`,
+    mejor.nota,
+  ].filter(Boolean).join(" · ");
+  return {
+    principal: `Hoy ${mejor.porcentaje}% con ${mejor.entidad}`,
+    resto: mejor.tope ? `, hasta ${formatearPesos(mejor.tope)}` : "",
+    detalle: detalle.charAt(0).toUpperCase() + detalle.slice(1),
+  };
 }
 export const nombreDeOferta = (o: Oferta) => nombreLegible(o.nombre ?? o.descripcion, o.marca);

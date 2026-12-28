@@ -20,6 +20,7 @@ Antes de empezar: `terminar-la-compra` tiene que estar en `main`, porque cambia 
 - [x] 2.6 Buscar en el lugar. Verificar con tests: tildes, borrar, sin resultados y respuestas que llegan desordenadas
 - [x] 2.7 El banco de hoy. Verificar con tests: con tarjetas marcadas, sin tope y sin promo
 - [x] 2.8 El mapa para elegir sucursal. Verificar que Leaflet no se pide antes de abrirlo y que la zona no cambia
+- [x] 2.9 Con qué pagar hoy también en Inicio, con lo que pide la promo, y la hoja solo con las de ese súper. Verificar con tests, y en WebKit y Chromium a 360, 375 y 390 px
 
 ## 3. Enlaces
 

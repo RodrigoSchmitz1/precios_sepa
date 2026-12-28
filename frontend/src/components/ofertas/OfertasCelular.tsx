@@ -614,8 +614,8 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
         </Suspense>
       )}
       {hoja === "banco" && (
-        <Hoja titulo="Con qué pagar" onCerrar={cerrar}>
-          <PromosBancariasHoy />
+        <Hoja titulo={cadenaActual ? `Con qué pagar en ${nombreCorto(cadenaActual)}` : "Con qué pagar"} onCerrar={cerrar}>
+          <PromosBancariasHoy cadena={cadenaActual || undefined} />
         </Hoja>
       )}
     </div>

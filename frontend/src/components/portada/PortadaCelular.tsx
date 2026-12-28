@@ -3,7 +3,10 @@ import { flushSync } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronRight, Search } from "lucide-react";
 import BloqueAvisos from "../BloqueAvisos";
+import Hoja from "../Hoja";
 import Icono from "../Icono";
+import PromosBancariasHoy from "../PromosBancariasHoy";
+import BancoDeHoy from "../ofertas/BancoDeHoy";
 import Apertura from "./Apertura";
 import Destacadas from "./Destacadas";
 import FraseDeAhorro from "./FraseDeAhorro";
@@ -11,12 +14,14 @@ import PromoDeInicio from "./PromoDeInicio";
 import SupersEnFila from "./SupersEnFila";
 import { cargarFicha, fichaCargada, FichaDePromo } from "./cargarFicha";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
+import { useHoja } from "../../contexto/useHoja";
 import { useZona } from "../../contexto/zona";
 import type { PromoVidriera } from "../../types";
 import type { EstadoVidriera } from "../../contexto/useVidriera";
 import { aclaracionesDeCompra } from "../../utils/aclaracionesDePromo";
 import { recordarApertura } from "../../utils/apertura";
 import { pedirFigurita } from "../../utils/figurita";
+import { nombreCorto } from "../../utils/ofertas";
 import { repartoDeInicio } from "../../utils/repartoDeInicio";
 import { recordarSuper, superElegido } from "../../utils/superElegido";
 import { slugRubro } from "../../utils/rubros";
@@ -40,9 +45,9 @@ function recordarCaida() {
   }
 }
 
-/* La zona violeta de arriba. En 360 x 640 todavia entran la promo y el buscador; en 375 x 812, ademas el ahorro. */
+/* La zona violeta de arriba. En 360 x 640 todavia entran la promo, con que pagar hoy y el buscador. */
 const ESCENA =
-  "relative flex h-[clamp(390px,calc(100svh-284px-env(safe-area-inset-bottom)),540px)] flex-col overflow-hidden bg-campo pt-1 text-white";
+  "relative flex h-[clamp(364px,calc(100svh-314px-env(safe-area-inset-bottom)),540px)] flex-col overflow-hidden bg-campo pt-1 text-white";
 
 function Fila({ a, children }: { a: string; children: React.ReactNode }) {
   return (
@@ -97,6 +102,7 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
   const { zona } = useZona();
   const tiendaOnline = useCadenasTiendaOnline();
   const navegar = useNavigate();
+  const { hoja, abrir, cerrar } = useHoja();
   const [texto, setTexto] = useState("");
   const [elegida, setElegida] = useState(superElegido);
   const cadenas = useMemo(() => (vidriera?.cadenas ?? []).map((fila) => ({ cadena: fila.cadena, ...repartoDeInicio(fila) })), [vidriera]);
@@ -193,6 +199,8 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
           </section>
         )}
 
+        {actual && <BancoDeHoy cadena={actual.cadena} alTocar={() => abrir("banco")} />}
+
         <form
           role="search"
           onSubmit={buscar}
@@ -241,6 +249,12 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
 
         <Fila a="/ofertas">Todas las ofertas</Fila>
       </div>
+
+      {hoja === "banco" && actual && (
+        <Hoja titulo={`Con qué pagar en ${nombreCorto(actual.cadena)}`} onCerrar={cerrar}>
+          <PromosBancariasHoy cadena={actual.cadena} />
+        </Hoja>
+      )}
 
       {(precargada || abierta) && (
         <Suspense fallback={null}>

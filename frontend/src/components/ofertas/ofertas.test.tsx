@@ -21,6 +21,7 @@ import PromosRubroPage from "../../pages/PromosRubroPage";
 import PromosSuperPage from "../../pages/PromosSuperPage";
 import type { ItemLista, Oferta, OfertasDeSucursales, PromoBancaria } from "../../types";
 import { guardarGastos, hoyEnArgentina } from "../../utils/gastos";
+import { bancoDeHoy } from "../../utils/ofertas";
 import { reiniciarSenalesParaTests, vaciarCola } from "../../utils/senales";
 import { cambiarTarjetas } from "../../utils/tarjetas";
 import type { Zona } from "../../utils/zona";
@@ -396,6 +397,33 @@ describe("el banco de hoy", () => {
     await tocar("Market");
     expect(texto()).not.toContain("Hoy 20%");
     await act(async () => void cambiarTarjetas({ entidades: [], segmentos: [] }));
+  });
+});
+
+describe("qué promo del banco se elige", () => {
+  const LUNES = "2026-12-28";
+  const base = {
+    id: "x", entidad: "Cuenta DNI", porcentaje: 10, cadenas: ["Dia"], tope: null, dias: ["lunes"],
+    canal: "sucursal", rubros: null, segmento: null, compra_minima: null, nota: null,
+  } as unknown as PromoBancaria;
+  const sin = { entidades: [], segmentos: [] };
+
+  it("dice lo que hace falta para que el porcentaje sea cierto", () => {
+    const visa = { ...base, porcentaje: 20, nota: "con Visa crédito vinculada" };
+    expect(bancoDeHoy([base, visa], LUNES, "Dia", sin)).toEqual({ principal: "Hoy 20% con Cuenta DNI", resto: "", detalle: "Con Visa crédito vinculada" });
+  });
+
+  it("antes la que sirve para toda la compra en la sucursal; si no hay, la online o de rubros, dicha", () => {
+    const online = { ...base, porcentaje: 30, canal: "online" as const };
+    const rubros = { ...base, porcentaje: 39, rubros: ["Galletitas", "Cervezas"] };
+    expect(bancoDeHoy([online, rubros, base], LUNES, "Dia", sin)?.principal).toBe("Hoy 10% con Cuenta DNI");
+    expect(bancoDeHoy([online], LUNES, "Dia", sin)?.detalle).toBe("Solo online");
+    expect(bancoDeHoy([rubros], LUNES, "Dia", sin)?.detalle).toBe("En Galletitas, Cervezas");
+  });
+
+  it("no ofrece la de un grupo que la persona no marcó, ni otro día", () => {
+    expect(bancoDeHoy([{ ...base, segmento: "jubilados" }], LUNES, "Dia", sin)).toBeNull();
+    expect(bancoDeHoy([base], "2026-12-29", "Dia", sin)).toBeNull();
   });
 });
 

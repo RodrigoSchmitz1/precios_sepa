@@ -3,8 +3,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { obtenerPromosBancarias } from "../../api/client";
+import { reiniciarPromosBancariasParaTests } from "../../contexto/usePromosBancarias";
 import { ContextoZona, type EstadoZona } from "../../contexto/zona";
-import type { PromoVidriera, Vidriera } from "../../types";
+import type { PromoBancaria, PromoVidriera, Vidriera } from "../../types";
 import { aperturaVista } from "../../utils/apertura";
 import Apertura from "./Apertura";
 import PortadaCelular from "./PortadaCelular";
@@ -14,6 +16,7 @@ import { gastoAMano, guardarGastos, hoyEnArgentina } from "../../utils/gastos";
 
 vi.mock("../../api/client", () => ({
   obtenerPromosDeProductos: vi.fn(),
+  obtenerPromosBancarias: vi.fn(() => Promise.resolve({ promos: [], revisadas_hasta: null })),
   obtenerLugares: vi.fn(() => Promise.resolve([])),
   obtenerEstadoSenales: vi.fn(() => Promise.resolve({ activas: false })),
   enviarSenales: vi.fn(),
@@ -100,6 +103,30 @@ const visible = () => (contenedor.querySelector('section[aria-label="Promos por 
 const seis = (cadena: string, desde: number) => Array.from({ length: 6 }, (_, i) => promo(cadena, `77${desde + i}000000`));
 const conDestacadas = (destacadas: PromoVidriera[], promos: PromoVidriera[]) =>
   ({ cadenas: [{ cadena: "Coto", cantidad: promos.length, promos, destacadas }] }) as unknown as Vidriera;
+
+describe("Inicio: con qué pagar hoy", () => {
+  const TODOS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+  const banco = {
+    id: "b", entidad: "Cuenta DNI", porcentaje: 20, cadenas: ["Dia"], dias: TODOS, tope: null, tope_periodo: null, tipo: "reintegro",
+    canal: "sucursal", rubros: null, segmento: null, compra_minima: null, nota: "con Visa crédito vinculada", vigente_desde: "2020-01-01",
+    vigente_hasta: "2099-12-31", fuente: "https://diaonline.supermercadosdia.com.ar/x", revisada: "2026-12-28",
+  } as unknown as PromoBancaria;
+
+  it("sigue al súper elegido, y tocarla muestra las de ese súper", async () => {
+    reiniciarPromosBancariasParaTests();
+    vi.mocked(obtenerPromosBancarias).mockResolvedValueOnce({ promos: [banco, { ...banco, id: "c", entidad: "Otro Banco", cadenas: ["Jumbo"] }], revisadas_hasta: null });
+    pintar({ zona: { zona: { ...ZONA, cadenas: ["Coto", "Dia"] } as unknown as EstadoZona["zona"] } });
+    await act(async () => {});
+    expect(texto()).not.toContain("Cuenta DNI");
+    await act(async () => boton("Dia").click());
+    expect(texto()).toContain("Hoy 20% con Cuenta DNICon Visa crédito vinculada");
+    await act(async () => [...contenedor.querySelectorAll("button")].find((b) => b.textContent!.includes("Cuenta DNI"))!.click());
+    const hoja = document.querySelector('[role="dialog"]')!;
+    expect(hoja.textContent).toContain("Con qué pagar en Dia");
+    expect(hoja.textContent).toContain("Cuenta DNI");
+    expect(hoja.textContent).not.toContain("Otro Banco");
+  });
+});
 
 describe("Inicio: las destacadas", () => {
   it("la primera en grande, con su foto, precios y enlace a la ficha; las otras esperan al costado", () => {
