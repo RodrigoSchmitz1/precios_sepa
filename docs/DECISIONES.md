@@ -3800,3 +3800,11 @@ La maqueta de referencia es `docs/maquetas/ofertas-estilo/index.html`. Manda en 
 **El cálculo del ahorro no cambió.**
 
 **Medido** (build local, Chromium a 390 px con la CPU frenada 6 veces, cinco corridas): abrir el menú "Más" tarda 0,20-0,30 s y entrar a Tu mes 0,36-0,43 s. La portada no descarga Tu mes; su archivo principal creció 1,5 kB (0,5 kB comprimidos).
+
+## 2026-12-29 — Sumar desde la búsqueda, sin trabarse (openspec mi-compra-con-buscar, tarea 6.3)
+
+Con la búsqueda abierta, el changuito de atrás seguía armando y animando cada producto sumado, sin que nadie lo viera. Ahora espera: lo nuevo cae al volver. Además los tamaños y la fecha de hoy armaban su formateador en cada llamada; ahora se arman una vez.
+
+**Medido** (390 px, CPU frenada 6 veces, ocho corridas intercaladas con la versión anterior en esta PC): al sumar 9 productos la mediana de cuadros de más de 50 ms baja de 5,5 a 2, con picos de unos 100 ms. No llega a cero: la tarea queda sin tildar. Las medidas cambian mucho con lo que esté haciendo la PC; falta un Android barato de verdad.
+
+**Para medir:** los toques se hacen dentro de la página. Buscando los botones con Playwright durante la medición, el propio buscador aparecía como cuadros largos.

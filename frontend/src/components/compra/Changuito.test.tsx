@@ -86,6 +86,22 @@ describe("el changuito", () => {
     expect(adentro().map((e) => e.dataset.id)).toEqual(["2"]);
   });
 
+  it("con otra pantalla encima no arma ni anima nada, y lo nuevo cae al volver", async () => {
+    figuritas = { "1": "sin-foto", "2": "sin-foto" };
+    const ver = (cosas: CosaDelCarro[], tapado: boolean) => act(async () => raiz.render(<Changuito cosas={cosas} tapado={tapado} />));
+    await ver([YERBA], false);
+    await pasar(4000);
+    const hasta = cuadros;
+    await ver([YERBA, LECHE], true);
+    await pasar(500);
+    expect(adentro()).toHaveLength(1);
+    expect(cuadros).toBe(hasta);
+    await ver([YERBA, LECHE], false);
+    await pasar(500);
+    expect(adentro()).toHaveLength(2);
+    expect(cuadros).toBeGreaterThan(hasta);
+  });
+
   it("es un adorno: oculto para un lector de pantalla", async () => {
     await mostrar([]);
     expect(contenedor.querySelector(".carro-caja")!.getAttribute("aria-hidden")).toBe("true");

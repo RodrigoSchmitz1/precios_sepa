@@ -14,6 +14,10 @@ export function formatearPesos(valor: number): string {
 }
 
 const FORMATO_NUMERO = new Intl.NumberFormat("es-AR");
+// Armados una vez: toLocaleString con opciones crea uno en cada llamada, y los
+// tamanos se formatean en cada fila de cada dibujado.
+const CON_DECIMALES = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+const SIN_DECIMALES = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 
 export function formatearNumero(valor: number): string {
   return FORMATO_NUMERO.format(valor);
@@ -119,8 +123,7 @@ export function formatearTamano(
   // "1 unidad" es lo que carga una cadena cuando NO informa el peso: no dice
   // nada. "30 u" de un paquete de panales si.
   if (unidad === "unidad" && cantidad === 1) return null;
-  const numero = (valor: number) =>
-    valor.toLocaleString("es-AR", { maximumFractionDigits: valor < 10 ? 2 : 0 });
+  const numero = (valor: number) => (valor < 10 ? CON_DECIMALES : SIN_DECIMALES).format(valor);
   if (unidad === "g") return cantidad >= 1000 ? `${numero(cantidad / 1000)} kg` : `${numero(cantidad)} g`;
   if (unidad === "cc") return cantidad >= 1000 ? `${numero(cantidad / 1000)} L` : `${numero(cantidad)} ml`;
   return `${numero(cantidad)} u`;
