@@ -54,3 +54,20 @@ La página de privacidad SHALL decir que la comparación de cada ticket con los 
 #### Scenario: Leer sobre el ahorro
 - **WHEN** alguien lee la sección de Tu mes en la página de privacidad
 - **THEN** encuentra qué se guarda de cada ticket y cómo borrarlo
+
+### Requirement: Lo que la página dice del dictado
+La página de privacidad SHALL tener una sección sobre el dictado de la lista. SHALL decir:
+- que la voz la pasa a texto el navegador del teléfono: Chrome usa servidores de Google y Safari los de Apple, con sus propias políticas;
+- que Changuito no recibe ni guarda audio, solo el texto, que se usa para buscar los productos y no queda registrado;
+- que el micrófono escucha solo mientras el botón está activo.
+
+#### Scenario: Leer qué pasa con la voz
+- **WHEN** alguien lee la sección de dictado
+- **THEN** lee que Changuito recibe solo el texto y que la voz la procesa el navegador, con Google en Chrome y Apple en Safari
+
+### Requirement: Lo que la página dice de la lista compartida
+`/privacidad` SHALL decir, en la sección de la cuenta y el hogar, que con una cuenta la lista se guarda en el servidor de Changuito (Firestore de Google, en Estados Unidos), con cada producto, su cantidad, si está tachado y quién lo cambió por última vez; que la ven y la cambian los miembros del hogar; y que sin cuenta la lista queda solo en el navegador.
+
+#### Scenario: Leer la sección
+- **WHEN** alguien abre `/privacidad`
+- **THEN** lee que, con cuenta, la lista se guarda en el servidor y la ven los miembros del hogar, y que sin cuenta queda solo en el navegador

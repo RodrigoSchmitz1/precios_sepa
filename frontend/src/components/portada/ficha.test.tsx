@@ -21,6 +21,7 @@ vi.mock("../../api/client", () => ({
   enviarSenales: vi.fn(),
 }));
 vi.mock("../BloqueAvisos", () => ({ default: () => null }));
+vi.mock("../AvisoCadenasDeOtroDia", () => ({ default: () => null }));
 vi.mock("../../contexto/useCadenasTiendaOnline", () => ({ useCadenasTiendaOnline: () => new Set<string>() }));
 vi.mock("../../api/puntos", () => ({ estadoDePuntos: vi.fn(() => Promise.resolve({ activo: false })), misPuntos: vi.fn() }));
 vi.mock("../../utils/comunidad", () => ({ COMUNIDAD_VISIBLE: false, COMUNIDAD_DEMO: false }));

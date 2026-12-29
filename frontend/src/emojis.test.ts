@@ -23,12 +23,10 @@ const TODAVIA_CON_EMOJIS: string[] = [
   "pages/PromosRubroPage.tsx",
   "pages/PromosSuperPage.tsx",
   "pages/QuienGanaPage.tsx",
-  "pages/TuMesPage.tsx",
   "utils/cifrasPortada.ts",
   "utils/compartir.ts",
   "utils/fueraDelSuper.ts",
   "utils/rubrosNoSuper.ts",
-  "utils/tuMes.ts",
 ];
 
 // Los pictogramas de Unicode, sin © ® ™ y ‼ ⁉, que son texto comun.

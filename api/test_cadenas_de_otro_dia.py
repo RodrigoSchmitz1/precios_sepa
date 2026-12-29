@@ -16,6 +16,7 @@ completo) lee las tablas sin cuota y corre solo a pedido:
 
 import os
 import unittest
+from datetime import date
 
 if not os.getenv("CONTRA_PRODUCCION"):
     os.environ.setdefault("SIN_BIGQUERY", "1")
@@ -62,7 +63,7 @@ def filas(id_producto, precios, categoria="Yerba mate"):
 class TestCadenasDeOtroDia(unittest.TestCase):
     def test_dia_completo_no_hay_ninguna(self):
         indice = armar_indice(filas("1", {"Coto": (100, ULTIMO), "Dia": (90, ULTIMO)}))
-        self.assertEqual(cadenas_de_otro_dia(indice), {"fecha_datos": ULTIMO, "cadenas": []})
+        self.assertEqual(cadenas_de_otro_dia(indice), {"fecha_datos": ULTIMO, "cadenas": [], "ausentes": []})
 
     def test_una_cadena_arrastrada(self):
         indice = armar_indice(filas("1", {"Coto": (100, ULTIMO), "Jumbo": (120, "2026-11-10")}))
@@ -90,7 +91,27 @@ class TestCadenasDeOtroDia(unittest.TestCase):
         self.assertEqual(fechas, {"Coto": ULTIMO, "Jumbo": "2026-11-10"})
 
     def test_indice_vacio(self):
-        self.assertEqual(cadenas_de_otro_dia({}), {"fecha_datos": None, "cadenas": []})
+        self.assertEqual(cadenas_de_otro_dia({}), {"fecha_datos": None, "cadenas": [], "ausentes": []})
+
+    def test_una_ausente_del_dia_del_indice(self):
+        indice = armar_indice(filas("1", {"Dia": (90, ULTIMO)}))
+        ausentes = [ausente("Coto", "2026-11-02"), ausente("Toledo", "2026-11-01", confirmada="2026-11-10")]
+        self.assertEqual(
+            cadenas_de_otro_dia(indice, ausentes)["ausentes"], [{"cadena": "Coto", "ultimo_precio": "2026-11-02"}]
+        )
+
+    def test_una_ausente_que_ya_volvio_no_se_nombra(self):
+        indice = armar_indice(filas("1", {"Coto": (100, ULTIMO)}))
+        self.assertEqual(cadenas_de_otro_dia(indice, [ausente("Coto", "2026-11-02")])["ausentes"], [])
+
+
+def ausente(cadena, ultimo_precio, confirmada=ULTIMO):
+    # Como llega de BigQuery: fechas como date.
+    return {
+        "cadena": cadena,
+        "ultimo_precio": date.fromisoformat(ultimo_precio),
+        "fecha_datos": date.fromisoformat(confirmada),
+    }
 
 
 N = MINIMO_OFRECIDOS_QUIEN_GANA
@@ -108,15 +129,31 @@ class TestEndpoints(unittest.TestCase):
         indice = armar_indice(productos)
         main._indice_mismo_producto = lambda: indice
         main._quien_gana_nacional_guardado.clear()
+        self.ausentes_original = main._cargar_cadenas_ausentes
+        main._cargar_cadenas_ausentes = lambda: [ausente("Toledo", "2026-11-02")]
 
     def tearDown(self):
+        main._cargar_cadenas_ausentes = self.ausentes_original
         main._indice_mismo_producto = self.original
         main._quien_gana_nacional_guardado.clear()
 
     def test_cadenas_de_otro_dia(self):
         r = self.cliente.get("/api/datos/cadenas-de-otro-dia")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json(), {"fecha_datos": ULTIMO, "cadenas": [{"cadena": "Jumbo", "fecha_precio": "2026-11-10"}]})
+        self.assertEqual(r.json(), {
+            "fecha_datos": ULTIMO,
+            "cadenas": [{"cadena": "Jumbo", "fecha_precio": "2026-11-10"}],
+            "ausentes": [{"cadena": "Toledo", "ultimo_precio": "2026-11-02"}],
+        })
+
+    def test_sin_la_tabla_de_ausentes_no_hay_aviso(self):
+        def falla():
+            raise RuntimeError("Not found: historico_cadenas_ausentes")
+
+        main._cargar_cadenas_ausentes = falla
+        r = self.cliente.get("/api/datos/cadenas-de-otro-dia")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["ausentes"], [])
 
     def test_quien_gana_cuenta_la_cadena_arrastrada(self):
         r = self.cliente.get("/api/quien-gana")

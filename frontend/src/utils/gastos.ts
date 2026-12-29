@@ -248,9 +248,11 @@ export function diferenciaConTotal(lineas: LineaGasto[], descuentos: { importe: 
 }
 
 /** Hoy en Argentina como "AAAA-MM-DD", sin depender del huso del telefono. */
+// Se arma una vez: hacerlo en cada llamada se notaba al dibujar listas.
+const DIA_DE_ARGENTINA = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" });
+
 export function hoyEnArgentina(ahora = new Date()): string {
-  const partes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
-  return partes;
+  return DIA_DE_ARGENTINA.format(ahora);
 }
 
 /*

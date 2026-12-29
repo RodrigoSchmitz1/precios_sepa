@@ -167,7 +167,7 @@ unit_tests:
       Como el 2026-11-11, cuando el ZIP de SEPA llego sin Cencosud. Jumbo falta
       el ultimo dia y usa su precio del dia anterior (no el de hace dos dias),
       con fecha_precio a la vista. Coto vino el ultimo dia y no se duplica con
-      su fila del anterior. Dia tuvo precio por ultima vez hace 3 dias, fuera
+      su fila del anterior. Dia tuvo precio por ultima vez hace 8 dias, fuera
       de dias_maximos_arrastre, y no aparece.
     model: mart_mismo_producto
     overrides:
@@ -181,7 +181,7 @@ unit_tests:
           - {fecha_datos: "2026-11-11", id_producto: "8", cadena: Carrefour, empresa: "10", precio_mediano: 1010, precio_minimo: 1010, precio_maximo: 1010, sucursales: 100, cantidad_normalizada: 1000, unidad_normalizada: g}
           - {fecha_datos: "2026-11-10", id_producto: "8", cadena: Jumbo, empresa: "9", precio_mediano: 1100, precio_minimo: 1100, precio_maximo: 1100, sucursales: 20, cantidad_normalizada: 1000, unidad_normalizada: g}
           - {fecha_datos: "2026-11-09", id_producto: "8", cadena: Jumbo, empresa: "9", precio_mediano: 1050, precio_minimo: 1050, precio_maximo: 1050, sucursales: 20, cantidad_normalizada: 1000, unidad_normalizada: g}
-          - {fecha_datos: "2026-11-08", id_producto: "8", cadena: Dia, empresa: "15", precio_mediano: 900, precio_minimo: 900, precio_maximo: 900, sucursales: 900, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {fecha_datos: "2026-11-03", id_producto: "8", cadena: Dia, empresa: "15", precio_mediano: 900, precio_minimo: 900, precio_maximo: 900, sucursales: 900, cantidad_normalizada: 1000, unidad_normalizada: g}
       - input: ref('stg_categorias')
         rows:
           - {id_producto: "8", descripcion: YERBA MATE 1KG, marca: PLAYADITO, categoria: Yerba mate, rubro: Almacen}
@@ -197,9 +197,8 @@ unit_tests:
     description: >
       Makro y Basualdo faltaron del 13 al 14-12 (2026-12-15). Un mayorista que
       no vino usa su precio mas reciente dentro de dias_maximos_arrastre_mayorista
-      (5), no de los 2 de un super: Makro tuvo precio hace 4 dias y aparece con
-      fecha_precio; Basualdo hace 6 y no aparece. Dia, un super, hace 3 dias
-      sigue fuera.
+      (7): Makro tuvo precio hace 4 dias y aparece con fecha_precio; Basualdo
+      hace 8 y no aparece. Dia, un super, hace 8 dias tampoco.
     model: mart_mismo_producto
     overrides:
       macros:
@@ -210,8 +209,8 @@ unit_tests:
           - {fecha_datos: "2026-12-15", id_producto: "8", cadena: Coto, empresa: "12", formato: supermercado, precio_mediano: 1000, precio_minimo: 1000, precio_maximo: 1000, sucursales: 60, cantidad_normalizada: 1000, unidad_normalizada: g}
           - {fecha_datos: "2026-12-15", id_producto: "8", cadena: Carrefour, empresa: "10", formato: supermercado, precio_mediano: 1010, precio_minimo: 1010, precio_maximo: 1010, sucursales: 100, cantidad_normalizada: 1000, unidad_normalizada: g}
           - {fecha_datos: "2026-12-11", id_producto: "8", cadena: Makro, empresa: "61", formato: mayorista, precio_mediano: 900, precio_minimo: 900, precio_maximo: 900, sucursales: 5, cantidad_normalizada: 1000, unidad_normalizada: g}
-          - {fecha_datos: "2026-12-09", id_producto: "8", cadena: Basualdo, empresa: "62", formato: mayorista, precio_mediano: 800, precio_minimo: 800, precio_maximo: 800, sucursales: 5, cantidad_normalizada: 1000, unidad_normalizada: g}
-          - {fecha_datos: "2026-12-12", id_producto: "8", cadena: Dia, empresa: "15", formato: supermercado, precio_mediano: 950, precio_minimo: 950, precio_maximo: 950, sucursales: 900, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-07", id_producto: "8", cadena: Basualdo, empresa: "62", formato: mayorista, precio_mediano: 800, precio_minimo: 800, precio_maximo: 800, sucursales: 5, cantidad_normalizada: 1000, unidad_normalizada: g}
+          - {fecha_datos: "2026-12-07", id_producto: "8", cadena: Dia, empresa: "15", formato: supermercado, precio_mediano: 950, precio_minimo: 950, precio_maximo: 950, sucursales: 900, cantidad_normalizada: 1000, unidad_normalizada: g}
       - input: ref('stg_categorias')
         rows:
           - {id_producto: "8", descripcion: YERBA MATE 1KG, marca: PLAYADITO, categoria: Yerba mate, rubro: Almacen}

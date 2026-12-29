@@ -44,6 +44,10 @@ TOPE_CACHE = 3000
 # Cada mediana pesa 14-46 KB: con este tope son unos 10 MB.
 TOPE_MEDIANAS = 300
 TIMEOUT_SEGUNDOS = 4
+# Las imagenes de Open Food Facts tardan de 3 a 12 s (medido el 29-12-2026):
+# con 4 s fallaba mas de la mitad.
+IMAGENES_OPEN_FOOD_FACTS = "https://images.openfoodfacts.org/"
+TIMEOUT_IMAGENES_OPEN_FOOD_FACTS = 10
 LADO_MINIATURA = 160
 LADO_MEDIANA = 480
 USER_AGENT = "Changuito/1.0 (comparador de precios de supermercado)"
@@ -73,7 +77,9 @@ class SinRed(Exception):
 
 def _leer(url: str) -> bytes:
     pedido = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(pedido, timeout=TIMEOUT_SEGUNDOS) as respuesta:
+    lenta = url.startswith(IMAGENES_OPEN_FOOD_FACTS)
+    espera = TIMEOUT_IMAGENES_OPEN_FOOD_FACTS if lenta else TIMEOUT_SEGUNDOS
+    with urllib.request.urlopen(pedido, timeout=espera) as respuesta:
         return respuesta.read()
 
 

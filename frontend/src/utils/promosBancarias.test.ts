@@ -91,7 +91,10 @@ describe("promosDelDia y opciones", () => {
 
   it("el próximo día con promos", () => {
     // 2026-11-27 es viernes: el próximo con promos en Día es el martes, en 4 días.
-    expect(proximoDiaConPromos([PROMOS[3]], "2026-11-27", ["Dia"], null)).toEqual({ dia: "martes", enDias: 4 });
+    const sigue = { ...PROMOS[3], vigente_hasta: "2026-12-31" };
+    expect(proximoDiaConPromos([sigue], "2026-11-27", ["Dia"], null)).toEqual({ dia: "martes", enDias: 4 });
+    // La que vence el lunes 30 no se anuncia para el martes 1.
+    expect(proximoDiaConPromos([PROMOS[3]], "2026-11-27", ["Dia"], null)).toBeNull();
   });
 
   it("la mejor promo calculable de una cadena; las online quedan afuera por defecto", () => {

@@ -49,3 +49,19 @@ models:
           - not_null
           - dbt_utils.expression_is_true:
               expression: "> 0"
+
+  - name: historico_cadenas_ausentes
+    description: >
+      Las cadenas de SEPA que pasaron el tope de arrastre sin precios, una fila
+      por ausencia. fecha_datos es el ultimo dia en que se confirmo y
+      detectada_el el primero. La API lee las de hoy para avisarlo en el sitio.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [cadena, ultimo_precio]
+    columns:
+      - name: cadena
+        tests: [not_null]
+      - name: ultimo_precio
+        tests: [not_null]
+      - name: detectada_el
+        tests: [not_null]

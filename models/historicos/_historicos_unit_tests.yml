@@ -50,3 +50,36 @@ unit_tests:
     expect:
       rows:
         - {fecha_datos: "2026-09-18", factor_vs_base: null}
+
+  # openspec avisar-cadena-ausente. Que detectada_el no cambie mientras dura la
+  # ausencia lo hace el merge (merge_exclude_columns), que un unit test no ve.
+  - name: cadenas_ausentes_solo_las_que_pasaron_el_tope
+    description: >
+      Al 27-12, Coto tuvo precios por ultima vez el 19 (8 dias): pasa el tope de
+      7. Dia, el 20 (7 dias), sigue dentro. Makro es mayorista, Monarca no es
+      de SEPA y Toledo falta hace mas de 30 dias: ninguna se anuncia.
+    model: historico_cadenas_ausentes
+    overrides:
+      macros:
+        ultima_fecha: "2026-12-27"
+    given:
+      - input: ref('int_precio_producto_cadena')
+        rows: []
+      - input: ref('historico_quien_gana')
+        rows:
+          - {fecha_datos: "2026-12-19", cadena: Coto}
+          - {fecha_datos: "2026-12-18", cadena: Coto}
+          - {fecha_datos: "2026-12-20", cadena: Dia}
+          - {fecha_datos: "2026-12-19", cadena: Makro}
+          - {fecha_datos: "2026-12-19", cadena: Monarca}
+          - {fecha_datos: "2026-11-25", cadena: Toledo}
+      - input: ref('mapeo_cadenas')
+        rows:
+          - {nombre_comercial: Coto, formato: supermercado, informe_diario: true, origen: sepa}
+          - {nombre_comercial: Dia, formato: supermercado, informe_diario: true, origen: sepa}
+          - {nombre_comercial: Makro, formato: mayorista, informe_diario: false, origen: sepa}
+          - {nombre_comercial: Monarca, formato: supermercado, informe_diario: false, origen: tienda_online}
+          - {nombre_comercial: Toledo, formato: supermercado, informe_diario: true, origen: sepa}
+    expect:
+      rows:
+        - {cadena: Coto, ultimo_precio: "2026-12-19", fecha_datos: "2026-12-27", detectada_el: "2026-12-27"}

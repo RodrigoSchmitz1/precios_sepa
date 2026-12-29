@@ -1,7 +1,7 @@
 import { NavLink, Link, useLocation } from "react-router";
 import { usePunto } from "../utils/punto";
 import { useBienvenida } from "../utils/bienvenida";
-import { barraCelular, esParteDe, RUTA_CARGAR_TICKET, type Seccion as DatosSeccion } from "../utils/secciones";
+import { barraCelular, esOfertas, esParteDe, RUTA_CARGAR_TICKET, type Seccion as DatosSeccion } from "../utils/secciones";
 import { COMUNIDAD_VISIBLE } from "../utils/comunidad";
 import { useBotonCentral } from "./useBotonCentral";
 import LogoChango from "./LogoChango";
@@ -31,6 +31,12 @@ function Lugar({ icono, activo, children }: { icono: LucideIcon; activo: boolean
 
 const CLASE_BOTON = "flex flex-col items-center justify-end gap-0.5 min-h-14 w-full pt-1.5 pb-2 text-xs font-bold transition-[color,scale] duration-[140ms] ease-[var(--sale)] active:scale-95";
 
+/*
+  El fundido entre secciones, salvo saliendo de Ofertas: con sus estantes en dos
+  columnas, WebKit cierra la pagina al volver (openspec ofertas-en-una-pantalla).
+*/
+const conFundido = (pathname: string) => !esOfertas(pathname);
+
 function Seccion({ seccion, barra }: { seccion: DatosSeccion; barra: DatosSeccion[] }) {
   const { pathname } = useLocation();
   const parte = esParteDe(pathname, seccion.ruta, barra);
@@ -38,7 +44,7 @@ function Seccion({ seccion, barra }: { seccion: DatosSeccion; barra: DatosSeccio
   if (seccion.ruta === RUTA_CARGAR_TICKET) {
     return (
       <li>
-        <Link to={seccion.ruta} viewTransition onClick={() => void vibrar()} className={`${CLASE_BOTON} text-tinta-media`}>
+        <Link to={seccion.ruta} viewTransition={conFundido(pathname)} onClick={() => void vibrar()} className={`${CLASE_BOTON} text-tinta-media`}>
           <Lugar icono={seccion.icono} activo={false} />
           {seccion.corto}
         </Link>
@@ -50,7 +56,7 @@ function Seccion({ seccion, barra }: { seccion: DatosSeccion; barra: DatosSeccio
       <NavLink
         to={seccion.ruta}
         end={seccion.ruta === "/"}
-        viewTransition
+        viewTransition={conFundido(pathname)}
         className={({ isActive }) => `${CLASE_BOTON} ${isActive || parte ? "text-marca" : "text-tinta-media"}`}
       >
         {({ isActive: propia }) => {
@@ -98,7 +104,7 @@ function Central() {
   return (
     <li>
       {modo === "compra" ? (
-        <Link to="/lista" viewTransition draggable={false} className={clase} {...toques}>
+        <Link to="/lista" viewTransition={conFundido(pathname)} draggable={false} className={clase} {...toques}>
           {dibujo}
         </Link>
       ) : (

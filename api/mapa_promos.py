@@ -39,6 +39,7 @@ class IndiceMapa:
     # promo es su orden en el resultado. 1,5 M filas como dicts no entran en 512 MiB.
     __slots__ = (
         "sucursales",
+        "claves_sucursal",
         "es_farmacia",
         "es_mayorista",
         "cadenas_tienda_online",
@@ -60,6 +61,10 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
     """sucursales: filas de mart_mapa_sucursales. promos: filas de mart_mapa_promos."""
     indice = IndiceMapa()
     indice.sucursales = []
+    # El codigo del mart de cada sucursal, aparte para no copiarlo en cada promo:
+    # la posicion cambia con cada corrida y no sirve para recordar una eleccion
+    # (openspec ofertas-en-una-pantalla).
+    indice.claves_sucursal = []
     indice.es_farmacia = bytearray()
     indice.es_mayorista = bytearray()
     # Cadenas cuyo precio sale de su tienda online y no de SEPA (openspec
@@ -80,6 +85,7 @@ def armar_indice(sucursales, promos) -> IndiceMapa:
         if fila.get("formato") == "mayorista":
             sucursal["mayorista"] = True
         indice.sucursales.append(sucursal)
+        indice.claves_sucursal.append(fila["sucursal"])
         # Una farmacia no arma zonas ni cuenta como cadena cerca: va en
         # "farmacias" (openspec comercios-regionales-y-farmacity). Aparte y no
         # en la sucursal, que se copia entera en cada fila de promo. .get: el
@@ -709,6 +715,193 @@ def vidriera(
         "poco_informan": flojas,
         "sucursales": tabla_de_sucursales(indice, todas),
     }
+
+
+# ---------------------------------------------------------------------------
+# Ofertas de una sucursal (openspec ofertas-en-una-pantalla)
+#
+# La pantalla Ofertas del celular muestra lo de UN local: la sucursal mas cercana
+# de cada super. Se arma con por_sucursal y no filtrando las promos de la cadena,
+# porque _cadena_de_la_promo pone cada promo en una sola bandera: una de Market
+# que tambien esta en un Express mas cercano no viene en Market.
+# ---------------------------------------------------------------------------
+
+# Las gondolas, en el orden en que se ven: (clave, nombre, rubros de la API). La
+# clave es la de /promos/:rubro. "Otros" va al final para que el total sea la
+# suma de las gondolas.
+GONDOLAS = (
+    ("almacen", "Almacén", ("Almacen", "Condimentos", "Aceites y grasas")),
+    ("lacteos", "Lácteos", ("Lacteos",)),
+    ("carnes", "Carnes", ("Carnes",)),
+    ("verduleria-y-frutas", "Verdulería", ("Verduleria y frutas",)),
+    ("bebidas", "Bebidas", ("Bebidas",)),
+    ("panaderia", "Panadería", ("Panaderia",)),
+    ("infusiones-y-azucares", "Desayuno", ("Infusiones y azucares",)),
+    ("limpieza", "Limpieza", ("Limpieza",)),
+    ("higiene", "Perfumería", ("Higiene",)),
+    ("bebes", "Bebés", ("Bebes",)),
+    ("mascotas", "Mascotas", ("Mascotas",)),
+    ("no-alimentario", "Hogar", ("No alimentario",)),
+    ("otros", "Otros", (SIN_RUBRO,)),
+)
+_GONDOLA_DE_RUBRO = {slug_rubro(r): clave for clave, _, rubros in GONDOLAS for r in rubros}
+OFERTAS_POR_GONDOLA = 4
+MAXIMO_SUCURSALES_ELEGIDAS = 20
+
+
+def gondola_de(rubro: str | None) -> str:
+    """La gondola de un rubro o de su direccion ("Condimentos" -> "almacen")."""
+    return _GONDOLA_DE_RUBRO.get(slug_rubro(rubro or SIN_RUBRO), "otros")
+
+
+def _clave_de_producto(indice: IndiceMapa, pos: int):
+    return indice.id_producto[pos] or indice.descripcion[pos]
+
+
+def _sin_repetidos(indice: IndiceMapa, sucursales: list[int], distancia: dict, hoy: str) -> list[tuple[int, int]]:
+    """Las ofertas vigentes de esas sucursales como (promo, sucursal), cada
+    producto una sola vez al menor precio (a igual precio, la mas cercana), de
+    mayor a menor descuento."""
+    mejor: dict = {}
+    for suc in sorted(sucursales, key=distancia.__getitem__):
+        for pos in indice.por_sucursal[suc]:
+            if not _vigente(indice, pos, hoy):
+                continue
+            clave = _clave_de_producto(indice, pos)
+            actual = mejor.get(clave)
+            if actual is None or indice.precio_promo[pos] < indice.precio_promo[actual[0]]:
+                mejor[clave] = (pos, suc)
+    return sorted(mejor.values())
+
+
+def _oferta(indice: IndiceMapa, pos: int, suc: int) -> dict:
+    fila = {
+        "id_producto": indice.id_producto[pos],
+        "descripcion": indice.descripcion[pos],
+        "nombre": nombre_para_mostrar(indice.descripcion[pos], indice.categoria[pos], indice.marca[pos]),
+        "marca": indice.marca[pos],
+        "categoria": indice.categoria[pos],
+        "rubro": indice.rubro[pos],
+        "cadena": indice.sucursales[suc]["cadena"],
+        "sucursal": indice.claves_sucursal[suc],
+        "precio_lista": indice.precio_lista[pos],
+        "precio_promo": indice.precio_promo[pos],
+        "descuento_pct": indice.descuento_pct[pos],
+        "leyenda": indice.leyenda[pos],
+        "nivel_evidencia": indice.nivel_evidencia[pos],
+        "vigente_hasta": indice.vigente_hasta[pos],
+        "requiere_compra_multiple": bool(indice.multiple[pos]),
+    }
+    condicion = condicion_de(indice.leyenda[pos])
+    if condicion:
+        fila["condicion"] = condicion
+    if indice.unidades_bulto[pos]:
+        fila["unidades_bulto"] = indice.unidades_bulto[pos]
+    return fila
+
+
+def ofertas_de_sucursales(
+    indice: IndiceMapa,
+    latitud: float,
+    longitud: float,
+    hoy: str = "",
+    cadena: str | None = None,
+    elegidas: list[str] | None = None,
+    gondola: str | None = None,
+    busqueda: str | None = None,
+    productos: list[str] | None = None,
+    radio_km: float = RADIO_CERCA_KM,
+) -> dict:
+    """Las sucursales cerca con su cantidad de ofertas y, de las elegidas, cada
+    gondola con su cantidad y sus primeras ofertas.
+
+    cadena es el super que se mira (nombre o slug); sin ella, "Todos": la
+    sucursal mas cercana de cada super, sin mayoristas (venden por bulto, como
+    en la vidriera). elegidas son los codigos de las sucursales que la persona
+    eligio en el mapa: reemplazan a la mas cercana de su super. Con gondola, esa
+    viene entera; con busqueda, todo lo que coincide.
+    """
+    distancia = sucursales_a(indice, latitud, longitud, radio_km)
+    propias = [s for s in distancia if not indice.es_farmacia[s] and indice.sucursales[s]["cadena"]]
+    flojas = poco_informan(
+        indice, {indice.sucursales[s]["cadena"] for s in propias if not indice.es_mayorista[s]}
+    )
+    propias = sorted((s for s in propias if indice.sucursales[s]["cadena"] not in flojas), key=distancia.__getitem__)
+
+    cantidades = {
+        s: len({_clave_de_producto(indice, p) for p in indice.por_sucursal[s] if _vigente(indice, p, hoy)})
+        for s in propias
+    }
+    # La mas cercana de cada super con algo para mostrar en el radio.
+    cercana: dict[str, int] = {}
+    for s in propias:
+        cercana.setdefault(indice.sucursales[s]["cadena"], s)
+    con_ofertas = {indice.sucursales[s]["cadena"] for s in propias if cantidades[s]}
+    cercana = {c: s for c, s in cercana.items() if c in con_ofertas}
+
+    buscado = slug_rubro(cadena) if cadena else None
+    actual = next((c for c in cercana if slug_rubro(c) == buscado), None) if buscado else None
+    # Con solo mayoristas cerca, "Todos" no tendria nada: se mira el primero.
+    if actual is None and cercana and all(indice.es_mayorista[s] for s in cercana.values()):
+        actual = next(iter(cercana))
+    if actual:
+        pedidas = set(elegidas or ())
+        suyas = [s for s in propias if indice.sucursales[s]["cadena"] == actual and indice.claves_sucursal[s] in pedidas]
+        usadas = suyas[:1] or [cercana[actual]]
+    else:
+        usadas = [s for s in cercana.values() if not indice.es_mayorista[s]]
+
+    ofertas = _sin_repetidos(indice, usadas, distancia, hoy)
+    respuesta = {
+        "radio_km": radio_km,
+        "cadena": actual,
+        "elegidas": [indice.claves_sucursal[s] for s in usadas],
+        "total": len(ofertas),
+        # Mayoristas al final; adentro, por cantidad en su sucursal mas cercana.
+        "supers": [
+            {"cadena": c, "sucursal": indice.claves_sucursal[s], **({"mayorista": True} if indice.es_mayorista[s] else {})}
+            for c, s in sorted(cercana.items(), key=lambda kv: (indice.es_mayorista[kv[1]], -cantidades[kv[1]], kv[0]))
+        ],
+        "sucursales": [
+            {
+                "sucursal": indice.claves_sucursal[s],
+                **indice.sucursales[s],
+                "distancia_km": round(distancia[s], 2),
+                "cantidad": cantidades[s],
+            }
+            for s in propias
+            if cantidades[s] or s in usadas
+        ],
+        "poco_informan": flojas,
+    }
+
+    if busqueda and busqueda.strip():
+        hallados = set(_posiciones_de(indice, busqueda))
+        respuesta["resultados"] = [_oferta(indice, p, s) for p, s in ofertas if p in hallados]
+        return respuesta
+
+    por_gondola: dict[str, list] = {}
+    for p, s in ofertas:
+        por_gondola.setdefault(gondola_de(indice.rubro[p]), []).append((p, s))
+    entera = gondola_de(gondola) if gondola else None
+    # En que gondola cayo la pedida ("condimentos" es "almacen"): asi la app no repite el mapeo.
+    respuesta["gondola"] = entera
+    respuesta["gondolas"] = [
+        {
+            "gondola": clave,
+            "nombre": nombre,
+            "cantidad": len(por_gondola[clave]),
+            "ofertas": [
+                _oferta(indice, p, s)
+                for p, s in (por_gondola[clave] if clave == entera else por_gondola[clave][:OFERTAS_POR_GONDOLA])
+            ],
+        }
+        for clave, nombre, _ in GONDOLAS
+        if clave in por_gondola
+    ]
+    suyos = set(productos or ())
+    respuesta["habituales"] = [_oferta(indice, p, s) for p, s in ofertas if indice.id_producto[p] in suyos]
+    return respuesta
 
 
 # ---------------------------------------------------------------------------

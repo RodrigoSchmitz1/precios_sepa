@@ -75,7 +75,9 @@ export function proximoDiaConPromos(
 ): { dia: DiaSemana; enDias: number } | null {
   for (let i = 1; i <= 7; i++) {
     const dia = diaDeLaSemana(hoy, i);
-    if (promosDelDia(promos, dia, cadenasZona, tarjetas).length > 0) return { dia, enDias: i };
+    const [a, m, d] = hoy.split("-").map(Number);
+    const fecha = new Date(Date.UTC(a, m - 1, d + i)).toISOString().slice(0, 10);
+    if (promosDelDia(promos.filter((p) => fecha <= p.vigente_hasta), dia, cadenasZona, tarjetas).length > 0) return { dia, enDias: i };
   }
   return null;
 }

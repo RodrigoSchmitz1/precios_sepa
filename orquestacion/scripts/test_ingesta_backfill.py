@@ -254,7 +254,7 @@ class TestTiendasOnline(unittest.TestCase):
 
 
 class TestRetencionDeLaIntermedia(unittest.TestCase):
-    """La tabla intermedia retiene 7 dias aunque el crudo vuelva a 3 (2026-12-15):
+    """La tabla intermedia retiene 14 dias aunque el crudo vuelva a 3 (2026-12-15):
     el arrastre de los mayoristas necesita su ultimo precio de hace hasta 5."""
 
     DIA_MS = 24 * 60 * 60 * 1000
@@ -276,13 +276,13 @@ class TestRetencionDeLaIntermedia(unittest.TestCase):
 
         return Cliente(), usadas
 
-    def test_sin_nada_en_riesgo_la_intermedia_queda_en_7_y_el_resto_en_3(self):
+    def test_sin_nada_en_riesgo_la_intermedia_queda_en_14_y_el_resto_en_3(self):
         cliente, usadas = self.tablas(3)
         with mock.patch("builtins.print"):
             ingesta_backfill.ajustar_retencion(cliente, [], date(2026, 12, 15))
         dias = {k.rsplit(".", 1)[1]: v.time_partitioning.expiration_ms // self.DIA_MS
                 for k, v in usadas.items()}
-        self.assertEqual(dias["int_precio_producto_cadena"], 7)
+        self.assertEqual(dias["int_precio_producto_cadena"], 14)
         self.assertEqual(dias["stg_productos"], 3)
         self.assertEqual(dias["productos"], 3)
 
@@ -293,7 +293,7 @@ class TestRetencionDeLaIntermedia(unittest.TestCase):
         dias = {k.rsplit(".", 1)[1]: v.time_partitioning.expiration_ms // self.DIA_MS
                 for k, v in usadas.items()}
         self.assertEqual(dias["int_precio_producto_cadena"], dias["stg_productos"])
-        self.assertGreaterEqual(dias["int_precio_producto_cadena"], 7)
+        self.assertGreaterEqual(dias["int_precio_producto_cadena"], 14)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ Reconocer a quienes empiezan a usar Changuito antes del lanzamiento público con
 ## Requirements
 
 ### Requirement: Distintivo de socio fundador
-Quien carga su primer gasto real antes de la fecha de cierre de fundadores SHALL ver "Socio fundador desde <mes y año>" en el panel de Tu mes. La fecha de cierre SHALL estar en un solo lugar de la configuración y, mientras no esté definida, el distintivo SHALL seguir abierto. Con cuenta, la fecha de alta SHALL guardarse en el espacio sincronizado y SHALL ganar la más vieja.
+Quien carga su primer gasto real antes de la fecha de cierre de fundadores SHALL ver "Socio fundador desde <mes y año>" al pie de Tu mes. La fecha de cierre SHALL estar en un solo lugar de la configuración y, mientras no esté definida, el distintivo SHALL seguir abierto. Con cuenta, la fecha de alta SHALL guardarse en el espacio sincronizado y SHALL ganar la más vieja.
 
 #### Scenario: Alta antes del cierre
 - **GIVEN** no hay fecha de cierre definida

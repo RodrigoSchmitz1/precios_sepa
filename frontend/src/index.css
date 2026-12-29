@@ -125,6 +125,13 @@
   --color-panel: #14123a;
   --color-panel-suave: #c5c8f0;
 
+  /* El resultado del ticket (openspec ticket-con-estilo-nuevo): la barra de la
+     cadena mas cara, y el papel, que es blanco tambien en modo oscuro. */
+  --color-barra-cara: #47428a;
+  --color-boleta: #ffffff;
+  --color-boleta-suave: #5a5674;
+  --color-boleta-si: #0a7a56;
+
   --color-escala-1: #6bc4a2;
   --color-escala-2: #3fae87;
   --color-escala-3: #1a9670;
@@ -326,17 +333,32 @@
 }
 
 /*
-  El resultado del ticket (openspec resultado-del-ticket): el papel que sale, las
-  partes que entran una despues de otra, las barras y una sola luz detras del
-  ahorro. Solo se animan transform y opacity, por los Android baratos.
+  El resultado del ticket (openspec resultado-del-ticket y ticket-con-estilo-nuevo):
+  el papel que sale y despues baja a su lugar, las partes que entran una despues
+  de otra, las barras y un solo brillo en el ahorro.
 */
+/* El border-image estira el blanco hacia abajo sin agregar desplazamiento: al
+   moverse el papel no asoma el fondo. Los dientes van arriba. */
 .papel-de-ticket {
-  --diente: 8px;
-  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--diente)) var(--diente) repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--diente)) no-repeat;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / calc(2 * var(--diente)) var(--diente) repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--diente)) no-repeat;
+  background: var(--color-boleta);
+  border-image: linear-gradient(var(--color-boleta) 0 0) fill 0 / / 0 0 100vh 0;
+}
+.papel-de-ticket::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 8px;
+  margin-bottom: -1px;
+  background: conic-gradient(from 135deg at 50% 0, var(--color-boleta) 90deg, #0000 0) 0 0 / 16px 8px repeat-x;
 }
 .resultado-del-ticket :focus-visible {
-  outline-color: #fff;
+  outline-color: var(--color-lima);
+}
+.resultado-del-ticket .papel-de-ticket :focus-visible,
+.resultado-del-ticket .pie-de-ticket :focus-visible {
+  outline-color: var(--color-marca);
 }
 @keyframes ticket-sale {
   from {
@@ -346,47 +368,42 @@
 .ticket-sale {
   animation: ticket-sale 1.4s cubic-bezier(0.3, 0.1, 0.3, 1) both;
 }
+@keyframes renglones-se-van {
+  to {
+    opacity: 0;
+  }
+}
+.renglones-se-van {
+  animation: renglones-se-van 0.2s ease-out forwards;
+}
 .entra-parte {
-  animation: aparecer 0.4s ease-out both;
+  animation: aparecer 0.32s var(--sale) both;
 }
 @keyframes barra-crece {
   from {
-    transform: scaleX(0);
+    transform: scaleX(0.3);
+    opacity: 0;
   }
 }
 .barra-crece {
   transform-origin: left;
-  animation: barra-crece 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: barra-crece 0.52s var(--sale) both;
 }
-@keyframes luz-de-ahorro {
-  0% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  45% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.15);
+@keyframes brillo-lima {
+  50% {
+    text-shadow: 0 0 26px rgb(200 255 77 / 0.6);
+    transform: scale(1.035);
   }
 }
-.luz-de-ahorro {
-  position: absolute;
-  left: -4rem;
-  top: 0.5rem;
-  width: 100%;
-  height: 11rem;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(closest-side, rgb(143 245 214 / 0.5), transparent);
-  animation: luz-de-ahorro 1.2s ease-out 0.1s both;
+.brilla-una-vez {
+  transform-origin: 0 60%;
+  animation: brillo-lima 0.42s ease-out 0.9s;
 }
 @media (prefers-reduced-motion: reduce) {
   .ticket-sale,
   .entra-parte,
   .barra-crece,
-  .luz-de-ahorro {
+  .brilla-una-vez {
     animation: none;
   }
 }

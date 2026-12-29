@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
+import Ofertas from "../components/ofertas/Ofertas";
 import HoyConviene from "../components/HoyConviene";
 import Presentacion from "../components/Presentacion";
 import { FilasDeVidriera, PromosDelDia } from "../components/VidrieraPromos";
@@ -18,6 +19,17 @@ const VistaMapaPromos = lazy(() => import("../components/VistaMapaPromos"));
 
 /** completa: la pagina de Ofertas (/ofertas), con todo lo que la portada del celular ya no muestra. */
 function PromosPage({ completa = false }: { completa?: boolean }) {
+  const [parametros] = useSearchParams();
+  const enCelular = useEsCelular();
+  /* En el celular, Ofertas es una pantalla sola y el mapa esta adentro (openspec ofertas-en-una-pantalla). */
+  if (enCelular && parametros.get("mapa") === "1") {
+    return <Navigate to="/ofertas" replace state={{ mapa: true, busqueda: parametros.get("q") ?? "" }} />;
+  }
+  if (enCelular && completa) return <Ofertas />;
+  return <Portada completa={completa} />;
+}
+
+function Portada({ completa }: { completa: boolean }) {
   const [parametros] = useSearchParams();
   const conMapa = parametros.get("mapa") === "1";
   const vidriera = useVidriera(!conMapa);

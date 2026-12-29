@@ -44,6 +44,7 @@ export default function AnotarMonto({
   gastos = [],
   conHogar = true,
   onFoto,
+  fechaInicial,
 }: {
   /** entidad: con que se pago, si se eligio (diseno-v2). */
   onGuardar: (g: Gasto, entidad?: string, opciones?: OpcionesAlGuardar) => void;
@@ -58,12 +59,14 @@ export default function AnotarMonto({
   conHogar?: boolean;
   /** Con la lectura de fotos prendida, la hoja ofrece cargarlo desde una foto. */
   onFoto?: () => void;
+  /** La fecha con la que abre uno nuevo (desde Tu mes); sin ella, hoy. */
+  fechaInicial?: string;
 }) {
   const base = gasto ?? semilla;
   const [tipo, setTipo] = useState<string>(base?.rubro ?? SUPER);
   const [entidad, setEntidad] = useState(base?.pago?.entidad ?? "");
   const [texto, setTexto] = useState(base ? textoDelGasto(base) : "");
-  const [fecha, setFecha] = useState(gasto?.fecha ?? hoyEnArgentina());
+  const [fecha, setFecha] = useState(gasto?.fecha ?? fechaInicial ?? hoyEnArgentina());
   const [montoTexto, setMontoTexto] = useState(base && base.total > 0 ? montoParaEscribir(base.total) : "");
   const [repite, setRepite] = useState(false);
   const [enAdelante, setEnAdelante] = useState(false);

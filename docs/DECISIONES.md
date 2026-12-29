@@ -367,6 +367,15 @@ avisar:
   noviembre, sin Cencosud, los productos comparables bajaron un 9% y en uno de
   cada cuatro la cadena más cara era de Cencosud, así que las brechas
   publicadas se achicaron por la cadena que faltaba y no por el mercado.
+- Desde el 20 de diciembre SEPA dejó de traer a Coto. El control de cadenas
+  compara con el día anterior, así que avisó una vez y después pasó en verde; al
+  tercer día Coto salió de los precios y el sitio comparaba sin ella sin
+  decirlo. Ahora el último precio se usa hasta **7 días** (eran 2), porque
+  cambian poco: en Coto, del 1 al 19 de diciembre, a 2 días cambiaba el 2,8% de
+  los productos, a 7 el 7% y a 10 el 9,2%. Dentro del tope no hay aviso general
+  (la fecha está en el detalle del producto); pasado el tope el sitio nombra la
+  cadena que falta y `dbt test` falla una sola vez
+  (`historico_cadenas_ausentes`).
 
 Los casos tienen ahora un test que falla si vuelven a aparecer. El de la
 ingesta detenida, además, cambió la ingesta: abre la retención de particiones
@@ -3629,6 +3638,8 @@ Al guardar un ticket de súper con foto, el resultado tapa la pantalla y se cier
 - **Sin "Compartir mi ahorro"** en el ticket (nada de compartir sin premio). Queda en el cierre de mes de Tu mes.
 - **Cada mensaje de puntos se ve en un solo lugar:** en el resultado de su gasto o, si se cerró antes de la respuesta, junto al botón de la foto.
 - **Medido** (build de producción, Chrome con la CPU 6 veces más lenta): el resultado no tiene cuadros de más de 50 ms; la lectura tiene algunos de 67 a 117 ms, y el toque en "guardar" tarda unos 250 ms, igual que antes de este cambio. Falta probar en un Android de gama baja.
+- **Desde el 2026-12-26, con el estilo nuevo (openspec ticket-con-estilo-nuevo):** la referencia visual es `docs/maquetas/estilo/index.html#ticket` y reemplaza en lo visual a `docs/maquetas/resultado-del-ticket.html`. Hay un solo papel para las tres etapas, que al terminar la lectura baja y queda como la parte de abajo; el papel es blanco también en modo oscuro. El súper, el total y los productos reconocidos pasaron a la fila del gasto, que se ve apenas termina la lectura; los puntos siguen saliendo solo con el resultado. Sin Motion: CSS y `element.animate`.
+- **Medido el 26-12** (build de producción, Chromium con CPU 6 veces más lenta, con la placa de video y sin ella): **no cumple** el tope de 50 ms. El primer cuadro del resultado tarda de 200 a 600 ms en la pantalla anterior y de 280 a 1100 ms en la nueva, con mucha variación entre corridas. Falta medirlo en un Android de gama baja antes de decidir si se simplifica.
 
 ## 2026-12-22 — Estilo nuevo e Inicio (openspec estilo-nuevo-e-inicio)
 
@@ -3767,6 +3778,20 @@ La maqueta de referencia es `docs/maquetas/compra-estilo/index.html`.
 
 **Sin probar:** en un teléfono real (en Safari, dictar desde "mantener apretado" puede pedir un toque) y el carrito en Carrefour con una sesión ya iniciada.
 
+## 2026-12-26 — Ofertas en una pantalla, por sucursal (openspec ofertas-en-una-pantalla)
+
+La maqueta de referencia es `docs/maquetas/ofertas-estilo/index.html`. Manda en el aspecto; en los datos, la especificación.
+
+**Las ofertas son de una sucursal, no de "lo que hay cerca".** La página de un súper juntaba las sucursales a 3 km y le asignaba cada promo a una sola bandera, la más cercana: se mostraban cientos de ofertas que en el local de la esquina podían no estar. Ahora se elige el súper y se ve lo de su sucursal más cercana, con la dirección al lado y el mapa para cambiarla. Las cantidades bajan (en Almagro, el Express más cercano tenía 71) y son las que hay. "Todos" es la sucursal más cercana de cada súper que no es mayorista, con cada producto una sola vez al menor precio.
+
+**Un pedido aparte, `POST /api/promos/sucursales`.** Va por POST para que los productos de la persona no viajen en la dirección. Sale del índice en memoria, sin consultas. Medido el 26-12 con datos reales: Almagro 12,7 KB comprimidos y 120-145 ms; Mar del Plata 4,2 KB y 25 ms; Tandil 4,2 KB y 35 ms. Los códigos de sucursal suman 166 KB de memoria. Los pedidos de antes siguen, para la computadora y las versiones ya abiertas.
+
+**La letra de cartel ahora trae mayúsculas** (`index.html`): antes solo tenía cifras, y los títulos de góndola y los productos sin foto salían mezclados con otra letra.
+
+**Sin fundido entre pantallas al entrar o salir de Ofertas.** En el WebKit de las pruebas (Playwright en Windows), el fundido (View Transitions) con los estantes en pantalla cerraba la página: 6 de 6 veces al entrar desde Inicio y al volver con "atrás" desde Gastos. No se llegó a un estilo culpable: solo dejaba de pasar sin la cabecera entera o sin las góndolas. Queda sin probar en un iPhone real. El mismo WebKit también se cierra pasando de Inicio a Gastos por la barra, y eso ya pasaba antes de este change.
+
+**Fluidez.** Medido el 26-12 con el build de producción y la CPU frenada 6 veces: bajar va a 17 ms de mediana y 28-30 de p95 (una lista lisa, 17 y 19-21); cambiar de súper tarda 300-360 ms y abrir el mapa 725-840 ms. Falta un Android barato de verdad.
+
 ## 2026-12-26 — El detalle de un producto (openspec detalle-de-producto)
 
 - **La oferta pasó a ser el precio grande.** Antes el titular seguía diciendo el precio de lista y la oferta iba en una línea aparte: en la misma pantalla había dos "más barato". Vale solo la que ya ganaba ahí (vigente, cerca, de un súper y sin llevar más de una); al lado van el de lista tachado, la sucursal, la distancia y hasta cuándo. Las demás, también las de compra múltiple y las de mayoristas, quedan plegadas.
@@ -3780,3 +3805,21 @@ La maqueta de referencia es `docs/maquetas/compra-estilo/index.html`.
 - **Un gasto especial se crea con una persona: quien lo crea.** Pedir los nombres de todos antes de tener el link frenaba justo en el paso que hay que hacer rápido, y esos nombres los escribe mejor cada uno. Con una sola persona no hay saldos ni columnas: hay dos botones, anotar y mandar el link.
 - **Quien llega tarde elige cómo entra.** Si ya hay gastos repartidos entre todos, se le dice cuántos son y cuánto le toca, y elige "Entrar en los gastos que ya hay" o "Solo en los que vengan". Nunca se lo suma a un gasto partido entre algunos, ni a nada de un gasto especial terminado.
 - **Turquesa y celeste se ven distintos sobre el cielo.** El fondo de la respuesta es celeste y esos dos tonos de persona se perdían: ahí el celeste pasa a azul noche y el turquesa a verde oscuro.
+
+## 2026-12-28 — Tu mes con un solo calendario (openspec tu-mes-con-calendario)
+
+**El ahorro va primero.** Antes la pantalla abría con lo que te quedaba del presupuesto y el ahorro venía después. Lo que solo Changuito puede decir es cuánto te ahorraste; lo que gastaste lo sabe cualquier app de gastos. Por eso la cifra grande es el ahorro del mes, con lo que sale de la góndola, del banco y de la zona, y el presupuesto queda debajo, en una frase.
+
+**Se sacó el gráfico acumulado.** La curva de gasto del mes contra el presupuesto decía lo mismo que "te quedan $X" y la barra, y pedía leer dos líneas para saberlo. En su lugar hay un solo calendario: cuánto se compró cada día y qué pasa ese día (promos del banco, cierre y vencimiento de la tarjeta, gastos fijos, reintegros). Con él se fueron las frases del mes y "lo que más comprás".
+
+**El cálculo del ahorro no cambió.**
+
+**Medido** (build local, Chromium a 390 px con la CPU frenada 6 veces, cinco corridas): abrir el menú "Más" tarda 0,20-0,30 s y entrar a Tu mes 0,36-0,43 s. La portada no descarga Tu mes; su archivo principal creció 1,5 kB (0,5 kB comprimidos).
+
+## 2026-12-29 — Sumar desde la búsqueda, sin trabarse (openspec mi-compra-con-buscar, tarea 6.3)
+
+Con la búsqueda abierta, el changuito de atrás seguía armando y animando cada producto sumado, sin que nadie lo viera. Ahora espera: lo nuevo cae al volver. Además los tamaños y la fecha de hoy armaban su formateador en cada llamada; ahora se arman una vez.
+
+**Medido** (390 px, CPU frenada 6 veces, ocho corridas intercaladas con la versión anterior en esta PC): al sumar 9 productos la mediana de cuadros de más de 50 ms baja de 5,5 a 2, con picos de unos 100 ms. No llega a cero: la tarea queda sin tildar. Las medidas cambian mucho con lo que esté haciendo la PC; falta un Android barato de verdad.
+
+**Para medir:** los toques se hacen dentro de la página. Buscando los botones con Playwright durante la medición, el propio buscador aparecía como cuadros largos.

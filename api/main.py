@@ -709,6 +709,37 @@ def obtener_promos_de_un_super(
     )
 
 
+class OfertasDeSucursalesRequest(BaseModel):
+    latitud: float = Field(..., ge=-90, le=90)
+    longitud: float = Field(..., ge=-180, le=180)
+    cadena: Optional[str] = Field(None, max_length=80)
+    elegidas: list[str] = Field(default_factory=list, max_length=mapa_promos.MAXIMO_SUCURSALES_ELEGIDAS)
+    gondola: Optional[str] = Field(None, max_length=60)
+    busqueda: Optional[str] = Field(None, max_length=80)
+    productos: list[str] = Field(default_factory=list, max_length=mapa_promos.MAXIMO_PRODUCTOS)
+
+
+@api.post("/promos/sucursales")
+def obtener_ofertas_de_sucursales(req: OfertasDeSucursalesRequest):
+    """Las ofertas de la sucursal mas cercana de cada super, por gondola
+    (openspec ofertas-en-una-pantalla). Va por POST porque los productos de la
+    persona no viajan en la direccion. Sale del indice del mapa, en memoria: no
+    consulta BigQuery."""
+    return JSONResponse(
+        mapa_promos.ofertas_de_sucursales(
+            _indice_mapa(),
+            req.latitud,
+            req.longitud,
+            hoy=_hoy_en_argentina(),
+            cadena=req.cadena,
+            elegidas=req.elegidas,
+            gondola=req.gondola,
+            busqueda=req.busqueda,
+            productos=req.productos,
+        )
+    )
+
+
 @api.get("/promos/productos")
 def obtener_promos_de_productos(
     ids: str = Query(..., min_length=1, max_length=2000, description="id_producto separados por coma"),
@@ -939,11 +970,27 @@ def renovar_indices():
     return {"al_dia": True}
 
 
+@cachear
+def _cargar_cadenas_ausentes():
+    # Una fila por ausencia: unos pocos KB, sin cuota.
+    return list(leer_tabla(f"{PROYECTO}.dbt_precios.historico_cadenas_ausentes"))
+
+
+def _cadenas_ausentes() -> list:
+    """Sin la tabla (deploy antes de la corrida de dbt) o si no se puede leer, no
+    hay aviso y el resto sigue andando. La falla no queda cacheada."""
+    try:
+        return _cargar_cadenas_ausentes()
+    except Exception as error:  # noqa: BLE001
+        print(f"Sin cadenas ausentes: no se pudo leer historico_cadenas_ausentes ({error!r})")
+        return []
+
+
 @api.get("/datos/cadenas-de-otro-dia")
 def obtener_cadenas_de_otro_dia():
-    """Las cadenas que hoy se muestran con precios de otro dia (SEPA no las
-    publico en el ultimo dia), para el aviso del sitio. Vacia en un dia completo."""
-    return mismo_producto.cadenas_de_otro_dia(_indice_mismo_producto())
+    """Las cadenas que hoy se muestran con precios de otro dia y las que pasaron
+    el tope y no estan en la comparacion (estas son las que avisa el sitio)."""
+    return mismo_producto.cadenas_de_otro_dia(_indice_mismo_producto(), _cadenas_ausentes())
 
 
 # /canasta y /canasta/detalle se retiraron el 2026-10-08 junto con la seccion

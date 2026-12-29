@@ -88,6 +88,7 @@ function GastosPage() {
     verEjemplo,
     mostrados,
     anotando,
+    fechaAnotar,
     pidioFoto,
     setPidioFoto,
     setAnotando,
@@ -613,7 +614,8 @@ function GastosPage() {
       {anotando && !mios && (
         <Hoja titulo="Anotar un gasto" onCerrar={cerrarAnotar}>
           <AnotarMonto
-            key={semilla?.id ?? "nuevo"}
+            key={semilla?.id ?? fechaAnotar ?? "nuevo"}
+            fechaInicial={fechaAnotar}
             gastos={gastos}
             semilla={semilla ?? undefined}
             onGuardar={(g, entidad, opciones) => {

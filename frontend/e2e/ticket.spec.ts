@@ -108,16 +108,16 @@ test("al guardar dice cuánto ahorraste y Tu mes lo suma", async ({ page }) => {
   await expect(resultado).toContainText(/este ticket te salía|más barat/)
   await resultado.getByText("¿Cómo se calcula?").click()
   await expect(resultado).toContainText("Frente a Disco, la más cara de tu zona")
-  await revisarPantalla(vigia, "Resultado del ticket")
-  // La cifra sube contando: se lee cuando llegó, o sea cuando dejó de cambiar.
-  const cifra = resultado.locator("[data-ahorro]")
+  // Las barras crecen y la cifra sube contando: se mide y se lee cuando ya llegaron.
   await page.waitForTimeout(1500)
+  await revisarPantalla(vigia, "Resultado del ticket")
+  const cifra = resultado.locator("[data-ahorro]")
   const ahorro = (await cifra.textContent())!
   await resultado.getByRole("button", { name: "Listo" }).click()
 
   await page.getByRole("region", { name: "Resumen del mes" }).getByRole("link", { name: /Ver tu mes/ }).click()
-  const seccion = page.getByRole("region", { name: "Changuito te ayudó a ahorrar" })
-  await expect(seccion).toContainText("Frente al súper más caro de tu zona")
+  const seccion = page.getByRole("region", { name: "Lo que ahorraste" })
+  await expect(seccion).toContainText("Frente al súper más caro")
   await expect(seccion).toContainText(ahorro)
   // La barra de abajo funde el color al cambiar de sección: axe no tiene que medir a mitad de camino.
   await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Gastos" })).toHaveCSS("color", "rgb(74, 82, 114)")

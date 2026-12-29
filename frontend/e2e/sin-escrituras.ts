@@ -13,6 +13,7 @@ const POST_QUE_SOLO_LEEN = [
   "/mismo-producto/sugeridos",
   "/promos/lista",
   "/promos/productos",
+  "/promos/sucursales",
   "/carrito",
   "/canasta-personalizada/por-cadena",
 ]

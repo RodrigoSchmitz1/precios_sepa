@@ -89,13 +89,13 @@ VENTANA_DIAS = 7
 RETENCION_BASE_DIAS = 3
 
 # La tabla intermedia (~30 MB por dia, contra ~900 MB de stg_productos) retiene
-# mas que el resto (2026-12-15): el arrastre de los mayoristas que no publican
-# todos los dias (Makro, Basualdo) necesita su ultimo precio de hace hasta
-# dias_maximos_arrastre_mayorista dias. Tiene que coincidir con
+# mas que el resto: el arrastre de una cadena que falta necesita su ultimo
+# precio de hace hasta dias_maximos_arrastre dias, mas margen. Tiene que
+# coincidir con
 # partition_expiration_days de int_precio_producto_cadena. ajustar_retencion
 # nunca la baja de aca, aunque el crudo vuelva a 3.
 RETENCION_MINIMA_POR_TABLA = {
-    f"{PROYECTO}.dbt_precios.int_precio_producto_cadena": 7,
+    f"{PROYECTO}.dbt_precios.int_precio_producto_cadena": 14,
 }
 
 # Dias de aire que se le dan a dbt para capturar una fecha recuperada antes de

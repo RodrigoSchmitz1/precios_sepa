@@ -92,7 +92,8 @@ const DIAS_CORTOS: Record<string, string> = {
   domingo: "Dom", lunes: "Lun", martes: "Mar", miercoles: "Mié", jueves: "Jue", viernes: "Vie", sabado: "Sáb",
 };
 
-export default function PromosBancariasHoy() {
+/** `cadena`: solo las de ese super, dentro de una hoja que ya lo nombra. */
+export default function PromosBancariasHoy({ cadena }: { cadena?: string } = {}) {
   const estado = usePromosBancarias();
   const { zona, lista: zonaLista } = useZona();
   const tarjetas = useTarjetas();
@@ -110,24 +111,26 @@ export default function PromosBancariasHoy() {
 
   const hoy = hoyEnArgentina();
   const dia = diaDeLaSemana(hoy, desplazamiento);
-  const cadenasZona = zona ? zona.cadenas : null;
+  const cadenasZona = cadena ? [nombreCadena(cadena)] : zona ? zona.cadenas : null;
+  const promos = cadena ? conCadenasDePantalla(estado.promos) : estado.promos;
+  // La API manda las vigentes hoy: para otro dia, se sacan las que ya vencieron.
+  const fecha = sumarDias(hoy, desplazamiento);
+  const vigentes = promos.filter((p) => fecha <= p.vigente_hasta);
   const conTarjetas = tarjetas.entidades.length > 0;
-  const promosDelDiaElegido = promosDelDia(estado.promos, dia, cadenasZona, tarjetas, !verTodas);
-  const proximo = promosDelDiaElegido.length === 0 ? proximoDiaConPromos(estado.promos, hoy, cadenasZona, verTodas ? null : tarjetas) : null;
+  const promosDelDiaElegido = promosDelDia(vigentes, dia, cadenasZona, tarjetas, !verTodas);
+  const proximo = promosDelDiaElegido.length === 0 ? proximoDiaConPromos(promos, hoy, cadenasZona, verTodas ? null : tarjetas) : null;
   // Tu mejor opcion de ese dia: tu lista en la cadena y con la tarjeta que mas conviene.
   const vista = cotizacion && zona ? vistaDeLista(cotizacion, cadenasVisibles(zona)) : null;
   const cifra = cotizacion && vista?.alcance === "zona" ? cifraDeVista(cotizacion, vista) : null;
   const mejor =
-    conTarjetas && cifra
-      ? (conTusTarjetas(cifra, conCadenasDePantalla(promosDelDia(estado.promos, dia, cadenasZona, null)), tarjetas, topeRestante)?.con ?? null)
+    !cadena && conTarjetas && cifra
+      ? (conTusTarjetas(cifra, conCadenasDePantalla(promosDelDia(vigentes, dia, cadenasZona, null)), tarjetas, topeRestante)?.con ?? null)
       : null;
   const etiquetaDia = desplazamiento === 0 ? "hoy" : desplazamiento === 1 ? "mañana" : `el ${nombreDia(dia)}`;
 
   return (
-    <section aria-labelledby="titulo-promos-bancarias" className="mt-10">
-      <h2 id="titulo-promos-bancarias" className="font-display text-2xl text-tinta mb-3">
-        Con qué pagar esta semana
-      </h2>
+    <section aria-label="Con qué pagar esta semana" className={cadena ? "mt-2" : "mt-10"}>
+      {!cadena && <h2 className="font-display text-2xl text-tinta mb-3">Con qué pagar esta semana</h2>}
       <div className="flex gap-2 overflow-x-auto pb-1 mb-3" role="group" aria-label="Día">
         {Array.from({ length: 7 }, (_, i) => {
           const d = diaDeLaSemana(hoy, i);
@@ -164,7 +167,7 @@ export default function PromosBancariasHoy() {
         </div>
       )}
       <p className="text-sm text-tinta-media mb-3">
-        {zona ? `Promos de ${etiquetaDia} en los súper cerca de tu zona.` : "Elegí tu zona arriba para ver las de los súper que tenés cerca."}{" "}
+        {cadena ? "" : zona ? `Promos de ${etiquetaDia} en los súper cerca de tu zona.` : "Elegí tu zona arriba para ver las de los súper que tenés cerca."}{" "}
         {conTarjetas ? (
           <button type="button" onClick={() => setVerTodas((v) => !v)} className="py-1 font-semibold text-marca underline underline-offset-2">
             {verTodas ? "Ver solo las de mis tarjetas" : "Ver todas"}

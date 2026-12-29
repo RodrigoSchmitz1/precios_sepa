@@ -428,13 +428,16 @@ def armar_indice(filas, cambios: dict | None = None) -> dict:
     return productos
 
 
-def cadenas_de_otro_dia(indice: dict) -> dict:
-    """Las cadenas que se muestran con precios de otro dia, y de cual.
+def cadenas_de_otro_dia(indice: dict, ausentes: list = ()) -> dict:
+    """Las cadenas que se muestran con precios de otro dia, y las que quedaron
+    afuera.
 
-    Algunos dias el ZIP de SEPA llega sin una empresa (Cencosud el 2026-11-11).
-    El mart usa entonces el precio mas reciente de sus cadenas, dentro de
-    dias_maximos_arrastre, y lo marca con fecha_precio. Esta lista es lo que el
-    sitio avisa. Vacia en un dia completo.
+    Algunos dias el ZIP de SEPA llega sin una empresa (Cencosud el 2026-11-11,
+    Coto desde el 2026-12-20). El mart usa entonces el precio mas reciente de sus
+    cadenas, dentro de dias_maximos_arrastre, y lo marca con fecha_precio: eso es
+    "cadenas". Pasado el tope no queda ninguna fila suya; "ausentes" sale de
+    historico_cadenas_ausentes y es lo que el sitio avisa. Solo cuentan las
+    filas confirmadas con la misma fecha que el indice.
     """
     fecha_datos = None
     fechas: dict = {}
@@ -443,9 +446,17 @@ def cadenas_de_otro_dia(indice: dict) -> dict:
         for p in producto["precios"]:
             if p["fecha_precio"] != producto["fecha_datos"]:
                 fechas[p["cadena"]] = p["fecha_precio"]
+    fuera: dict = {}
+    if ausentes:
+        con_precio = cadenas_con_precio(indice)
+        for a in ausentes:
+            cadena = a["cadena"]
+            if str(a["fecha_datos"]) == str(fecha_datos) and cadena not in con_precio:
+                fuera[cadena] = max(str(a["ultimo_precio"]), fuera.get(cadena, ""))
     return {
         "fecha_datos": fecha_datos,
         "cadenas": [{"cadena": c, "fecha_precio": f} for c, f in sorted(fechas.items())],
+        "ausentes": [{"cadena": c, "ultimo_precio": f} for c, f in sorted(fuera.items())],
     }
 
 

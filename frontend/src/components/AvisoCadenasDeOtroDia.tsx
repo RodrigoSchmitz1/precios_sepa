@@ -3,10 +3,10 @@ import { obtenerCadenasDeOtroDia } from "../api/client";
 import { textoCadenasDeOtroDia, type CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 
 /*
-  Avisa cuando alguna cadena se muestra con precios de otro dia porque SEPA no
-  la publico en el ultimo (Cencosud el 2026-11-11). Va en la portada, Mas barato
-  y Mismo producto, que usan esos precios. Un dia completo no muestra nada, y si
-  el pedido falla tampoco: el aviso informa, no puede tapar la pagina.
+  Avisa cuando una cadena quedo fuera de la comparacion porque SEPA no la
+  publica hace mas dias que el tope. Va en la portada, Mas barato y Mismo
+  producto. Sin cadenas afuera no muestra nada, y si el pedido falla tampoco: el
+  aviso informa, no puede tapar la pagina.
 */
 
 // Una sola peticion por carga del sitio, compartida entre las paginas.
