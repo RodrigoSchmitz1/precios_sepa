@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cotizarLista, dondeComprarLista, leerTicket, obtenerBasicos, obtenerEstadoGastos, obtenerPromosDeProductos } from "../api/client";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
@@ -1581,5 +1581,57 @@ describe("la pila y el panel (gastos-y-tarjetas-con-estilo-nuevo)", () => {
     });
     expect(boton("Sacar foto del ticket")).toBeTruthy();
     expect(contenedor.querySelector(HOJA)).toBeNull();
+  });
+});
+
+describe("anotar desde un día del calendario de Tu mes (tu-mes-con-calendario)", () => {
+  let irAtras = () => {};
+  function Ruta() {
+    const { pathname, search } = useLocation();
+    const navegar = useNavigate();
+    irAtras = () => navegar(-1);
+    return <p data-ruta>{pathname + search}</p>;
+  }
+  const abrirCon = async (entradas: string[], fotos = false) => {
+    vi.mocked(obtenerEstadoGastos).mockResolvedValue({ fotos, rubros: {} });
+    await act(async () => {
+      raiz.render(
+        <MemoryRouter initialEntries={entradas} initialIndex={entradas.length - 1}>
+          <ContextoZona.Provider value={estadoZona(ZONA)}>
+            <GastosPage />
+          </ContextoZona.Provider>
+          <Ruta />
+        </MemoryRouter>,
+      );
+    });
+  };
+  const fechaDeLaHoja = () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="date"]')!.value;
+  const ruta = () => contenedor.querySelector("[data-ruta]")!.textContent;
+
+  it("abre la hoja con esa fecha y 'atrás' vuelve a Tu mes", async () => {
+    await abrirCon(["/mes", "/gastos?fecha=2026-10-16"]);
+    expect(fechaDeLaHoja()).toBe("2026-10-16");
+    expect(ruta()).toBe("/gastos");
+    await act(async () => irAtras());
+    expect(ruta()).toBe("/mes");
+  });
+
+  it.each(["2026-13-45", "2026-02-30", "2999-01-01", "ayer"])("con %s usa hoy", async (fecha) => {
+    await abrirCon(["/mes", `/gastos?fecha=${fecha}`]);
+    expect(fechaDeLaHoja()).toBe(hoyEnArgentina());
+  });
+
+  it("con las fotos prendidas abre la misma hoja, que ofrece la foto", async () => {
+    await abrirCon(["/mes", "/gastos?fecha=2026-10-16"], true);
+    expect(fechaDeLaHoja()).toBe("2026-10-16");
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Cargar desde una foto");
+  });
+
+  it("por el enlace directo, al volver queda en Mis gastos", async () => {
+    await abrirCon(["/gastos?fecha=2026-10-16"]);
+    expect(fechaDeLaHoja()).toBe("2026-10-16");
+    await act(async () => irAtras());
+    expect(ruta()).toBe("/gastos");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 });

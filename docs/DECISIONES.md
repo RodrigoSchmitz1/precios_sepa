@@ -3790,3 +3790,13 @@ La maqueta de referencia es `docs/maquetas/ofertas-estilo/index.html`. Manda en 
 - **Una sola comparación.** La tira de puntos, las cuatro cifras y el rango del país se reemplazan por una lista donde la barra es cuánto más se paga contra el precio de arriba; la barra más larga vale al menos el 35% de ese precio, para que un 2% se vea como un 2%.
 - **Medido** (build local, Chromium a 390 px con la CPU frenada 6 veces): el precio se ve a los 0,85–1,35 s de abrir; "Sumar a mi compra" responde en 52 ms y el vuelo no tiene cuadros largos (p95 17 ms). La portada ya no descarga la pantalla: se carga al abrirla (26 kB, 9,5 kB comprimidos).
 - **Nombres de SEPA.** En 20 productos de rubros distintos y tres zonas nada se corta. Se leen mal por la fuente, no por la pantalla: "Pañal xxg ultrasoft hiper, babysec, 30 cu", "Vino Callia esperado syrah malb", "Shampoo Dove ritual de reparac", "Helado Exquisita chocolate x55g sob-550-gr.". La foto de ese vino no es la botella sino un logo de Open Food Facts o del catálogo.
+
+## 2026-12-28 — Tu mes con un solo calendario (openspec tu-mes-con-calendario)
+
+**El ahorro va primero.** Antes la pantalla abría con lo que te quedaba del presupuesto y el ahorro venía después. Lo que solo Changuito puede decir es cuánto te ahorraste; lo que gastaste lo sabe cualquier app de gastos. Por eso la cifra grande es el ahorro del mes, con lo que sale de la góndola, del banco y de la zona, y el presupuesto queda debajo, en una frase.
+
+**Se sacó el gráfico acumulado.** La curva de gasto del mes contra el presupuesto decía lo mismo que "te quedan $X" y la barra, y pedía leer dos líneas para saberlo. En su lugar hay un solo calendario: cuánto se compró cada día y qué pasa ese día (promos del banco, cierre y vencimiento de la tarjeta, gastos fijos, reintegros). Con él se fueron las frases del mes y "lo que más comprás".
+
+**El cálculo del ahorro no cambió.**
+
+**Medido** (build local, Chromium a 390 px con la CPU frenada 6 veces, cinco corridas): abrir el menú "Más" tarda 0,20-0,30 s y entrar a Tu mes 0,36-0,43 s. La portada no descarga Tu mes; su archivo principal creció 1,5 kB (0,5 kB comprimidos).
