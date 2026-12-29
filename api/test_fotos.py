@@ -5,6 +5,7 @@ catalogos de los super y Open Food Facts se simulan.
     cd api && SIN_BIGQUERY=1 python -m unittest test_fotos -v
 """
 
+import hashlib
 import io
 import json
 import unittest
@@ -90,6 +91,14 @@ class TestFotoMediana(unittest.TestCase):
         self.assertEqual(len(imagenes), 2)
         self.assertIn("914012-160-160/", imagenes[0])
         self.assertIn("914012-480-480/", imagenes[1])
+
+    def test_el_dibujo_de_relleno_no_es_una_foto_y_sigue_la_cascada(self):
+        falsa = Falsa({JUMBO: catalogo(self.C, "jumboargentina.vteximg.com.br")})
+        with mock.patch.object(fotos, "FOTOS_DE_RELLENO", {hashlib.sha256(JPEG).hexdigest()}):
+            self.assertEqual(fotos.foto(self.C, falsa, lado=480), OTRO_JPEG)
+            fotos.vaciar_cache_para_tests()
+            sin_nada = Falsa({JUMBO: catalogo(self.C, "jumboargentina.vteximg.com.br")}, off_con_foto=False)
+            self.assertEqual(fotos.foto(self.C, sin_nada), fotos.SIN_FOTO)
 
     def test_un_archivo_con_enie_se_pide_codificado(self):
         url = fotos.miniatura_vtex("https://dia.vteximg.com.br/arquivos/ids/1/Piña.jpg", 480)

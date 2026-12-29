@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Link } from "react-router";
 import { Check, ChevronLeft, ChevronRight, Plus, Store } from "lucide-react";
 import { useLista } from "../../contexto/lista";
@@ -419,7 +419,7 @@ function Datos({ promo, aclaraciones, total, actual }: { promo: PromoVidriera; a
   Al cambiar de super, las que estan caen hacia afuera y despues entran las
   nuevas. Tocar otro mientras caen cancela lo pendiente y manda el ultimo.
 */
-export default function Destacadas(props: Props) {
+function Destacadas(props: Props) {
   const { cadena, promos } = props;
   const quieto = useMovimientoReducido();
   const caja = useRef<HTMLDivElement>(null);
@@ -465,3 +465,5 @@ export default function Destacadas(props: Props) {
     </div>
   );
 }
+
+export default memo(Destacadas);

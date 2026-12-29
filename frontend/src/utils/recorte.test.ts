@@ -51,6 +51,27 @@ describe("recortar", () => {
     expect(recortar(p, L, L)).toBeNull();
   });
 
+  it("un envase blanco cortado abajo por donde entra el fondo: no se recorta", () => {
+    const p = foto();
+    envase(p, 20, 10, 60, 40);
+    envase(p, 20, 50, 12, 50);
+    envase(p, 68, 50, 12, 50);
+    // El blanco del envase, unido al borde de abajo de la foto, con una etiqueta encima.
+    rectangulo(p, 32, 50, 36, 50, [245, 245, 245]);
+    envase(p, 38, 80, 24, 20);
+    const antes = p.slice();
+    expect(recortar(p, L, L)).toBeNull();
+    expect(p).toEqual(antes);
+  });
+
+  it("el blanco puro entre las patas de un producto es fondo: se recorta", () => {
+    const p = foto();
+    envase(p, 20, 10, 60, 40);
+    envase(p, 20, 50, 12, 40);
+    envase(p, 68, 50, 12, 40);
+    expect(recortar(p, L, L)).not.toBeNull();
+  });
+
   it("fondo de color, como una foto sobre una mesa: no se recorta", () => {
     const p = foto([120, 90, 60]);
     envase(p, 30, 20, 30, 60);

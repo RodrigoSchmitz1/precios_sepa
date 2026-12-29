@@ -3705,6 +3705,7 @@ La maqueta de referencia es `docs/maquetas/inicio-estilo/index.html`.
 - **Medido** con la CPU frenada 6 veces y el build de producción: bienvenida y pasar promos, sin cuadros de más de 50 ms; cambiar de súper, hasta 100 ms; abrir la ficha, hasta 133 ms. Que caigan dos en vez de tres no lo mejoró, así que caen tres.
 - **Peso:** la descarga inicial creció unos 6,4 KB comprimidos, arriba de los 5 KB que pedía el cambio.
 - **Sin medir:** un teléfono real y la inercia de iPhone.
+- **Repaso del 29-12-2026:** en 72 destacadas de doce zonas, tres envases blancos salían mordidos y un dibujo de cámara de Jumbo y Vea pasaba por foto. Ahora un envase al que se le entró el fondo va con tarjeta blanca (`MORDIDA_MAXIMA` en `recorte.ts`), y la API saltea ese dibujo (`FOTOS_DE_RELLENO` en `fotos.py`). Lo de abajo de Inicio se pinta después de responder al toque: cambiar de súper bajó de 117 a 67 ms en el peor cuadro.
 
 ## 2026-12-22 — Mi compra con la búsqueda adentro (openspec mi-compra-con-buscar)
 

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronRight, Search } from "lucide-react";
@@ -109,6 +109,8 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
   const cadenas = useMemo(() => (vidriera?.cadenas ?? []).map((fila) => ({ cadena: fila.cadena, ...repartoDeInicio(fila) })), [vidriera]);
   // Al cambiar de zona puede no estar mas la elegida: se muestra la primera.
   const actual = cadenas.find((c) => c.cadena === elegida) ?? cadenas[0];
+  // Lo de abajo se pinta despues de responder al toque: en un telefono lento, todo junto traba la caida.
+  const deAbajo = useDeferredValue(actual);
   const aclaraciones = useCallback((p: PromoVidriera) => aclaracionesDeCompra(p, tiendaOnline), [tiendaOnline]);
 
   const inicio = useRef<HTMLDivElement>(null);
@@ -200,7 +202,7 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
           </section>
         )}
 
-        {actual && <BancoDeHoy cadena={actual.cadena} alTocar={() => abrir("banco")} />}
+        {deAbajo && <BancoDeHoy cadena={deAbajo.cadena} alTocar={() => abrir("banco")} />}
 
         <form
           role="search"
@@ -227,12 +229,12 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
           <BloqueAvisos zona={zona} />
         </div>
 
-        {actual && actual.abajo.length > 0 && (
+        {deAbajo && deAbajo.abajo.length > 0 && (
           <>
-            <h2 className="mx-5 mt-5 text-[19px] font-extrabold tracking-[-0.02em] text-tinta">Más promos de {actual.cadena}</h2>
+            <h2 className="mx-5 mt-5 text-[19px] font-extrabold tracking-[-0.02em] text-tinta">Más promos de {deAbajo.cadena}</h2>
             {/* La clave es la cadena: al cambiar, la fila arranca desde la primera. */}
-            <ul key={actual.cadena} aria-label={`Más promos de ${actual.cadena}`} className={`${CARRUSEL}${elegida ? " entra-fila" : ""}`}>
-              {actual.abajo.map((p, i) => (
+            <ul key={deAbajo.cadena} aria-label={`Más promos de ${deAbajo.cadena}`} className={`${CARRUSEL}${elegida ? " entra-fila" : ""}`}>
+              {deAbajo.abajo.map((p, i) => (
                 <PromoDeInicio
                   key={`${p.id_producto}-${i}`}
                   promo={p}

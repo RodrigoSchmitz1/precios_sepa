@@ -13,6 +13,10 @@ export const AREA_MINIMA = 0.08;
 export const AREA_MAXIMA = 0.85;
 /** Una pieza quitada mas chica que esta parte de la foto es ruido del JPEG. */
 export const RUIDO = 0.001;
+/** Mas claro que esto es fondo de estudio; entre BLANCO y esto puede ser el envase. */
+export const BLANCO_PURO = 253;
+/** Cuanto casi blanco puede quedar encerrado por el producto antes de pensar que se le quito un pedazo. */
+export const MORDIDA_MAXIMA = 0.005;
 /** Una segunda pieza tambien queda si es de este tamaño y variedad de la mayor. */
 const AREA_DE_COMPANERA = 0.3;
 const COLORES_DE_COMPANERA = 0.7;
@@ -30,6 +34,36 @@ function vecinos(k: number, ancho: number, total: number, ver: (m: number) => vo
 }
 
 const esBlanco = (p: Uint8ClampedArray, k: number) => p[k * 4 + 3] < 128 || Math.min(p[k * 4], p[k * 4 + 1], p[k * 4 + 2]) > BLANCO;
+
+/**
+ * Cuantos pixeles casi blancos se tomaron por fondo y estan entre partes del
+ * producto, a lo ancho y a lo alto: un envase blanco al que se le entro el fondo.
+ */
+function mordida(p: Uint8ClampedArray, ancho: number, caja: Pieza, queda: (k: number) => boolean): number {
+  const { x0, y0, x1, y1 } = caja;
+  const arriba = new Int32Array(x1 - x0 + 1).fill(-1);
+  const abajo = new Int32Array(x1 - x0 + 1).fill(-1);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      if (!queda(y * ancho + x)) continue;
+      if (arriba[x - x0] < 0) arriba[x - x0] = y;
+      abajo[x - x0] = y;
+    }
+  }
+  let cuantos = 0;
+  for (let y = y0; y <= y1; y++) {
+    let izquierda = x0;
+    let derecha = x1;
+    while (izquierda <= x1 && !queda(y * ancho + izquierda)) izquierda++;
+    while (derecha >= x0 && !queda(y * ancho + derecha)) derecha--;
+    for (let x = izquierda + 1; x < derecha; x++) {
+      const k = y * ancho + x;
+      if (queda(k) || arriba[x - x0] < 0 || y < arriba[x - x0] || y > abajo[x - x0]) continue;
+      if (Math.min(p[k * 4], p[k * 4 + 1], p[k * 4 + 2]) < BLANCO_PURO) cuantos++;
+    }
+  }
+  return cuantos;
+}
 
 /**
  * Deja transparente lo que no es el producto (modifica los pixeles) y dice en que
@@ -110,6 +144,7 @@ export function recortar(pixeles: Uint8ClampedArray, ancho: number, alto: number
   if (soloLaMayor && !(x0 <= ancho / 2 && x1 >= ancho / 2)) return null;
 
   const sirve = new Set(quedan.map((p) => p.n));
+  if (!soloLaMayor && mordida(pixeles, ancho, { ...mejor, x0, y0, x1, y1 }, (k) => sirve.has(de[k])) > area * MORDIDA_MAXIMA) return null;
   for (let k = 0; k < total; k++) if (!sirve.has(de[k])) pixeles[k * 4 + 3] = 0;
   return { x: x0, y: y0, ancho: x1 - x0 + 1, alto: y1 - y0 + 1 };
 }

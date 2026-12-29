@@ -29,6 +29,7 @@ producto en otra cadena.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
@@ -62,6 +63,16 @@ CATALOGOS = (
 )
 HOSTS_DE_IMAGENES = (".vteximg.com.br", ".vtexassets.com")
 SEGMENTO_ID = re.compile(r"^(/arquivos/ids/)(\d+)(/[^/]+)$")
+
+# Jumbo y Vea cargan un dibujo de una camara como foto de lo que no tiene foto
+# (visto el 29-12-2026 en un bizcochuelo). Se reconoce por su contenido, en los
+# dos tamaños: el nombre del archivo es el del producto.
+FOTOS_DE_RELLENO = frozenset(
+    {
+        "e6419abdec8a998a20df0c066207cd3259329f3e943d068a538b7872a40cffa9",  # 160
+        "0a258578f13fe09f3a6a8a26cac43439c3108f6f1670aedf02b264d0c1b60a2d",  # 480
+    }
+)
 
 SIN_FOTO = b""  # se guarda para no volver a preguntar por un producto sin foto
 
@@ -155,7 +166,10 @@ def fuente_catalogo(base: str) -> Callable[[str, Callable], bytes]:
         chica = miniatura_vtex(url, lado) if url else None
         if not chica:
             return SIN_FOTO
-        return _pedir(chica, leer) or SIN_FOTO
+        contenido = _pedir(chica, leer) or SIN_FOTO
+        if hashlib.sha256(contenido).hexdigest() in FOTOS_DE_RELLENO:
+            return SIN_FOTO
+        return contenido
 
     buscar.__name__ = f"catalogo {base}"
     return buscar
