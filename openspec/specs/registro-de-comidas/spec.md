@@ -213,7 +213,7 @@ Para un corte, una fruta, una verdura o un producto propio, el usuario SHALL pod
 - **THEN** la anotación cuesta $ 2.800, marcada como "tu precio"
 
 ### Requirement: Se paga lo que se compra
-El costo SHALL calcularse sobre los gramos comprados. En una fruta o verdura con desperdicio conocido, los gramos comprados SHALL ser los comidos ÷ (1 − desperdicio). En un corte anotado cocido, SHALL ser los gramos cocidos × proteína cocida ÷ proteína cruda, porque el precio es del kilo crudo. La página SHALL decir en el detalle de la anotación cuántos gramos se pagaron.
+El costo SHALL calcularse sobre los gramos comprados, con la misma cuenta en el día y en el ayudante. En una fruta o verdura con desperdicio conocido, los gramos comprados SHALL ser los comidos ÷ (1 − desperdicio). En un corte anotado cocido, SHALL ser los gramos cocidos × proteína cocida ÷ proteína cruda, porque el precio es del kilo crudo. En un corte con dato de hueso, ese peso crudo SHALL dividirse además por (1 − hueso); sin dato, no se supone ninguno. La página SHALL decir en el detalle de la anotación cuántos gramos se pagaron.
 
 #### Scenario: Una banana
 - **GIVEN** el usuario pagó la banana $ 2.790 el kilo, la banana tiene 36% de desperdicio y anota una mediana de 118 g
@@ -224,6 +224,16 @@ El costo SHALL calcularse sobre los gramos comprados. En una fruta o verdura con
 - **GIVEN** la suprema cuesta $ 10.000 el kilo y tiene 22,5 g de proteína cruda y 31 g cocida, cada 100 g
 - **WHEN** el usuario anota 150 g de suprema al horno
 - **THEN** la anotación cuesta $ 2.067, sobre 207 g crudos
+
+#### Scenario: Osobuco hervido
+- **GIVEN** el osobuco cuesta $ 10.000 el kilo, tiene 34% de hueso y 21,8 g de proteína cruda y 33,7 g cocida
+- **WHEN** el usuario anota 150 g de osobuco cocido
+- **THEN** la anotación cuesta $ 3.513, sobre 351 g pagados con hueso
+
+#### Scenario: Muslo, sin dato
+- **GIVEN** el muslo no tiene dato de hueso
+- **WHEN** el usuario anota 150 g de muslo crudo
+- **THEN** se cuentan 150 g
 
 ### Requirement: Lo que costó comer
 El día SHALL decir en una frase cuánto costó lo anotado con precio, y cuántas anotaciones tienen precio sobre el total. Si hay proteína con precio, SHALL decir cuánto costaron 10 g de proteína ese día. SHALL nombrar la anotación que más costó. La semana SHALL mostrar el costo promedio de los días con anotaciones con precio. Con menos de la mitad de las anotaciones con precio, la frase SHALL decir que el total es parcial.
@@ -359,3 +369,11 @@ Una anotación hecha desde "Lo que compraste" SHALL guardarse con su origen "tic
 - **GIVEN** el usuario anotó ½ paquete de fideos desde "Lo que compraste"
 - **WHEN** abre la cuenta en otro teléfono
 - **THEN** ve la anotación con sus gramos, sus valores y su precio
+
+### Requirement: Las anotaciones de antes no se recalculan solas
+Una anotación guardada sin dato de hueso NO SHALL cambiar su costo. Una copia nueva o un precio cargado después SHALL contar el hueso, y el detalle SHALL decirlo.
+
+#### Scenario: Anotación de antes
+- **GIVEN** una anotación de alitas guardada sin dato de hueso
+- **WHEN** el usuario mira ese día
+- **THEN** el costo es el mismo que antes

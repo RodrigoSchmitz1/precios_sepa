@@ -28,5 +28,5 @@
 
 - [x] 4.1 Correr los tests de API y frontend
 - [x] 4.2 Anotar la decisión en `docs/DECISIONES.md`
-- [ ] 4.3 Con OK y con datos nuevos ya cargados: commit y push, y mirar la primera corrida (una falla por Coto si sigue ausente). Antes, bajar el cambio en la PC de ingesta
-- [ ] 4.4 Con OK: deploy y probar en el teléfono
+- [x] 4.3 Con OK y con datos nuevos ya cargados: commit y push, y mirar la primera corrida (una falla por Coto si sigue ausente). Antes, bajar el cambio en la PC de ingesta (29-12: subido en 18385b4, la corrida falló una vez por Coto, como se esperaba)
+- [ ] 4.4 Con OK: deploy y probar en el teléfono (29-12: publicado en la revisión 00177 y visto en iPhone y Android emulados; falta el teléfono real)

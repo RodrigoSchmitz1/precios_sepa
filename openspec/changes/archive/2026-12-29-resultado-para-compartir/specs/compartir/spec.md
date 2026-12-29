@@ -12,6 +12,11 @@ Con zona y al menos una cadena de la zona con la lista completa, el texto SHALL 
 
 Después SHALL ir los productos con su cantidad, hasta 10, y "y N más" si son más. Sin zona, o sin una cadena de la zona con todo, el texto no SHALL nombrar una cadena ganadora ni precios: SHALL decir cuántos productos son y listarlos.
 
+#### Scenario: Compartir desde el celular
+- **GIVEN** la zona es Lomas de Zamora y hay cadenas con la lista completa
+- **WHEN** el usuario comparte la lista o el resultado desde el celular
+- **THEN** el menú nativo recibe el texto del resultado y un link a /lista que rearma los mismos productos y cantidades
+
 #### Scenario: Resultado con tres cadenas
 - **GIVEN** la zona es Lomas de Zamora, la lista tiene 12 productos y Carrefour ($ 45.300), Día ($ 47.900), Coto ($ 49.100) y Vea ($ 51.000) los tienen todos, con precios del 06/12/2026
 - **WHEN** el usuario toca "Mandar el resultado" el 07/12/2026
