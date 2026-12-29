@@ -52,20 +52,25 @@ Las páginas de Mi compra, Mis gastos, Más barato, Inflación y Mismo producto 
 - **THEN** la tarjeta dice "Mi compra" y su enlace lleva a `/lista`
 
 ### Requirement: El detalle del producto se puede compartir
-El detalle de un producto SHALL tener un botón "Compartir". El botón SHALL cumplir lo siguiente:
-- Donde el navegador tenga el menú nativo para compartir, SHALL abrirlo con el titular que muestra la página y el link del producto, con la zona si la hay.
-- Donde no lo tenga, SHALL copiar el link y avisar "Link copiado".
-- Si el usuario cancela el menú, NO SHALL mostrar ningún error.
+El detalle de un producto SHALL tener un botón "Compartir", que SHALL cumplir lo siguiente:
+- Donde haya menú nativo, SHALL abrirlo con una frase que diga el producto, el precio más bajo que muestra la pantalla y dónde está, y el link con la zona si la hay. Si es una oferta, SHALL decirlo.
+- Donde no lo haya, SHALL copiar el link y avisar "Link copiado".
+- Si el usuario cancela, NO SHALL mostrar ningún error.
 
 #### Scenario: Compartir desde el iPhone con zona
-- **GIVEN** la zona es Palermo y el detalle dice que la yerba conviene en Día
+- **GIVEN** la zona es Palermo y la yerba sale $ 4.775 en Día, el más bajo cerca
 - **WHEN** el usuario toca "Compartir"
-- **THEN** se abre el menú de compartir con ese titular y un link que lleva el producto y la zona Palermo
+- **THEN** se abre el menú con una frase que nombra la yerba, $ 4.775 y Día, y un link que lleva el producto y la zona Palermo
+
+#### Scenario: Compartir una oferta
+- **GIVEN** el precio grande es una oferta de $ 2.715 en Día hasta el 30/12
+- **WHEN** el usuario toca "Compartir"
+- **THEN** la frase dice que es una oferta, en qué sucursal y hasta cuándo
 
 #### Scenario: Navegador sin menú de compartir
 - **GIVEN** el navegador no tiene `navigator.share`
 - **WHEN** el usuario toca "Compartir"
-- **THEN** el link queda copiado y el botón dice "Link copiado" por unos segundos
+- **THEN** el link queda copiado y lee "Link copiado" por unos segundos
 
 #### Scenario: Cancelar
 - **GIVEN** el menú de compartir está abierto

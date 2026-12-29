@@ -127,6 +127,12 @@ afterEach(() => {
 });
 
 const esperar = (ms = 450) => act(async () => new Promise((r) => setTimeout(r, ms)));
+/** Para lo que se descarga al abrirlo: mira cada tanto, no espera un tiempo fijo. */
+const hasta = (control: () => void) =>
+  vi.waitFor(async () => {
+    await esperar(20);
+    control();
+  }, 4000);
 /** Todo lo que se ve, hojas incluidas, con los espacios de Intl como comunes. */
 const texto = () => (document.body.textContent ?? "").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ");
 const botones = () => [...document.querySelectorAll<HTMLButtonElement>("button")];
@@ -677,12 +683,11 @@ describe("escanear", () => {
     guardar([LECHE]);
     await mostrar();
     await tocar("Escanear un código");
-    await esperar(100);
+    await hasta(() => expect(campo("Código de barras")).not.toBeNull());
     await escribir(campo("Código de barras"), "7790000000001");
     await act(async () => void campo("Código de barras").form!.requestSubmit());
-    await esperar(100);
+    await hasta(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Sumar"));
     expect(ubicacion).toBe("/lista");
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Sumar");
     expect(texto()).not.toContain("O escribí el código");
   });
 });

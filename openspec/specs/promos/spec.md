@@ -30,18 +30,14 @@ Promos, pero no la zona del usuario.
 - **THEN** ve las promos de Belgrano, y el encabezado sigue diciendo "Palermo, CABA"
 
 ### Requirement: Las promos de tu lista, cerca de tu zona
-Con una zona elegida, Tu lista SHALL mostrar debajo de cada producto la mejor
-promo vigente en una sucursal cercana a la zona, siempre que deje el producto
-más barato que la cadena más barata de la zona. Arriba de la lista SHALL decir
-cuántos productos de la lista están en promo cerca. Lo mismo SHALL valer en
-Mismo producto y en `/lista`.
+Con una zona elegida, Tu lista SHALL mostrar debajo de cada producto, en un renglón, la mejor promo vigente en una sucursal cercana, siempre que lo deje más barato que la cadena más barata de la zona. Lo mismo SHALL valer en su ficha y en el detalle, con todos los datos de la promo.
 
 #### Scenario: Un producto de la lista en promo cerca
 - **GIVEN** la zona es "Palermo, CABA" y la lista tiene Levité manzana 2,25 L
 - **AND** la cadena más barata de la zona la vende a $ 3.500 y un Día a menos de 3 km tiene una promo de 35% a $ 2.470 hasta el 23/11
 - **WHEN** el usuario abre Tu lista
-- **THEN** debajo de Levité ve "−35% en Día" con la dirección, $ 2.470, "hasta el 23/11" y el sello de evidencia
-- **AND** arriba lee que 1 producto de su lista está en promo cerca
+- **THEN** debajo de Levité ve "En Día, $ 2.470 hasta el 23/11"
+- **AND** en su ficha ve además el 35 %, la dirección y el sello de evidencia
 
 #### Scenario: Una promo que no conviene
 - **GIVEN** la zona es "Lomas de Zamora, Buenos Aires" y la lista tiene un café que Maxi vende a $ 5.989
@@ -55,11 +51,7 @@ Mismo producto y en `/lista`.
 - **THEN** no ve ningún bloque de promos ni una línea que diga "0 productos en promo"
 
 ### Requirement: Una promo dice dónde, cuánto y hasta cuándo
-Cada promo que se muestre en Tu lista o en el detalle SHALL decir la cadena,
-la dirección de la sucursal más cercana, el precio, el descuento, hasta cuándo
-vale cuando la cadena lo informa, si pide llevar más de una unidad y su nivel
-de evidencia, con los mismos textos que la página Promos. Una promo cuya
-vigencia ya terminó SHALL NOT mostrarse.
+Cada promo de la ficha o del detalle de un producto SHALL decir la cadena, la dirección de la sucursal más cercana, el precio, el descuento, hasta cuándo vale si la cadena lo informa, si pide llevar más de una unidad y su nivel de evidencia, con los mismos textos que Promos. En el renglón de Tu lista SHALL decir la cadena, el precio y hasta cuándo. Una promo vencida SHALL NOT mostrarse.
 
 #### Scenario: Promo vencida
 - **GIVEN** hoy es 18/11 y la única promo cercana de un producto dice "válida hasta 17/11/2026"
@@ -92,21 +84,22 @@ promos.
 - **THEN** lee que si elige su zona le muestran qué está en promo cerca, y no ve promos
 
 ### Requirement: El detalle de un producto muestra sus promos cerca
-Con una zona elegida, el detalle de un producto SHALL mostrar hasta 3 promos
-vigentes del producto en sucursales cercanas a la zona que lo dejen más barato
-que la cadena más barata de la zona, de la más barata a la más cara, con los
-mismos datos que en Tu lista. Sin promos que cumplan eso, o sin zona, el
-detalle SHALL NOT mostrar el bloque.
+Con una zona elegida, el detalle SHALL mostrar hasta 3 promos vigentes cerca que dejen el producto más barato que la cadena más barata de la zona. La que gana SHALL ir arriba y las demás plegadas en "Otras ofertas cerca", de la más barata a la más cara. Una de compra múltiple SHALL decirlo y NO SHALL ser el precio grande. Sin promos que cumplan, o sin zona, NO SHALL haber nada.
 
 #### Scenario: Detalle con promos cerca
-- **GIVEN** la zona es "Caballito, CABA" y Cocinero aceite de girasol 1,5 L está en promo en dos sucursales cercanas por debajo del precio de la zona
-- **WHEN** el usuario abre el detalle del producto
-- **THEN** ve "En promo cerca tuyo" con las dos promos, la más barata primero
+- **GIVEN** la zona es "Caballito, CABA" y el aceite está en promo en dos sucursales cercanas por debajo del precio de la zona
+- **WHEN** el usuario abre el detalle
+- **THEN** la más barata es el precio grande, y la otra está en "Otras ofertas cerca"
+
+#### Scenario: Solo una de compra múltiple
+- **GIVEN** la única promo cerca es "2do al 70%"
+- **WHEN** el usuario abre el detalle
+- **THEN** el precio grande es el de lista, y la promo está en "Otras ofertas cerca", que dice que es llevando 2
 
 #### Scenario: Detalle sin zona
 - **GIVEN** el usuario no eligió zona
 - **WHEN** abre el detalle de un producto
-- **THEN** no ve el bloque de promos
+- **THEN** no ve ninguna promo
 
 ### Requirement: Las promos de tus productos no consultan BigQuery
 Buscar las promos de los productos de una lista o de un detalle SHALL
@@ -119,16 +112,16 @@ BigQuery por pedido.
 - **THEN** no se ejecuta ninguna consulta nueva en BigQuery
 
 ### Requirement: Tu lista dice cuánto sale con las promos cerca, aparte
-Con una zona elegida, Tu lista SHALL mostrar, aparte del total de siempre, cuánto sale la lista en cada cadena cerca si se aprovechan sus promos vigentes. La cuenta SHALL usar una sola sucursal por cadena, a menos de 3 km de la zona: la que deja la lista más barata. Cada producto SHALL contar al menor entre su precio de lista y la promo de esa sucursal. Las promos de compra múltiple NO SHALL contarse. El total de siempre NO SHALL cambiar.
+Con zona, "¿Dónde la comprás?" SHALL mostrar, aparte del total de siempre, cuánto sale la lista en cada cadena cerca con sus promos vigentes. SHALL usar una sucursal por cadena, a menos de 3 km: la que deja la lista más barata. Cada producto SHALL contar al menor entre su precio de lista y la promo de esa sucursal. Las promos de compra múltiple NO SHALL contarse. El total de siempre NO SHALL cambiar.
 
 #### Scenario: Palermo con promos en Día
 - **GIVEN** la zona es Palermo, la lista es más barata en Maxi a precio de lista, y con las promos del Día de Cl Thames 2447 la misma lista sale menos
-- **WHEN** el usuario abre Tu lista
+- **WHEN** el usuario abre "¿Dónde la comprás?"
 - **THEN** el total de siempre sigue diciendo Maxi, y una línea aparte dice cuánto sale en el Día de Cl Thames 2447 con promos, cuántos productos están en promo y hasta cuándo
 
 #### Scenario: Las promos no cambian el ganador
 - **GIVEN** con o sin promos la cadena más barata de la lista es la misma, al mismo total
-- **WHEN** el usuario abre Tu lista
+- **WHEN** el usuario abre "¿Dónde la comprás?"
 - **THEN** no aparece la línea de promos
 
 #### Scenario: Un 2x1 no cuenta
@@ -145,17 +138,22 @@ Cuando la cuenta con promos incluye cadenas cerca que informan menos de 50 promo
 - **THEN** lee que Coto y Jumbo casi no informan promos en SEPA y que, si tienen, no están en esa cuenta
 
 ### Requirement: El titular del producto avisa si una promo cerca gana
-En el detalle de un producto con zona, si una promo vigente cerca, sin compra múltiple, deja el producto por debajo del precio más bajo de las cadenas de la zona, debajo del titular SHALL decirse en una línea el precio con promo, la cadena, la sucursal y hasta cuándo vale. El titular de precio de lista NO SHALL cambiar.
+En el detalle con zona, si una promo vigente cerca, de un súper y sin compra múltiple, baja del precio más bajo de la zona, el precio grande SHALL ser el de la promo. Al lado SHALL verse el precio de lista tachado, el descuento, la cadena, la sucursal, la distancia y hasta cuándo vale, si se sabe. Su fila en la lista SHALL decir que es con la oferta en esa sucursal.
 
 #### Scenario: Tres Arroyos
 - **GIVEN** la zona es Tres Arroyos, la Playadito de 1 kg sale $ 4.890 en Vea, y la Cooperativa Obrera de calle Colón la tiene en promo a $ 4.080 hasta el 30/11
 - **WHEN** el usuario abre el detalle
-- **THEN** el titular sigue diciendo Vea, y debajo lee "Con promo: $ 4.080 en la Cooperativa Obrera de Colón, hasta el 30/11"
+- **THEN** ve en grande $ 4.080, "Oferta en Cooperativa Obrera" con la dirección, la distancia y "hasta el 30/11", y en la lista Vea con "+ $ 810"
+
+#### Scenario: Sin fecha de fin
+- **GIVEN** la promo que gana no informa hasta cuándo vale
+- **WHEN** el usuario abre el detalle
+- **THEN** no ve ninguna fecha, y el resto de la oferta sí
 
 #### Scenario: Sin promo que gane
 - **GIVEN** ninguna promo cerca baja del precio más bajo de la zona
 - **WHEN** el usuario abre el detalle
-- **THEN** no hay línea de promo debajo del titular
+- **THEN** el precio grande es el de lista más bajo de la zona, sin tachado
 
 ### Requirement: Promos abre como vidriera
 Promos SHALL abrir con una vidriera y no con el mapa: primero las promos fuertes del día, después filas por categoría y después filas por súper. Cada fila SHALL mostrar pocas promos y la cantidad que hay cerca. Cada fila de categoría SHALL llevar con "Ver todas" a su página, y cada fila de súper SHALL llevar con "Ver todas" a la página de ese súper.

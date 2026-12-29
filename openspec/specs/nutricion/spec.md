@@ -91,18 +91,23 @@ La pestaña Alimentos de Fitness SHALL ofrecer los rankings Proteína barata, Pr
 - **THEN** el producto queda en Mi compra y la fila dice "✓ En la lista"
 
 ### Requirement: La nutrición en el detalle del producto
-El detalle de un producto en Mismo producto, también al llegar desde el escáner, SHALL mostrar un bloque "Nutrición".
-- Con tabla, SHALL mostrar los valores cada 100 g o 100 ml y, si tiene, el precio de 10 g de proteína.
+El detalle de un producto SHALL mostrar su nutrición.
+- Con tabla, SHALL mostrar a la vista calorías, proteína, azúcar y grasas cada 100 g o 100 ml, las que tenga, y plegados los demás valores y el precio de 10 g de proteína.
 - Sin tabla, SHALL decir "Todavía no tenemos su tabla nutricional" y NO SHALL mostrar valores estimados.
-- El bloque SHALL decir que los datos son de Open Food Facts y pueden tener errores.
+- SHALL decir que los datos son de Open Food Facts y pueden tener errores.
 
 #### Scenario: Escanear un yogur con tabla
-- **WHEN** el usuario escanea un yogur que tiene tabla
-- **THEN** en el detalle ve el bloque Nutrición con sus valores cada 100 g y el precio de 10 g de proteína
+- **WHEN** el usuario escanea un yogur que tiene tabla y abre su detalle
+- **THEN** ve los cuatro valores cada 100 g, y en "Ver la tabla completa" el resto y el precio de 10 g de proteína
+
+#### Scenario: Falta un valor
+- **GIVEN** la tabla no informa el azúcar
+- **WHEN** el usuario abre el detalle
+- **THEN** ve los otros tres valores, y no un cero
 
 #### Scenario: Un producto sin tabla
 - **WHEN** el usuario abre un producto que no tiene tabla
-- **THEN** el bloque dice "Todavía no tenemos su tabla nutricional"
+- **THEN** lee "Todavía no tenemos su tabla nutricional"
 
 ### Requirement: Una alternativa de la misma categoría
 En el bloque Nutrición, el sistema SHALL ofrecer como mucho una alternativa con más proteína y como mucho una con menos azúcar, de la misma categoría, con tabla y con un precio por kilo o litro igual o menor que el del producto, calculado con las mismas cadenas.

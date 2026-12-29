@@ -61,7 +61,7 @@ En el celular, el encabezado SHALL tener la zona a la izquierda y "Más" a la de
 - **THEN** la zona y "Más" no cambian de lugar
 
 ### Requirement: Movimiento en Comunidad
-En Comunidad, la pared de elegidos SHALL poder moverse sola mientras se ve, y SHALL ser lo único que se mueve sin que la persona toque algo. El premio de un desafío SHALL poder armarse por piezas, con rebote, en hasta 1,2 segundos, una vez por apertura. La confirmación de un video sumado SHALL durar hasta 1,5 segundos.
+En Comunidad, la pared SHALL poder moverse sola mientras se ve, y SHALL ser lo único que se mueve sin que la persona toque algo. Al pedir un desafío, el producto SHALL poder caer y rebotar en hasta 0,8 segundos. En la demostración, el premio SHALL poder armarse por piezas, con rebote, en hasta 1,2 segundos, una vez por apertura, y la confirmación de un video sumado SHALL durar hasta 1,5 segundos.
 
 #### Scenario: Comunidad con "Reducir movimiento"
 - **GIVEN** el teléfono tiene "Reducir movimiento"
@@ -71,3 +71,39 @@ En Comunidad, la pared de elegidos SHALL poder moverse sola mientras se ve, y SH
 #### Scenario: Volver mientras se arma el premio
 - **WHEN** la persona toca "Volver" antes de que el premio termine de armarse
 - **THEN** el desafío se cierra en el momento
+
+#### Scenario: Pedir a varias marcas seguidas
+- **WHEN** la persona toca otra marca mientras el producto anterior cae
+- **THEN** cae el nuevo en el momento, y las dos quedan pedidas
+
+### Requirement: El movimiento del changuito
+El changuito es el efecto protagonista de Mi compra y la única excepción de esa pantalla a los límites de "Movimiento medido": los productos SHALL poder caer y acomodarse durante hasta 3 segundos, y después quedar quietos sin gastar batería. Los renglones y los precios SHALL NOT moverse solos ni rebotar. Con "Reducir movimiento" los productos SHALL aparecer ya acomodados. Ninguna caída SHALL impedir tocar.
+
+#### Scenario: Reducir movimiento
+- **GIVEN** el teléfono tiene "Reducir movimiento"
+- **WHEN** la persona abre Mi compra o tacha un producto
+- **THEN** el changuito aparece ya acomodado, sin caídas ni recorrido
+
+#### Scenario: Todo quieto
+- **WHEN** los productos terminan de acomodarse
+- **THEN** la pantalla deja de dibujar hasta el próximo cambio
+
+#### Scenario: Tocar mientras caen
+- **WHEN** la persona suma otro producto antes de que el anterior termine de caer
+- **THEN** se suma en el momento
+
+#### Scenario: Salir de la pantalla
+- **WHEN** el changuito queda fuera de la vista o la app pasa a segundo plano
+- **THEN** deja de dibujar
+
+### Requirement: El color de una marca sale de su producto
+En Comunidad, el fondo de cada marca SHALL salir del color de su envase, corregido para que el nombre tenga un contraste de al menos 4,5 a 1. Mientras la foto no cargó, o si no tiene un color claro, SHALL usarse un color de Changuito. El nombre SHALL leerse antes de que llegue la foto, y SHALL NOT moverse cuando llega.
+
+#### Scenario: Envase amarillo
+- **WHEN** la persona ve Playadito, de envase amarillo
+- **THEN** el nombre está en tinta oscura y se lee
+
+#### Scenario: La foto tarda
+- **GIVEN** la conexión es lenta
+- **WHEN** la persona abre Marcas
+- **THEN** lee los nombres enseguida, y las fotos y los colores llegan sin mover nada

@@ -62,16 +62,16 @@ En el celular, la primera promo destacada del súper elegido SHALL verse entera 
 - **THEN** ve las promos en tarjetas y el botón "Ver en el mapa", sin el mapa cargado
 
 ### Requirement: Camino al ahorro en la primera visita
-Cuando la lista es de ejemplo, la cifra de la portada SHALL aclarar que es una compra de ejemplo y SHALL llevar a Mi compra. Sin lista, la tarjeta de la cifra SHALL ofrecer armar la compra o "Ver un ejemplo". Al pie de la comparación de Mi compra SHALL haber un paso siguiente que lleva a Mis gastos.
+Sin lista, la tarjeta de la cifra de la portada SHALL ofrecer armar la compra y llevar a Mi compra. NO SHALL ofrecer ni mostrar una compra de ejemplo.
 
 #### Scenario: Primera visita a la portada
 - **WHEN** alguien abre la portada por primera vez con una zona elegida
-- **THEN** ve la cifra con la canasta y la opción "Ver un ejemplo", sin una compra cargada sola
+- **THEN** ve la cifra con la canasta y la opción de armar su compra, sin una compra cargada sola
 
 #### Scenario: Después de ver el ejemplo
-- **GIVEN** el usuario tocó "Ver un ejemplo" y la zona es Palermo
-- **WHEN** vuelve a la portada
-- **THEN** la cifra dice que es una compra de ejemplo y al tocarla llega a Mi compra
+- **GIVEN** el teléfono tenía guardada una compra de ejemplo de antes
+- **WHEN** la persona abre la portada
+- **THEN** la ve como si no tuviera lista
 
 ### Requirement: Tu lista esta semana
 La primera vez que el usuario abre la app en una semana nueva, con lista propia, la tarjeta de tu compra SHALL decir cuánto sale hoy y cuánto cambió desde la última semana en que la vio, en la misma cadena. El total de cada semana SHALL guardarse solo en el teléfono. Sin un total anterior, o con la lista cambiada desde entonces, la tarjeta NO SHALL mostrar la diferencia.
@@ -139,7 +139,7 @@ Lo primero de la portada SHALL ser una sola cifra en pesos sobre la persona. Con
 
 #### Scenario: De qué compra sale
 - **WHEN** hay lista
-- **THEN** la cuenta usa esos productos, solo en las cadenas que los tienen todos
+- **THEN** la cuenta parte del súper que conviene en Mi compra y lo compara con la cadena más cara que tenga los mismos productos
 - **AND** sin lista usa la canasta básica mensual de un adulto en las sucursales de la zona dividida 4,3, y lo dice
 - **AND** si no todas las categorías de la canasta se pueden comparar en la zona, dice cuántas entran de cuántas
 
@@ -168,7 +168,7 @@ Lo primero de la portada SHALL ser una sola cifra en pesos sobre la persona. Con
 - **THEN** no ve una cifra del país ni nombres de cadenas, y puede elegir su zona desde ahí
 
 #### Scenario: Sin comparación posible
-- **GIVEN** la zona tiene una sola cadena, o no hay dos cadenas con todos los productos, o los datos no llegaron
+- **GIVEN** la zona tiene una sola cadena, o no hay dos cadenas con los mismos productos, o los datos no llegaron
 - **WHEN** abre la portada
 - **THEN** no ve un "podés ahorrar" inventado, y lo demás de la portada se ve igual
 
