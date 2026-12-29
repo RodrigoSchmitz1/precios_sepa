@@ -481,7 +481,7 @@ Un gasto confirmado desde una compra online SHALL guardarse con origen "online" 
 - **THEN** ese gasto dice "Compra online" donde los otros dicen "Foto del ticket" o "Anotado a mano"
 
 ### Requirement: Tus gastos especiales
-Con el servicio de gastos especiales prendido, Mis gastos SHALL mostrar una tarjeta "Gastos especiales" con el botón "Nuevo gasto especial" y la lista de los gastos especiales que se crearon o abrieron en este teléfono, cada uno con su nombre, si está cerrado y el link para abrirlo. SHALL poder sacarse uno de la lista del teléfono sin borrarlo para los demás. Ninguno SHALL sumar al total del mes.
+Con el servicio de gastos especiales prendido, Mis gastos SHALL mostrar "Gastos especiales" con un botón que abre la pantalla para crear uno, y la lista de los que se crearon o abrieron en este teléfono, cada uno con su nombre, si está terminado y el acceso para abrirlo. SHALL poder sacarse uno de la lista del teléfono sin borrarlo para los demás. Ninguno SHALL sumar al total del mes.
 
 #### Scenario: Volver al viaje
 - **GIVEN** Rodrigo creó "Bariloche 2027" en su teléfono
