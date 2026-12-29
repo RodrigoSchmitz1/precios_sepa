@@ -69,7 +69,7 @@ export default function FraseDeAhorro() {
 
   if (total > 0) {
     return (
-      <Link to="/ofertas" viewTransition className={FILA}>
+      <Link to="/ofertas" className={FILA}>
         <span className="min-w-0 flex-1 leading-snug">
           <span className="block">En {mesEnPalabras(hoy)} ahorraste</span>
           <span className="block text-[13px] font-semibold text-tinta-media">
@@ -85,7 +85,7 @@ export default function FraseDeAhorro() {
   if (lugar === undefined) return <div aria-hidden="true" className={FILA} />;
   if (lugar) {
     return (
-      <Link to="/ofertas" viewTransition className={FILA}>
+      <Link to="/ofertas" className={FILA}>
         <span className="flex-1">¿Cuánto podés ahorrar esta semana?</span>
         <Icono de={ChevronRight} />
       </Link>

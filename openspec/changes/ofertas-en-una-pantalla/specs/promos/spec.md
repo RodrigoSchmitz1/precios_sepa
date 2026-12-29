@@ -88,12 +88,17 @@ En el celular, el mapa de Ofertas SHALL mostrar las sucursales del súper elegid
 - **THEN** ve las ofertas de ese local y su zona sigue siendo Almagro
 
 ### Requirement: El banco de hoy en una línea
-Con un súper elegido, el celular SHALL decir en una línea la mejor promo bancaria de hoy en esa cadena, solo de las tarjetas marcadas si hay alguna, con su tope si se informa. Tocarla SHALL mostrar las de la semana. Sin promo SHALL NOT mostrarse.
+Con un súper elegido, el celular SHALL decir, en Inicio y en Ofertas, la mejor promo bancaria de hoy en esa cadena, solo de las tarjetas marcadas si hay alguna, con su tope y lo que pide para valer. SHALL preferir las que sirven para toda la compra en la sucursal. Tocarla SHALL mostrar las de ese súper en la semana, sin las vencidas para cada día. Sin promo SHALL NOT mostrarse.
 
 #### Scenario: Viernes en Día
 - **GIVEN** hoy Día tiene 20 % con MODO hasta $ 20.000
 - **WHEN** la persona elige Día
 - **THEN** lee "Hoy 20% con MODO, hasta $ 20.000"
+
+#### Scenario: Lunes en Inicio, con una condición
+- **GIVEN** hoy Día tiene 20 % con Cuenta DNI, solo con Visa crédito vinculada
+- **WHEN** la persona abre Inicio con Día elegido
+- **THEN** lee "Hoy 20% con Cuenta DNI" y, debajo, que es con Visa crédito vinculada
 
 ### Requirement: Las ofertas de una sucursal no consultan BigQuery
 Las ofertas de una sucursal SHALL salir de los datos en memoria de la API, sin una consulta a BigQuery por pedido.

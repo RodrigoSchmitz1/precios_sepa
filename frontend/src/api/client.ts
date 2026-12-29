@@ -23,6 +23,7 @@ import type {
   ResultadoLista,
   ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, ParteParaCorregir, TablaDeUsuarios, InfoDeProducto } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
+import type { OfertasDeSucursales } from "../types";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 import type { PreciosDeReferencia } from "../utils/ayudante/precios";
 
@@ -151,6 +152,28 @@ export async function obtenerVidriera(zona: Pick<Zona, "latitud" | "longitud"> |
   const parametros = zona ? `?${new URLSearchParams({ latitud: String(zona.latitud), longitud: String(zona.longitud) })}` : "";
   const respuesta = await fetch(`${API_BASE}/promos/vidriera${parametros}`);
   if (!respuesta.ok) await fallar(respuesta, "Error al traer las promos");
+  return leerJson(respuesta);
+}
+
+export type PedidoDeOfertas = {
+  latitud: number;
+  longitud: number;
+  cadena?: string;
+  elegidas?: string[];
+  gondola?: string;
+  busqueda?: string;
+  productos?: string[];
+};
+
+/** Las ofertas de una sucursal, por gondola (openspec ofertas-en-una-pantalla).
+ *  Por POST: los productos de la persona no viajan en la direccion. */
+export async function obtenerOfertasDeSucursales(pedido: PedidoDeOfertas): Promise<OfertasDeSucursales> {
+  const respuesta = await fetch(`${API_BASE}/promos/sucursales`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pedido),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "Error al traer las ofertas");
   return leerJson(respuesta);
 }
 

@@ -1,10 +1,10 @@
 import { compraDeEseTicket, EVENTO_GASTOS } from "../../utils/terminarCompra";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { cotizarLista, obtenerBasicos, obtenerEstadoGastos } from "../../api/client";
 import { useZona } from "../../contexto/zona";
 import { type OpcionesAlGuardar } from "./AnotarMonto";
-import { MAXIMO_FIJOS, fijoDesdeGasto, fijosQueFaltan, guardarFijos, leerFijos, saltearBorrados } from "../../utils/gastosFijos";
+import { MAXIMO_FIJOS, fechaValida, fijoDesdeGasto, fijosQueFaltan, guardarFijos, leerFijos, saltearBorrados } from "../../utils/gastosFijos";
 import { guardarRubros, leerRubros, type RubroNoSuper } from "../../utils/rubrosNoSuper";
 import { usePromosBancarias } from "../../contexto/usePromosBancarias";
 import { useTarjetas } from "../../utils/tarjetas";
@@ -148,6 +148,24 @@ export function useMisGastos() {
   const rubrosDelSuper = [...new Set(Object.values(rubros ?? {}))];
   const [parametros, setParametros] = useSearchParams();
   const pideCargar = parametros.get("cargar") === "1";
+  // Desde un dia del calendario de Tu mes (openspec tu-mes-con-calendario): la hoja
+  // abre con esa fecha, tambien con las fotos prendidas. Reemplaza la entrada del
+  // historial, asi "atras" vuelve a Tu mes.
+  const pideFecha = parametros.get("fecha");
+  const navegar = useNavigate();
+  const { key: entrada, state: estadoDeRuta } = useLocation();
+  const fechaAnotar = (estadoDeRuta as { fecha?: string } | null)?.fecha;
+  useEffect(() => {
+    if (pideFecha === null) return;
+    const hoy = hoyEnArgentina();
+    const destino = { pathname: "/gastos" };
+    const state = { hoja: "anotar", fecha: fechaValida(pideFecha, hoy) ?? hoy };
+    // Abierta por el enlace directo no hay adonde volver: queda Mis gastos detras.
+    if (entrada === "default") {
+      navegar(destino, { replace: true });
+      navegar(destino, { state });
+    } else navegar(destino, { replace: true, state });
+  }, [pideFecha, entrada, navegar]);
   useEffect(() => {
     let cancelado = false;
     const abrirCarga = (fotos: boolean) => {
@@ -532,6 +550,7 @@ export function useMisGastos() {
     verEjemplo,
     mostrados,
     anotando,
+    fechaAnotar,
     pidioFoto,
     setPidioFoto,
     setAnotando,

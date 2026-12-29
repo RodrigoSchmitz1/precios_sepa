@@ -28,9 +28,6 @@ export function InterruptorDatosAnonimos({ conTexto = true }: { conTexto?: boole
       className="flex items-center justify-between gap-3 w-full min-h-12 rounded-2xl px-3 text-left text-base font-semibold text-tinta hover:bg-papel-hundido"
     >
       <span className="flex items-center gap-3">
-        <span aria-hidden="true" className="text-xl">
-          📊
-        </span>
         <span>
           Datos anónimos
           {conTexto && (

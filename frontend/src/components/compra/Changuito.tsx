@@ -146,7 +146,12 @@ function crearMotor(cosas: HTMLDivElement): Motor {
   return motor;
 }
 
-export default function Changuito({ cosas, onTocar }: { cosas: CosaDelCarro[]; onTocar?: (id: string) => void }) {
+export default function Changuito({ cosas, tapado = false, onTocar }: {
+  cosas: CosaDelCarro[];
+  /** Con otra pantalla encima no se arma ni se anima nada: lo nuevo cae al volver. */
+  tapado?: boolean;
+  onTocar?: (id: string) => void;
+}) {
   const zona = useRef<HTMLDivElement>(null);
   const motor = useRef<Motor | null>(null);
   const toque = useRef<{ id: string; x: number; y: number; movio: boolean } | null>(null);
@@ -177,12 +182,13 @@ export default function Changuito({ cosas, onTocar }: { cosas: CosaDelCarro[]; o
   // Solo la diferencia: lo que se sumo cae y lo que se saco se va, sea de aca o del hogar.
   const clave = JSON.stringify(cosas.slice(-MAXIMO_A_LA_VISTA));
   useEffect(() => {
+    if (tapado) return;
     const m = motor.current!;
     const quedan = JSON.parse(clave) as CosaDelCarro[];
     const ids = new Set(quedan.map((c) => c.id));
     for (const id of [...m.elementos.keys()]) if (!ids.has(id)) m.sacar(id);
     quedan.filter((c) => !m.elementos.has(c.id)).forEach((c, i) => m.poner(c, i));
-  }, [clave]);
+  }, [clave, tapado]);
 
   const lugar = (e: Puntero) => {
     const r = zona.current!.getBoundingClientRect();

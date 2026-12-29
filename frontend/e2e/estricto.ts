@@ -29,6 +29,8 @@ export class Vigia {
       if (r.status() < 400) return
       // No todos los productos tienen foto: la app muestra un icono en su lugar (estilo-nuevo-e-inicio).
       if (r.status() === 404 && r.url().includes("/api/fotos/")) return
+      // 503 es que la fuente de la foto, un servidor ajeno, no contesto a tiempo: tambien va el icono.
+      if (r.status() === 503 && r.url().includes("/api/fotos/")) return
       if (this.esperadas.some((e) => e.estado === r.status() && e.url.test(r.url()))) return
       this.respuestas.push(`${r.status()} ${r.request().method()} ${r.url()}`)
     })

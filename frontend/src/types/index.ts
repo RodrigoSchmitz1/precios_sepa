@@ -925,3 +925,47 @@ export type TablaDeUsuarios = {
   fuente: "openfoodfacts" | "usuarios" | null;
   personas: number;
 };
+
+/* Ofertas de una sucursal (openspec ofertas-en-una-pantalla). */
+export type Oferta = {
+  id_producto: string | null;
+  descripcion: string;
+  nombre?: string;
+  marca: string;
+  categoria: string | null;
+  rubro: string | null;
+  cadena: string;
+  /** Codigo de la sucursal donde vale; vacio en las del pais, sin zona. */
+  sucursal: string;
+  precio_lista: number;
+  precio_promo: number;
+  descuento_pct: number;
+  leyenda: string | null;
+  nivel_evidencia: "leyenda" | "mercado" | "sin_verificar";
+  vigente_hasta: string | null;
+  requiere_compra_multiple: boolean;
+  condicion?: string;
+  unidades_bulto?: number;
+};
+
+export type SucursalConOfertas = SucursalMapa & { sucursal: string; distancia_km: number; cantidad: number };
+
+export type GondolaDeOfertas = { gondola: string; nombre: string; cantidad: number; ofertas: Oferta[] };
+
+export type OfertasDeSucursales = {
+  radio_km: number;
+  /** El super mirado, o null en "Todos". */
+  cadena: string | null;
+  elegidas: string[];
+  total: number;
+  supers: { cadena: string; sucursal: string; mayorista?: boolean }[];
+  sucursales: SucursalConOfertas[];
+  poco_informan: string[];
+  /** La gondola pedida, ya traducida ("condimentos" es "almacen"). */
+  gondola?: string | null;
+  /** Sin busqueda. */
+  gondolas?: GondolaDeOfertas[];
+  habituales?: Oferta[];
+  /** Con busqueda. */
+  resultados?: Oferta[];
+};

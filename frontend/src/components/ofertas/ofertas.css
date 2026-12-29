@@ -1,0 +1,40 @@
+/*
+  Los estantes y la etiqueta de precio de Ofertas (openspec
+  ofertas-en-una-pantalla; maqueta docs/maquetas/ofertas-estilo). Lo demas va
+  con las utilidades de siempre.
+*/
+.ofertas {
+  --pared: #f1eef9;
+  --estante: #d9d3ef;
+  --canto: #b9b0de;
+  --marca-texto: #4a2de0;
+  /* Al abrir una gondola, lo de abajo se corre pero la pagina no salta. */
+  overflow-anchor: none;
+}
+@media (prefers-color-scheme: dark) {
+  .ofertas {
+    --pared: #e6e2f4;
+    --estante: #2c2750;
+    --canto: #453d78;
+    --marca-texto: #ab9cff;
+  }
+}
+
+.ofertas-gondola { scroll-margin-top: 52px; contain: layout style; }
+.ofertas-estantes { display: grid; grid-template-columns: 1fr 1fr; }
+.ofertas-pared { display: flex; align-items: flex-end; justify-content: center; height: 146px; padding: 12px 8px 0; background: var(--pared); }
+.ofertas-pared img { display: block; max-width: 122px; max-height: 126px; transform-origin: 50% 100%; transition: transform 0.16s var(--sale); }
+.ofertas-abre:active .ofertas-pared img { transform: scale(0.95); }
+.ofertas-estante { display: flex; flex: 1; border-top: 5px solid var(--canto); background: var(--estante); padding: 0 5px 12px; }
+.ofertas-estantes > li:nth-child(odd) .ofertas-estante { padding-left: 12px; }
+.ofertas-estantes > li:nth-child(even) .ofertas-estante { padding-right: 12px; }
+.ofertas-suma { right: 6px; }
+.ofertas-estantes > li:nth-child(even) .ofertas-suma { right: 12px; }
+
+@media (max-width: 385px) {
+  .ofertas-precio { font-size: 33px; }
+  .ofertas-baja { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ofertas *, .ofertas *::before, .ofertas *::after { animation: none !important; transition: none !important; }
+}

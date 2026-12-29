@@ -121,7 +121,7 @@ function ListaPage() {
         <div className="compra dos-columnas">
           <div className="escena">
             {preguntar ? <YaPagaste compra={preguntar} /> : <Respuesta plan={plan} onDonde={() => setDonde(true)} />}
-            <Changuito cosas={lista.map((i) => ({ id: i.id_producto, nombre: i.nombre, envase: plan.envaseDe(i.id_producto) }))} onTocar={setFicha} />
+            <Changuito cosas={lista.map((i) => ({ id: i.id_producto, nombre: i.nombre, envase: plan.envaseDe(i.id_producto) }))} tapado={buscando !== null} onTocar={setFicha} />
           </div>
           <div className="min-w-0">
             <div className="cuerpo-compra">

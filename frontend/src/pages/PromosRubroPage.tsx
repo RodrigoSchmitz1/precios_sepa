@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import ListadoPromos from "../components/ListadoPromos";
+import Ofertas from "../components/ofertas/Ofertas";
 import BuscadorProducto from "../components/BuscadorProducto";
 import ChipFiltro from "../components/ChipFiltro";
 import type { Seleccion } from "../components/FiltroCategorias";
 import { obtenerPromosMapa } from "../api/client";
 import { useZona } from "../contexto/zona";
+import { useEsCelular } from "../contexto/useEsCelular";
 import type { PromoMapa, SucursalMapa } from "../types";
 import { formatearNumero } from "../utils/formato";
 import { nombreCategoria, nombreRubro } from "../utils/nombres";
@@ -26,6 +28,12 @@ const PROMOS_POR_RUBRO = 5000;
   son las mismas 185 de esta pagina.
 */
 function PromosRubroPage() {
+  const { rubro = "" } = useParams();
+  /* En el celular, la pantalla de Ofertas en ese rubro (openspec ofertas-en-una-pantalla). */
+  return useEsCelular() ? <Ofertas gondolaInicial={rubro} /> : <PromosRubroEscritorio />;
+}
+
+function PromosRubroEscritorio() {
   const { rubro: slug = "" } = useParams();
   const { zona, lista } = useZona();
   const [promos, setPromos] = useState<PromoMapa[]>([]);

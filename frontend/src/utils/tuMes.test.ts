@@ -7,14 +7,18 @@ import { gastoAMano, gastoNoSuper, guardarGastos } from "./gastos";
 import { leerTarjeta, primeraCuotaSegunCierre, CLAVE_TARJETA, type ConsumoTarjeta, type TarjetaCredito } from "./tarjetaCredito";
 import {
   GRUPOS,
-  loQueComprasSeguido,
+  salianMenos,
   productosParaGrupos,
+  contraElMesAnterior,
+  detalleDelRenglon,
+  eventosDelDia,
+  proximoDeTarjetas,
+  renglonesDeAgenda,
   agendaDeLaPlata,
   ahorroAcumulado,
   ahorroDeUnMes,
   ofertaDeCierre,
   AHORRO_MINIMO_PARA_COMPARTIR,
-  frasesDelMes,
   leerFundador,
   leerGastosPropios,
   leerSemanasCompletas,
@@ -40,8 +44,6 @@ describe("lo que te queda", () => {
     expect(d.diasRestantes).toBe(17);
     expect(d.porDia).toBe(8235);
     expect(d.ritmo).toBe(137333);
-    expect(d.acumulado).toHaveLength(15);
-    expect(d.acumulado.at(-1)).toBe(260000);
   });
 
   it("antes del día 7 no hay ritmo", () => {
@@ -116,9 +118,9 @@ describe("la agenda de la plata", () => {
       fijos: [fijo],
     });
     expect(dias).toHaveLength(7);
-    expect(delDia(dias, "2026-12-17")).toEqual(["Galicia · 20% en Coto"]);
+    expect(delDia(dias, "2026-12-17")).toEqual(["20% en Coto con Galicia"]);
     expect(delDia(dias, "2026-12-18")).toEqual(["Cierra Visa · $ 85.000"]);
-    expect(delDia(dias, "2026-12-19")).toEqual(["Debería llegar tu reintegro de $ 4.000"]);
+    expect(delDia(dias, "2026-12-19")).toEqual(["Te tienen que devolver · $ 4.000"]);
     expect(delDia(dias, "2026-12-20")).toEqual(["Alquiler · $ 350.000"]);
     expect(dias[0]).toEqual({ fecha: "2026-12-16", eventos: [] });
   });
@@ -126,7 +128,7 @@ describe("la agenda de la plata", () => {
   it("el tope restante de la promo, contando lo ya usado en el mes", () => {
     const usado = compra("2026-12-03", 5000, { pago: { ...pago, ahorro: 1000, promo_id: "g1", tope: 5000, tope_periodo: "mes" } });
     const [evento] = agenda({ mias: { entidades: ["Galicia"], segmentos: [] }, promos: [promo()], gastos: [usado] })[1].eventos;
-    expect(evento.detalle?.replace(/\u00a0/g, " ")).toBe("te quedan $ 4.000 de tope");
+    expect(evento.detalle?.replace(/\u00a0/g, " ")).toBe("Te quedan $ 4.000 de tope");
   });
 
   it("sin tarjetas, entidades ni fijos: siete días vacíos", () => {
@@ -143,7 +145,56 @@ describe("la agenda de la plata", () => {
   it("sin día de vencimiento no se inventa uno; un reintegro pasado se ve hoy", () => {
     const dias = agenda({ tarjetas: [visa], gastos: [compra("2026-11-02", 20000, { pago: { ...pago, acredita_hasta: "2026-12-01" } })] });
     expect(dias.flatMap((d) => d.eventos).map((e) => e.tipo)).toEqual(["reintegro", "cierre"]);
-    expect(dias[0].eventos[0].texto).toContain("Se pasó el plazo");
+    expect(dias[0].eventos[0].detalle).toBe("Se pasó el plazo");
+  });
+});
+
+describe("lo que viene en renglones (tu-mes-con-calendario)", () => {
+  // 2026-12-18 es viernes.
+  const modo = (extra: Partial<PromoBancaria> = {}) => promo({ entidad: "MODO", cadenas: ["Dia"], dias: ["viernes", "sabado"], tope: 20000, ...extra });
+  const conModo = (promos: PromoBancaria[], hoy = "2026-12-18") => agenda({ hoy, promos, mias: { entidades: ["MODO"], segmentos: [] } });
+  const renglones = (promos: PromoBancaria[], hoy = "2026-12-18") =>
+    renglonesDeAgenda(conModo(promos, hoy)).map((r) => [r.fecha, (detalleDelRenglon(r, hoy) ?? "").replace(/\u00a0/g, " ")]);
+
+  it("la misma promo dos días seguidos va en un renglón que dice que vale mañana", () => {
+    expect(renglones([modo()])).toEqual([["2026-12-18", "También mañana. Te devuelven hasta $ 20.000"]]);
+  });
+
+  it("en días salteados va en un renglón cada uno", () => {
+    expect(renglones([modo({ dias: ["viernes", "domingo"] })]).map(([f]) => f)).toEqual(["2026-12-18", "2026-12-20"]);
+  });
+
+  it("con distinto tope cada día no se juntan", () => {
+    const promos = [modo({ dias: ["viernes"] }), modo({ id: "g2", dias: ["sabado"], tope: 8000 })];
+    expect(renglones(promos).map(([f]) => f)).toEqual(["2026-12-18", "2026-12-19"]);
+  });
+
+  it("dice lo que pide para valer y no aparece un día en que ya venció", () => {
+    const pide = modo({ compra_minima: 30000, nota: "con Visa crédito vinculada", vigente_hasta: "2026-12-18" });
+    expect(renglones([pide])).toEqual([["2026-12-18", "Te devuelven hasta $ 20.000 · desde $ 30.000 · con Visa crédito vinculada"]]);
+  });
+
+  it("cruzando de año siguen siendo días seguidos", () => {
+    const fin = modo({ dias: ["jueves", "viernes"], vigente_hasta: "2027-01-31" });
+    expect(renglones([fin], "2026-12-31")[0]).toEqual(["2026-12-31", "También mañana. Te devuelven hasta $ 20.000"]);
+  });
+
+  it("un reintegro vencido se ve hoy", () => {
+    const gastos = [compra("2026-11-02", 20000, { pago: { ...pago, acredita_hasta: "2026-12-01" } })];
+    expect(renglonesDeAgenda(agenda({ gastos })).map((r) => r.fecha)).toEqual(["2026-12-16"]);
+  });
+
+  it("un día fuera de los 7 muestra lo que cae, sin promos", () => {
+    const datos = { hoy: "2026-12-01", gastos: [], fijos: [fijo], promos: [modo()], mias: { entidades: ["MODO"], segmentos: [] }, cadenasZona: null, tarjetas: [visa], consumos: [], yo: null };
+    expect(eventosDelDia(datos, "2026-12-18").map((e) => e.tipo)).toEqual(["cierre"]);
+    expect(eventosDelDia(datos, "2026-12-04").map((e) => e.tipo)).toEqual(["promo"]);
+  });
+
+  it("el próximo cierre de tarjeta, con cuándo vence", () => {
+    const t = { ...visa, cierre: 28, vence: 8 };
+    const e = proximoDeTarjetas({ tarjetas: [t], consumos: [consumo("v", "2026-12-20", 148000, 28)] }, "2026-12-25")!;
+    expect([e.fecha, e.texto, e.detalle, e.monto?.replace(/\u00a0/g, " ")]).toEqual(["2026-12-28", "Cierra Visa", "Vence el 8 de enero", "$ 148.000"]);
+    expect(proximoDeTarjetas({ tarjetas: [], consumos: [] }, "2026-12-25")).toBeNull();
   });
 });
 
@@ -182,7 +233,20 @@ describe("el mes completo", () => {
     // El 1 de diciembre de 2026 es martes.
     expect(m.huecos).toBe(1);
     expect(m.dias).toHaveLength(31);
-    expect(m.dias.filter((d) => d.compra).map((d) => d.dia)).toEqual([2]);
+    expect(m.dias.filter((d) => d.monto > 0).map((d) => d.dia)).toEqual([2]);
+  });
+
+  it("cada día trae su monto y sus compras; los gastos que no son del súper no cuentan", () => {
+    const m = mesCompleto([compra("2026-12-22", 100), compra("2026-12-22", 50), gastoNoSuper("alquiler", "2026-12-22", 900, null)], "2026-12-25", []);
+    expect(m.dias[21]).toMatchObject({ fecha: "2026-12-22", monto: 150, hoy: false });
+    expect(m.dias[21].compras).toHaveLength(2);
+    expect(m.dias[24]).toMatchObject({ monto: 0, compras: [], hoy: true });
+  });
+
+  it("febrero y un mes que empieza en domingo", () => {
+    expect(mesCompleto([], "2027-02-10", []).dias).toHaveLength(28);
+    // El 1 de noviembre de 2026 es domingo.
+    expect(mesCompleto([], "2026-11-10", []).huecos).toBe(6);
   });
 });
 
@@ -204,8 +268,20 @@ describe("compartir mi ahorro", () => {
 
   it("el ahorro de un mes es el de la pantalla: sin otros meses ni reintegros no recibidos", () => {
     const g = [con("2026-11-03", 39000), con("2026-11-20", 2000, "no"), con("2026-12-02", 6000)];
-    expect(ahorroDeUnMes(g, "2026-11")).toBe(39000);
-    expect(ahorroDeUnMes(g, "2026-11")).toBe(ahorroAcumulado(g.slice(0, 2), "2026-11-30").total);
+    expect(ahorroDeUnMes(g, "2026-11", "2026-11-30").total).toBe(39000);
+    expect(ahorroDeUnMes(g, "2026-11", "2026-11-30").total).toBe(ahorroAcumulado(g.slice(0, 2), "2026-11-30").total);
+  });
+
+  it("trae las partes y lo pendiente, sin ejemplos; una parte en cero queda en cero", () => {
+    const real = compra("2026-12-02", 36000, {
+      origen: "foto",
+      descuentos: [{ descripcion: "PROMO", importe: 1500 }],
+      pago: { ...pago, ahorro: 2000 },
+    });
+    const ejemplo = con("2026-12-03", 9000);
+    const a = ahorroDeUnMes([real, { ...ejemplo, id: "ejemplo-1" }], "2026-12", "2026-12-14");
+    expect(a).toEqual({ total: 3500, gondola: 1500, banco: 2000, zona: 0, pendiente: 2000 });
+    expect(a.gondola + a.banco + a.zona).toBe(a.total);
   });
 
   it("el cierre se ofrece del dia 1 al 5 si llega al minimo", () => {
@@ -234,9 +310,9 @@ describe("compartir mi ahorro", () => {
 const linea = (categoria: string, importe: number, id = categoria): LineaGasto => ({
   descripcion: id, cantidad: 1, precio_unitario: importe, importe, codigo: id, id_producto: id, nombre: id, categoria, vinculo: "codigo",
 });
-const RUBROS = { Arroz: "Almacén", Leche: "Lácteos" };
+const RUBROS = { Arroz: "Almacén", Leche: "Lácteos", Panales: "Bebés", Toallitas: "Bebés", Vino: "Bebidas" };
 
-describe("las frases del mes", () => {
+describe("contra el mes anterior", () => {
   const conLineas = (fecha: string, lineas: LineaGasto[]) =>
     compra(fecha, lineas.reduce((s, l) => s + l.importe, 0), { origen: "foto", lineas, cadenas_sepa: ["Coto"] });
 
@@ -247,76 +323,75 @@ describe("las frases del mes", () => {
       conLineas("2026-11-28", [linea("Arroz", 90000)]),
       conLineas("2026-12-10", [linea("Arroz", 59000)]),
     ];
-    const [f] = frasesDelMes(gastos, "2026-12-15", RUBROS, null);
-    expect(f.rubro).toBe("Almacén");
+    const [f] = contraElMesAnterior(gastos, "2026-12-15", RUBROS);
+    expect(f).toMatchObject({ rubro: "Almacén", ahora: 59000, antes: 50000 });
     expect(f.porcentaje).toBeCloseTo(0.18);
   });
 
-  it("sin cambios grandes no hay frases", () => {
+  it("sin cambios grandes no hay nada que decir", () => {
     const gastos = [conLineas("2026-11-10", [linea("Arroz", 50000)]), conLineas("2026-12-10", [linea("Arroz", 55000)])];
-    expect(frasesDelMes(gastos, "2026-12-15", RUBROS, null)).toEqual([]);
-  });
-
-  it("pagado de más: aparece recién pasados los $ 5.000", () => {
-    const zona = (precio: number) => ({ precios: { Leche: { Coto: 20000, Dia: precio } }, cadenas: new Set(["Coto", "Dia"]), coberturaMinima: 0 });
-    const gastos = [conLineas("2026-12-10", [linea("Leche", 20000)])];
-    expect(frasesDelMes(gastos, "2026-12-15", RUBROS, zona(16000))).toEqual([]);
-    expect(frasesDelMes(gastos, "2026-12-15", RUBROS, zona(8000))).toMatchObject([{ rubro: "Lácteos", cadena: "Coto", diferencia: 12000 }]);
+    expect(contraElMesAnterior(gastos, "2026-12-15", RUBROS)).toEqual([]);
   });
 });
 
-describe("lo que comprás seguido", () => {
+describe("en otro súper salía menos", () => {
   const ticket = (fecha: string, cadena: string, lineas: LineaGasto[], extra: Partial<Gasto> = {}) =>
     compra(fecha, lineas.reduce((s, l) => s + l.importe, 0), { origen: "foto", cadena, cadenas_sepa: [cadena], lineas, ...extra });
   const GRUPO_DE = { p1: ["panales"], p2: ["panales"], v1: ["vino"], c1: ["cerveza"], d1: ["perro"] };
   const panales = () => [
     ticket("2026-12-02", "Carrefour", [linea("Panales", 20000, "p1")]),
-    ticket("2026-12-10", "Carrefour", [linea("Panales", 18000, "p2"), linea("Arroz", 3000, "arroz")]),
-    ticket("2026-11-05", "Carrefour", [linea("Panales", 30000, "p1")]),
+    ticket("2026-12-10", "Carrefour", [linea("Panales", 18000, "p2")]),
   ];
-  const zona = (p1: number, p2: number) => ({
-    precios: { p1: { Carrefour: 20000, Coto: p1 }, p2: { Carrefour: 18000, Coto: p2 } },
+  const zona = (precios: Record<string, [number, number]>) => ({
+    precios: Object.fromEntries(Object.entries(precios).map(([id, [carrefour, coto]]) => [id, { Carrefour: carrefour, Coto: coto }])),
     cadenas: new Set(["Carrefour", "Coto"]),
     coberturaMinima: 0.6,
   });
+  const barata = zona({ p1: [20000, 16500], p2: [18000, 15000] });
 
-  it("pañales más baratos en otra cadena", () => {
-    expect(loQueComprasSeguido(panales(), "2026-12-15", GRUPO_DE, zona(16500, 15000))).toEqual([
-      { id: "panales", gastado: 38000, anterior: 30000, enOtra: { cadena: "Coto", total: 31500 } },
+  it("pañales más baratos en otra cadena, y el rubro que los contiene no se repite", () => {
+    expect(salianMenos(panales(), "2026-12-15", RUBROS, GRUPO_DE, barata)).toEqual([
+      { clave: "grupo:panales", nombre: "Pañales", cadena: "Coto", total: 31500, pagado: 38000, diferencia: 6500 },
     ]);
   });
 
-  it("menos de $ 1.000 de diferencia, o sin zona: no nombra otra cadena", () => {
-    expect(loQueComprasSeguido(panales(), "2026-12-15", GRUPO_DE, zona(19600, 17500))[0].enOtra).toBeNull();
-    expect(loQueComprasSeguido(panales(), "2026-12-15", GRUPO_DE, null)[0].enOtra).toBeNull();
+  it("menos de $ 1.000 de diferencia, o sin zona: nada", () => {
+    expect(salianMenos(panales(), "2026-12-15", null, GRUPO_DE, zona({ p1: [20000, 19600], p2: [18000, 17500] }))).toEqual([]);
+    expect(salianMenos(panales(), "2026-12-15", RUBROS, GRUPO_DE, null)).toEqual([]);
   });
 
-  it("una sola compra de vino en 60 días: no aparece", () => {
-    const gastos = [ticket("2026-12-10", "Coto", [linea("Vino", 40000, "v1")]), ticket("2026-09-01", "Coto", [linea("Vino", 40000, "v1")])];
-    expect(loQueComprasSeguido(gastos, "2026-12-15", GRUPO_DE, null)).toEqual([]);
+  it("un rubro sin grupo entra recién pasados los $ 5.000", () => {
+    const leche = [ticket("2026-12-10", "Carrefour", [linea("Leche", 20000, "l")])];
+    expect(salianMenos(leche, "2026-12-15", RUBROS, {}, zona({ l: [20000, 16000] }))).toEqual([]);
+    expect(salianMenos(leche, "2026-12-15", RUBROS, {}, zona({ l: [20000, 8000] }))).toMatchObject([{ nombre: "Lácteos", cadena: "Coto", diferencia: 12000 }]);
   });
 
-  it("menos de $ 5.000 en el mes, gastos a mano o de ejemplo: nada", () => {
-    const poco = [1, 2].map((d) => ticket(`2026-12-0${d}`, "Coto", [linea("Vino", 2000, "v1")]));
-    const ejemplo = [1, 2].map((d) => ticket(`2026-12-0${d}`, "Coto", [linea("Vino", 9000, "v1")], { id: `ejemplo-${d}` }));
+  it("una sola compra de vino en 60 días: no es un grupo", () => {
+    const gastos = [ticket("2026-12-10", "Carrefour", [linea("Vino", 9000, "v1")]), ticket("2026-09-01", "Carrefour", [linea("Vino", 9000, "v1")])];
+    expect(salianMenos(gastos, "2026-12-15", null, GRUPO_DE, zona({ v1: [9000, 4000] }))).toEqual([]);
+  });
+
+  it("gastos a mano o de ejemplo: nada", () => {
+    const ejemplo = [1, 2].map((d) => ticket(`2026-12-0${d}`, "Carrefour", [linea("Vino", 9000, "v1")], { id: `ejemplo-${d}` }));
     const aMano = [compra("2026-12-01", 50000), compra("2026-12-02", 50000)];
-    expect(loQueComprasSeguido([...poco, ...ejemplo, ...aMano], "2026-12-15", GRUPO_DE, null)).toEqual([]);
+    expect(salianMenos([...ejemplo, ...aMano], "2026-12-15", null, GRUPO_DE, zona({ v1: [9000, 1000] }))).toEqual([]);
   });
 
-  it("como mucho tres, de más a menos gastado", () => {
+  it("como mucho tres, de mayor a menor diferencia", () => {
     const gastos = [1, 2].map((d) =>
-      ticket(`2026-12-0${d}`, "Coto", [linea("a", 4000, "p1"), linea("b", 7000, "v1"), linea("c", 6000, "c1"), linea("d", 5000, "d1")]),
+      ticket(`2026-12-0${d}`, "Carrefour", [linea("a", 4000, "p1"), linea("b", 7000, "v1"), linea("c", 6000, "c1"), linea("d", 5000, "d1")]),
     );
-    expect(loQueComprasSeguido(gastos, "2026-12-15", GRUPO_DE, null).map((g) => g.id)).toEqual(["vino", "cerveza", "perro"]);
+    const todo = zona({ p1: [4000, 3000], v1: [7000, 4000], c1: [6000, 4000], d1: [5000, 1000] });
+    expect(salianMenos(gastos, "2026-12-15", null, GRUPO_DE, todo).map((c) => c.nombre)).toEqual(["Perro", "Vino", "Cerveza"]);
   });
 
   it("cotiza primero lo del mes y de más importe", () => {
-    expect(productosParaGrupos(panales(), "2026-12-15")).toEqual(["p1", "p2", "arroz"]);
+    expect(productosParaGrupos(panales(), "2026-12-15")).toEqual(["p1", "p2"]);
   });
 
   it("los grupos que muestra son los de la API", () => {
     const { grupos } = JSON.parse(readFileSync("../api/datos/grupos.json", "utf-8"));
-    expect(GRUPOS).toEqual(Object.fromEntries(grupos.map((g: { id: string; nombre: string; icono: string }) => [g.id, { nombre: g.nombre, icono: g.icono }])));
+    expect(GRUPOS).toEqual(Object.fromEntries(grupos.map((g: { id: string; nombre: string }) => [g.id, { nombre: g.nombre }])));
   });
 });
 

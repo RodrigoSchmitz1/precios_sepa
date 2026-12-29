@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
+import { Check, ChevronRight, Coins, Info, Salad, Wallet } from "lucide-react";
 import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
 import { useNumeroQueCuenta } from "../../contexto/useNumeroQueCuenta";
 import type { Gasto } from "../../types";
@@ -21,62 +22,50 @@ import {
   pasoDeLectura,
 } from "../../utils/resultadoTicket";
 import FotoProducto from "../FotoProducto";
+import Icono from "../Icono";
 
 /*
   El resultado del ticket a pantalla completa (openspec resultado-del-ticket):
   la lectura animada (2 s como maximo, se saltea con un toque), la espera corta
   de la comparacion y el resultado: ahorro, puntos, gastos y comidas. El unico
   festejo es el del ahorro: sube contando y brilla una vez.
+
+  Con el estilo nuevo (openspec ticket-con-estilo-nuevo) hay dos zonas y un solo
+  papel: arriba la cifra y las barras, abajo el papel, que durante la lectura
+  esta arriba y despues baja a su lugar.
 */
 
 export type PuntosDelTicket = { texto: string; suma: boolean };
 
-const FONDO_DE_BARRA = { cara: "bg-sobre-oscuro-caro", ticket: "bg-white", barata: "bg-sobre-oscuro-barato" };
+const FONDO_DE_BARRA = { cara: "bg-barra-cara text-white", ticket: "bg-white text-sobre-lima", barata: "bg-lima text-sobre-lima" };
 
-function Icono({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" className="w-6 h-6 shrink-0"
-    >
-      {children}
-    </svg>
-  );
-}
+/** Lo que tarda el papel en bajar a su lugar al pasar de etapa. */
+const BAJADA_MS = 560;
 
-const Flecha = () => (
-  <Icono>
-    <path d="M9 5l7 7-7 7" />
-  </Icono>
-);
-
-const FILA = "w-full min-h-13 flex items-center gap-3 text-left text-[15px] font-bold";
-
-/** El ticket como papel: en la lectura entero, arriba del resultado solo un talon. */
-const PAPEL = "papel-de-ticket bg-white text-[#0f1530]";
+const FILA = "w-full min-h-[62px] flex items-center gap-3.5 py-2 text-left font-bold leading-tight border-b border-dashed border-[#cfccdc]";
 
 function Barras({ gasto }: { gasto: Gasto }) {
   return (
     <>
-      <ul className="grid gap-1.5 mt-4 mb-1.5">
+      <ul className="grid gap-1.5 mt-4 mb-2">
         {filasDelGrafico(gasto).map((f, i) => (
-          <li key={f.tono} data-barra={f.tono} className="relative h-[42px]" style={{ width: `${f.largo * 100}%`, minWidth: "fit-content" }}>
+          <li key={f.tono} data-barra={f.tono} className="relative h-[42px] [@media(max-height:760px)]:h-9" style={{ width: `${f.largo * 100}%`, minWidth: "fit-content" }}>
             <span
               aria-hidden="true"
-              className={`barra-crece absolute inset-0 rounded-r-xl rounded-l ${FONDO_DE_BARRA[f.tono]}`}
-              style={{ animationDelay: `${300 + i * 100}ms` }}
+              className={`barra-crece absolute inset-0 rounded-md ${FONDO_DE_BARRA[f.tono]}`}
+              style={{ animationDelay: `${460 + i * 70}ms` }}
             />
-            <span className="relative h-full flex items-center justify-between gap-2 px-3 text-[15px] font-bold text-[#0f1530] whitespace-nowrap numero">
+            <span className={`relative h-full flex items-center justify-between gap-2 px-3 text-[15px] font-bold whitespace-nowrap ${f.tono === "cara" ? "text-white" : "text-sobre-lima"}`}>
               <span>
                 {f.cadena}
                 {f.tono === "ticket" ? ", tu ticket" : ""}
               </span>
-              <span className="font-extrabold">{formatearPesos(Math.round(f.total))}</span>
+              <span className="cifra text-[27px]">{formatearPesos(Math.round(f.total))}</span>
             </span>
           </li>
         ))}
       </ul>
-      <p className="text-sm text-panel-suave">A precio de lista, sin promos</p>
+      <p className="text-[13px] text-panel-suave">A precio de lista, sin promos</p>
     </>
   );
 }
@@ -126,7 +115,7 @@ function fraseDeLaMasBarata(gasto: Gasto): string {
 
 /** La cifra grande entra en un renglon: una larga se achica segun sus caracteres. */
 function tamanoDeCifra(texto: string, base: string) {
-  return { fontSize: `min(${base}, calc((min(100vw, 420px) - 2.5rem) / ${(texto.length * 0.53).toFixed(2)}))` };
+  return { fontSize: `min(${base}, calc((min(100vw, 420px) - 3rem) / ${(texto.length * 0.42).toFixed(2)}))` };
 }
 
 export default function TicketRecienLeido({
@@ -163,9 +152,45 @@ export default function TicketRecienLeido({
   // Una vez en el resultado no se vuelve atras, aunque se vuelva a comparar.
   if (etapa === "resultado" && !mostrado) setMostrado(true);
 
+  // El papel es el mismo en las tres etapas. Al cambiar de etapa baja desde donde
+  // estaba hasta su lugar nuevo; la distancia se mide una vez, antes de pintar.
+  const desplazable = useRef<HTMLDivElement>(null);
+  const papel = useRef<HTMLDivElement>(null);
+  const anterior = useRef<{ etapa: string; top: number } | null>(null);
+  /** Donde se veia el papel al terminar la lectura, aunque todavia estuviera saliendo. */
+  const salida = useRef<number | null>(null);
+  const [fundiendo, setFundiendo] = useState(false);
+  const terminarLectura = () => {
+    if (papel.current && desplazable.current) {
+      salida.current = papel.current.getBoundingClientRect().top - desplazable.current.getBoundingClientRect().top;
+    }
+    setFundiendo(true);
+    setTerminado(true);
+  };
+  useLayoutEffect(() => {
+    const hoja = papel.current;
+    // En el resultado ya no hay mas etapas: no hace falta volver a medir.
+    if (!hoja || (anterior.current?.etapa === "resultado" && etapa === "resultado")) return;
+    const antes = anterior.current;
+    const top = hoja.offsetTop;
+    anterior.current = { etapa, top };
+    if (reducido || !antes || antes.etapa === etapa) return;
+    const desde = salida.current ?? antes.top;
+    salida.current = null;
+    if (desde === top) return;
+    hoja.animate?.([{ transform: `translateY(${desde - top}px)` }, { transform: "none" }], {
+      duration: BAJADA_MS,
+      easing: "cubic-bezier(0.77, 0, 0.175, 1)",
+    });
+  });
+
+  const terminar = useRef(terminarLectura);
+  useEffect(() => {
+    terminar.current = terminarLectura;
+  });
   useEffect(() => {
     if (etapa !== "leyendo") return;
-    const reloj = setTimeout(() => setTerminado(true), duracionDeLectura(lineas.length));
+    const reloj = setTimeout(() => terminar.current(), duracionDeLectura(lineas.length));
     return () => clearTimeout(reloj);
   }, [etapa, lineas.length]);
   useEffect(() => {
@@ -229,14 +254,36 @@ export default function TicketRecienLeido({
     titulo.current?.focus({ preventScroll: true });
   }, [etapa]);
 
-  const talon = (
-    <div className={`${PAPEL} mx-3.5 px-4 pt-[calc(0.875rem+env(safe-area-inset-top))] pb-5 flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1`}>
-      <p className="text-[17px] font-extrabold min-w-0 break-words">{gasto.cadena}</p>
-      <p className="text-[17px] font-extrabold numero">{formatearPesos(gasto.total)}</p>
-      <p className="w-full text-[13px] text-[#4a5272]">
-        {reconocidos} de {lineas.length} productos reconocidos
-      </p>
-    </div>
+  // Memorizados: el contador de la cifra redibuja en cada cuadro y no tiene que rehacerlos.
+  const enLectura = etapa === "leyendo";
+  const renglones = useMemo(
+    () => (
+      <ul>
+        {/* Al fundirse quedan solo los que entran en la pantalla. */}
+        {(enLectura ? lineas : lineas.slice(0, LINEAS_ANIMADAS)).map((l, i) => (
+          <li
+            key={i}
+            // La copia que se funde es solo adorno: ya no cuenta como renglon.
+            data-linea={enLectura ? "" : undefined}
+            className="aparece flex items-center gap-2.5 h-[42px] border-b border-dashed border-[#d8d6e2]"
+            style={{ animationDelay: `${Math.min(i, LINEAS_ANIMADAS) * pasoDeLectura(lineas.length)}ms` }}
+          >
+            {l.vinculo !== "ninguno" ? <FotoProducto idProducto={l.id_producto} tam={32} /> : <span aria-hidden="true" className="w-8 shrink-0" />}
+            <span className="flex-1 min-w-0 truncate text-sm font-semibold">{l.nombre ?? l.descripcion}</span>
+            <span className="shrink-0 cifra text-[21px]">{formatearPesos(l.importe)}</span>
+            <span className="w-[18px] shrink-0 text-boleta-si">
+              {l.vinculo !== "ninguno" && (
+                <span data-vinculado>
+                  <Icono de={Check} tam={18} />
+                  <span className="sr-only">reconocido</span>
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    ),
+    [lineas, enLectura],
   );
 
   return createPortal(
@@ -245,149 +292,132 @@ export default function TicketRecienLeido({
       role="dialog"
       aria-modal="true"
       aria-label="Ticket leído"
-      className="resultado-del-ticket panel-oscuro !border-0 fixed inset-0 z-[1300] flex justify-center"
+      className="resultado-del-ticket bg-panel text-white fixed inset-0 z-[1300] flex justify-center"
     >
       <div className="w-full max-w-[420px] min-h-0 flex flex-col">
-        {etapa === "leyendo" ? (
-          <div onClick={() => setTerminado(true)} className="relative flex-1 min-h-0 overflow-hidden px-8 pt-[calc(1.5rem+env(safe-area-inset-top))] cursor-pointer">
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <h2 ref={titulo} tabIndex={-1} className="text-[22px] font-extrabold outline-none">
+        <div
+          ref={desplazable}
+          onClick={leyendo ? terminarLectura : undefined}
+          className={`relative flex-1 min-h-0 flex flex-col overflow-x-hidden overscroll-contain ${leyendo ? "overflow-y-hidden cursor-pointer" : "overflow-y-auto"}`}
+        >
+          {etapa === "leyendo" ? (
+            <div className="shrink-0 flex items-center justify-between gap-3 px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-5">
+              <h2 ref={titulo} tabIndex={-1} className="text-[21px] font-extrabold tracking-tight outline-none">
                 Leyendo tu ticket
               </h2>
-              <button type="button" className="min-h-11 text-sm font-bold underline underline-offset-[3px]">
+              <button type="button" className="min-h-11 pl-4 text-sm font-bold underline underline-offset-[3px]">
                 Saltear
               </button>
             </div>
-            <div className={`${PAPEL} ticket-sale px-4 pt-5 pb-7`}>
-              <p className="text-xl font-extrabold pb-2.5 mb-2 border-b-2 border-dashed border-[#d2d6e8]">{gasto.cadena}</p>
-              <ul>
-                {lineas.map((l, i) => (
-                  <li
-                    key={i}
-                    data-linea
-                    className="aparece flex items-center gap-2.5 py-1"
-                    style={{ animationDelay: `${Math.min(i, LINEAS_ANIMADAS) * pasoDeLectura(lineas.length)}ms` }}
-                  >
-                    {l.vinculo !== "ninguno" ? <FotoProducto idProducto={l.id_producto} tam={24} /> : <span aria-hidden="true" className="w-6 shrink-0" />}
-                    <span className="flex-1 min-w-0 truncate text-sm">{l.nombre ?? l.descripcion}</span>
-                    <span className="shrink-0 text-sm numero">{formatearPesos(l.importe)}</span>
-                    <span className="w-4 shrink-0 font-bold text-[#087f5b]">
-                      {l.vinculo !== "ninguno" && (
-                        <span data-vinculado>
-                          ✓<span className="sr-only"> reconocido</span>
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-5">
-              <div className="entra-parte">{talon}</div>
-              <div className="px-5">
-                <div className="entra-parte relative pt-5 [animation-delay:150ms]">
-                  {etapa === "esperando" ? (
+          ) : (
+            <div className="entra-parte shrink-0 px-6 pt-[calc(1.875rem+env(safe-area-inset-top))] pb-6 [animation-delay:150ms] [@media(max-height:760px)]:pt-[calc(1.25rem+env(safe-area-inset-top))] [@media(max-height:760px)]:pb-4">
+              {etapa === "esperando" ? (
+                <>
+                  <h2 ref={titulo} tabIndex={-1} className="text-[21px] font-extrabold tracking-tight outline-none">
+                    Tu ahorro
+                  </h2>
+                  <div aria-hidden="true" className="h-[106px] w-64 my-2 rounded-2xl bg-white/15 motion-safe:animate-pulse" />
+                  <p role="status" className="text-sm text-panel-suave">
+                    Comparando con los súper de tu zona…
+                  </p>
+                </>
+              ) : (
+                <>
+                  {ahorro.total > 0 ? (
                     <>
-                      <h2 ref={titulo} tabIndex={-1} className="text-lg font-bold outline-none">
-                        Tu ahorro
+                      <h2 ref={titulo} tabIndex={-1} className="text-[21px] font-extrabold tracking-tight outline-none">
+                        Ahorraste
                       </h2>
-                      <div aria-hidden="true" className="h-[70px] w-56 my-1 rounded-2xl bg-white/15 motion-safe:animate-pulse" />
-                      <p role="status" className="text-sm text-panel-suave">
-                        Comparando con los súper de tu zona…
+                      <p data-ahorro style={tamanoDeCifra(formatearPesos(ahorro.total), "min(7.75rem, 16dvh)")} className="brilla-una-vez cifra text-lima mt-2.5 mb-3">
+                        {formatearPesos(Math.round(cifra))}
                       </p>
                     </>
                   ) : (
                     <>
-                      {ahorro.total > 0 ? (
-                        <>
-                          <h2 ref={titulo} tabIndex={-1} className="text-lg font-bold outline-none">
-                            Ahorraste
-                          </h2>
-                          <span aria-hidden="true" className="luz-de-ahorro" />
-                          <p data-ahorro style={tamanoDeCifra(formatearPesos(ahorro.total), "clamp(3.5rem, 19vw, 4.5rem)")} className="relative leading-none font-extrabold tracking-tight text-sobre-oscuro-barato whitespace-nowrap numero">
-                            {formatearPesos(Math.round(cifra))}
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <h2 ref={titulo} tabIndex={-1} className="text-lg font-bold outline-none">
-                            Ticket guardado
-                          </h2>
-                          <p style={tamanoDeCifra(formatearPesos(gasto.total), "clamp(3rem, 16vw, 4rem)")} className="leading-none font-extrabold tracking-tight whitespace-nowrap numero">
-                            {formatearPesos(gasto.total)}
-                          </p>
-                        </>
-                      )}
-                      {comparacion ? (
-                        <>
-                          <p className="mt-2 text-lg leading-snug font-bold text-balance">{fraseDeLaMasBarata(gasto)}</p>
-                          <Barras gasto={gasto} />
-                        </>
-                      ) : sinZona ? (
-                        <>
-                          <p className="mt-2 text-lg leading-snug font-bold text-balance">Falta comparar con los súper de tu zona</p>
-                          <button type="button" onClick={abrirSelectorDeZona} className="w-full min-h-12 mt-4 mb-2 rounded-2xl border-[1.5px] border-white/50 font-bold">
-                            Elegir mi zona
-                          </button>
-                        </>
-                      ) : (
-                        comparando && (
-                          <p role="status" className="mt-2 text-sm text-panel-suave">
-                            Comparando con los súper de tu zona…
-                          </p>
-                        )
-                      )}
-                      <ComoSeCalcula gasto={gasto} />
+                      <h2 ref={titulo} tabIndex={-1} className="text-[21px] font-extrabold tracking-tight outline-none">
+                        Ticket guardado
+                      </h2>
+                      <p style={tamanoDeCifra(formatearPesos(gasto.total), "min(6.5rem, 14dvh)")} className="cifra mt-2.5 mb-3">
+                        {formatearPesos(gasto.total)}
+                      </p>
                     </>
                   )}
-                </div>
-                {etapa === "resultado" && (
-                  <>
-                    {puntos && (
-                      <div className={`entra-parte [animation-delay:300ms] mt-2 py-4 border-t border-white/15 flex items-center gap-3 ${puntos.suma ? "text-lg font-extrabold" : "text-[15px] text-panel-suave"}`}>
-                        <Icono>
-                          <circle cx="12" cy="12" r="9" />
-                          {puntos.suma ? <path d="M12 8v8M8 12h8" /> : <path d="M12 11v5M12 8v.01" />}
-                        </Icono>
-                        <p role="status" className="min-w-0">{puntos.texto}</p>
-                      </div>
-                    )}
-                    <div className="entra-parte [animation-delay:450ms] mt-2 pt-4 border-t border-white/15">
-                      <h3 className="text-base font-bold">
-                        {listos > 0 ? "Con esta foto también quedaron tus gastos y tus comidas" : "Con esta foto quedó cargado tu gasto"}
-                      </h3>
-                      <button type="button" onClick={onVerGasto ?? onCerrar} className={FILA}>
-                        <Icono>
-                          <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5" />
-                        </Icono>
-                        <span className="flex-1">Ver el gasto</span>
-                        <Flecha />
+                  {comparacion ? (
+                    <>
+                      <p className="text-lg leading-snug font-semibold text-balance">{fraseDeLaMasBarata(gasto)}</p>
+                      <Barras gasto={gasto} />
+                    </>
+                  ) : sinZona ? (
+                    <>
+                      <p className="text-lg leading-snug font-semibold text-balance">Falta comparar con los súper de tu zona</p>
+                      <button type="button" onClick={abrirSelectorDeZona} className="w-full min-h-12 mt-4 mb-1 rounded-2xl bg-lima text-sobre-lima font-extrabold">
+                        Elegir mi zona
                       </button>
-                      {listos > 0 && (
-                        <Link to="/fitness?anotar=super" className={`${FILA} border-t border-white/10`}>
-                          <Icono>
-                            <path d="M7 3v7M4 3v4a3 3 0 006 0V3M7 10v11M17 3c-2 1-3 4-3 7 0 2 1 3 3 3zm0 10v8" />
-                          </Icono>
-                          <span className="flex-1">
-                            Anotar {listos} {listos === 1 ? "producto" : "productos"} en Fitness
-                          </span>
-                          <Flecha />
-                        </Link>
-                      )}
-                    </div>
-                  </>
-                )}
+                    </>
+                  ) : (
+                    comparando && (
+                      <p role="status" className="text-sm text-panel-suave">
+                        Comparando con los súper de tu zona…
+                      </p>
+                    )
+                  )}
+                  <ComoSeCalcula gasto={gasto} />
+                </>
+              )}
+            </div>
+          )}
+
+          <div ref={papel} className={`papel-de-ticket relative z-10 flex-[1_0_auto] px-6 pt-4 pb-4 text-sobre-lima ${leyendo ? "ticket-sale" : ""}`}>
+            {(etapa === "leyendo" || (fundiendo && !reducido)) && (
+              <div
+                aria-hidden={etapa === "leyendo" ? undefined : true}
+                onAnimationEnd={(e) => e.target === e.currentTarget && setFundiendo(false)}
+                className={etapa === "leyendo" ? "" : "renglones-se-van absolute inset-x-6 top-4 bottom-0 overflow-hidden pointer-events-none"}
+              >
+                <p className="text-xl font-extrabold pb-2.5 border-b-2 border-dashed border-[#d8d6e2] break-words">{gasto.cadena}</p>
+                {renglones}
               </div>
-            </div>
-            <div className="px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/10">
-              <button type="button" onClick={onCerrar} className="w-full min-h-[54px] rounded-[18px] bg-white text-panel text-[17px] font-extrabold">
-                Listo
-              </button>
-            </div>
-          </>
+            )}
+            {etapa !== "leyendo" && (
+              <>
+                {etapa === "resultado" && puntos && (
+                  <div data-fila="puntos" className="entra-parte [animation-delay:300ms] flex items-center gap-3.5 min-h-[62px] py-2 font-bold leading-tight border-b border-dashed border-[#cfccdc]">
+                    <Icono de={puntos.suma ? Coins : Info} />
+                    <p role="status" className="min-w-0">{puntos.texto}</p>
+                  </div>
+                )}
+                <h3 className="entra-parte [animation-delay:355ms] pt-3 text-sm font-bold text-boleta-suave">
+                  {listos > 0 ? "Con esta foto también quedaron tus gastos y tus comidas" : "Con esta foto quedó cargado tu gasto"}
+                </h3>
+                <button type="button" data-fila="gasto" onClick={onVerGasto ?? onCerrar} className={`entra-parte [animation-delay:410ms] ${FILA}`}>
+                  <Icono de={Wallet} />
+                  <span className="flex-1 min-w-0">
+                    Ver el gasto
+                    <span className="block text-sm font-medium text-boleta-suave break-words">
+                      {gasto.cadena}, {formatearPesos(gasto.total)} · {reconocidos} de {lineas.length} productos reconocidos
+                    </span>
+                  </span>
+                  <Icono de={ChevronRight} className="text-boleta-suave" />
+                </button>
+                {listos > 0 && (
+                  <Link data-fila="fitness" to="/fitness?anotar=super" className={`entra-parte [animation-delay:465ms] ${FILA}`}>
+                    <Icono de={Salad} />
+                    <span className="flex-1 min-w-0">
+                      Anotar {listos} {listos === 1 ? "producto" : "productos"} en Fitness
+                    </span>
+                    <Icono de={ChevronRight} className="text-boleta-suave" />
+                  </Link>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        {etapa !== "leyendo" && (
+          <div className="pie-de-ticket relative z-20 bg-white px-6 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <button type="button" onClick={onCerrar} className="w-full min-h-[54px] rounded-[18px] bg-campo text-white text-[17px] font-extrabold">
+              Listo
+            </button>
+          </div>
         )}
       </div>
     </div>,

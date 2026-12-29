@@ -113,7 +113,7 @@ En el celular, la portada SHALL ser Inicio, una sola pantalla corta, y lo demás
 ## ADDED Requirements
 
 ### Requirement: La primera pantalla es la de las promos destacadas
-En un teléfono de 375 × 812, la primera pantalla de Inicio SHALL mostrar, en este orden, los súper de la zona en fila, una promo destacada, el buscador y la fila del ahorro. En uno de 360 × 640 SHALL verse por lo menos hasta el buscador. La portada NO SHALL pedir consultas nuevas a BigQuery.
+En un teléfono de 375 × 812, la primera pantalla de Inicio SHALL mostrar, en este orden, los súper de la zona en fila, una promo destacada, con qué pagar hoy en ese súper y el buscador; la fila del ahorro va después y, sin promo bancaria, también SHALL verse. En uno de 360 × 640 SHALL verse por lo menos hasta el buscador. La portada NO SHALL pedir consultas nuevas a BigQuery.
 
 #### Scenario: Abrir en el celular
 - **GIVEN** la bienvenida ya se vio

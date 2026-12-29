@@ -60,6 +60,18 @@ class Falsa:
         return [p for p in self.pedidos if texto in p]
 
 
+class TestEspera(unittest.TestCase):
+    def test_solo_las_imagenes_de_open_food_facts_esperan_mas(self):
+        with mock.patch("urllib.request.urlopen") as abrir:
+            for url, espera in (
+                ("https://images.openfoodfacts.org/x.jpg", 10),
+                ("https://world.openfoodfacts.org/api/v2/product/1.json", 4),
+                (f"https://{CARREFOUR}/api/catalog_system/x", 4),
+            ):
+                fotos._leer(url)
+                self.assertEqual(abrir.call_args.kwargs["timeout"], espera, url)
+
+
 class TestFotoMediana(unittest.TestCase):
     """openspec inicio-con-promos-destacadas: el parametro lado."""
 

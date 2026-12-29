@@ -73,3 +73,16 @@ describe("láminas de Mis gastos (gastos-y-tarjetas-con-estilo-nuevo)", () => {
     expect(contraste(token(`sobre-lamina-${tono}`), token(`lamina-${tono}`))).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("resultado del ticket (ticket-con-estilo-nuevo)", () => {
+  it.each([
+    ["blanco sobre la barra más cara", [255, 255, 255] as RGB, "barra-cara"],
+    ["la letra del súper sobre la barra blanca", token("sobre-lima"), "boleta"],
+    ["la letra sobre la barra más barata", token("sobre-lima"), "lima"],
+    ["el texto gris sobre el papel", token("boleta-suave"), "boleta"],
+    ["el tilde de reconocido sobre el papel", token("boleta-si"), "boleta"],
+    ["la cifra lima sobre el fondo", token("lima"), "panel"],
+  ])("%s llega a AA", (_, color, fondo) => {
+    expect(contraste(color, token(fondo))).toBeGreaterThanOrEqual(4.5);
+  });
+});
