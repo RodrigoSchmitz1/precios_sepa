@@ -3825,3 +3825,10 @@ Con la búsqueda abierta, el changuito de atrás seguía armando y animando cada
 **Medido** (390 px, CPU frenada 6 veces, ocho corridas intercaladas con la versión anterior en esta PC): al sumar 9 productos la mediana de cuadros de más de 50 ms baja de 5,5 a 2, con picos de unos 100 ms. No llega a cero: la tarea queda sin tildar. Las medidas cambian mucho con lo que esté haciendo la PC; falta un Android barato de verdad.
 
 **Para medir:** los toques se hacen dentro de la página. Buscando los botones con Playwright durante la medición, el propio buscador aparecía como cuadros largos.
+
+## 2026-12-29 — Fluidez de Mi compra y de Comunidad (openspec mi-compra-con-buscar 6.3 y comunidad-con-marcas-reales 5.2)
+
+- **Las marcas entran de a 8, no de a 40** (`TANDA` en `orden.ts`), y se piden con más anticipación. Cuarenta tarjetas juntas trababan el dibujo.
+- **Lo que no es respuesta directa al dedo va en `startTransition`:** los precios que llegan, los productos que se suman juntos, abrir "Terminar la compra" y entrar al súper. En la hoja, el dibujo y el foco caían en el mismo cuadro. El súper sube arriba antes de dibujarse (`useLayoutEffect`); si no, se veía un instante a la altura de la lista.
+- **Medido** (375 px, CPU frenada 6 veces, dos corridas por versión, con placa de video; peor cuadro antes → después): bajar 160-200 marcas, 383 → 100 ms; sumar 9 juntos, 167 → 100; abrir "Terminar la compra", 183 → menos de 50; entrar al súper, 100 → 67; tachar y volver a la lista, sin cuadros de más de 50. Sumar 9 de a uno, ya con el arreglo: 67-100. Abrir la pantalla con 9 productos: 266 → 167, durante la carga.
+- **El límite de 50 ms no se cumple del todo:** quedan cuadros sueltos de 67 a 100. Rodrigo aceptó ese límite el 29-12. Falta un Android barato de verdad.

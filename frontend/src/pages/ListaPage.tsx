@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Plus, ScanBarcode, Search, ShoppingCart } from "lucide-react";
 import BajaElTotal from "../components/compra/BajaElTotal";
@@ -51,6 +51,7 @@ function ListaPage() {
   const deSiempre = useDeSiempre(lista);
   const { pendiente } = useCompras();
   const { confirmar, error: errorAlPagar } = useConfirmarPago();
+  // Abrir y cerrar la hoja van en startTransition: el dibujo y el foco no caen en el mismo cuadro.
   const [terminando, setTerminando] = useState(false);
   const preguntar = pendiente && !pendiente.sin ? pendiente : null;
   // La pregunta esta arriba: al volver del super se la tiene que ver.
@@ -96,7 +97,8 @@ function ListaPage() {
   }, [poner]);
 
   // Entre llaves: en los navegadores nuevos scrollTo devuelve una promesa, y un efecto no puede devolverla.
-  useEffect(() => {
+  // Antes de dibujar: si no, el super se ve un instante a la altura de la lista.
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [enElSuper]);
 
@@ -211,7 +213,7 @@ function ListaPage() {
             </div>
             {lista.length > 0 && (
               <div className="pie-compra">
-                <button type="button" className="boton" onClick={() => (tachados > 0 ? irAlSuper() : setTerminando(true))}>
+                <button type="button" className="boton" onClick={() => (tachados > 0 ? irAlSuper() : startTransition(() => setTerminando(true)))}>
                   <Icono de={ShoppingCart} />
                   {tachados > 0 ? `Seguir en el súper · ${tachados} de ${lista.length}` : "Terminar la compra"}
                 </button>
@@ -238,10 +240,12 @@ function ListaPage() {
         <ComoTerminar
           plan={plan}
           onCerrar={() => setTerminando(false)}
-          onVoy={() => {
-            setTerminando(false);
-            poner("super", "1", false);
-          }}
+          onVoy={() =>
+            startTransition(() => {
+              setTerminando(false);
+              poner("super", "1", false);
+            })
+          }
         />
       )}
     </>

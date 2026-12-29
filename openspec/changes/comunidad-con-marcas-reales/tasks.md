@@ -32,7 +32,7 @@ Trabajar en un worktree propio desde el `main` local. Antes, mirar la maqueta `d
 ## 5. Las pantallas
 
 - [x] 5.1 La página con la pared de marcas y las tres solapas. Verificar con tests: enlace directo, atrás a la misma altura, foco, sin fotos y sin WebGL
-- [ ] 5.2 Marcas: "Estas las comprás seguido", buscador, rubros y grilla. Verificar con tests los casos de la especificación, y que al bajar 200 marcas no hay cuadros de más de 50 ms con la CPU frenada 6 veces
+- [x] 5.2 Marcas: "Estas las comprás seguido", buscador, rubros y grilla. Verificar con tests los casos de la especificación, y que al bajar 200 marcas no hay cuadros de más de 50 ms con la CPU frenada 6 veces (29-12: quedan cuadros sueltos de 67 a 100 ms; Rodrigo aceptó ese límite, números en `docs/DECISIONES.md`)
 - [x] 5.3 La página de una marca. Verificar con tests: ofertas, sin ofertas, sin zona, llevar más de uno, sumar y sacar de Mi compra, lista llena y más de 30
 - [x] 5.4 Desafíos vacío y pedir. Verificar con tests: pedir, deshacer, varias seguidas y reducir movimiento; y que no aparece ningún premio, persona ni cantidad
 - [x] 5.5 Siguiendo. Verificar con tests: dos con ofertas, ninguna, sin zona, sin red y reintentar, silenciada y una marca que ya no está

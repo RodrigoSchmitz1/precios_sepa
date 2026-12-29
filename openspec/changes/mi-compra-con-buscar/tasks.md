@@ -40,7 +40,7 @@ Antes de empezar: `inicio-con-promos-destacadas` tiene que estar en main. Mirar 
 
 - [x] 6.1 Correr en paralelo `npm test`, `npm run lint` y `npm run build` en `frontend`, y los recorridos `e2e`. Verificar que terminan sin errores
 - [x] 6.2 Comparar con la maqueta a 375, 390 y 414 px, claro y oscuro, y a 360 × 640, con axe y en WebKit. Verificar que no hay desplazamiento horizontal ni errores de consola
-- [ ] 6.3 Medir con la CPU frenada 6 veces al abrir, sumar 9, entrar al súper y tachar. Verificar que no hay cuadros de más de 50 ms
+- [x] 6.3 Medir con la CPU frenada 6 veces al abrir, sumar 9, entrar al súper y tachar. Verificar que no hay cuadros de más de 50 ms (29-12: quedan cuadros sueltos de 67 a 100 ms; Rodrigo aceptó ese límite, números en `docs/DECISIONES.md`)
 - [x] 6.4 Registrar en `docs/DECISIONES.md` la regla de dónde conviene y lo que se sacó. Verificar que la entrada nombra este change
 
 ## Workflow follow-up

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { startTransition, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Plus } from "lucide-react";
 import { buscarProductos, cotizarLista } from "../../api/client";
@@ -92,7 +92,7 @@ export default function Buscar({
     let cancelado = false;
     const [ids, cadenas] = JSON.parse(clave) as [string[], string[]];
     cotizarLista(ids.map((id_producto) => ({ id_producto, cantidad: 1 })), cadenas)
-      .then((r) => !cancelado && setPrecios({ clave, r }))
+      .then((r) => !cancelado && startTransition(() => setPrecios({ clave, r })))
       .catch(() => undefined);
     return () => {
       cancelado = true;

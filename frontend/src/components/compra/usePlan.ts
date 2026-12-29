@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { cotizarLista, obtenerPromosDeProductos } from "../../api/client";
 import { useZona } from "../../contexto/zona";
 import { usePromosBancarias } from "../../contexto/usePromosBancarias";
@@ -67,7 +67,7 @@ export function usePlan(lista: ItemLista[]): Plan {
     const espera = setTimeout(() => {
       const [pares, cadenas, mayoristas] = JSON.parse(clave) as [[string, number][], string[], string[]];
       cotizarLista(pares.map(([id_producto, cantidad]) => ({ id_producto, cantidad })), cadenas, mayoristas)
-        .then((resultado) => !cancelado && setEstado({ clave, resultado }))
+        .then((resultado) => !cancelado && startTransition(() => setEstado({ clave, resultado })))
         .catch(() => !cancelado && setEstado((previo) => ({ clave, resultado: previo?.resultado, error: true })));
     }, 250);
     return () => {
@@ -84,7 +84,7 @@ export function usePlan(lista: ItemLista[]): Plan {
     const espera = setTimeout(() => {
       const [ids, latitud, longitud] = JSON.parse(clavePromos) as [string[], number, number];
       obtenerPromosDeProductos(ids, { latitud, longitud })
-        .then((r) => !cancelado && setPromos({ clave: clavePromos, promos: r }))
+        .then((r) => !cancelado && startTransition(() => setPromos({ clave: clavePromos, promos: r })))
         // Las promos son un agregado: si fallan, la lista se ve igual.
         .catch(() => !cancelado && setPromos({ clave: clavePromos, promos: {} }));
     }, 250);

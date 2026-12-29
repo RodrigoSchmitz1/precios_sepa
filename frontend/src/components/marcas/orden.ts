@@ -42,6 +42,8 @@ export function precioDe(p: ProductoDeMarca, cadenas: Set<string> | null): { rot
 }
 
 export const DE_A = 40;
+/* Al bajar entran de a pocas: 40 juntas trababan un telefono lento. */
+export const TANDA = 8;
 /* Lo elegido en Marcas dura la visita: volver de una marca deja la grilla como estaba. */
 export const elegido = { texto: "", rubro: "Todas", cuantas: DE_A };
 export const olvidarBusqueda = () => void Object.assign(elegido, { texto: "", rubro: "Todas", cuantas: DE_A });

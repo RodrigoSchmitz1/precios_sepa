@@ -1,5 +1,5 @@
 /* "Marcas": las que la persona compra seguido, el buscador, los rubros y la grilla. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Search } from "lucide-react";
 import { marcasDeProductos, obtenerMarca, type Listado, type Marca } from "../../api/marcas";
@@ -8,10 +8,10 @@ import { hoyEnArgentina, leerGastos } from "../../utils/gastos";
 import { seguirVarias, useMisMarcas } from "../../utils/misMarcas";
 import Icono from "../Icono";
 import { BotonMas, Foto, Imagen, useAcciones, useEnVista, useFotoDeMarca } from "./comun";
-import { DE_A, buscar, elegido, ordenar } from "./orden";
+import { DE_A, TANDA, buscar, elegido, ordenar } from "./orden";
 import { useHabituales } from "./habituales";
 
-function Tarjeta({ marca, ancha, ofertas }: { marca: Marca; ancha: boolean; ofertas: number }) {
+const Tarjeta = memo(function Tarjeta({ marca, ancha, ofertas }: { marca: Marca; ancha: boolean; ofertas: number }) {
   const { ir } = useAcciones();
   const { ref, visto } = useEnVista();
   const { foto, estilo } = useFotoDeMarca(marca.id, marca.producto, visto);
@@ -40,7 +40,7 @@ function Tarjeta({ marca, ancha, ofertas }: { marca: Marca; ancha: boolean; ofer
       <BotonMas marca={marca} />
     </li>
   );
-}
+});
 
 function LasTuyas({ listado }: { listado: Listado }) {
   const { ir, decir } = useAcciones();
@@ -90,7 +90,7 @@ export default function SolapaMarcas({ listado, cuantas }: { listado: Listado; c
   const hayMas = encontradas.length > tope;
   const mas = useCallback((el: Element | null) => {
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const observador = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setTope((t) => t + DE_A), { rootMargin: "600px" });
+    const observador = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && startTransition(() => setTope((t) => t + TANDA)), { rootMargin: "1200px" });
     observador.observe(el);
     return () => observador.disconnect();
   }, []);
