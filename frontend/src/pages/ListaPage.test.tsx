@@ -745,6 +745,17 @@ const pagarRetiro = async () => {
 describe("¿Cómo la terminás?", () => {
   beforeEach(() => vi.mocked(llevarAlSuper).mockImplementation(async (cadena) => enSitio(cadena)));
 
+  it("nombra el sitio y no la bandera: con precios de Express se compra en Carrefour", async () => {
+    const express = (x: unknown) => JSON.parse(JSON.stringify(x).replaceAll('"Carrefour"', '"Express (Carrefour)"'));
+    vi.mocked(cotizarLista).mockImplementation(async (i) => express(cotizar(i)));
+    guardar([YERBA]);
+    await mostrar("/lista", { ...PALERMO, cadenas: ["Dia", "Express (Carrefour)"] });
+    await tocar("Terminar la compra");
+    await esperar(100);
+    expect(texto()).toContain("de Carrefour");
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain("Express");
+  });
+
   it("avisa que Carrefour pide iniciar sesión; Día no", async () => {
     guardar([YERBA]);
     await mostrar();

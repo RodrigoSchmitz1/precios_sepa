@@ -119,7 +119,7 @@ export default function ComoTerminar({ plan, onVoy, onCerrar }: { plan: Plan; on
               <span className="cifra">{formatearPesos(mejor.total)}</span>
               <small>
                 {m === "retira" ? "en " : "de "}
-                {mejor.opcion.cadena.cadena}
+                {mejor.sitio}
                 {faltan && `, ${faltan}`}
                 {mejor.extra === null && " + envío"}
               </small>
