@@ -39,8 +39,12 @@ test("lo de un súper, por góndola y en una sola pantalla", async ({ page }) =>
 
   // "Ver las N" no mueve lo que ya se estaba mirando.
   const lacteos = page.locator("#g-lacteos")
+  const verTodas = lacteos.getByRole("button", { name: /^Ver las/ })
+  // Al medio de la pantalla: en un celular bajo queda tapado por la barra de abajo,
+  // y el desplazamiento que hace el clic para alcanzarlo no es un salto de la app.
+  await verTodas.evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" }))
   const antes = await page.evaluate(() => window.scrollY)
-  await lacteos.getByRole("button", { name: /^Ver las/ }).click()
+  await verTodas.click()
   await expect.poll(() => lacteos.locator("[data-oferta]").count()).toBeGreaterThan(4)
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - antes)).toBeLessThan(3)
 
