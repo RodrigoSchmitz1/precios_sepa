@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { BOTON_BLANCO } from "../especial/comunes";
 import { useCuenta } from "../../contexto/cuenta";
 import * as api from "../../api/cuentas";
 import { appleListo, type Proveedor } from "../../utils/sesion";
@@ -23,7 +24,8 @@ function fechaYHora(iso: string | null | undefined): string | null {
 }
 
 /** "Continuar con Google" y "Continuar con Apple", con la misma jerarquia. */
-export function BotonesInicio() {
+/** `claro`: botones blancos, uno debajo del otro, sobre el fondo de noche de la invitacion. */
+export function BotonesInicio({ claro = false }: { claro?: boolean }) {
   const { iniciar, ocupado } = useCuenta();
   // Sin logos por ahora: los oficiales de Google y Apple llegan con la app (otro change).
   const boton = (proveedor: Proveedor, texto: string) => (
@@ -31,13 +33,13 @@ export function BotonesInicio() {
       type="button"
       disabled={ocupado}
       onClick={() => void iniciar(proveedor)}
-      className="flex-1 min-w-[12rem] inline-flex items-center justify-center gap-2 rounded-2xl border border-linea-fuerte bg-papel min-h-12 px-4 text-base font-bold text-tinta hover:border-marca disabled:opacity-60"
+      className={claro ? BOTON_BLANCO : "flex-1 min-w-[12rem] inline-flex items-center justify-center gap-2 rounded-2xl border border-linea-fuerte bg-papel min-h-12 px-4 text-base font-bold text-tinta hover:border-marca disabled:opacity-60"}
     >
       {texto}
     </button>
   );
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={claro ? "grid gap-2" : "flex flex-wrap gap-2"}>
       {boton("google", "Continuar con Google")}
       {appleListo() && boton("apple", "Continuar con Apple")}
     </div>

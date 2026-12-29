@@ -26,11 +26,11 @@ Trabajar en un worktree propio desde `origin/main`. Mirar la maqueta `docs/maque
 ## 4. Cierre
 
 - [x] 4.1 `/privacidad` con el dictado de un gasto. Verificar con su test
-- [ ] 4.2 Correr en paralelo las pruebas de la API, `npm test`, `npm run lint` y `npm run build` en `frontend`, y los recorridos `e2e`. Verificar que terminan sin errores
-- [ ] 4.3 Comparar con la maqueta a 360 × 640, 375, 390 y 414 px, claro y oscuro, con axe, WebKit y "Reducir movimiento". Verificar que no hay desplazamiento horizontal, que los botones miden 44 px o más y que no quedan emojis
-- [ ] 4.4 Recorrer con dos navegadores a la vez y la API local: crear, sumarse, anotar en los dos, pagar y terminar; e invitar a un hogar y sumarse. Verificar que los dos ven lo mismo
-- [ ] 4.5 Medir las columnas y la ventana con la CPU frenada 6 veces. Anotar los números
-- [ ] 4.6 Registrar en `docs/DECISIONES.md` por qué se crea con una persona y cómo entra quien llega tarde. Verificar que la entrada nombra este change
+- [x] 4.2 Correr en paralelo las pruebas de la API, `npm test`, `npm run lint` y `npm run build` en `frontend`, y los recorridos `e2e`. Verificar que terminan sin errores
+- [x] 4.3 Comparar con la maqueta a 360 × 640, 375, 390 y 414 px, claro y oscuro, con axe, WebKit y "Reducir movimiento". Verificar que no hay desplazamiento horizontal, que los botones miden 44 px o más y que no quedan emojis
+- [x] 4.4 Recorrer con dos navegadores a la vez y la API local: crear, sumarse, anotar en los dos, pagar y terminar; e invitar a un hogar y sumarse. Verificar que los dos ven lo mismo
+- [x] 4.5 Medir las columnas y la ventana con la CPU frenada 6 veces. Anotar los números
+- [x] 4.6 Registrar en `docs/DECISIONES.md` por qué se crea con una persona y cómo entra quien llega tarde. Verificar que la entrada nombra este change
 
 ## Workflow follow-up
 

@@ -3,7 +3,6 @@ import { Plus } from "lucide-react";
 import type { Especial } from "../../utils/especial";
 import { tonoDe } from "../../utils/especialEnPantalla";
 import { useSinBarra } from "../../utils/pantallaSola";
-import Hoja from "../Hoja";
 import Icono from "../Icono";
 import { Arriba, Inicial } from "./comunes";
 import SumarPersona from "./SumarPersona";
@@ -60,9 +59,7 @@ export default function QuienSos({
         <p className="mt-4 text-sm font-semibold">Quien tenga el link puede ver y anotar gastos.</p>
       </div>
       {otro && (
-        <Hoja titulo="¿Cómo te llamás?" onCerrar={() => setOtro(false)}>
-          <SumarPersona especial={especial} propio onSumar={onSumarme} />
-        </Hoja>
+        <SumarPersona especial={especial} propio onSumar={onSumarme} onCerrar={() => setOtro(false)} />
       )}
     </section>
   );

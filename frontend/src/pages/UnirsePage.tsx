@@ -178,7 +178,7 @@ export default function UnirsePage() {
   if (!activo) return <Noche titulo="Compartir gastos con el hogar todavía no está activo." pie={irAGastos} />;
   if (!cuenta) {
     return (
-      <Noche titulo="Te invitaron a un hogar" pie={<div className="rounded-[19px] bg-papel p-3 text-tinta"><BotonesInicio /></div>}>
+      <Noche titulo="Te invitaron a un hogar" pie={<BotonesInicio claro />}>
         <Texto>Anotan los gastos entre todos y la app dice quién le debe a quién. Para sumarte, entrá con tu cuenta.</Texto>
       </Noche>
     );

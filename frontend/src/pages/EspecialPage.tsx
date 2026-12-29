@@ -166,6 +166,8 @@ export default function EspecialPage() {
   const orden = new Map(e.participantes.map((p, i) => [p.id, i]));
   const editando = hoja?.startsWith("gasto:") ? e.gastos.find((g) => `gasto:${g.id}` === hoja) : undefined;
   const link = linkDelEspecial(id, clave);
+  // Todavia sin nadie o sin gastos: se invita a mandar el link, con su aviso.
+  const invitando = vista.solo || e.gastos.length === 0;
 
   const mandarLink = async () => {
     const r = await compartir({ titulo: e.nombre, texto: `Anotemos los gastos de «${e.nombre}» acá:`, url: link });
@@ -225,7 +227,7 @@ export default function EspecialPage() {
             Anotar un gasto
           </button>
         )}
-        {(vista.solo || e.gastos.length === 0) && (
+        {invitando && (
           <>
             <button type="button" onClick={() => void mandarLink()} className={BOTON_CLARO}>
               <Icono de={Share} />
@@ -339,7 +341,7 @@ export default function EspecialPage() {
         </section>
       )}
 
-      <p className="px-5 pt-4 text-sm text-tinta-media">No suma a tus gastos del mes. Quien tenga el link puede ver y anotar. Se borra a los 180 días sin uso.</p>
+      <p className="px-5 pt-4 text-sm text-tinta-media">No suma a tus gastos del mes. {!invitando && "Quien tenga el link puede ver y anotar. "}Se borra a los 180 días sin uso.</p>
 
       {!e.cerrado && (hoja === "anotar" || editando) && (
         <HojaDelGasto
@@ -366,30 +368,29 @@ export default function EspecialPage() {
       )}
 
       {hoja === "opciones" && (
-        <Hoja titulo={e.nombre} onCerrar={cerrar}>
-          <Opciones
-            especial={e}
-            yo={nombre.get(yoValido)!}
-            ocupado={ocupado}
-            onMandar={() => {
-              cerrar();
-              void mandarLink();
-            }}
-            onSumar={sumar(false)}
-            onCambiarYo={() => {
-              cerrar();
-              setCambiandoYo(true);
-            }}
-            onActualizar={() => {
-              cerrar();
-              void cargar();
-            }}
-            onTerminar={async () => {
-              cerrar();
-              await cambiarYAvisar({ op: e.cerrado ? "reabrir" : "cerrar" });
-            }}
-          />
-        </Hoja>
+        <Opciones
+          onCerrar={cerrar}
+          especial={e}
+          yo={nombre.get(yoValido)!}
+          ocupado={ocupado}
+          onMandar={() => {
+            cerrar();
+            void mandarLink();
+          }}
+          onSumar={sumar(false)}
+          onCambiarYo={() => {
+            cerrar();
+            setCambiandoYo(true);
+          }}
+          onActualizar={() => {
+            cerrar();
+            void cargar();
+          }}
+          onTerminar={async () => {
+            cerrar();
+            await cambiarYAvisar({ op: e.cerrado ? "reabrir" : "cerrar" });
+          }}
+        />
       )}
 
       {aviso && (
@@ -422,6 +423,7 @@ function Opciones({
   onCambiarYo,
   onActualizar,
   onTerminar,
+  onCerrar,
 }: {
   especial: Especial;
   yo: string;
@@ -431,30 +433,33 @@ function Opciones({
   onCambiarYo: () => void;
   onActualizar: () => void;
   onTerminar: () => void;
+  onCerrar: () => void;
 }) {
   const [sumando, setSumando] = useState(false);
-  if (sumando) return <SumarPersona especial={especial} propio={false} onSumar={onSumar} />;
+  if (sumando) return <SumarPersona especial={especial} propio={false} onSumar={onSumar} onCerrar={onCerrar} />;
   return (
-    <div className="grid gap-2">
-      <button type="button" onClick={onMandar} className={BOTON_CLARO}>
-        <Icono de={Share} />
-        Mandar el link
-      </button>
-      {especial.participantes.length < 30 && (
-        <button type="button" onClick={() => setSumando(true)} className={BOTON_CLARO}>
-          Sumar a alguien
+    <Hoja titulo={especial.nombre} onCerrar={onCerrar}>
+      <div className="grid gap-2">
+        <button type="button" onClick={onMandar} className={BOTON_CLARO}>
+          <Icono de={Share} />
+          Mandar el link
         </button>
-      )}
-      <button type="button" onClick={onCambiarYo} className={BOTON_CLARO}>
-        No soy {yo}
-      </button>
-      <button type="button" onClick={onActualizar} className={BOTON_CLARO}>
-        Actualizar
-      </button>
-      <button type="button" disabled={ocupado} onClick={onTerminar} className={BOTON_CLARO}>
-        {especial.cerrado ? "Reabrir" : "Terminar"}
-      </button>
-      {!especial.cerrado && <p className="pt-1 text-sm text-tinta-media">Terminado, se sigue viendo pero no se anota más. Se puede reabrir.</p>}
-    </div>
+        {especial.participantes.length < 30 && (
+          <button type="button" onClick={() => setSumando(true)} className={BOTON_CLARO}>
+            Sumar a alguien
+          </button>
+        )}
+        <button type="button" onClick={onCambiarYo} className={BOTON_CLARO}>
+          No soy {yo}
+        </button>
+        <button type="button" onClick={onActualizar} className={BOTON_CLARO}>
+          Actualizar
+        </button>
+        <button type="button" disabled={ocupado} onClick={onTerminar} className={BOTON_CLARO}>
+          {especial.cerrado ? "Reabrir" : "Terminar"}
+        </button>
+        {!especial.cerrado && <p className="pt-1 text-sm text-tinta-media">Terminado, se sigue viendo pero no se anota más. Se puede reabrir.</p>}
+      </div>
+    </Hoja>
   );
 }

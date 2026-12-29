@@ -3805,6 +3805,7 @@ La maqueta de referencia es `docs/maquetas/ofertas-estilo/index.html`. Manda en 
 - **Un gasto especial se crea con una persona: quien lo crea.** Pedir los nombres de todos antes de tener el link frenaba justo en el paso que hay que hacer rápido, y esos nombres los escribe mejor cada uno. Con una sola persona no hay saldos ni columnas: hay dos botones, anotar y mandar el link.
 - **Quien llega tarde elige cómo entra.** Si ya hay gastos repartidos entre todos, se le dice cuántos son y cuánto le toca, y elige "Entrar en los gastos que ya hay" o "Solo en los que vengan". Nunca se lo suma a un gasto partido entre algunos, ni a nada de un gasto especial terminado.
 - **Turquesa y celeste se ven distintos sobre el cielo.** El fondo de la respuesta es celeste y esos dos tonos de persona se perdían: ahí el celeste pasa a azul noche y el turquesa a verde oscuro.
+- **Medido** (29-12, Chromium de Android emulado con la CPU frenada 6 veces, dos corridas): al tocar "Ya pagué" las columnas van a 17 ms de mediana y 17-33 de p95, con un cuadro peor de 83-150 ms; al tocar "Sumarme" la ventana va a 17 ms de mediana y 17-50 de p95, con un cuadro peor de 33-100 ms. Los números cambian con lo que esté haciendo la PC; falta un Android barato de verdad.
 
 ## 2026-12-28 — Tu mes con un solo calendario (openspec tu-mes-con-calendario)
 

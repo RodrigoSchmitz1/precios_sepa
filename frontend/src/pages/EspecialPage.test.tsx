@@ -183,6 +183,7 @@ describe("Abrir con el link", () => {
     await tocar("Sumar a alguien");
     await poner("Su nombre", "Abuelo");
     await tocar("Sumar");
+    expect(texto()).toContain("¿Abuelo entra en los anteriores?");
     expect(texto()).toContain("Si Abuelo entra, le tocan $ 75.000");
     await tocar("Solo en los que vengan");
     expect(servidor.participantes.map((p) => p.nombre)).toContain("Abuelo");
