@@ -74,6 +74,9 @@ NO_ESTA = ("", "")  # se guarda: el super no tiene ese producto online
 # en el quinto punto mas cercano, por eso se prueban hasta 8 (en paralelo).
 RADIO_RETIRO_KM = 10
 PUNTOS_A_PROBAR = 8
+# Los que devuelve VTEX en un pedido (de a 30 si no se dice): en Almagro el Carrefour
+# mas cercano que da retiro era el 74 de la lista (29-12-2026).
+PUNTOS_A_PEDIR = 100
 TOPE_ENTREGA_SEGUNDOS = 6
 SEGUNDOS_EN_MEMORIA = 600
 TOPE_ENTREGAS = 2000
@@ -205,12 +208,21 @@ def _envio(base: str, productos: list[dict], punto, post) -> dict | None:
     return {"precio": opciones[0][0]} if opciones else None
 
 
+def _puntos_a_probar(puntos: list[dict]) -> list[dict]:
+    """Los mas cercanos, un lugar una sola vez (Carrefour publica cada local dos
+    veces) y los Express al final: de los de Carrefour, ninguno dio retiro."""
+    cercanos = sorted((p for p in puntos if (p.get("distance") or 0) <= RADIO_RETIRO_KM), key=lambda p: p.get("distance") or 0)
+    por_lugar: dict[tuple, dict] = {}
+    for p in cercanos:
+        geo = p["pickupPoint"]["address"]["geoCoordinates"]
+        por_lugar.setdefault((round(geo[0], 3), round(geo[1], 3)), p)
+    es_express = lambda p: "express" in (p["pickupPoint"].get("friendlyName") or "").lower()
+    return sorted(por_lugar.values(), key=es_express)[:PUNTOS_A_PROBAR]
+
+
 def _retiro(base: str, productos: list[dict], punto, post, obtener) -> dict | None:
     latitud, longitud = punto
-    puntos = obtener(f"{base}/api/checkout/pub/pickup-points?geoCoordinates={longitud};{latitud}").get("items") or []
-    cercanos = sorted(
-        (p for p in puntos if (p.get("distance") or 0) <= RADIO_RETIRO_KM), key=lambda p: p.get("distance") or 0
-    )[:PUNTOS_A_PROBAR]
+    puntos = obtener(f"{base}/api/checkout/pub/pickup-points?geoCoordinates={longitud};{latitud}&pageSize={PUNTOS_A_PEDIR}").get("items") or []
 
     def en_el_punto(p):
         direccion = p["pickupPoint"]["address"]
@@ -229,7 +241,7 @@ def _retiro(base: str, productos: list[dict], punto, post, obtener) -> dict | No
         except FALLAS_DE_RED:
             return None
 
-    confirmados = [r for r in _hilos_de_puntos.map(en_el_punto, cercanos) if r]
+    confirmados = [r for r in _hilos_de_puntos.map(en_el_punto, _puntos_a_probar(puntos)) if r]
     return min(confirmados, key=lambda r: r["km"]) if confirmados else None
 
 

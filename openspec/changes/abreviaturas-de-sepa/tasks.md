@@ -25,6 +25,6 @@
 
 ## 5. Verificar y desplegar
 
-- [ ] 5.1 `/auditar coherencia promos`: el mismo producto se llama igual en todas las pantallas.
+- [x] 5.1 `/auditar coherencia promos`: el mismo producto se llama igual en todas las pantallas. (29-12: la API sí, 1.976 descripciones y ninguna con dos nombres; "Avisame" y los tickets guardaban la descripción cruda, arreglado)
 - [x] 5.2 Anotar en `docs/DECISIONES.md` las mediciones (antes y después de "hamburguesa", "galletitas", "mermelada", "acondicionador", "fideos").
 - [x] 5.3 Con OK de Rodrigo: deploy sin tráfico, buscar "hamburguesa" en la revisión nueva, mirar memoria y pasar el tráfico.

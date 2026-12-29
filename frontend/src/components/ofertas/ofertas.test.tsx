@@ -280,6 +280,9 @@ describe("los estantes y la ficha", () => {
     expect(ficha.textContent).toContain("lo declara la cadena");
     expect(ficha.textContent).not.toContain("hasta el");
     expect(ficha.textContent).toContain("Avisame");
+    // El aviso se guarda con el nombre que se ve, no con la descripción de SEPA.
+    await act(async () => [...ficha.querySelectorAll("button")].find((b) => b.textContent!.includes("Avisame"))!.click());
+    expect(JSON.parse(window.localStorage.getItem("changuito.avisos.v1")!)).toMatchObject([{ descripcion: "producto l1" }]);
     await tocar("Cerrar");
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });

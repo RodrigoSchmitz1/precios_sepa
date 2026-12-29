@@ -20,6 +20,9 @@ import type { Plan } from "./usePlan";
 */
 type Pedido = { clave: string; datos: Map<string, CarritoDelSuper>; listo: boolean; fallo: boolean };
 
+/** Los que piden entrar a una cuenta antes de mostrar el carrito (visto el 29-12-2026). */
+const PIDEN_SESION = new Set(["Carrefour"]);
+
 const TITULO: Record<ModoDeEnvio, string> = { retira: "La retiro", traen: "Me la traen" };
 
 export default function ComoTerminar({ plan, onVoy, onCerrar }: { plan: Plan; onVoy: () => void; onCerrar: () => void }) {
@@ -220,7 +223,7 @@ function Pago({
           Pagar en {sitio}
         </a>
         <p className="mt-2 text-xs text-tinta-suave">
-          Se abre {sitio} con todo cargado. Ahí {modo === "retira" ? "elegís “Retiro”, el horario y pagás" : "elegís el horario y pagás"}. El precio online
+          Se abre {sitio} con todo cargado{PIDEN_SESION.has(sitio) && ", pero antes te pide iniciar sesión"}. Ahí {modo === "retira" ? "elegís “Retiro”, el horario y pagás" : "elegís el horario y pagás"}. El precio online
           puede no ser el de la sucursal.{modo === "retira" && " Tené a mano el comprobante para retirar."}
         </p>
       </div>

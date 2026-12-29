@@ -30,7 +30,7 @@ from collections import deque
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from mismo_producto import normalizar, palabras
+from mismo_producto import nombre_para_mostrar, normalizar, palabras
 from modelos import MODELO_GEMINI
 
 # ---------------------------------------------------------------------------
@@ -596,6 +596,11 @@ def categorias_del_indice(indice: dict) -> list[str]:
     return sorted({p["categoria"] for p in indice.values() if p.get("categoria")})
 
 
+def _nombre(producto: dict) -> str:
+    """Como se llama en el resto del sitio (openspec abreviaturas-de-sepa)."""
+    return nombre_para_mostrar(producto["descripcion"], producto.get("categoria"), producto.get("marca"))
+
+
 def vincular(lectura: dict, indice: dict, tabla_cuit: dict, elegir) -> dict:
     """Agrega a cada linea id_producto, nombre, categoria y como se vinculo.
 
@@ -608,7 +613,7 @@ def vincular(lectura: dict, indice: dict, tabla_cuit: dict, elegir) -> dict:
         codigo = normalizar_codigo(linea["codigo"])
         producto = indice.get(codigo) if codigo else None
         if producto:
-            lineas.append({**linea, "id_producto": codigo, "nombre": producto["descripcion"],
+            lineas.append({**linea, "id_producto": codigo, "nombre": _nombre(producto),
                            "categoria": producto["categoria"] or CATEGORIA_SIN_PRODUCTO, "vinculo": "codigo"})
             continue
         lineas.append({**linea, "id_producto": None, "nombre": None, "categoria": CATEGORIA_SIN_PRODUCTO,
@@ -634,7 +639,7 @@ def vincular(lectura: dict, indice: dict, tabla_cuit: dict, elegir) -> dict:
             linea = lineas[pendiente["n"]]
             if isinstance(elegido, str) and elegido in ids:
                 producto = indice[elegido]
-                linea.update(id_producto=elegido, nombre=producto["descripcion"],
+                linea.update(id_producto=elegido, nombre=_nombre(producto),
                              categoria=producto["categoria"] or CATEGORIA_SIN_PRODUCTO, vinculo="candidato")
             elif eleccion.get("categoria") in permitidas:
                 linea["categoria"] = eleccion["categoria"]

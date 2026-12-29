@@ -5,7 +5,7 @@ Antes de empezar: el cambio de la barra de la computadora (`BarraEscritorio.tsx`
 ## 1. API
 
 - [x] 1.1 Retiro y envío en `carrito.py`, con el punto de la zona redondeado. Verificar con tests: Día cobra por producto, ChangoMás por franja, punto sin retiro, un producto sin retiro, más de 10 km, 6 s de tope y falla de red; el link sale siempre
-- [ ] 1.2 Probarlo contra los sitios reales en Almagro, Mar del Plata y una zona sin retiro, y mirar a mano si Carrefour lo ofrece. Verificar que los costos coinciden con los del sitio, y anotarlos con la fecha
+- [ ] 1.2 Probarlo contra los sitios reales en Almagro, Mar del Plata y una zona sin retiro, y mirar a mano si Carrefour lo ofrece. Verificar que los costos coinciden con los del sitio, y anotarlos con la fecha (29-12, a medias: el envío coincide con el total de cada sitio; el retiro quedó sin confirmar porque los sitios cortaron el acceso. Carrefour en Almagro ofrecía retiro y la app no lo encontraba, arreglado; su link ahora pide iniciar sesión y la pantalla lo avisa. Ver `docs/DECISIONES.md`)
 - [x] 1.3 El registro `compra` en `espacio.py`, con su tope. Verificar con tests: formato, no miembro, tope, el resto de la tanda entra y el borrado de una cuenta no deja su uid
 - [x] 1.4 `/mismo-producto/parecidos`. Verificar con tests los casos de la especificación, que no consulta BigQuery y que con 50 productos tarda menos de 300 ms
 - [x] 1.5 Revisar a mano 100 cambios propuestos con datos reales. Verificar que al menos 95 son buenos; si no, ampliar la lista de palabras y repetir

@@ -278,6 +278,12 @@ class TestVincular(unittest.TestCase):
         # El pesable (empieza con 2) no se vincula por codigo ni tiene candidatos (cantidad no entera).
         self.assertEqual(por_texto["MANI SIN SAL X KG"]["vinculo"], "ninguno")
 
+    def test_el_nombre_es_el_que_se_ve_en_el_sitio(self):
+        indice = {"7793147570187": {"descripcion": "HAMB CLASICA X12", "marca": "SWIFT", "categoria": None}}
+        linea = {"codigo": "7793147570187", "descripcion": "HAMB", "cantidad": 1, "precio_unitario": 1, "importe": 1}
+        ticket = tickets.vincular({"lineas": [linea]}, indice, TABLA_CUIT, sin_elegir)
+        self.assertEqual(ticket["lineas"][0]["nombre"], "HAMBURGUESA CLÁSICA X12")
+
     def test_dia_por_candidato(self):
         vistos = {}
 

@@ -3832,3 +3832,27 @@ Con la búsqueda abierta, el changuito de atrás seguía armando y animando cada
 - **Lo que no es respuesta directa al dedo va en `startTransition`:** los precios que llegan, los productos que se suman juntos, abrir "Terminar la compra" y entrar al súper. En la hoja, el dibujo y el foco caían en el mismo cuadro. El súper sube arriba antes de dibujarse (`useLayoutEffect`); si no, se veía un instante a la altura de la lista.
 - **Medido** (375 px, CPU frenada 6 veces, dos corridas por versión, con placa de video; peor cuadro antes → después): bajar 160-200 marcas, 383 → 100 ms; sumar 9 juntos, 167 → 100; abrir "Terminar la compra", 183 → menos de 50; entrar al súper, 100 → 67; tachar y volver a la lista, sin cuadros de más de 50. Sumar 9 de a uno, ya con el arreglo: 67-100. Abrir la pantalla con 9 productos: 266 → 167, durante la carga.
 - **El límite de 50 ms no se cumple del todo:** quedan cuadros sueltos de 67 a 100. Rodrigo aceptó ese límite el 29-12. Falta un Android barato de verdad.
+
+## 2026-12-29 — Envío y retiro contra los sitios, y nombres (openspec terminar-la-compra 1.2 y abreviaturas-de-sepa 5.1)
+
+Con leche, fideos, yerba y aceite en carritos anónimos. "Sitio" es el total que calcula el carrito del súper con esa entrega elegida.
+
+| Zona | Súper | Envío app | Envío sitio | Retiro app |
+|---|---|---|---|---|
+| Almagro | Día | $4.999 | $4.999 | $799, a 0,1 km |
+| Almagro | ChangoMás | $3.999 | $3.999 | $1.000, a 8,9 km |
+| Almagro | Carrefour | $3.990 | $3.990 | no |
+| Mar del Plata | Día | no | no | $799 |
+| Mar del Plata | Carrefour | $3.990 | $3.990 | $0 |
+| Mar del Plata | ChangoMás | no | no | no |
+| Jujuy | Carrefour | no | no | $0, a 1,5 km |
+| Jujuy | Día | no | no | no |
+
+- **Sin confirmar:** el total del retiro en el carrito. Los sitios contestaron "acceso bloqueado" (CHK003) y no se insistió.
+- **Carrefour sí ofrece retiro en Almagro** (Market Soler, 2,3 km, gratis), y la app dice que no: prueba los 8 puntos más cercanos, los más cercanos son Express sin retiro y cada local viene repetido. Ese era el 74 de la lista.
+- **El link de Carrefour ahora rebota a la portada y pide iniciar sesión.** El carrito anónimo queda cargado (4 productos).
+- **Un solo producto sin entrega saca la salida entera:** en Jujuy, ChangoMás y Comodín entregan algunos de los cuatro y no los otros. Es la regla actual.
+- **Toledo** tenía su tienda online caída.
+- **Nombres:** en Inicio, Ofertas, la página de cada súper, la búsqueda y el detalle, 1.976 descripciones y ninguna con dos nombres. "Avisame" desde Ofertas guarda la descripción cruda: 48 de 144 ofertas con código se ven abreviadas en los avisos ("JAB LIQ CONC FRESCUR").
+
+**Arreglado el mismo día:** se piden 100 puntos en lugar de 30, cada lugar se prueba una vez y los Express van al final (Almagro ahora da Market Soler, 2,3 km, $0, en 2,8 s); la pantalla avisa que Carrefour pide iniciar sesión; "Avisame" y los productos de un ticket nuevo guardan el nombre desplegado. Lo guardado antes en el teléfono conserva el nombre viejo.

@@ -268,6 +268,14 @@ describe("la respuesta", () => {
   });
 });
 
+it("lo que viene de un ticket se lee como en el resto de la app, no en mayúsculas", async () => {
+  const lineas = [{ id_producto: "1", nombre: "HAMBURGUESA CLÁSICA X12", descripcion: "HAMB CLASICA", cantidad: 1, importe: 100, precio_unitario: 100 }];
+  window.localStorage.setItem("changuito.gastos.v1", JSON.stringify([{ id: "a", origen: "online", cadena: "Día", fecha: "2026-11-20", total: 100, lineas, descuentos: [], creado: 1, cadenas_sepa: [] }]));
+  await mostrar();
+  await tocar("Sumar Hamburguesa clásica x12");
+  expect(leerLista()).toMatchObject([{ id_producto: "1", nombre: "Hamburguesa clásica x12" }]);
+});
+
 describe("lo de siempre, quitar y vaciar", () => {
   const conCompraHabitual = () => {
     const lineas = [YERBA, LECHE, AZUCAR].map((p) => ({ id_producto: p.id_producto, nombre: p.nombre, descripcion: p.nombre, cantidad: p.cantidad, importe: 100, precio_unitario: 100 }));
@@ -736,6 +744,18 @@ const pagarRetiro = async () => {
 
 describe("¿Cómo la terminás?", () => {
   beforeEach(() => vi.mocked(llevarAlSuper).mockImplementation(async (cadena) => enSitio(cadena)));
+
+  it("avisa que Carrefour pide iniciar sesión; Día no", async () => {
+    guardar([YERBA]);
+    await mostrar();
+    await tocar("Terminar la compra");
+    await esperar(100);
+    await tocar("Me la traen");
+    expect(texto()).toContain("Se abre Carrefour con todo cargado, pero antes te pide iniciar sesión.");
+    await tocar("Cambiar cómo");
+    await tocar("La retiro");
+    expect(texto()).toContain("Se abre Día con todo cargado. Ahí");
+  });
 
   it("las tres salidas, cada una con su súper y el total con el costo", async () => {
     guardar([YERBA]);

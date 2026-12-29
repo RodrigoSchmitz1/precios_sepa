@@ -259,6 +259,24 @@ class TestRetiroYEnvio(unittest.TestCase):
 
         self.assertIsNotNone(self.pedir("Dia", Entregas(retiro=retiro, puntos=8))["retiro"])
 
+    def test_los_express_y_los_repetidos_no_tapan_al_que_da_retiro(self):
+        """Almagro, 29-12-2026: 20 Express cerca, cada local publicado dos veces, y
+        el retiro recien en Market Soler."""
+        def punto(nombre, i, km):
+            return {"distance": km, "pickupPoint": {"friendlyName": nombre, "address": {
+                "geoCoordinates": [-58.42, -34.61 - i / 1000], "postalCode": str(1000 + i)}}}
+
+        puntos = [punto(f"Rivadavia {i} Express", i, 0.1 + i / 100) for i in range(20) for _ in range(2)]
+        puntos += [punto(n, i, 1 + i / 100) for i in range(20, 24) for n in ("Market", "Market ")]
+        puntos += [punto("Market Soler", 24, 2.3), punto("Soler Market ", 24, 2.3)]
+        entregas = Entregas(retiro=lambda sku, c: por_producto(0, local="Market Soler")(sku, c) if c["postalCode"] == "1024" else None)
+        entregas.get = lambda url: {"items": puntos}
+        self.assertEqual(self.pedir("Carrefour", entregas)["retiro"]["lugar"], "Market Soler")
+
+    def test_si_solo_hay_express_se_prueban(self):
+        self.assertEqual(len(carrito._puntos_a_probar([
+            {"distance": i, "pickupPoint": {"friendlyName": "Express", "address": {"geoCoordinates": [i, 0]}}} for i in range(10)])), 8)
+
     def test_a_mas_de_10_km_no_se_ofrece(self):
         self.assertIsNone(self.pedir("Dia", Entregas(retiro=por_producto(100), km=11))["retiro"])
         carrito.vaciar_cache_para_tests()
