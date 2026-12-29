@@ -99,6 +99,13 @@ export function fechaDelMes(mes: string, dia: number): string {
   return `${mes}-${String(Math.min(dia, diasDelMes(mes))).padStart(2, "0")}`;
 }
 
+/** La fecha si es "AAAA-MM-DD" de verdad y no es futura; si no, null. */
+export function fechaValida(fecha: string, hoy: string): string | null {
+  if (!/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(fecha) || fecha > hoy) return null;
+  const dia = Number(fecha.slice(8, 10));
+  return dia >= 1 && dia <= diasDelMes(fecha.slice(0, 7)) ? fecha : null;
+}
+
 export function idDelGastoFijo(idFijo: string, mes: string): string {
   return `fijo-${idFijo}-${mes}`;
 }

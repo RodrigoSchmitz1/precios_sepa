@@ -1,0 +1,184 @@
+/* Tu mes y los bloques del menu "Mas" (openspec tu-mes-con-calendario). */
+
+/* ---- lo que ahorraste: lima es ahorro, con sus partes en bloques ---- */
+.mes-ahorro {
+  background: var(--color-lima);
+  color: var(--color-sobre-lima);
+}
+.mes-ahorro :focus-visible {
+  outline-color: var(--color-sobre-lima);
+}
+.mes-nuevo {
+  background: var(--color-campo);
+  color: #fff;
+}
+.mes-nuevo :focus-visible {
+  outline-color: #fff;
+}
+.parte-zona {
+  background: #14122b;
+  color: #fff;
+}
+.parte-gondola {
+  background: #5b3df5;
+  color: #fff;
+}
+.parte-banco {
+  background: #ff9ed2;
+  color: #14122b;
+}
+.parte-zona:focus-visible,
+.parte-gondola:focus-visible {
+  outline-color: #fff;
+}
+
+/* ---- el calendario: compras, lo que viene y el dia elegido ---- */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.cal-dia {
+  position: relative;
+  display: flex;
+  height: 60px;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  padding-top: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  background: var(--color-papel-hundido);
+}
+.cal-dia.vacio {
+  background: none;
+  color: var(--color-tinta-media);
+}
+.cal-dia.viene {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--color-linea);
+}
+.cal-dia.hoy {
+  box-shadow: inset 0 0 0 2.5px var(--color-tinta);
+}
+.cal-dia[aria-pressed="true"] {
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  box-shadow: none;
+}
+.cal-marcas {
+  display: flex;
+  gap: 1px;
+  margin-top: 3px;
+  color: var(--color-marca);
+}
+.cal-dia[aria-pressed="true"] .cal-marcas {
+  color: inherit;
+}
+/* El unico efecto: las compras suben una vez, cuando el calendario entra en pantalla. */
+.cal-barra {
+  position: absolute;
+  inset: auto 0 0;
+  height: 33px;
+  background: var(--color-marca);
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--alto));
+  transition: transform 0.5s var(--sale) calc(var(--n) * 22ms);
+}
+.cal.quieto .cal-barra {
+  transform: scaleY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-barra {
+    transition: none;
+  }
+}
+@media (max-width: 374px) {
+  .cal {
+    gap: 2px;
+  }
+}
+
+/* ---- renglones ---- */
+.ren {
+  display: flex;
+  width: 100%;
+  min-height: 62px;
+  align-items: center;
+  gap: 13px;
+  border-top: 1px solid var(--color-linea);
+  padding: 8px 0;
+  text-align: left;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* ---- las dos barras de cada comparacion ---- */
+.barra-mes {
+  position: relative;
+  display: flex;
+  height: 40px;
+  align-items: center;
+  margin-top: 6px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  isolation: isolate;
+}
+.barra-mes::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: var(--ancho);
+  border-radius: 7px;
+  background: var(--fondo);
+}
+.barra-mes .cifra {
+  position: absolute;
+  right: calc(100% - var(--ancho) + 12px);
+  padding-top: 3px;
+  font-size: 25px;
+}
+.barra-pagaste {
+  --fondo: var(--color-tinta);
+  color: var(--color-papel);
+}
+.barra-otra {
+  --fondo: var(--color-lima);
+  color: var(--color-sobre-lima);
+}
+.barra-ahora {
+  --fondo: #5b3df5;
+  color: #fff;
+}
+.barra-antes {
+  --fondo: var(--color-linea);
+  color: var(--color-tinta);
+}
+
+/* ---- las barritas del bloque Tu mes en el menu ---- */
+.mini-barras {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  height: 70px;
+  align-items: flex-end;
+  gap: 4px;
+}
+.mini-barras i {
+  width: 11px;
+  border-radius: 3px;
+  background: #14122b;
+}
+@media (max-width: 374px) {
+  .mini-barras {
+    gap: 3px;
+  }
+  .mini-barras i {
+    width: 8px;
+  }
+}

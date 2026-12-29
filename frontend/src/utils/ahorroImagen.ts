@@ -29,30 +29,60 @@ export function textoDeImagenDelMes(total: number, mes: string, enlace: string):
   ];
 }
 
-function dibujar([marca, frase, cifra, desde, enlace]: string[]): Promise<Blob | null> {
+const CARTEL = '"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif';
+const TEXTO = "Manrope, system-ui, sans-serif";
+/** Donde empieza todo, a la izquierda. */
+const MARGEN = 90;
+
+/** El chango de la marca, en blanco sobre un cuadrado violeta. */
+function logo(ctx: CanvasRenderingContext2D, x: number, y: number, lado: number) {
+  ctx.fillStyle = "#5b3df5";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, lado, lado, lado * 0.3);
+  else ctx.rect(x, y, lado, lado);
+  ctx.fill();
+  if (typeof Path2D === "undefined") return;
+  ctx.save();
+  ctx.translate(x + lado * 0.2, y + lado * 0.2);
+  ctx.scale((lado * 0.6) / 24, (lado * 0.6) / 24);
+  ctx.strokeStyle = ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = 1.9;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.stroke(new Path2D("M1.5 2.5h2.6l1 4.2m0 0L7.4 15h10.2l2.9-8.3H5.1z"));
+  for (const cx of [9, 16.5]) {
+    ctx.beginPath();
+    ctx.arc(cx, 19.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* Sobre lima, como el ahorro en Tu mes: la frase, la cifra de cartel, desde cuando, la marca y el enlace. */
+async function dibujar([marca, frase, cifra, cuando, enlace]: string[]): Promise<Blob | null> {
   const lienzo = document.createElement("canvas");
   lienzo.width = lienzo.height = LADO;
   const ctx = lienzo.getContext("2d");
-  if (!ctx) return Promise.resolve(null);
-  // El mismo degrade de la marca (fondo-marca en index.css).
-  const fondo = ctx.createLinearGradient(0, 0, LADO, LADO);
-  fondo.addColorStop(0, "#3b1fd6");
-  fondo.addColorStop(0.5, "#5b3df5");
-  fondo.addColorStop(1, "#1294c4");
-  ctx.fillStyle = fondo;
+  if (!ctx) return null;
+  // La letra de cartel se baja aparte; sin ella sale con la de reemplazo.
+  await document.fonts?.load(`800 100px ${CARTEL}`, cifra).catch(() => undefined);
+  ctx.fillStyle = "#c8ff4d";
   ctx.fillRect(0, 0, LADO, LADO);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffffff";
-  const escribir = (texto: string, y: number, alto: number, peso = 700) => {
-    ctx.font = `${peso} ${alto}px Manrope, system-ui, sans-serif`;
-    ctx.fillText(texto, LADO / 2, y, LADO - 120);
+  ctx.textBaseline = "alphabetic";
+  const escribir = (texto: string, x: number, y: number, fuente: string) => {
+    ctx.fillStyle = "#14122b";
+    ctx.font = fuente;
+    ctx.fillText(texto, x, y, LADO - x - MARGEN);
   };
-  escribir(marca, 150, 56, 800);
-  escribir(frase, 400, 64);
-  escribir(cifra, 540, 150, 800);
-  escribir(desde, 680, 52);
-  escribir(enlace, 960, 36, 500);
+  escribir(frase, MARGEN, 300, `800 72px ${TEXTO}`);
+  // La cifra, lo mas grande que entre.
+  ctx.font = `800 340px ${CARTEL}`;
+  const ancho = ctx.measureText(cifra).width;
+  const cuerpo = Math.min(340, Math.floor((340 * (LADO - 2 * MARGEN)) / Math.max(1, ancho)));
+  escribir(cifra, MARGEN, 620, `800 ${cuerpo}px ${CARTEL}`);
+  escribir(cuando, MARGEN, 720, `800 72px ${TEXTO}`);
+  logo(ctx, MARGEN, 870, 110);
+  escribir(marca, MARGEN + 134, 926, `800 52px ${TEXTO}`);
+  escribir(enlace, MARGEN + 134, 972, `600 32px ${TEXTO}`);
   return new Promise((listo) => lienzo.toBlob(listo, "image/png"));
 }
 
