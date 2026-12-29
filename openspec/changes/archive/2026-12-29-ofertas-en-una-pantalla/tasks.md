@@ -45,4 +45,4 @@ Antes de empezar: `terminar-la-compra` tiene que estar en `main`, porque cambia 
 
 - Commit, push y deploy, solo con el OK de Rodrigo. La API y la app van juntas.
 - Antes del deploy, probar la fluidez en un Android barato.
-- Archivar después de `inicio-con-promos-destacadas`, `abreviaturas-de-sepa` y `terminar-la-compra`. "Las promos de un súper en tarjetas en el celular" queda reemplazada: sacarla en ese momento.
+- Archivar después de `inicio-con-promos-destacadas`, `abreviaturas-de-sepa` y `terminar-la-compra`. "Las promos de un súper en tarjetas en el celular" queda reemplazada: sacarla en ese momento. (29-12: sacada. Se archivó antes que `terminar-la-compra`, que no comparte ninguna regla con este change.)
