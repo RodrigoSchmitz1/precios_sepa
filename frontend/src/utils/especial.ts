@@ -42,7 +42,7 @@ export type Operacion =
   | { op: "anotar" | "editar"; gasto: Omit<GastoEspecial, "creado" | "actualizado"> }
   | { op: "borrar" | "borrar_pago"; id: string }
   | { op: "saldar"; pago: Omit<PagoEspecial, "creado"> }
-  | { op: "sumarme"; nombre: string }
+  | { op: "sumarme"; nombre: string; a_los_anteriores?: boolean }
   | { op: "cerrar" | "reabrir" };
 
 /** Una respuesta fallida, con el motivo y el mensaje de la API. estado 0 = sin red. */

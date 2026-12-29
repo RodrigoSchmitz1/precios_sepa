@@ -39,10 +39,10 @@ export function barraCelular(conComunidad: boolean, conFotos: boolean): Seccion[
   Ofertas es la segunda parte de Inicio, Tarjetas la otra pestaña de Gastos y el
   detalle de un producto se abre desde Mi compra.
 */
-const PARTE_DE: Record<string, string> = { "/ofertas": "/", "/tarjeta": "/gastos", "/mismo-producto": "/lista" };
+const PARTE_DE: Record<string, string> = { "/ofertas": "/", "/tarjeta": "/gastos", "/gastos/hogar": "/gastos", "/mismo-producto": "/lista" };
 /** Si la pantalla abierta es parte de `ruta` y no tiene un lugar propio en la barra. */
 export const esParteDe = (pathname: string, ruta: string, barra: Seccion[] = []): boolean =>
-  PARTE_DE[pathname] === ruta && !barra.some((s) => s.ruta === pathname);
+  (PARTE_DE[pathname] ?? (pathname.startsWith("/especial/") ? "/gastos" : undefined)) === ruta && !barra.some((s) => s.ruta === pathname);
 
 /** Lo que abre "Mas" en el celular. */
 export function menuMas(): Seccion[] {

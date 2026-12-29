@@ -16,7 +16,7 @@ import { consultarActivos } from "../utils/especial";
 */
 
 const RESPONSABLE = "Rodrigo Schmitz";
-const ACTUALIZADA = "24 de diciembre de 2026";
+const ACTUALIZADA = "26 de diciembre de 2026";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
@@ -106,8 +106,9 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosAc
     id: "dictado",
     titulo: "Dictar con la voz",
     parrafos: [
-      "Cuando dictás lo que te falta en Mi compra o le hablás a tu ayudante en Fitness, la voz la pasa a texto el navegador de tu teléfono, no Changuito: Chrome usa servidores de Google y Safari los de Apple, cada uno con su propia política de privacidad. El micrófono escucha solo mientras el botón está rojo.",
+      "Cuando dictás lo que te falta en Mi compra, un gasto compartido o le hablás a tu ayudante en Fitness, la voz la pasa a texto el navegador de tu teléfono, no Changuito: Chrome usa servidores de Google y Safari los de Apple, cada uno con su propia política de privacidad. El micrófono escucha solo mientras el botón está rojo.",
       "Changuito no recibe ni guarda audio: recibe solo el texto, lo usa para buscar los productos y no lo guarda en ninguna base.",
+      "De un gasto dictado, el texto se interpreta en tu teléfono y se guarda solo el monto y la descripción que confirmás al tocar \"Anotar\", nunca el audio.",
     ],
   },
   {

@@ -13,7 +13,10 @@ import type { Miembro } from "../../utils/saldoHogar";
 import { leerCuenta, leerPersonales, type EstadoCuenta } from "../../utils/sincronizar";
 import AnotarMonto from "../gastos/AnotarMonto";
 import SeccionCuenta, { PreguntaSubida } from "../cuenta/SeccionCuenta";
-import { SeccionHogar, TarjetaCompartir } from "./Hogar";
+import { FilaHogar, TarjetaCompartir } from "./Hogar";
+import Casa from "./Casa";
+import HogarPage from "../../pages/HogarPage";
+import { etiquetaDeLaCasa } from "../../utils/casa";
 import TarjetaSaldo from "./TarjetaSaldo";
 import UnirsePage from "../../pages/UnirsePage";
 
@@ -30,6 +33,8 @@ vi.mock("../../api/cuentas", async (original) => {
     verInvitacion: vi.fn(),
     unirse: vi.fn(),
     salirDelHogar: vi.fn(),
+    borrarHogar: vi.fn(),
+    sacarMiembro: vi.fn(),
     decidirEstudios: vi.fn(),
     traerCambios: vi.fn(() => Promise.reject(new real.FallaCuenta(0, "sin_red", "No hay conexión."))),
     subir: vi.fn(),
@@ -42,6 +47,8 @@ vi.mock("../../api/client", () => ({ obtenerEstadoGastos: vi.fn(() => Promise.re
 
 const RO: Miembro = { uid: "ro", nombre: "Rodrigo" };
 const SO: Miembro = { uid: "so", nombre: "Sofía" };
+
+const todo = () => (document.body.textContent ?? "").replace(/\u00a0/g, " ");
 
 function estadoCuenta(hogar: Miembro[] | null): EstadoCuenta {
   return {
@@ -102,7 +109,7 @@ async function mostrar(nodo: ReactNode, cuenta: Partial<EstadoDeLaCuenta> = {}, 
   });
 }
 
-const boton = (nombre: string) => [...contenedor.querySelectorAll("button")].find((b) => b.textContent?.trim().startsWith(nombre))!;
+const boton = (nombre: string) => [...document.body.querySelectorAll("button")].find((b) => b.textContent?.trim().startsWith(nombre))!;
 async function tocar(nombre: string) {
   const b = boton(nombre);
   expect(b, nombre).toBeTruthy();
@@ -236,28 +243,79 @@ describe("Compartir con mi hogar", () => {
   });
 });
 
+describe("La casa", () => {
+  it.each([0, 1, 4, 5, 8])("con %i personas prende esas ventanas y tiene lugar para todas", async (n) => {
+    const nombres = ["Ana", "Beto", "Caro", "Dani", "Eli", "Fede", "Gabi", "Hugo"].slice(0, n);
+    await mostrar(<Casa luces={nombres} etiqueta={etiquetaDeLaCasa(nombres)} />);
+    expect(contenedor.querySelectorAll(".casa-prendida")).toHaveLength(n);
+    expect(contenedor.querySelectorAll(".casa-luz")).toHaveLength(n > 4 ? 8 : 4);
+    const etiqueta = contenedor.querySelector("svg")!.getAttribute("aria-label")!;
+    if (n === 0) expect(etiqueta).toBe("Una casa con las luces apagadas");
+    else for (const nombre of nombres) expect(etiqueta).toContain(nombre);
+  });
+});
+
 describe("Tu hogar", () => {
-  it("invitar muestra el link de un solo uso, el QR y cuándo vence", async () => {
-    vi.mocked(api.invitar).mockResolvedValue({ codigo: "abc123abc123", id: "x", vence: Date.now() + 7 * 86_400_000 });
-    await mostrar(<SeccionHogar />, { cuenta: estadoCuenta([RO, SO]) });
+  const conHogar = { cuenta: estadoCuenta([RO, SO]) };
+
+  it("desde Mis gastos hay una fila que lleva a la pantalla", async () => {
+    await mostrar(<FilaHogar />, conHogar);
     expect(texto()).toContain("Tu hogar · 2 personas");
+    expect(contenedor.querySelector("a")!.getAttribute("href")).toBe("/gastos/hogar");
+  });
+
+  it("muestra la casa y los nombres en texto", async () => {
+    await mostrar(<HogarPage />, conHogar);
+    expect(contenedor.querySelector("svg.casa")!.getAttribute("aria-label")).toBe("Una casa con luz en las ventanas de vos y Sofía");
+    expect(texto()).toContain("Rodrigo (vos)");
+    expect(texto()).toContain("Sofía");
+  });
+
+  it("sin hogar la dirección lleva a Mis gastos", async () => {
+    await mostrar(<HogarPage />, { cuenta: estadoCuenta(null) }, "/gastos/hogar");
+    expect(texto()).toBe("Mis gastos");
+  });
+
+  it("invitar muestra el link de un solo uso, el QR y cuándo vence; las sin usar se anulan", async () => {
+    vi.mocked(api.invitar).mockResolvedValue({ codigo: "abc123abc123", id: "x", vence: Date.now() + 7 * 86_400_000 });
+    vi.mocked(api.invitaciones).mockResolvedValue({ invitaciones: [{ id: "x", invita: "Rodrigo", vence: Date.now() + 86_400_000 }] });
+    vi.mocked(api.anularInvitacion).mockResolvedValue({ anulada: true });
+    await mostrar(<HogarPage />, conHogar);
+    await tocar("Anular");
+    expect(api.anularInvitacion).toHaveBeenCalledWith("x");
+    expect(todo()).not.toContain("Invitaciones sin usar");
     await tocar("Invitar a alguien");
     await act(async () => undefined);
-    expect(texto()).toContain("Sirve para una sola persona y vence en 7 días");
-    expect(texto()).toContain("/gastos/unirse#c=abc123abc123");
-    expect(contenedor.querySelector('img[alt="QR de la invitación"]')?.getAttribute("src")).toBe("data:image/png;base64,QR");
+    expect(todo()).toContain("Sirve para una sola persona y vence en 7 días");
+    expect(todo()).toContain("/gastos/unirse#c=abc123abc123");
+    expect(document.querySelector('img[alt="Código QR de la invitación"]')?.getAttribute("src")).toBe("data:image/png;base64,QR");
   });
 
   it("salir pide confirmación y vuelve al espacio personal", async () => {
     localStorage.setItem("changuito.cuenta.v1", JSON.stringify(estadoCuenta([RO, SO])));
     vi.mocked(api.salirDelHogar).mockResolvedValue(resumen(null));
     const recargar = vi.fn();
-    await mostrar(<SeccionHogar />, { cuenta: estadoCuenta([RO, SO]), recargar });
-    await tocar("Salir del hogar");
-    expect(texto()).toContain("Los que cargaste te quedan en tu cuenta");
+    await mostrar(<HogarPage />, { ...conHogar, recargar });
+    await tocar("Salir o borrar el hogar");
+    await tocar("Salir yo");
+    expect(todo()).toContain("Los que cargaste te quedan en tu cuenta");
+    expect(api.salirDelHogar).not.toHaveBeenCalled();
     await tocar("Sí, salir");
     expect(leerCuenta()).toMatchObject({ espacio: "p_ro", hogar: null });
     expect(recargar).toHaveBeenCalled();
+  });
+
+  it("sacar y borrar piden confirmación y dicen qué pasa con los gastos", async () => {
+    vi.mocked(api.borrarHogar).mockResolvedValue(resumen(null));
+    await mostrar(<HogarPage />, conHogar);
+    await tocar("Sacar");
+    expect(todo()).toContain("¿Sacar a Sofía?");
+    expect(todo()).toContain("lo que cargó le queda en su cuenta");
+    await tocar("Cancelar");
+    await tocar("Salir o borrar el hogar");
+    await tocar("Borrar el hogar para todos");
+    expect(todo()).toContain("Cada uno conserva en su cuenta los gastos que cargó");
+    expect(api.borrarHogar).not.toHaveBeenCalled();
   });
 });
 
@@ -358,27 +416,105 @@ describe("Excel con hogar", () => {
 });
 
 describe("Sumarse con una invitación", () => {
-  it("sin sesión pide entrar con Google", async () => {
-    await mostrar(<UnirsePage />, {}, "/gastos/unirse#c=codigo-de-prueba");
+  const RUTA = "/gastos/unirse#c=codigo-de-prueba";
+  const sofia = { ...estadoCuenta(null), uid: "so", nombre: "Sofía" };
+  const valida = { valida: true as const, invita: "Rodrigo", miembros: 1, otro_hogar: false };
+  const adentro = { ...resumen([RO, SO]), uid: "so", nombre: "Sofía", espacio_personal: "p_so" };
+  const prendidas = () => contenedor.querySelectorAll(".casa-prendida").length;
+
+  it("sin sesión pide entrar con Google, con la casa a oscuras y sin nombres", async () => {
+    await mostrar(<UnirsePage />, {}, RUTA);
+    expect(texto()).toContain("Te invitaron a un hogar");
     expect(texto()).toContain("Para sumarte, entrá con tu cuenta");
     expect(boton("Continuar con Google")).toBeTruthy();
+    expect(prendidas()).toBe(0);
+    expect(api.verInvitacion).not.toHaveBeenCalled();
   });
 
-  it("una invitación usada dice que pida otra", async () => {
-    vi.mocked(api.verInvitacion).mockResolvedValue({ valida: false, motivo: "usada", mensaje: "Esta invitación ya se usó. Pedile una nueva a quien te invitó." });
-    await mostrar(<UnirsePage />, { cuenta: estadoCuenta(null) }, "/gastos/unirse#c=codigo-de-prueba");
-    expect(texto()).toContain("Esta invitación ya se usó");
+  it.each([
+    ["usada", "Esta invitación ya se usó. Pedile una nueva a quien te invitó.", "Esta invitación ya se usó"],
+    ["vencida", "Esta invitación venció. Pedile una nueva a quien te invitó.", "Esta invitación venció"],
+    ["anulada", "Esta invitación se anuló. Pedile una nueva a quien te invitó.", "Esta invitación se anuló"],
+    ["no_existe", "Esta invitación no existe. Pedile un link nuevo a quien te invitó.", "Esta invitación no existe"],
+  ])("%s: lo dice y ayuda a pedir otra, sin el código", async (motivo, mensaje, titulo) => {
+    vi.mocked(api.verInvitacion).mockResolvedValue({ valida: false, motivo, mensaje });
+    await mostrar(<UnirsePage />, { cuenta: sofia }, RUTA);
+    expect(contenedor.querySelector("h1")!.textContent).toBe(titulo);
+    expect(prendidas()).toBe(0);
+    const pedir = [...contenedor.querySelectorAll("a")].find((a) => a.textContent === "Pedir otra por WhatsApp")!;
+    expect(decodeURIComponent(pedir.href)).toContain("¿Me mandás otra?");
+    expect(pedir.href).not.toContain("codigo-de-prueba");
   });
 
-  it("una válida pregunta '¿Te sumás al hogar de Rodrigo?', avisa si deja otro hogar y se suma", async () => {
-    localStorage.setItem("changuito.cuenta.v1", JSON.stringify({ ...estadoCuenta([RO]), uid: "so", nombre: "Sofía", espacio_personal: "p_so" }));
-    vi.mocked(api.verInvitacion).mockResolvedValue({ valida: true, invita: "Rodrigo", miembros: 1, otro_hogar: true });
-    vi.mocked(api.unirse).mockResolvedValue({ ...resumen([RO, SO]), uid: "so", nombre: "Sofía", espacio_personal: "p_so" });
-    await mostrar(<UnirsePage />, { cuenta: { ...estadoCuenta(null), uid: "so", nombre: "Sofía" } }, "/gastos/unirse#c=codigo-de-prueba");
+  it("hogar lleno: no ofrece pedir otra", async () => {
+    vi.mocked(api.verInvitacion).mockResolvedValue({ valida: false, motivo: "lleno", mensaje: "Un hogar puede tener hasta 8 personas." });
+    await mostrar(<UnirsePage />, { cuenta: sofia }, RUTA);
+    expect(texto()).toContain("En este hogar no hay lugar");
+    expect(texto()).not.toContain("Pedir otra");
+    expect(texto()).toContain("Ir a Gastos");
+  });
+
+  it("ya sos miembro: lleva a los gastos del hogar", async () => {
+    vi.mocked(api.verInvitacion).mockResolvedValue({ valida: false, motivo: "ya_sos_miembro", mensaje: "Ya estás en este hogar." });
+    await mostrar(<UnirsePage />, { cuenta: sofia }, RUTA);
+    expect(texto()).toContain("Ir a los gastos del hogar");
+    expect(texto()).not.toContain("Pedir otra");
+  });
+
+  it("un link sin código lo dice", async () => {
+    await mostrar(<UnirsePage />, { cuenta: sofia }, "/gastos/unirse");
+    expect(texto()).toContain("Este link no tiene una invitación");
+  });
+
+  it("sin conexión deja probar de nuevo", async () => {
+    vi.mocked(api.verInvitacion).mockRejectedValueOnce(new api.FallaCuenta(0, "sin_red", "No hay conexión.")).mockResolvedValue(valida);
+    await mostrar(<UnirsePage />, { cuenta: sofia }, RUTA);
+    expect(texto()).toContain("No hay conexión");
+    await tocar("Probar de nuevo");
     expect(texto()).toContain("¿Te sumás al hogar de Rodrigo?");
-    await tocar("Sí, sumarme");
+  });
+
+  it("pregunta, avisa si deja otro hogar y prende mi ventana recién cuando el servidor confirma", async () => {
+    localStorage.setItem("changuito.cuenta.v1", JSON.stringify({ ...estadoCuenta([RO]), uid: "so", nombre: "Sofía", espacio_personal: "p_so" }));
+    vi.mocked(api.verInvitacion).mockResolvedValue({ ...valida, otro_hogar: true });
+    let confirmar!: (r: api.ResumenCuenta) => void;
+    vi.mocked(api.unirse).mockReturnValue(new Promise((ok) => (confirmar = ok)));
+    await mostrar(<UnirsePage />, { cuenta: sofia }, RUTA);
+    expect(texto()).toContain("¿Te sumás al hogar de Rodrigo?");
+    expect(texto()).toContain("Ya estás en otro hogar");
+    expect(prendidas()).toBe(1);
+    await tocar("Sumarme");
+    expect(prendidas()).toBe(1);
+    await act(async () => confirmar(adentro));
     expect(api.unirse).toHaveBeenCalledWith("codigo-de-prueba", false);
+    expect(prendidas()).toBe(2);
+    expect(texto()).toContain("Ya estás en casa");
+    expect(texto()).toContain("Desde ahora, lo que anotes lo ven los dos.");
     expect(leerCuenta()).toMatchObject({ uid: "so", espacio: "h1" });
-    expect(texto()).toContain("Mis gastos");
+  });
+
+  it("con gastos anteriores, se pueden llevar al hogar", async () => {
+    guardarGastos([gastoAMano("Día", "2026-12-01", 1000)]);
+    vi.mocked(api.verInvitacion).mockResolvedValue(valida);
+    vi.mocked(api.unirse).mockResolvedValue(adentro);
+    await mostrar(<UnirsePage />, { cuenta: sofia }, RUTA);
+    const llevar = contenedor.querySelector<HTMLButtonElement>('[role="switch"]')!;
+    expect(llevar.getAttribute("aria-checked")).toBe("false");
+    await act(async () => llevar.click());
+    await tocar("Sumarme");
+    await act(async () => undefined);
+    expect(api.unirse).toHaveBeenCalledWith("codigo-de-prueba", true);
+    expect(texto()).toContain("Rodrigo ya ve tus 1 gastos");
+  });
+
+  it("si se corta al sumarse, la ventana sigue apagada y puede probar de nuevo", async () => {
+    vi.mocked(api.verInvitacion).mockResolvedValue(valida);
+    vi.mocked(api.unirse).mockRejectedValue(new api.FallaCuenta(0, "sin_red", "No hay conexión."));
+    await mostrar(<UnirsePage />, { cuenta: sofia }, RUTA);
+    await tocar("Sumarme");
+    await act(async () => undefined);
+    expect(prendidas()).toBe(1);
+    expect(texto()).toContain("No hay conexión");
+    expect(boton("Sumarme").disabled).toBe(false);
   });
 });

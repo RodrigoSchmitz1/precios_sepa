@@ -24,7 +24,8 @@ type Navegador = Pick<Navigator, "share" | "clipboard">;
 export async function compartir(
   datos: DatosParaCompartir,
   nav: Navegador = navigator,
-  { copiarTexto = false }: { copiarTexto?: boolean } = {},
+  // copiar false: si el menu no abre, no se copia nada ("fallo" y nada se avisa).
+  { copiarTexto = false, copiar = true }: { copiarTexto?: boolean; copiar?: boolean } = {},
 ): Promise<ResultadoCompartir> {
   if (typeof nav.share === "function") {
     try {
@@ -37,6 +38,7 @@ export async function compartir(
       // Otro error (p. ej. NotAllowedError sin gesto directo): se intenta copiar.
     }
   }
+  if (!copiar) return "fallo";
   try {
     await nav.clipboard.writeText(copiarTexto ? `${datos.texto}\n${datos.url}` : datos.url);
     return "copiado";

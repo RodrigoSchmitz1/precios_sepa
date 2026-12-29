@@ -20,6 +20,8 @@ export const UnirsePage = lazy(() => import("./UnirsePage"));
 export const TarjetaPage = lazy(() => import("./TarjetaPage"));
 // Un gasto especial abierto por link (gasto-especial): se descarga aparte.
 export const EspecialPage = lazy(() => import("./EspecialPage"));
+export const EspecialNuevoPage = lazy(() => import("./EspecialNuevoPage"));
+export const HogarPage = lazy(() => import("./HogarPage"));
 // Tu mes (socios-fundadores): se abre desde Mas o desde Mis gastos.
 export const TuMesPage = lazy(() => import("./TuMesPage"));
 // Fitness (seccion-fitness): se abre desde Mas; cada pestaña se descarga aparte, adentro.

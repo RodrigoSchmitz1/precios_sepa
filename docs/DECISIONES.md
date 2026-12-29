@@ -3774,3 +3774,9 @@ La maqueta de referencia es `docs/maquetas/compra-estilo/index.html`.
 - **Una sola comparación.** La tira de puntos, las cuatro cifras y el rango del país se reemplazan por una lista donde la barra es cuánto más se paga contra el precio de arriba; la barra más larga vale al menos el 35% de ese precio, para que un 2% se vea como un 2%.
 - **Medido** (build local, Chromium a 390 px con la CPU frenada 6 veces): el precio se ve a los 0,85–1,35 s de abrir; "Sumar a mi compra" responde en 52 ms y el vuelo no tiene cuadros largos (p95 17 ms). La portada ya no descarga la pantalla: se carga al abrirla (26 kB, 9,5 kB comprimidos).
 - **Nombres de SEPA.** En 20 productos de rubros distintos y tres zonas nada se corta. Se leen mal por la fuente, no por la pantalla: "Pañal xxg ultrasoft hiper, babysec, 30 cu", "Vino Callia esperado syrah malb", "Shampoo Dove ritual de reparac", "Helado Exquisita chocolate x55g sob-550-gr.". La foto de ese vino no es la botella sino un logo de Open Food Facts o del catálogo.
+
+## 2026-12-26 — Cuentas compartidas con el estilo nuevo (openspec cuentas-compartidas-con-estilo-nuevo)
+
+- **Un gasto especial se crea con una persona: quien lo crea.** Pedir los nombres de todos antes de tener el link frenaba justo en el paso que hay que hacer rápido, y esos nombres los escribe mejor cada uno. Con una sola persona no hay saldos ni columnas: hay dos botones, anotar y mandar el link.
+- **Quien llega tarde elige cómo entra.** Si ya hay gastos repartidos entre todos, se le dice cuántos son y cuánto le toca, y elige "Entrar en los gastos que ya hay" o "Solo en los que vengan". Nunca se lo suma a un gasto partido entre algunos, ni a nada de un gasto especial terminado.
+- **Turquesa y celeste se ven distintos sobre el cielo.** El fondo de la respuesta es celeste y esos dos tonos de persona se perdían: ahí el celeste pasa a azul noche y el turquesa a verde oscuro.

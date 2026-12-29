@@ -88,8 +88,13 @@ class CrearYLeer(Base):
         self.assertEqual(r.json()["detail"]["motivo"], "nombre_repetido")
         self.assertNotIn("especiales", self.al.volcado())
 
-    def test_al_menos_dos_y_nombres_validos(self):
-        self.assertEqual(self.crear(participantes=("Solo",)).status_code, 422)
+    def test_con_uno_solo_se_crea_y_sin_ninguno_no(self):
+        r = self.crear(participantes=("Caro",))
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual([p["nombre"] for p in r.json()["especial"]["participantes"]], ["Caro"])
+        self.assertEqual(self.crear(participantes=()).status_code, 422)
+
+    def test_nombres_validos(self):
         self.assertEqual(self.crear(nombre="   ").status_code, 422)
         self.assertEqual(self.crear(participantes=("A", "x" * 31)).status_code, 422)
 
@@ -187,6 +192,54 @@ class Operaciones(Base):
         r = self.op(clave="mala", op="cerrar")
         self.assertEqual(r.status_code, 404)
         self.assertEqual(self.leer().json()["version"], version)
+
+
+class LlegaTarde(Base):
+    def setUp(self):
+        super().setUp()
+        self.nuevo()
+        self.op(op="anotar", gasto=self.gasto("todos"))
+        self.op(op="anotar", gasto=self.gasto("cena", 60000, "Juan", ["Juan", "Sofía"], "Cena"))
+
+    def entre(self, respuesta):
+        nombres = {p["id"]: p["nombre"] for p in respuesta["participantes"]}
+        return {g["id"]: [nombres[i] for i in g["entre"]] for g in respuesta["gastos"]}
+
+    def test_sin_el_dato_no_cambia_ningun_gasto(self):
+        e = self.entre(self.op(op="sumarme", nombre="Pedro").json())
+        self.assertEqual(e, {"todos": ["Rodrigo", "Sofía", "Juan"], "cena": ["Juan", "Sofía"]})
+
+    def test_entra_solo_en_los_que_eran_entre_todos(self):
+        e = self.entre(self.op(op="sumarme", nombre="Pedro", a_los_anteriores=True).json())
+        self.assertEqual(e, {"todos": ["Rodrigo", "Sofía", "Juan", "Pedro"], "cena": ["Juan", "Sofía"]})
+
+    def test_solo_vale_un_verdadero(self):
+        e = self.entre(self.op(op="sumarme", nombre="Pedro", a_los_anteriores="no").json())
+        self.assertNotIn("Pedro", e["todos"])
+
+    def test_terminado_se_suma_sin_tocar_los_gastos(self):
+        self.op(op="cerrar")
+        r = self.op(op="sumarme", nombre="Pedro", a_los_anteriores=True).json()
+        self.assertIn("Pedro", [p["nombre"] for p in r["participantes"]])
+        self.assertNotIn("Pedro", self.entre(r)["todos"])
+
+    def test_dos_que_se_suman_seguidos(self):
+        self.op(op="sumarme", nombre="Pedro", a_los_anteriores=True)
+        e = self.entre(self.op(op="sumarme", nombre="Ana", a_los_anteriores=True).json())
+        self.assertEqual(e["todos"], ["Rodrigo", "Sofía", "Juan", "Pedro", "Ana"])
+        self.assertEqual(e["cena"], ["Juan", "Sofía"])
+
+    def test_despues_de_uno_que_no_entro_no_hay_gastos_de_todos(self):
+        self.op(op="sumarme", nombre="Pedro")
+        e = self.entre(self.op(op="sumarme", nombre="Ana", a_los_anteriores=True).json())
+        self.assertNotIn("Ana", e["todos"])
+
+    def test_el_tope_no_toca_los_gastos(self):
+        for i in range(27):
+            self.op(op="sumarme", nombre=f"Otro {i}")
+        r = self.op(op="sumarme", nombre="Uno más", a_los_anteriores=True)
+        self.assertEqual(r.json()["detail"]["motivo"], "participantes_por_especial")
+        self.assertEqual(len(self.entre(self.leer().json())["todos"]), 3)
 
 
 class Topes(Base):

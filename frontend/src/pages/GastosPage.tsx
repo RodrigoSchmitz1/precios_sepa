@@ -34,7 +34,7 @@ import BloquePlegado from "../components/paneles/BloquePlegado";
 import Esqueleto from "../components/paneles/Esqueleto";
 import TicketRecienLeido from "../components/gastos/TicketRecienLeido";
 import { ORDEN_DE_BLOQUES, faltaParaTuInflacion, tieneAhorro, tieneEnQueGastaste, tieneInflacion, tieneProductos, type Bloque } from "../utils/bloquesDeGastos";
-import { SeccionHogar, TarjetaCompartir } from "../components/hogar/Hogar";
+import { FilaHogar, TarjetaCompartir } from "../components/hogar/Hogar";
 import TarjetaSaldo from "../components/hogar/TarjetaSaldo";
 import { fraseDelPago } from "../utils/reparto";
 import TusEspeciales from "../components/especial/TusEspeciales";
@@ -640,7 +640,7 @@ function GastosPage() {
       )}
 
       {/* La cuenta y el hogar (gastos-compartidos): solo con el interruptor prendido. */}
-      <SeccionHogar />
+      <FilaHogar />
       <TarjetaCompartir />
       <SeccionCuenta />
 

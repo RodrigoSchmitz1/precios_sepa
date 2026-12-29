@@ -3,7 +3,21 @@ import { useDictado } from "../../contexto/useDictado";
 import Hoja from "../Hoja";
 
 /** "Te escucho": lo que va entendiendo, en grande. Tocar de nuevo o el silencio anotan. */
-export default function Dictado({ onDicho, onCerrar, onEscribir }: { onDicho: (texto: string) => void; onCerrar: () => void; onEscribir?: () => void }) {
+export default function Dictado({
+  onDicho,
+  onCerrar,
+  onEscribir,
+  ejemplo = "dos leches, fideos y yerba…",
+  queEscribir = "la lista",
+}: {
+  onDicho: (texto: string) => void;
+  onCerrar: () => void;
+  onEscribir?: () => void;
+  /** Lo que se ve antes de hablar. */
+  ejemplo?: string;
+  /** Lo que los mensajes de error proponen escribir en lugar de dictar. */
+  queEscribir?: string;
+}) {
   const dictado = useDictado(
     useCallback(
       (texto: string) => {
@@ -25,11 +39,11 @@ export default function Dictado({ onDicho, onCerrar, onEscribir }: { onDicho: (t
   return (
     <Hoja titulo={dictado.estado === "escuchando" ? "Te escucho" : "Dictar"} onCerrar={onCerrar}>
       <p aria-live="polite" className="my-3 min-h-28 text-center text-[29px] font-extrabold leading-tight tracking-[-0.035em] text-balance">
-        {dictado.parcial || "dos leches, fideos y yerba…"}
+        {dictado.parcial || ejemplo}
       </p>
       {dictado.error && (
         <p role="alert" className="mb-3 text-sm text-aviso">
-          {dictado.error}
+          {dictado.error.replace("la lista", queEscribir)}
         </p>
       )}
       <button

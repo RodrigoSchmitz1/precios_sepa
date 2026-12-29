@@ -39,7 +39,7 @@ RENOVAR_SI_FALTAN_DIAS = 170
 LARGO_NOMBRE = 40
 LARGO_PARTICIPANTE = 30
 LARGO_DESCRIPCION = 60
-MINIMO_PARTICIPANTES = 2
+MINIMO_PARTICIPANTES = 1
 MONTO_MAXIMO = 1e9
 
 _ID_REGISTRO = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -244,7 +244,17 @@ def publico(id_especial: str, doc: dict) -> dict:
 # ---------------------------------------------------------------------------
 def _sin_cerrar(doc: dict) -> None:
     if doc.get("cerrado"):
-        raise c.falla(409, "cerrado", "Este gasto especial está cerrado. Reabrilo para anotar o cambiar gastos.")
+        raise c.falla(409, "cerrado", "Este gasto especial está terminado. Reabrilo para anotar o cambiar gastos.")
+
+
+def _sumar_a_los_de_todos(gastos: dict, anteriores: list, nuevo: str, ahora_ms: int) -> None:
+    """Quien llega tarde entra en los gastos que eran entre todos los que ya estaban,
+    y en ningun otro (openspec cuentas-compartidas-con-estilo-nuevo)."""
+    todos = {p["id"] for p in anteriores}
+    for g in gastos.values():
+        if todos <= set(g["entre"]):
+            g["entre"] = [*g["entre"], nuevo]
+            g["actualizado"] = ahora_ms
 
 
 def aplicar(doc: dict, op: dict, ahora_ms: int) -> None:
@@ -286,7 +296,10 @@ def aplicar(doc: dict, op: dict, ahora_ms: int) -> None:
         _nombre_libre(doc, nombre)
         if len(doc["participantes"]) >= c.TOPES["participantes_por_especial"]["valor"]:
             raise c.falla_tope("participantes_por_especial", 409)
-        doc["participantes"].append({"id": _nuevo_id_participante(doc), "nombre": nombre})
+        nuevo = _nuevo_id_participante(doc)
+        if op.get("a_los_anteriores") is True and not doc.get("cerrado"):
+            _sumar_a_los_de_todos(gastos, doc["participantes"], nuevo, ahora_ms)
+        doc["participantes"].append({"id": nuevo, "nombre": nombre})
     elif tipo == "cerrar":
         doc["cerrado"] = True
     elif tipo == "reabrir":
@@ -308,7 +321,7 @@ def crear(request: Request, datos: dict = Depends(cuerpo_json)):
     nombre = _texto(datos.get("nombre"), LARGO_NOMBRE, "el nombre")
     crudos = datos.get("participantes")
     if not isinstance(crudos, list) or len(crudos) < MINIMO_PARTICIPANTES:
-        raise _invalido("Sumá al menos 2 personas.")
+        raise _invalido("Falta tu nombre.")
     if len(crudos) > c.TOPES["participantes_por_especial"]["valor"]:
         raise c.falla_tope("participantes_por_especial", 422)
     doc = {"participantes": []}

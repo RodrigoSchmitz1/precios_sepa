@@ -670,3 +670,160 @@ body .leaflet-container {
 .lamina .en-papel :focus-visible {
   outline-color: var(--color-marca);
 }
+
+/*
+  Cuentas compartidas (openspec cuentas-compartidas-con-estilo-nuevo). El cielo
+  de un gasto especial y la noche del hogar no cambian con el modo oscuro.
+*/
+.cielo {
+  background: #8fd6ff;
+  color: #14122b;
+}
+.cielo :focus-visible {
+  outline-color: #14122b;
+}
+/* Sobre el cielo, el celeste y el turquesa de siempre no se ven. */
+.cielo .tono-celeste {
+  --c: #14122b;
+  --sobre: #ffffff;
+}
+.cielo .tono-turquesa {
+  --c: #0c7d74;
+  --sobre: #ffffff;
+}
+.nochecita {
+  background: #14123a;
+  color: #ffffff;
+}
+.nochecita :focus-visible {
+  outline-color: #ffc83d;
+}
+.cielo h1:focus,
+.nochecita h1:focus {
+  outline: none;
+}
+
+/* Las columnas: la unica animacion de la pantalla de un viaje. */
+.columnas {
+  --h: 238px;
+  --y: calc(32px + (var(--h) - 64px) * var(--cero));
+  --largo: calc((var(--h) - 64px) * var(--mayor));
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  height: var(--h);
+}
+.columnas::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--y) - 1.5px);
+  left: -20px;
+  right: -20px;
+  height: 3px;
+  background: #14122b;
+  z-index: 1;
+}
+.columna {
+  position: relative;
+}
+.columna i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--y);
+  height: var(--largo);
+  background: var(--c);
+  transform-origin: 50% 0;
+  transform: scaleY(var(--e));
+  transition: transform 0.62s var(--sale);
+}
+.columna-mas i {
+  top: calc(var(--y) - var(--largo));
+  transform-origin: 50% 100%;
+}
+.columna-nombre,
+.columna-cifra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.columna-nombre {
+  top: calc(var(--y) - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 800;
+}
+.columna-mas .columna-nombre {
+  top: calc(var(--y) + 7px);
+}
+.columna-cifra {
+  top: calc(var(--y) + var(--largo) * var(--e) + 6px);
+  font-size: 25px;
+  line-height: 1;
+  transition: top 0.62s var(--sale);
+}
+.columna-mas .columna-cifra {
+  top: calc(var(--y) - var(--largo) * var(--e) - 27px);
+}
+.columnas-cinco {
+  gap: 4px;
+}
+.columnas-cinco .columna-nombre {
+  font-size: 14px;
+}
+.columnas-cinco .columna-cifra {
+  font-size: 21px;
+}
+@media (max-width: 639px) and (max-height: 760px) {
+  .columnas {
+    --h: 200px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .columna i,
+  .columna-cifra {
+    transition: none;
+  }
+}
+
+/* La casa: se prende una ventana cambiando la opacidad. */
+.casa-luz,
+.casa-inicial {
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+}
+.casa-prendida .casa-luz,
+.casa-prendida .casa-inicial {
+  opacity: 1;
+}
+@media (max-height: 760px) {
+  .casa {
+    height: 190px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .casa-luz,
+  .casa-inicial {
+    transition: none;
+  }
+}
+
+/* La hoja de un gasto compartido (openspec cuentas-compartidas-con-estilo-nuevo).
+   El monto va con selector de elemento y clase: en el telefono la regla de los
+   16 px de arriba le ganaba a las utilidades y la cifra salia diminuta. */
+input.monto-gasto {
+  font-size: 72px;
+}
+input.monto-gasto-largo {
+  font-size: 54px;
+}
+/* El elegido invierte tinta y papel tambien en oscuro, donde .bg-tinta queda indigo. */
+.chip-elegido {
+  background-color: var(--color-tinta);
+  color: var(--color-papel);
+}

@@ -11,7 +11,7 @@ import ErrorDeSeccion from "./pages/ErrorDeSeccion";
 import RedirigirAFitness from "./components/RedirigirAFitness";
 // Lo del menu Mas se descarga recien al abrirlo (pages/diferidas.tsx).
 import { COMUNIDAD_DEMO, COMUNIDAD_VISIBLE } from "./utils/comunidad";
-import { ComoSeCalculaPage, ComunidadDemo, ComunidadPage, EspecialPage, FitnessPage, InflacionPage, MismoProductoPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
+import { ComoSeCalculaPage, ComunidadDemo, ComunidadPage, EspecialNuevoPage, EspecialPage, FitnessPage, HogarPage, InflacionPage, MismoProductoPage, PrivacidadPage, QuienGanaPage, TarjetaPage, TuMesPage, UnirsePage } from "./pages/diferidas";
 
 const router = createBrowserRouter([
   {
@@ -49,7 +49,10 @@ const router = createBrowserRouter([
           { path: "gastos", element: <GastosPage /> },
           // La invitacion a un hogar (openspec gastos-compartidos): el codigo va en el fragmento (#c=).
           { path: "tarjeta", element: <TarjetaPage /> },
+          // Antes que especial/:id (un id tiene 12 caracteres: no chocan).
+          { path: "especial/nuevo", element: <EspecialNuevoPage /> },
           { path: "especial/:id", element: <EspecialPage /> },
+          { path: "gastos/hogar", element: <HogarPage /> },
           { path: "gastos/unirse", element: <UnirsePage /> },
           // Tu mes (openspec socios-fundadores).
           { path: "mes", element: <TuMesPage /> },
