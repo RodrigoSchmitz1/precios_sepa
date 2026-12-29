@@ -36,15 +36,15 @@ Antes de empezar: `estilo-nuevo-e-inicio` ya está archivado. Crear un worktree 
 ## 5. Cierre
 
 - [x] 5.1 Unir `main` en el worktree. Verificar que no quedan conflictos
-- [ ] 5.2 Correr en paralelo `npm test`, `npm run lint` y `npm run build` en `frontend`, y los tests de `api`. Verificar que terminan sin errores y que el paquete inicial no crece más de 5 KB comprimido
+- [x] 5.2 Correr en paralelo `npm test`, `npm run lint` y `npm run build` en `frontend`, y los tests de `api`. Verificar que terminan sin errores y que el paquete inicial no crece más de 5 KB comprimido
   - Tests (1547 front, 860 API), lint y build pasan. El paquete inicial creció unos 6,4 KB comprimidos, más de los 5 KB pedidos.
-  - 29-12: pruebas, lint y build pasan. El exceso de 1,4 KB sobre los 5 KB pedidos sigue: falta que Rodrigo lo acepte.
+  - 29-12: pruebas, lint y build pasan. El exceso de 1,4 KB sobre los 5 KB pedidos sigue: Rodrigo lo aceptó el 29-12.
 - [x] 5.3 Actualizar el e2e `ciclo` y agregar bienvenida, destacada y "Ver todo". Verificar que pasa en Chrome y WebKit, con la revisión de accesibilidad
   - El recorrido pasa en Chrome y WebKit salteando el paso 4 (tarjeta), que falla igual en `main`. La revisión de accesibilidad de "Ver todo" no llegó a marcar más problemas.
   - 29-12: `ciclo` completo, con el paso 4 y la revisión de accesibilidad, pasa en Chrome y WebKit.
-- [ ] 5.4 Medir bienvenida, pasar, cambiar de súper y abrir la ficha con la CPU frenada 6 veces. Verificar que no hay cuadros de más de 50 ms, salvo la ficha, o usar la salida de `design.md`
+- [x] 5.4 Medir bienvenida, pasar, cambiar de súper y abrir la ficha con la CPU frenada 6 veces. Verificar que no hay cuadros de más de 50 ms, salvo la ficha, o usar la salida de `design.md`
   - Bienvenida y pasar: sin cuadros lentos. Cambiar de súper: hasta 100 ms, aun cayendo dos. Ficha: hasta 133 ms.
-  - 29-12: lo de abajo se pinta después de responder al toque. Cambiar de súper bajó de 117 a 67 ms en el peor caso; bienvenida, sin cuadros de más de 50 ms; ficha, hasta 150 ms. Pasar dio cuadros lentos en una de dos tandas, con la PC ocupada. Falta que Rodrigo acepte los 67 ms.
+  - 29-12: lo de abajo se pinta después de responder al toque. Cambiar de súper bajó de 117 a 67 ms en el peor caso; bienvenida, sin cuadros de más de 50 ms; ficha, hasta 150 ms. Pasar dio cuadros lentos en una de dos tandas, con la PC ocupada. Rodrigo aceptó los números el 29-12.
 - [x] 5.5 Comparar con la maqueta a 360 × 640, 375 × 812 y 414 px, claro y oscuro, y mirar la computadora. Verificar que no hay desplazamiento horizontal ni errores de consola
   - Vistas 360x640, 375x812 y 414 en oscuro, y la computadora. Falta mirar lado a lado cada caso del panel de la maqueta.
   - 29-12: comparada a 360 × 640, 375 × 812 y 414 px, claro y oscuro, y vista en la computadora: sin desplazamiento horizontal ni errores. Cambian a propósito la barra, "Con qué pagar hoy" y el aviso de Coto, que son posteriores a la maqueta.
