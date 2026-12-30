@@ -2,11 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import "./index.css";
+import { prepararIconoDePrueba } from "./api/cuentas";
 import router from "./router";
 import { recargarSiFaltaUnaPieza } from "./utils/piezaVieja";
 import { esApp } from "./utils/plataforma";
 
 recargarSiFaltaUnaPieza();
+prepararIconoDePrueba();
 // Lo de la app de Android se descarga solo adentro de la app (openspec app-nativa).
 if (esApp()) {
   void import("./utils/app/arrancar").then((m) => m.arrancarApp());

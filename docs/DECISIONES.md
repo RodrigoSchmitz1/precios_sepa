@@ -3856,3 +3856,12 @@ Con leche, fideos, yerba y aceite en carritos anónimos. "Sitio" es el total que
 - **Nombres:** en Inicio, Ofertas, la página de cada súper, la búsqueda y el detalle, 1.976 descripciones y ninguna con dos nombres. "Avisame" desde Ofertas guarda la descripción cruda: 48 de 144 ofertas con código se ven abreviadas en los avisos ("JAB LIQ CONC FRESCUR").
 
 **Arreglado el mismo día:** se piden 100 puntos en lugar de 30, cada lugar se prueba una vez y los Express van al final (Almagro ahora da Market Soler, 2,3 km, $0, en 2,8 s); la pantalla avisa que Carrefour pide iniciar sesión; "Avisame" y los productos de un ticket nuevo guardan el nombre desplegado. Lo guardado antes en el teléfono conserva el nombre viejo.
+
+## 2026-12-29 — El ícono del iPhone ofrece la cuenta de prueba
+
+El ícono de la pantalla de inicio guarda aparte de Safari, así que arrancaba vacío y sin saber que ese teléfono prueba las cuentas. Con la prueba prendida, la página enlaza `manifest-prueba.webmanifest`, que abre con `#probar-cuentas`. A los demás no les cambia nada.
+
+- **Probado con el motor de Safari y una cuenta en memoria:** gastos, lista, comidas y peso pasan de Safari al ícono al entrar.
+- **No viajan:** los consumos y las tarjetas de crédito (decisión de tarjeta-de-credito), ni la zona.
+- **Sin confirmar:** que Google deje entrar desde el ícono en un iPhone real. Si no, la salida es servir la entrada desde nuestro dominio y usar redirección.
+- **La cuenta solo anda en `precios-sepa-api-803135877045.us-central1.run.app`**, el dominio autorizado en Firebase. La otra dirección de Cloud Run guarda aparte.

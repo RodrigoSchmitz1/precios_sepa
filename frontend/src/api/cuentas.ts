@@ -113,6 +113,15 @@ export function quierePrueba(hash = window.location.hash): boolean {
   }
 }
 
+/**
+ * El icono de la pantalla de inicio del iPhone guarda aparte de Safari: sin esto
+ * arranca sin saber que ese telefono prueba las cuentas. Con la prueba prendida,
+ * el icono que se agregue abre con #probar-cuentas. Se llama al arrancar.
+ */
+export function prepararIconoDePrueba(): void {
+  if (quierePrueba()) document.querySelector('link[rel="manifest"]')?.setAttribute("href", "/manifest-prueba.webmanifest");
+}
+
 /** Si la app debe ofrecer la cuenta. Cualquier falla cuenta como apagado. */
 export async function cuentasActivas(quiere: typeof fetch = fetch): Promise<{ activo: boolean; version_texto_estudios: string | null }> {
   try {
