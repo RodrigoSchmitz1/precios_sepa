@@ -64,7 +64,7 @@ export function textoPedido(busqueda: string): string {
 
 /**
  * Cambia un producto por otro en el mismo lugar, con la cantidad y lo pedido
- * del anterior (dictar-la-lista). Si el nuevo ya estaba en la lista, quedan
+ * del anterior (dictar-la-lista), salvo que el nuevo traiga lo pedido corregido. Si el nuevo ya estaba en la lista, quedan
  * juntos en el lugar del anterior con la cantidad mayor.
  */
 export function cambiarEnLista(lista: ItemLista[], idViejo: string, nuevo: ItemLista): ItemLista[] {
@@ -72,7 +72,7 @@ export function cambiarEnLista(lista: ItemLista[], idViejo: string, nuevo: ItemL
   if (!viejo) return lista;
   if (nuevo.id_producto === idViejo) return lista;
   const repetido = lista.find((i) => i.id_producto === nuevo.id_producto);
-  const pedido = viejo.pedido ?? repetido?.pedido;
+  const pedido = nuevo.pedido ?? viejo.pedido ?? repetido?.pedido;
   const reemplazo: ItemLista = {
     ...nuevo,
     cantidad: Math.max(viejo.cantidad, repetido?.cantidad ?? 0),

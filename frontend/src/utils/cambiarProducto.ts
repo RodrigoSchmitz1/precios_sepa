@@ -3,7 +3,7 @@
   a partir de una sola cotizacion con cantidad 1: el precio mas bajo entre los
   super de la zona y en cuantos esta. Sin zona, el mas bajo del pais.
 */
-import type { ResultadoLista } from "../types";
+import type { ProductoComparado, ResultadoLista } from "../types";
 import { listarConY } from "./texto";
 
 export type OrdenCambio = "comunes" | "baratos";
@@ -15,6 +15,19 @@ export type OpcionCambio = {
   /** "En 12 súper de tu zona", "Solo en Día", "No está en tu zona", "En 9 cadenas del país". */
   donde: string;
 };
+
+/** Una opcion por marca y despues el resto: la pregunta es "¿de que marca?". */
+export function unaPorMarcaPrimero(productos: ProductoComparado[]): ProductoComparado[] {
+  const marcas = new Set<string>();
+  const primeros: ProductoComparado[] = [];
+  const resto: ProductoComparado[] = [];
+  for (const p of productos) {
+    const marca = (p.marca ?? p.id_producto).trim().toLowerCase();
+    (marcas.has(marca) ? resto : primeros).push(p);
+    marcas.add(marca);
+  }
+  return [...primeros, ...resto];
+}
 
 /** Las opciones en el orden pedido (el de los ids: el producto de ahora y los mas comunes primero). */
 export function opcionesParaCambiar(r: ResultadoLista, ids: string[], cadenasZona: Set<string> | null): OpcionCambio[] {

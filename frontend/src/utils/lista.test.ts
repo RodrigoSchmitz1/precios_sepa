@@ -77,6 +77,10 @@ describe("lo pedido y cambiar un producto (openspec dictar-la-lista)", () => {
     expect(r.map((i) => [i.id_producto, i.cantidad])).toEqual([["3", 5], ["1", 2]]);
   });
 
+  it("si el nuevo trae lo pedido corregido, vale ese", () => {
+    expect(cambiarEnLista([fideos], "2", { ...baratos, pedido: "Sprite" })[0].pedido).toBe("Sprite");
+  });
+
   it("un id que no está no cambia nada", () => {
     const lista = [leche];
     expect(cambiarEnLista(lista, "99", baratos)).toBe(lista);

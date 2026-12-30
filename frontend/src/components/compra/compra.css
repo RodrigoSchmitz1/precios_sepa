@@ -203,6 +203,10 @@
   font-weight: 800;
   letter-spacing: -0.025em;
 }
+.titulo-compra h3 {
+  font-size: 17px;
+  font-weight: 800;
+}
 .accion-texto {
   display: inline-flex;
   align-items: center;

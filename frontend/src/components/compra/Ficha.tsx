@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Plus } from "lucide-react";
 import { cotizarLista, obtenerPromosDeProductos } from "../../api/client";
+import { useAnotador } from "../../contexto/anotador";
 import { useLista } from "../../contexto/lista";
 import { useZona } from "../../contexto/zona";
-import type { ItemLista, PromoCerca, ResultadoLista } from "../../types";
+import type { PromoCerca, ResultadoLista } from "../../types";
 import { claseCambio, textoCambioLista } from "../../utils/cambioPrecio";
 import { formatearPesos } from "../../utils/formato";
 import { nombreParaLista } from "../../utils/nombreParaLista";
@@ -20,16 +21,17 @@ import { MasMenos } from "./Listado";
 /*
   La ficha del producto (openspec mi-compra-con-buscar): la foto, su precio en
   cada cadena de la zona, la promo cerca si mejora ese precio y que hacer con el.
+  Si ya esta en la lista, cambiarlo por otro va antes que los precios.
 */
 export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: string; onCerrar: () => void; sinCantidad?: boolean }) {
-  const { lista, agregar, cambiarProducto } = useLista();
+  const { lista, agregar, cambiarProducto, reemplazar } = useLista();
+  const { avisar } = useAnotador();
   const { zona } = useZona();
   const item = lista.find((i) => i.id_producto === id);
   const [r, setR] = useState<ResultadoLista | null>(null);
   const [fallo, setFallo] = useState(false);
   const [promos, setPromos] = useState<PromoCerca[]>([]);
   const [sinFoto, setSinFoto] = useState(false);
-  const [cambiando, setCambiando] = useState<ItemLista | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -55,13 +57,8 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
   const masBarato = r?.zona?.mas_barato[id];
   const convienen = masBarato ? promosQueConvienen(promos, masBarato.precio) : [];
 
-  return (
-    <Hoja titulo={nombre} onCerrar={onCerrar}>
-      {!sinFoto && (
-        <div className="mb-4 grid h-48 place-items-center rounded-2xl bg-[#ffc62e]">
-          <img src={urlFoto(id, 480)} alt="" onError={() => setSinFoto(true)} className="max-h-40 max-w-52 rounded-xl bg-white object-contain p-2" />
-        </div>
-      )}
+  const losPrecios = (
+    <>
       {!producto && !fallo && !r && <p className="text-tinta-media">Buscando precios…</p>}
       {fallo && <p className="text-alerta">No pudimos traer los precios. Probá de nuevo.</p>}
       {r && !producto && <p className="text-tinta-media">Este producto ya no tiene precio en dos o más cadenas.</p>}
@@ -90,38 +87,61 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
           <p className="mt-2 text-xs text-tinta-suave">Cada precio es el de la cadena en todo el país. En tu sucursal puede variar.</p>
         </>
       )}
-      <div className="compra mt-4 flex gap-2.5">
-        {item ? (
-          <>
+    </>
+  );
+  const detalle = (
+    <Link to={`/mismo-producto?p=${encodeURIComponent(id)}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-marca">
+      Ver el detalle completo →
+    </Link>
+  );
+
+  // Lo que ya esta en la lista: primero, cambiarlo si no era ese. La altura es fija
+  // para que el campo quede arriba y el teclado no tape lo que encuentra.
+  if (item) {
+    return (
+      <Hoja titulo={nombre} onCerrar={onCerrar}>
+        <div className="compra min-h-[78dvh]">
+          <div className="mb-3 flex items-center gap-3">
+            {!sinFoto && <img src={urlFoto(id, 480)} alt="" onError={() => setSinFoto(true)} className="size-16 flex-none rounded-xl bg-white object-contain p-1" />}
+            <p className="min-w-0 flex-1 text-sm font-semibold text-tinta-media">{item.pedido ? `Pediste “${item.pedido}”` : ""}</p>
             {!sinCantidad && <MasMenos item={item} />}
-            <button type="button" className="boton suave" onClick={() => setCambiando(item)}>
-              Cambiar por otro
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="boton"
-            disabled={!producto}
-            onClick={() => producto && agregar({ id_producto: id, nombre, cantidad: 1, categoria: producto.categoria ?? undefined })}
+          </div>
+          <CambiarProducto
+            item={item}
+            onElegir={(nuevo) => {
+              const antes = lista;
+              cambiarProducto(id, nuevo);
+              avisar({ texto: `Cambiado por ${nuevo.nombre.replace(/\.$/, "")}.`, deshacer: () => reemplazar(antes) });
+              onCerrar();
+            }}
           >
-            <Icono de={Plus} /> Sumar a mi compra
-          </button>
-        )}
-      </div>
-      <Link to={`/mismo-producto?p=${encodeURIComponent(id)}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-marca">
-        Ver el detalle completo →
-      </Link>
-      {cambiando && (
-        <CambiarProducto
-          item={cambiando}
-          onElegir={(nuevo) => {
-            cambiarProducto(cambiando.id_producto, nuevo);
-            onCerrar();
-          }}
-          onCerrar={() => setCambiando(null)}
-        />
+            <div className="mt-5">{losPrecios}</div>
+            {detalle}
+          </CambiarProducto>
+        </div>
+      </Hoja>
+    );
+  }
+
+  return (
+    <Hoja titulo={nombre} onCerrar={onCerrar}>
+      {!sinFoto && (
+        <div className="mb-4 grid h-48 place-items-center rounded-2xl bg-[#ffc62e]">
+          <img src={urlFoto(id, 480)} alt="" onError={() => setSinFoto(true)} className="max-h-40 max-w-52 rounded-xl bg-white object-contain p-2" />
+        </div>
       )}
+      {losPrecios}
+      <div className="compra mt-4 flex gap-2.5">
+        <button
+          type="button"
+          className="boton"
+          disabled={!producto}
+          onClick={() => producto && agregar({ id_producto: id, nombre, cantidad: 1, categoria: producto.categoria ?? undefined })}
+        >
+          <Icono de={Plus} /> Sumar a mi compra
+        </button>
+      </div>
+      {detalle}
     </Hoja>
   );
 }

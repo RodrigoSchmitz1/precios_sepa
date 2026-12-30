@@ -115,10 +115,9 @@ describe("cambiar un producto", () => {
 
   it("muestra las comunes con el precio de la zona, ordena por baratos y cambia con la misma cantidad", async () => {
     window.localStorage.setItem("changuito.lista.v1", JSON.stringify([ITEM]));
-    vi.mocked(obtenerSugeridos).mockResolvedValue({ "Fideos secos": [{ ...producto("21", "X"), sucursales: 9 }, { ...producto("22", "Y"), sucursales: 3 }] });
+    vi.mocked(buscarProductos).mockResolvedValue([producto("20", "Z"), producto("21", "X"), producto("22", "Y")]);
     vi.mocked(cotizarLista).mockResolvedValue(COTIZACION);
     const elegido: ItemLista[] = [];
-    const cerrar = vi.fn();
     function ConLista() {
       const { cambiarProducto } = useLista();
       return (
@@ -128,35 +127,63 @@ describe("cambiar un producto", () => {
             elegido.push(nuevo);
             cambiarProducto(ITEM.id_producto, nuevo);
           }}
-          onCerrar={cerrar}
         />
       );
     }
     await mostrar(<ConLista />, ZONA);
     expect(cotizarLista).toHaveBeenCalledWith(
       [
-        { id_producto: "20", cantidad: 1 },
         { id_producto: "21", cantidad: 1 },
         { id_producto: "22", cantidad: 1 },
       ],
       ["Dia", "Coto"]
     );
-    expect(texto()).toContain("Pediste “Fideos”");
     expect(texto()).toContain("Solo en Día");
-    expect(texto()).toContain("En Día y Coto");
+    // El que ya tiene no se ofrece como cambio.
+    expect(texto()).not.toContain("spaghetti");
     await act(async () => boton("Más baratos").click());
-    const primera = contenedor.querySelectorAll("ul li button")[0];
-    expect(primera.textContent?.replace(ESPACIOS_FINOS, " ")).toContain("desde $ 790");
+    const primera = contenedor.querySelectorAll(".desliza button")[0];
+    expect(primera.textContent?.replace(ESPACIOS_FINOS, " ")).toContain("$ 790");
     await act(async () => (primera as HTMLButtonElement).click());
     expect(elegido[0]).toMatchObject({ id_producto: "22", cantidad: 2 });
     expect(listaGuardada()).toEqual([["22", 2, "Fideos"]]);
-    expect(cerrar).toHaveBeenCalled();
   });
 
-  it("sin categoría, abre buscando lo pedido", async () => {
+  it("busca mientras se escribe, sin botón, y al tocar reemplaza", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(buscarProductos).mockResolvedValue([producto("40", "SPRITE LATA", "Gaseosas")]);
+      vi.mocked(cotizarLista).mockResolvedValue({ ...COTIZACION, productos: [{ ...fila("40", "SPRITE LATA", { "Día": 1100 }), categoria: "Gaseosas" }] });
+      const elegir = vi.fn();
+      await mostrar(<CambiarProducto item={ITEM} onElegir={elegir}>los precios</CambiarProducto>, ZONA);
+      expect(texto()).toContain("los precios");
+      const campo = contenedor.querySelector("input")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, "sprite");
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(400));
+      expect(buscarProductos).toHaveBeenCalledWith("sprite");
+      expect(texto()).not.toContain("los precios");
+      await act(async () => (contenedor.querySelector("ul li button") as HTMLButtonElement).click());
+      expect(elegir).toHaveBeenCalledWith(expect.objectContaining({ id_producto: "40", cantidad: 2, pedido: "Sprite" }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lo que se sumó sin pedirlo ofrece las marcas de su categoría", async () => {
+    vi.mocked(obtenerSugeridos).mockResolvedValue({ "Fideos secos": [{ ...producto("22", "Y"), sucursales: 3 }] });
+    vi.mocked(cotizarLista).mockResolvedValue(COTIZACION);
+    await mostrar(<CambiarProducto item={{ ...ITEM, pedido: undefined }} onElegir={() => {}} />, ZONA);
+    expect(obtenerSugeridos).toHaveBeenCalledWith(["Fideos secos"], 8);
+    expect(buscarProductos).not.toHaveBeenCalled();
+  });
+
+  it("sin categoría, ofrece lo que trae lo pedido", async () => {
     vi.mocked(buscarProductos).mockResolvedValue([producto("30", "YERBA PLAYADITO 1KG")]);
     vi.mocked(cotizarLista).mockResolvedValue({ ...COTIZACION, productos: [], zona: undefined });
-    await mostrar(<CambiarProducto item={{ id_producto: "5", nombre: "Yerba Playadito 1 kg", cantidad: 1, pedido: "Yerba" }} onElegir={() => {}} onCerrar={() => {}} />);
+    await mostrar(<CambiarProducto item={{ id_producto: "5", nombre: "Yerba Playadito 1 kg", cantidad: 1, pedido: "Yerba" }} onElegir={() => {}} />);
     expect(buscarProductos).toHaveBeenCalledWith("Yerba");
     expect(obtenerSugeridos).not.toHaveBeenCalled();
   });

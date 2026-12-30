@@ -3865,3 +3865,16 @@ El ícono de la pantalla de inicio guarda aparte de Safari, así que arrancaba v
 - **No viajan:** los consumos y las tarjetas de crédito (decisión de tarjeta-de-credito), ni la zona.
 - **Sin confirmar:** que Google deje entrar desde el ícono en un iPhone real. Si no, la salida es servir la entrada desde nuestro dominio y usar redirección.
 - **La cuenta solo anda en `precios-sepa-api-803135877045.us-central1.run.app`**, el dominio autorizado en Firebase. La otra dirección de Cloud Run guarda aparte.
+
+## 2026-12-29 — Cambiar un producto es lo primero de su ficha
+
+Uso real: "fideos" anota una marca cualquiera, y "sprite" se entendió "spray". Corregirlo es
+de todos los días, y "Cambiar por otro" quedaba debajo de todos los precios y abría otra hoja.
+Ahora la ficha de lo que está en la lista empieza por un campo que busca mientras se escribe
+(o se dicta) y otras marcas con foto; tocar una reemplaza, cierra y ofrece "Deshacer". Los
+precios por súper quedan debajo.
+
+- Las opciones salen de lo pedido y no de la categoría: la de "spray" es "Higiene personal" y
+  ofrecía acondicionadores y protectores diarios. La categoría queda para lo que se sumó sin pedirlo.
+- Si se buscó y lo elegido es de otra categoría, lo pedido pasa a ser lo buscado: si no, la
+  Sprite quedaba bajo el rótulo "Spray".

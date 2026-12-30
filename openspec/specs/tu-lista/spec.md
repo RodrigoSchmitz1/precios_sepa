@@ -263,22 +263,29 @@ Un ítem anotado por dictado o escrito SHALL guardar lo que dijo la persona ("Fi
 - **THEN** ve "Fideos" arriba de "Lucchetti spaghetti 500 g", con su cantidad
 
 ### Requirement: Cambiar un producto de la lista
-Cada ítem de la lista SHALL tener "Cambiar", que abre una hoja con:
-- hasta 8 marcas comunes de la misma categoría, cada una con el precio más bajo entre los súper de la zona y en cuántos de ellos está;
-- un orden "Más comunes" o "Más baratos";
-- un buscador para otra marca u otro tipo.
+Tocar un ítem de la lista SHALL abrir su ficha con el cambio primero, arriba de los precios:
+- un buscador para otra marca u otro producto, que busca mientras se escribe y también se puede dictar donde el navegador lo permite;
+- hasta 8 opciones con foto de lo que se pidió, una por marca primero, con el precio más bajo entre los súper de la zona; si el ítem no tiene pedido, las marcas comunes de su categoría;
+- un orden "Más comunes" o "Más baratos".
 
-Elegir una opción SHALL reemplazar el producto en el mismo lugar de la lista, con la misma cantidad y lo mismo pedido. Una opción que vende una sola cadena de la zona SHALL decirlo ("Solo en Día"). Sin zona, el precio SHALL ser el más bajo del país y decirlo. Si el ítem no tiene categoría, la hoja SHALL abrir con el buscador, completado con lo pedido o con el nombre del producto. Las opciones SHALL salir de una sola cotización sobre el índice en memoria, sin consultar la base.
+Tocar una opción SHALL reemplazar el producto sin otro paso, cerrar la ficha y ofrecer "Deshacer".
+
+Elegir una opción SHALL reemplazar el producto en el mismo lugar de la lista, con la misma cantidad y lo mismo pedido. Si se buscó y lo elegido es de otra categoría, lo pedido SHALL pasar a ser lo buscado. Una opción que vende una sola cadena de la zona SHALL decirlo ("Solo en Día"). Sin zona, el precio SHALL ser el más bajo del país y decirlo. Las opciones SHALL salir de una sola cotización sobre el índice en memoria, sin consultar la base.
 
 #### Scenario: Cambiar los fideos por los más baratos
 - **GIVEN** la lista tiene "Fideos: Lucchetti spaghetti 500 g", cantidad 2
-- **WHEN** el usuario toca "Cambiar", elige "Más baratos" y toca la primera opción
+- **WHEN** el usuario toca el producto, elige "Más baratos" y toca la primera opción
 - **THEN** el ítem pasa a ese producto, con cantidad 2, sigue diciendo "Fideos" y el total por súper se recalcula
 
 #### Scenario: Una opción de una sola cadena
 - **GIVEN** la marca propia de Día solo tiene precio en Día entre los súper de la zona
-- **WHEN** el usuario abre "Cambiar"
+- **WHEN** el usuario abre la ficha del producto
 - **THEN** esa opción dice "Solo en Día"
+
+#### Scenario: El dictado entendió otra cosa
+- **GIVEN** la persona dijo "sprite" y se anotó "Spray: Roby extra fuerte"
+- **WHEN** toca el producto, escribe o dice "sprite" y toca la lata
+- **THEN** el renglón pasa a "Sprite" con la lata, en el mismo lugar, y puede deshacerlo
 
 ### Requirement: Tachar lo que ya está en el changuito
 En "Estoy en el súper", cada producto SHALL poder tacharse y destacharse con un toque. Un producto tachado SHALL verse tachado y atenuado, en el mismo lugar, con su nombre todavía legible. Tachar no SHALL sacarlo de la lista ni cambiar su total. Esto SHALL andar con cuenta o sin ella.
