@@ -1,59 +1,83 @@
 # Changuito
 
-**Cuánto cuestan las cosas en los supermercados de la Argentina, hoy.** Las
-promos en un mapa, tu compra del mes cotizada en tu zona, qué cadena es más
-barata, cuánto cuesta el mismo producto en cada una y cuánto subieron los
-precios, con los datos oficiales del programa SEPA de la Secretaría de
-Comercio.
+**Más changuito por la misma plata.** Una app web para celular que dice dónde
+conviene hacer la compra: ofertas cerca, tu lista cotizada súper por súper, el
+carrito ya cargado en la web del súper, tus gastos del mes y lo que comés. Los
+precios salen de los datos oficiales del programa SEPA de la Secretaría de
+Comercio y se actualizan con un pipeline diario.
 
-### [Ver el sitio →](https://precios-sepa-api-803135877045.us-central1.run.app)
+### [Abrir la app →](https://precios-sepa-api-803135877045.us-central1.run.app)
 
-[![Changuito: la portada con las cifras del día](docs/img/changuito-portada.png)](https://precios-sepa-api-803135877045.us-central1.run.app)
-
-| Más barato: el mapa del mercado | Mismo producto, todas las cadenas | Inflación: cuánto aporta cada categoría |
+| Inicio | Ofertas cerca | Mi compra |
 |---|---|---|
-| [![Más barato](docs/img/changuito-mas-barato.png)](https://precios-sepa-api-803135877045.us-central1.run.app/quien-gana) | [![Mismo producto](docs/img/changuito-mismo-producto.png)](https://precios-sepa-api-803135877045.us-central1.run.app/mismo-producto) | [![Inflación](docs/img/changuito-inflacion.png)](https://precios-sepa-api-803135877045.us-central1.run.app/inflacion) |
+| [![Inicio: la oferta del día en tu barrio y la promo bancaria de hoy](docs/img/app-inicio.png)](https://precios-sepa-api-803135877045.us-central1.run.app) | [![Ofertas de los súper cercanos, por rubro](docs/img/app-ofertas.png)](https://precios-sepa-api-803135877045.us-central1.run.app/ofertas) | [![Mi compra: qué súper conviene para tu lista](docs/img/app-lista.png)](https://precios-sepa-api-803135877045.us-central1.run.app/lista) |
+
+| Gastos del mes (con datos de ejemplo) | Fitness | Más barato |
+|---|---|---|
+| [![Gastos: lo gastado y lo ahorrado en el mes](docs/img/app-gastos.png)](https://precios-sepa-api-803135877045.us-central1.run.app/gastos) | [![Fitness: comidas del día con un ayudante](docs/img/app-fitness.png)](https://precios-sepa-api-803135877045.us-central1.run.app/fitness) | [![Más barato: la cadena que gana en más categorías](docs/img/app-mas-barato.png)](https://precios-sepa-api-803135877045.us-central1.run.app/quien-gana) |
+
+<sub>Capturas de la versión publicada, con Palermo como zona de ejemplo (31/12/2026).</sub>
 
 ## En 30 segundos
 
-- **Qué es.** Un pipeline diario que toma unos 14 millones de precios, los
-  transforma con dbt sobre BigQuery y los publica en un sitio con cinco
-  secciones. La descarga corre en una máquina de casa y dispara sola la
-  transformación en GitHub Actions.
+- **Qué es.** Un producto de datos de punta a punta: ingesta, transformaciones
+  con dbt sobre BigQuery, API y app en producción. Empezó como un sitio de
+  consulta de precios y hoy es una app para hacer las compras.
 - **Números que resisten una segunda mirada.** El dato de origen tiene trampas
   que dan un número publicado equivocado sin que nada falle. Abajo están las
-  principales; el detalle de cada una, en [DECISIONES.md](docs/DECISIONES.md).
-- **Calidad verificable.** Tests en dbt, Python y el frontend, y una auditoría
-  con agentes que recalcula lo publicado e intenta refutar cada hallazgo:
+  principales; el detalle, en [DECISIONES.md](docs/DECISIONES.md).
+- **Calidad verificable.** Casi 3.000 tests de código, tests de datos en dbt y
+  una auditoría con agentes que intenta refutar cada hallazgo:
   [calidad](#calidad).
-- **Costo cero, por diseño.** Todo entra en los niveles gratuitos, con una
-  cuota dura que impide pasarse: [costo](#costo).
+- **BigQuery a costo cero, por diseño.** Lo que hace el visitante no dispara
+  consultas: [costo](#costo).
 
-## Qué muestra
+## Qué se puede hacer hoy
 
-| Sección | Qué responde |
+| | |
 |---|---|
-| **Promos vigentes** | Qué descuentos hay hoy cerca mío, sobre un mapa, con cada promo calificada según la evidencia que la respalda |
-| **Tu canasta** | Describís en lenguaje natural qué consumís, una IA arma tu canasta y se cotiza con precios reales de tu zona |
-| **Supermercado más barato** | Qué cadena tiene el precio más bajo, comparando productos idénticos, categoría por categoría |
-| **El mismo producto** | Cuánto cuesta el mismo código de barras en cada cadena. Con **Tu lista** sumás lo que comprás siempre y te dice dónde sale más barata la compra entera. Y cuánto conviene comparar en cada categoría, y por qué |
-| **Inflación** | Cuánto subió la canasta básica en el mes y cuántos puntos aporta cada categoría, más el ranking de todas las categorías con apertura por cadena |
+| **Ofertas cerca** | Las ofertas de las sucursales de tu barrio, por rubro y sobre un mapa, y con qué banco o billetera conviene pagar hoy |
+| **Mi compra** | Armás la lista escribiendo, dictando o escaneando el código. Dice qué súper conviene, qué falta en cada uno y cuánto ahorrás cambiando un producto |
+| **Terminar la compra** | Lleva la lista con el carrito ya cargado a Carrefour, Día, ChangoMás, Comodín o Toledo |
+| **Gastos y tarjetas** | Lo que gastaste y ahorraste en el mes, presupuesto, cuotas de la tarjeta y lo que viene en la semana |
+| **Fitness** | Registro de comidas y peso, con metas, consejos que salen de lo anotado y cuánto cuesta lo que comés |
+| **Más barato** | Qué cadena gana en cada categoría, comparando productos idénticos |
+| **El mismo producto** | Cuánto cuesta el mismo código de barras en cada cadena y su historia de precio |
+| **Inflación** | Cuánto subieron los precios en el mes y cuántos puntos aporta cada categoría |
+
+## En qué está el desarrollo
+
+A diciembre de 2026. Lo de abajo tiene código escrito y **todavía no está
+abierto al público**:
+
+- **Lectura de tickets por foto:** carga sola los gastos y compara lo que
+  pagaste con los otros súper de tu zona.
+- **Cuentas, lista en vivo y gastos compartidos** entre los teléfonos de un
+  hogar: en prueba con pocas cuentas.
+- **Comunidad con desafíos de marcas** y puntos.
+- **App para Android** (Capacitor): anda en el emulador, falta probarla en
+  teléfono.
+
+Cada función se escribe primero como propuesta, diseño y requisitos con
+[OpenSpec](openspec/), y se archiva al terminarla: las especificaciones vigentes
+están en [openspec/specs](openspec/specs/). El desarrollo es con Claude Code.
 
 ## Arquitectura
 
 ```
 Portal SEPA ──> Ingesta local ──> BigQuery ──> dbt ──────> FastAPI + React
- (datos.gob)     (Python)          (crudo)    (26 modelos)   (Cloud Run)
-                     │                ▲
-                     └── dispara ─────┘
-                         GitHub Actions (y un cron de respaldo)
+ (datos.gob)     (Python)          (crudo)    (30 modelos)   (Cloud Run)
+                     │                ▲                          │
+                     └── dispara ─────┘                          ├── Gemini (dictado)
+                         GitHub Actions (y un cron de respaldo)  └── Firebase (cuentas)
 ```
 
-La descarga corre en una máquina de casa porque el portal de SEPA bloquea las IP
-de datacenter (se verificó contra GitHub Actions y Colab). Cuando la ingesta
-carga una fecha nueva, dispara la transformación en GitHub Actions. Si un día no
-hay datos, el pipeline no corre; si faltan tres días seguidos, falla y avisa por
-mail. Más detalle en [ingesta y orquestación](docs/DECISIONES.md#ingesta-y-orquestación).
+Son unos 14 millones de precios por día. La descarga corre en una máquina de
+casa porque el portal de SEPA bloquea las IP de datacenter (se verificó contra
+GitHub Actions y Colab). Cuando la ingesta carga una fecha nueva, dispara la
+transformación en GitHub Actions; si faltan tres días seguidos, falla y avisa
+por mail. La API lee los marts con la Storage Read API, que no gasta cuota, y busca en memoria. Más
+detalle en [ingesta y orquestación](docs/DECISIONES.md#ingesta-y-orquestación).
 
 ## Las decisiones que importan
 
@@ -100,14 +124,12 @@ responder lo que prometía: [DECISIONES.md](docs/DECISIONES.md).
 
 ## Calidad
 
-- **dbt:** 115 tests (genéricos y singulares) que corren después de cada
-  transformación, más 14 tests unitarios con filas de prueba. Los singulares
-  cubren lo que sólo se ve en el resultado agregado: que la carne no mezcle
-  otras carnes, que la gama económica no salga más cara que la media, que el
-  crudo no se atrase respecto del calendario.
-- **Python:** 271 tests sobre la API y la ingesta, sin BigQuery.
-- **Frontend:** 230 tests (Vitest). Se validaron metiendo 20 errores a propósito
-  en el código: cada uno hizo fallar al menos un test.
+- **dbt:** tests genéricos, 24 singulares y 32 unitarios. Los singulares cubren
+  lo que sólo se ve en el resultado agregado: que la carne no mezcle otras
+  carnes, que la gama económica no salga más cara que la media, que el crudo no
+  se atrase respecto del calendario.
+- **Python:** 1.063 tests sobre la API y la ingesta, sin BigQuery.
+- **Frontend:** 1.911 tests (Vitest) y recorridos en navegador con Playwright.
 - **CI:** todo lo que no necesita BigQuery corre en cada push.
 - **Auditoría con agentes:** `/auditar` en Claude Code lanza tres auditores en
   paralelo (datos, coherencia entre secciones, frontend) y un cuarto que
@@ -120,18 +142,14 @@ responder lo que prometía: [DECISIONES.md](docs/DECISIONES.md).
 
 ## Costo
 
-Todo corre dentro del nivel gratuito de BigQuery.
-
-| | Uso | Límite gratuito |
-|---|---|---|
-| Procesamiento | ~11 GiB/día (~340 GiB/mes) | 1 TiB/mes |
-| Almacenamiento | 6,9 GB | 10 GB |
+El procesamiento y el almacenamiento de datos entran en el nivel gratuito de
+BigQuery (1 TiB de consultas y 10 GB por mes).
 
 Las decisiones que lo hacen posible: el crudo se carga con load jobs y las
 particiones se copian con copy jobs, que no consumen cuota. Los marts recalculan
 sólo las fechas que faltan, y los buscadores filtran en el navegador en vez de
-consultar la base. Una cuota dura a nivel proyecto garantiza que nada genere un
-cargo. Cada ahorro, medido: [costo](docs/DECISIONES.md#costo).
+consultar la base. Una cuota diaria a nivel proyecto pone un tope duro al
+consumo. Cada ahorro, medido: [costo](docs/DECISIONES.md#costo).
 
 ## Correrlo
 
@@ -146,6 +164,7 @@ cd frontend && npm run dev
 
 # Tests
 cd frontend && npm test
+cd frontend && npm run e2e
 cd api && SIN_BIGQUERY=1 python -m unittest discover -p "test_*.py"
 ```
 
@@ -165,10 +184,11 @@ cuota: corren en el pipeline, no hace falta correrlas a mano.
   categoría** (Dia en Gaseosas, por ejemplo), replicados en cientos de
   sucursales. Parece un error del maestro de precios de la cadena; se documenta
   en vez de presentarlo como dato confiable.
-- **El histórico es corto.** Arranca el 7 de septiembre de 2026: son semanas, no
-  meses, así que las variaciones todavía no representan inflación mensual.
+- **El histórico es corto.** Arranca el 7 de septiembre de 2026 y tiene huecos.
+- **Depende de lo que cada cadena informe a SEPA.** Coto, por ejemplo, no
+  aparece desde el 20 de diciembre de 2026; la app lo avisa.
 
 ## Stack
 
 BigQuery · dbt · Python (FastAPI) · React + TypeScript + Tailwind · Leaflet ·
-Gemini · Docker · Cloud Run · GitHub Actions
+Capacitor · Firebase · Gemini · Docker · Cloud Run · GitHub Actions
