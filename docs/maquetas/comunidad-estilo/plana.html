@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Comunidad sin la pared</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<style>
+/*
+  Comunidad en una sola pantalla plana (2027-01-01). No es codigo de la app.
+  Sin lienzo, sin vidrio y sin solapas: el estante es el de Ofertas.
+  Marcas, productos, precios y promos reales del 24/12; nada inventado.
+*/
+:root{color-scheme:light dark;--sale:cubic-bezier(.23,1,.32,1);--hoja:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:#dcd8ec;color:#14122b;font:500 16px/1.4 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}img{display:block;width:auto;height:auto}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--foco,#5b3df5);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+main{display:grid;grid-template-columns:270px 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+#panel h1{font-size:28px;line-height:1.1;letter-spacing:-.03em;margin-bottom:20px}
+#panel fieldset{border:0;padding:0;margin:0 0 16px}#panel legend{font-weight:700;font-size:14px;margin-bottom:8px;padding:0}
+.ops{display:flex;flex-wrap:wrap;gap:8px}.ops button{min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#14122b;font-size:14px;font-weight:700}.ops [aria-pressed=true]{background:#5b3df5;color:#fff}
+#panel summary{display:none}#panel p{font-size:13px}
+#tel{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 30px 70px rgb(20 10 70/.3);
+ --papel:#fff;--tinta:#14122b;--media:#5a5674;--linea:#e6e3f1;--hundido:#f0edf9;--mt:#4a2de0;--baja:#0a7a56;--cab:#5b3df5;--pared:#f1eef9;--estante:#d9d3ef;--canto:#b9b0de;background:var(--papel);color:var(--tinta)}
+#tel[data-t=dark]{--papel:#100e20;--tinta:#f1effc;--media:#aaa5c8;--linea:#2a2647;--hundido:#1d1a35;--mt:#ab9cff;--baja:#c8ff4d;--cab:#3a2599;--pared:#e6e2f4;--estante:#2c2750;--canto:#453d78}
+.rueda{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}.rueda::-webkit-scrollbar,.tira::-webkit-scrollbar{display:none}
+#inicio{padding-bottom:112px}
+
+.cab{--foco:#fff;background:var(--cab);color:#fff;padding:10px 20px 24px}
+.cab div{display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.cab h1{font-size:22px;font-weight:800;letter-spacing:-.03em}.cab button{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700;font-size:15px}
+.cab p{margin-top:12px;font-size:31px;line-height:1.08;letter-spacing:-.04em;font-weight:800;text-wrap:balance}.cab p b{color:#c8ff4d;font-weight:800}
+
+.estantes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.estantes.chicos{grid-template-columns:repeat(4,minmax(0,1fr))}
+.estantes li{display:flex;flex-direction:column}
+.e{display:flex;flex-direction:column;flex:1;width:100%}
+.pared{display:flex;align-items:flex-end;justify-content:center;height:146px;background:var(--pared);width:100%}
+.pared img{max-width:118px;max-height:126px;transform-origin:50% 100%;transition:transform .16s var(--sale)}.e:active .pared img{transform:scale(.95)}
+.chicos .pared{height:100px}.chicos img{max-width:66px;max-height:80px}
+.tabla{flex:1;width:100%;border-top:5px solid var(--canto);background:var(--estante);padding:0 5px 12px}
+.estantes:not(.chicos) li:nth-child(odd) .tabla{padding-left:12px}.estantes:not(.chicos) li:nth-child(even) .tabla{padding-right:12px}
+.ficha{display:block;height:100%;background:#fff;color:#14122b;padding:9px 11px 11px}
+.ficha b{display:block;font-weight:800;font-size:16px;letter-spacing:-.02em;line-height:1.15}
+.ficha i{white-space:nowrap;display:flex;align-items:baseline;gap:8px;margin-top:5px;font:800 37px/.9 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}.ficha i em{font-style:normal;font-size:20px;color:#0a7a56}
+.ficha small{display:block;margin-top:5px;font-size:13px;line-height:1.25;font-weight:600;color:#5a5674}
+.chicos .tabla{padding:7px 4px 11px;text-align:center;font-weight:700;font-size:13px;line-height:1.15}
+.chicos small{display:block;margin-top:2px;font-size:12.5px;font-weight:700;color:var(--baja)}
+.entra-al-estante{animation:sube .3s var(--sale)}@keyframes sube{from{transform:translateY(-14px);opacity:0}}
+
+h2{padding:0 20px;font-size:24px;line-height:1.1;letter-spacing:-.035em;font-weight:800}
+.bloque{margin-top:34px}
+.boton{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:0 18px;border-radius:16px;background:#5b3df5;color:#fff;font-weight:800;font-size:17px;transition:transform .14s var(--sale)}.boton:active{transform:scale(.97)}.boton.claro,.boton[aria-pressed=true]{background:var(--hundido);color:var(--tinta)}
+.aire{padding:16px 20px 0}
+.suave{color:var(--media);font-size:14.5px;font-weight:600;text-wrap:pretty}
+
+.pide{display:flex;align-items:center;gap:14px;margin:0 20px;min-height:72px;border-bottom:1px solid var(--linea)}
+.pide span{width:48px;height:56px;display:grid;place-items:center;flex:none}.pide img{max-width:48px;max-height:54px}.pide b{flex:1;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.pide button{min-height:44px;min-width:96px;padding:0 14px;border-radius:13px;text-align:center;background:var(--hundido);color:var(--mt);font-weight:800;font-size:15px}.pide [aria-pressed=true]{background:none;color:var(--baja)}
+.link{min-height:44px;font-weight:800;color:var(--mt)}
+
+.busca{display:block;position:relative;margin:14px 20px 0}.busca svg{position:absolute;left:16px;top:15px;color:var(--media);pointer-events:none}
+.busca input{width:100%;height:54px;padding:0 16px 0 50px;border:1.5px solid transparent;border-radius:16px;background:var(--hundido);color:var(--tinta);font:700 17px Manrope,sans-serif}.busca input::placeholder{color:var(--media);opacity:1}.busca input:focus{outline:0;border-color:#5b3df5}
+.tira{display:flex;overflow-x:auto;scrollbar-width:none;gap:20px;padding:4px 20px 8px}.tira button{flex:none;min-height:46px;font-weight:700;font-size:16px;color:var(--media);border-bottom:3px solid transparent}.tira [aria-pressed=true]{color:var(--tinta);border-color:var(--tinta)}
+.grilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 10px;padding:8px 20px 0}
+.grilla li{position:relative;content-visibility:auto;contain-intrinsic-size:auto 138px}
+.grilla .foto{display:grid;place-items:center;height:106px;border-radius:16px;background:var(--pared);width:100%}.grilla img{max-width:74px;max-height:86px}
+.grilla b{display:block;margin-top:8px;font-weight:700;font-size:14.5px;line-height:1.15;letter-spacing:-.01em}.grilla .e{display:block}
+.grilla small{font-size:13px;font-weight:700;color:var(--baja)}
+.mas{position:absolute;right:-5px;top:-7px;width:44px;height:44px;display:grid;place-items:center}.mas i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:#14122b;box-shadow:0 1px 5px rgb(20 10 60/.22)}.mas svg{width:19px;height:19px;stroke-width:2.4}.mas[aria-pressed=true] i{background:#5b3df5;color:#fff}
+.nada{grid-column:1/-1;padding:12px 0;font-weight:600;color:var(--media)}
+
+#barra{display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;background:var(--papel);border-top:1px solid var(--linea);padding:0 4px 10px;position:absolute;inset:auto 0 0;z-index:3}
+#barra button{display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--media);min-height:56px;align-content:end}#barra [aria-current]{color:var(--mt)}#barra .c{color:var(--tinta)}#barra .c i{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:#5b3df5;color:#fff;margin-top:-14px}
+
+.capa{position:absolute;inset:0;z-index:5;background:var(--papel);transition:transform .3s var(--hoja)}@starting-style{.capa{transform:translateX(100%)}}.capa.sale{transform:translateX(100%)}
+.capa .cab{display:flex;align-items:center;gap:8px;padding:10px 12px}.capa .cab button{width:44px;justify-content:center}.capa h1{font-size:24px}
+.capa .pared{height:190px;gap:6px}.capa .pared img{max-width:112px;max-height:166px}.capa .tabla{padding:0;height:14px;flex:none}
+.doble{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 20px 0}.doble .boton{font-size:16px;padding:0 8px}
+h3{font-size:19px;letter-spacing:-.02em;font-weight:800;margin:28px 20px 2px}
+.item{display:flex;align-items:center;gap:12px;margin:0 20px;padding:11px 0;border-bottom:1px solid var(--linea)}.item span:first-child{flex:none;width:54px;display:grid;place-items:center}.item img{max-width:54px;max-height:58px}.item p{flex:1;font-weight:700;font-size:15px;line-height:1.22}.item small{display:block;margin-top:2px;color:var(--media);font-size:13.5px;font-weight:600}
+.item>b{flex:none;text-align:right;font:800 31px/.9 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}.item>b s,.item>b small{font:600 13px/1.2 Manrope,sans-serif;color:var(--media)}.item>b s{display:block}.item .baja{color:var(--baja)}
+.item button{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--hundido);color:var(--mt)}.item [aria-pressed=true]{background:#5b3df5;color:#fff}
+@media(max-width:760px){main{display:block;padding:0;min-height:0}#panel{padding:0 16px;background:#14122b;color:#fff}#panel h1,#panel .largo{display:none}#panel summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}#panel details[open]{padding-bottom:4px}#tel{width:100%;height:calc(100dvh - 45px);border-radius:0;box-shadow:none}}
+@media(max-width:350px){.chicos .tabla{font-size:12px}.cab p{font-size:27px}.ficha{padding:9px 8px 10px}.ficha i{font-size:31px;gap:5px}.ficha i em{font-size:17px}#barra button{font-size:11px}.grilla{gap:18px 8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <section id="panel"><h1>Comunidad sin la pared</h1>
+  <details id="casos" open><summary>Cambiar el caso de la maqueta</summary>
+   <fieldset><legend>Esta persona</legend><div class="ops" data-op="caso"><button data-v="sigue">Ya sigue marcas</button><button data-v="compra">Carga sus compras</button><button data-v="nueva">Recién llega</button></div></fieldset>
+   <fieldset><legend>Apariencia</legend><div class="ops" data-op="tema"><button data-v="light">Claro</button><button data-v="dark">Oscuro</button></div></fieldset>
+   <p class="largo">Marcas, productos, precios y promos cerca de Almagro son reales, del 24/12. Qué marcas sigue o compra es de ejemplo.</p></details></section>
+ <div id="tel"><div id="inicio" class="rueda"></div><nav id="barra" aria-label="Secciones"></nav></div>
+</main>
+<script src="marcas-fotos.js"></script><script src="marcas-datos.js"></script><script src="plana.js"></script>
+</body>
+</html>
