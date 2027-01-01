@@ -8,6 +8,7 @@ import Hoja from "../Hoja";
 import Icono from "../Icono";
 import PromosBancariasHoy from "../PromosBancariasHoy";
 import BancoDeHoy from "../ofertas/BancoDeHoy";
+import LineaDeAviso from "../avisos/LineaDeAviso";
 import Apertura from "./Apertura";
 import Destacadas from "./Destacadas";
 import FraseDeAhorro from "./FraseDeAhorro";
@@ -16,6 +17,7 @@ import SupersEnFila from "./SupersEnFila";
 import { cargarFicha, fichaCargada, FichaDePromo } from "./cargarFicha";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
 import { useAusentesDeLaZona } from "../../contexto/useCadenasAusentes";
+import { useAvisoDePromo } from "../../contexto/useAvisoDePromo";
 import { useHoja } from "../../contexto/useHoja";
 import { useZona } from "../../contexto/zona";
 import type { PromoVidriera } from "../../types";
@@ -110,6 +112,9 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
   const [texto, setTexto] = useState("");
   const [elegida, setElegida] = useState(superElegido);
   const ausentes = useAusentesDeLaZona();
+  const aviso = useAvisoDePromo();
+  // Si la linea del aviso ya dice la promo de hoy, "con que pagar hoy" no la repite.
+  const deHoyEnLaLinea = (aviso.estado?.activo || aviso.aviso.activo) && aviso.zona && aviso.proximo?.esHoy ? aviso.proximo.elegida?.promo.id : undefined;
   // Al final de la fila van los de la zona que no publican: se ven y dicen por que no tienen promos.
   const cadenas = useMemo(
     () => [
@@ -219,7 +224,8 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
           </section>
         )}
 
-        {deAbajo && <BancoDeHoy cadena={deAbajo.cadena} alTocar={() => abrir("banco")} />}
+        <LineaDeAviso datos={aviso} />
+        {deAbajo && <BancoDeHoy cadena={deAbajo.cadena} alTocar={() => abrir("banco")} omitir={deHoyEnLaLinea} />}
 
         <form
           role="search"

@@ -26,3 +26,6 @@ tzdata==2026.3
 # capa gratis. Se importa recien al crear el almacen (cuenta.py), asi que con
 # CUENTAS_ACTIVAS apagado no suma memoria a la instancia.
 google-cloud-firestore==2.34.2
+# Aviso de promo bancaria (openspec aviso-de-promo-bancaria): cifra y firma el
+# aviso que recibe el telefono. Se importa recien al enviar (avisos_promos.py).
+pywebpush==2.5.0

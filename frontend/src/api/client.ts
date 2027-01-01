@@ -609,7 +609,7 @@ export async function obtenerEjemplosPorCategoria(): Promise<Record<string, stri
 }
 
 /** Las promos de bancos y billeteras vigentes hoy (openspec promos-bancarias). */
-export async function obtenerPromosBancarias(): Promise<{ promos: PromoBancaria[]; revisadas_hasta: string | null }> {
+export async function obtenerPromosBancarias(): Promise<{ promos: PromoBancaria[]; proximas?: PromoBancaria[]; revisadas_hasta: string | null }> {
   const respuesta = await fetch(`${API_BASE}/promos-bancarias`);
   if (!respuesta.ok) await fallar(respuesta, "No se pudieron traer las promos bancarias");
   return leerJson(respuesta);

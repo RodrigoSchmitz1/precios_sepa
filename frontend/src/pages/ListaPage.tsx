@@ -66,6 +66,20 @@ function ListaPage() {
   const enElSuper = parametros.get("super") === "1";
   const buscando = parametros.get("buscar");
 
+  // /lista?cadena=Día, desde la promo del aviso (openspec aviso-de-promo-bancaria):
+  // ese super primero, con sus mismos totales. Si no compite, no cambia nada.
+  const pedida = parametros.get("cadena");
+  const { cifra, cargando, elegir } = plan;
+  useEffect(() => {
+    if (pedida === null || (lista.length > 0 && (cargando || !cifra))) return;
+    if (cifra?.orden.some((o) => o.cadena.cadena === pedida)) elegir([pedida]);
+    setParametros((p) => {
+      const nuevos = new URLSearchParams(p);
+      nuevos.delete("cadena");
+      return nuevos;
+    }, { replace: true });
+  }, [pedida, cifra, cargando, elegir, lista.length, setParametros]);
+
   // Una lista compartida por link (openspec compartir-y-pegar-la-lista).
   const [recibidos] = useState(() => listaDelLink(parametros.get("l")));
   const [recibidaAbierta, setRecibidaAbierta] = useState(recibidos.length > 0);

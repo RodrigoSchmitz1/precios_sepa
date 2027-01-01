@@ -3,6 +3,7 @@ import { esOfertas } from "../utils/secciones";
 import { Outlet, NavLink, useLocation, useSearchParams } from "react-router";
 import AvisoZona from "./AvisoZona";
 import AvisoDeLaApp from "./AvisoDeLaApp";
+import AvisoDePromoEnLaApp from "./avisos/AvisoDePromoEnLaApp";
 import ProveedorZona from "./ProveedorZona";
 import ProveedorLista from "./ProveedorLista";
 import ProveedorCuenta from "./ProveedorCuenta";
@@ -108,6 +109,7 @@ function Layout() {
       {COMUNIDAD_VISIBLE && <PuntoDeComunidad />}
       <AvisoDeshacer />
       <AvisoDelHogar />
+      <AvisoDePromoEnLaApp />
       <HojaDatosAnonimos />
 
       <footer className={`bg-papel ${enElSuper ? "hidden" : enCompra || enOfertas || enDetalle || enMes || enCuentas ? "pb-20 sm:mt-16 sm:pb-0" : "mt-16 pb-20 sm:pb-0"} ${sola ? "max-sm:hidden" : ""}`}>

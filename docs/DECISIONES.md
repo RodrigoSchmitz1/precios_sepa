@@ -3906,3 +3906,11 @@ ninguna fila.
 - "Repetir la última compra" salía solo de Gastos: terminar sin guardar o ir a escanear el ticket
   no dejaba nada que repetir. Ahora la app recuerda lo tachado en la última, en el teléfono. De un
   ticket leído se siguen pidiendo 5 reconocidos; de una terminada desde la app alcanza con 2.
+
+## 2027-01-01 — Aviso de promo bancaria: pywebpush y memoria
+
+- El envío usa `pywebpush==2.5.0` (cifrado y firma de Web Push). Se importa recién al mandar: el
+  arranque de la API no lo carga.
+- Medido en la notebook (Windows, memoria en uso del proceso, 200 envíos simulados): unos 92 MB
+  antes del primer envío y 106 MB después, 14 MB más. Falta medirlo en Cloud Run con la función
+  prendida, antes de abrirla a todos.
