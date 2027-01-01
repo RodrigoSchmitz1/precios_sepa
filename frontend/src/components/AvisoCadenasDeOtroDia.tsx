@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { obtenerCadenasDeOtroDia } from "../api/client";
-import { textoCadenasDeOtroDia, type CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
+import { useCadenasDeOtroDia } from "../contexto/useCadenasAusentes";
+import { textoCadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 
 /*
   Avisa cuando una cadena quedo fuera de la comparacion porque SEPA no la
@@ -9,23 +8,8 @@ import { textoCadenasDeOtroDia, type CadenasDeOtroDia } from "../utils/cadenasDe
   aviso informa, no puede tapar la pagina.
 */
 
-// Una sola peticion por carga del sitio, compartida entre las paginas.
-let pedido: Promise<CadenasDeOtroDia | null> | null = null;
-
 function AvisoCadenasDeOtroDia({ className = "" }: { className?: string }) {
-  const [datos, setDatos] = useState<CadenasDeOtroDia | null>(null);
-
-  useEffect(() => {
-    let cancelado = false;
-    pedido ??= obtenerCadenasDeOtroDia().catch(() => null);
-    pedido.then((d) => {
-      if (!cancelado) setDatos(d);
-    });
-    return () => {
-      cancelado = true;
-    };
-  }, []);
-
+  const datos = useCadenasDeOtroDia();
   const texto = textoCadenasDeOtroDia(datos);
   if (!texto) return null;
   return (

@@ -455,6 +455,30 @@ El campo de Mi compra SHALL abrir la búsqueda a pantalla completa, con el orden
 - **WHEN** busca "leche"
 - **THEN** lee que no se pudo buscar, puede reintentar y no pierde lo escrito
 
+### Requirement: Buscar como habla la gente
+La búsqueda NO SHALL exigir las palabras que solo unen ("de", "la", "para"), y SHALL perdonar un error de una letra cuando lo escrito no encuentra nada. SHALL mostrar hasta 150 resultados, por tandas. Con pocos resultados SHALL agregar al final, con título propio, los que tienen casi todas las palabras. Al dictar o pegar una lista NO SHALL anotarse un parecido.
+
+#### Scenario: Con la marca
+- **WHEN** la persona busca "tapas de empanada la salteña"
+- **THEN** ve las tapas para empanadas de La Salteña
+
+#### Scenario: Muchos resultados
+- **GIVEN** hay más de 30 tapas de empanadas
+- **WHEN** la persona llega al final de la lista
+- **THEN** aparecen las que siguen
+
+#### Scenario: No hay uno igual
+- **WHEN** ningún producto tiene todas las palabras
+- **THEN** lee "No hay uno igual. Lo más parecido:" y los parecidos
+
+### Requirement: Un súper que no publica sus precios
+Un súper con sucursal en la zona que dejó de publicar SHALL verse en las filas de Inicio y Ofertas y en "¿Dónde la comprás?", diciendo desde cuándo. NO SHALL mostrar precios viejos.
+
+#### Scenario: Parado en un Coto
+- **GIVEN** hay un Coto en la zona y su último precio es del 19/12
+- **WHEN** la persona toca Coto en Ofertas
+- **THEN** lee que no publica sus precios desde el 19/12 y que los va a ver ahí cuando vuelva
+
 ### Requirement: La ficha del producto
 Tocar un producto SHALL abrir una ficha con su foto, el precio en cada cadena de la zona del más barato al más caro, la promo cerca si mejora ese precio y las acciones: cambiar la cantidad, cambiarlo por otro o sumarlo. SHALL tener un acceso al detalle completo.
 

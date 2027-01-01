@@ -4,8 +4,10 @@ import { Plus } from "lucide-react";
 import { cotizarLista, obtenerPromosDeProductos } from "../../api/client";
 import { useAnotador } from "../../contexto/anotador";
 import { useLista } from "../../contexto/lista";
+import { useAusentesDeLaZona } from "../../contexto/useCadenasAusentes";
 import { useZona } from "../../contexto/zona";
 import type { PromoCerca, ResultadoLista } from "../../types";
+import { textoDeAusente } from "../../utils/cadenasDeOtroDia";
 import { claseCambio, textoCambioLista } from "../../utils/cambioPrecio";
 import { formatearPesos } from "../../utils/formato";
 import { nombreParaLista } from "../../utils/nombreParaLista";
@@ -27,6 +29,7 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
   const { lista, agregar, cambiarProducto, reemplazar } = useLista();
   const { avisar } = useAnotador();
   const { zona } = useZona();
+  const ausentes = useAusentesDeLaZona();
   const item = lista.find((i) => i.id_producto === id);
   const [r, setR] = useState<ResultadoLista | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -84,6 +87,9 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
               </li>
             ))}
           </ul>
+          {ausentes.map((a) => (
+            <p key={a.cadena} className="mt-2 text-sm font-semibold text-tinta-media">{textoDeAusente(a)}</p>
+          ))}
           <p className="mt-2 text-xs text-tinta-suave">Cada precio es el de la cadena en todo el país. En tu sucursal puede variar.</p>
         </>
       )}

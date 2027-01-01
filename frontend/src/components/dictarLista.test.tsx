@@ -163,7 +163,7 @@ describe("cambiar un producto", () => {
         campo.dispatchEvent(new Event("input", { bubbles: true }));
       });
       await act(async () => vi.advanceTimersByTimeAsync(400));
-      expect(buscarProductos).toHaveBeenCalledWith("sprite");
+      expect(buscarProductos).toHaveBeenCalledWith("sprite", expect.objectContaining({ parecidos: true }));
       expect(texto()).not.toContain("los precios");
       await act(async () => (contenedor.querySelector("ul li button") as HTMLButtonElement).click());
       expect(elegir).toHaveBeenCalledWith(expect.objectContaining({ id_producto: "40", cantidad: 2, pedido: "Sprite" }));

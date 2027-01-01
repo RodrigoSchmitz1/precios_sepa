@@ -15,13 +15,16 @@ import PromoDeInicio from "./PromoDeInicio";
 import SupersEnFila from "./SupersEnFila";
 import { cargarFicha, fichaCargada, FichaDePromo } from "./cargarFicha";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
+import { useAusentesDeLaZona } from "../../contexto/useCadenasAusentes";
 import { useHoja } from "../../contexto/useHoja";
 import { useZona } from "../../contexto/zona";
 import type { PromoVidriera } from "../../types";
 import type { EstadoVidriera } from "../../contexto/useVidriera";
 import { aclaracionesDeCompra } from "../../utils/aclaracionesDePromo";
+import { textoDeAusente, type CadenaAusente } from "../../utils/cadenasDeOtroDia";
 import { recordarApertura } from "../../utils/apertura";
 import { pedirFigurita } from "../../utils/figurita";
+import { nombreCadena } from "../../utils/nombres";
 import { nombreCorto } from "../../utils/ofertas";
 import { repartoDeInicio } from "../../utils/repartoDeInicio";
 import { recordarSuper, superElegido } from "../../utils/superElegido";
@@ -106,7 +109,17 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
   const { hoja, abrir, cerrar } = useHoja();
   const [texto, setTexto] = useState("");
   const [elegida, setElegida] = useState(superElegido);
-  const cadenas = useMemo(() => (vidriera?.cadenas ?? []).map((fila) => ({ cadena: fila.cadena, ...repartoDeInicio(fila) })), [vidriera]);
+  const ausentes = useAusentesDeLaZona();
+  // Al final de la fila van los de la zona que no publican: se ven y dicen por que no tienen promos.
+  const cadenas = useMemo(
+    () => [
+      ...(vidriera?.cadenas ?? []).map((fila) => ({ cadena: fila.cadena, ausente: null as CadenaAusente | null, ...repartoDeInicio(fila) })),
+      ...(vidriera?.cadenas.length ? ausentes : [])
+        .filter((a) => !vidriera?.cadenas.some((c) => c.cadena === nombreCadena(a.cadena)))
+        .map((a) => ({ cadena: nombreCadena(a.cadena), ausente: a as CadenaAusente | null, arriba: [] as PromoVidriera[], abajo: [] as PromoVidriera[] })),
+    ],
+    [vidriera, ausentes],
+  );
   // Al cambiar de zona puede no estar mas la elegida: se muestra la primera.
   const actual = cadenas.find((c) => c.cadena === elegida) ?? cadenas[0];
   // Lo de abajo se pinta despues de responder al toque: en un telefono lento, todo junto traba la caida.
@@ -190,6 +203,9 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
         {actual && (
           <section aria-label="Promos por supermercado" className={ESCENA}>
             <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={elegir} />
+            {actual.ausente ? (
+              <p role="status" className="my-auto px-5 text-[26px] font-extrabold leading-tight tracking-[-0.03em] text-balance">{textoDeAusente(actual.ausente)}</p>
+            ) : (
             <Destacadas
               cadena={actual.cadena}
               promos={actual.arriba}
@@ -199,6 +215,7 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
               alCaer={recordarCaida}
               alTocar={alTocar}
             />
+            )}
           </section>
         )}
 
@@ -250,7 +267,7 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
           </>
         )}
         {/* Sin transicion, ni aca ni en otro link a Ofertas: entrando a las tarjetas en dos columnas, WebKit cierra la pagina. */}
-        {actual && <Fila a={`/promos/super/${slugRubro(actual.cadena)}`}>Ver todo lo de {actual.cadena}</Fila>}
+        {actual && !actual.ausente && <Fila a={`/promos/super/${slugRubro(actual.cadena)}`}>Ver todo lo de {actual.cadena}</Fila>}
 
         <Fila a="/ofertas">Todas las ofertas</Fila>
       </div>

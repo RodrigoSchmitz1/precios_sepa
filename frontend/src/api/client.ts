@@ -303,8 +303,9 @@ export async function obtenerCategoriasCanasta(): Promise<CategoriaCanasta[]> {
   return leerJson(respuesta);
 }
 
-export async function buscarProductos(consulta: string): Promise<ProductoComparado[]> {
-  const params = new URLSearchParams({ q: consulta.trim() });
+/** Con `parecidos`, si hay pocos suma al final los que tienen casi todas las palabras. */
+export async function buscarProductos(consulta: string, { limite, parecidos }: { limite?: number; parecidos?: boolean } = {}): Promise<ProductoComparado[]> {
+  const params = new URLSearchParams({ q: consulta.trim(), ...(limite ? { limite: String(limite) } : {}), ...(parecidos ? { parecidos: "true" } : {}) });
   const respuesta = await fetch(`${API_BASE}/mismo-producto/buscar?${params.toString()}`);
   if (!respuesta.ok) await fallar(respuesta, "Error al buscar productos");
   return leerJson(respuesta);

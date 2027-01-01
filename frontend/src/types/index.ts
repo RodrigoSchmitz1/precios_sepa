@@ -257,6 +257,8 @@ export type ProductoComparado = {
   /** La descripcion con las abreviaturas de SEPA desplegadas (openspec
    *  abreviaturas-de-sepa). Opcional: una API anterior no lo manda. */
   nombre?: string;
+  /** No tiene todas las palabras buscadas: se muestra aparte. */
+  parecido?: boolean;
   marca: string | null;
   categoria: string | null;
   cadenas: number;

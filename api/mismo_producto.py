@@ -10,6 +10,7 @@ poder testearlo sin credenciales.
 """
 
 import bisect
+import itertools
 import json
 import math
 import re
@@ -239,6 +240,10 @@ def _variantes(palabra: str) -> set[str]:
     if len(palabra) > 3 and palabra.endswith("s"):
         variantes.add(palabra[:-1])
     return variantes
+
+
+def _plurales(variantes: set[str]) -> set[str]:
+    return variantes | {v + "s" for v in variantes} | {v + "es" for v in variantes}
 
 
 def _empieza_alguna(conjunto, variantes: set[str]) -> bool:
@@ -506,8 +511,124 @@ def _con_prefijo(vocabulario, variantes: set[str]) -> set[str]:
 
 
 def variantes_buscadas(consulta: str | None) -> list[set[str]]:
-    """Por cada palabra buscada, las formas en que se la busca."""
-    return [_variantes(w) for w in PALABRA.findall(fonetizar(normalizar(consulta)))]
+    """Por cada palabra buscada, las formas en que se la busca.
+
+    Las que solo unen ("de", "la", "para") no se exigen: SEPA escribe "TAPA
+    EMPANADA" y "tapas de empanada la salteña" no encontraba ninguna (uso real,
+    2027-01-01). Si no hay otra cosa, se busca lo que haya."""
+    plano = normalizar(consulta)
+    for dicho, escrito in _COMO_SE_DICE:
+        plano = dicho.sub(escrito, plano)
+    escritas = PALABRA.findall(fonetizar(plano))
+    dicen_algo = [w for w in escritas if w not in _SOLO_UNEN]
+    return [_variantes(w) for w in dicen_algo or escritas]
+
+
+_SOLO_UNEN = {"de", "del", "la", "el", "los", "las", "un", "una", "unos", "unas", "para", "y", "con", "en", "a", "al",
+              "por", "o"}
+
+# Como lo dice la gente -> como lo escribe SEPA, sobre el texto ya normalizado.
+_COMO_SE_DICE = tuple((re.compile(rf"\b{dicho}\b"), escrito) for dicho, escrito in (
+    (r"pasta (?:de |para )?(?:los )?dientes|pasta dentifrica|dentifrico", "crema dental"),
+    (r"comida (?:para |de )?(?=perros?\b|gatos?\b)", "alimento "),
+    (r"papel (?:de )?cocina", "rollo cocina"),
+    (r"kilo y medio", "1.5kg"),
+    (r"litro y medio", "1.5l"),
+    (r"medio kilo|1/2 ?(?:kg|kilo)", "500g"),
+    (r"cuarto (?:de )?kilo|1/4 ?(?:kg|kilo)", "250g"),
+    (r"medio litro|1/2 ?(?:lt?|litro)", "500ml"),
+))
+
+_LETRAS = "abcdefgijklmnopqrstuxy"
+
+
+def _a_una_letra(palabra: str) -> set[str]:
+    """Todo lo que queda a una letra: una de menos, de mas, cambiada o dos cruzadas."""
+    cortes = [(palabra[:i], palabra[i:]) for i in range(len(palabra) + 1)]
+    cerca = {a + b[1:] for a, b in cortes if b}
+    cerca |= {a + b[1] + b[0] + b[2:] for a, b in cortes if len(b) > 1}
+    for letra in _LETRAS:
+        cerca |= {a + letra + b for a, b in cortes}
+        cerca |= {a + letra + b[1:] for a, b in cortes if b}
+    return cerca
+
+
+def corregidas(vocabulario, buscadas: list[set[str]]) -> list[set[str]] | None:
+    """Lo buscado sumando, a cada palabra larga, las que quedan a una letra
+    ("empandas" -> empanadas). Se usa cuando lo escrito no encuentra nada junto. Que la palabra exista no alcanza
+    para dejarla como esta: SEPA tambien trae un "EMPANDAS". None si no cambia."""
+    _, por_palabra = vocabulario
+    nuevas: list[set[str]] = []
+    cambio = False
+    for variantes in buscadas:
+        palabra = max(variantes, key=len)
+        cerca = {w for v in variantes if len(v) >= 4 and v.isalpha() for w in _a_una_letra(v) if w in por_palabra}
+        if _con_prefijo(vocabulario, variantes) or palabra.isdigit():
+            # Las cortas que existen no se tocan: "coto" no es "foto".
+            sumar = cerca - variantes if len(palabra) >= 6 else set()
+            nuevas.append(variantes | sumar)
+            cambio = cambio or bool(sumar)
+            continue
+        if cerca:
+            nuevas.append(cerca)
+        else:
+            # Ninguna se le parece: queda como esta y casi_todas la deja afuera.
+            nuevas.append(variantes)
+            continue
+        cambio = True
+    return nuevas if cambio else None
+
+
+def separadas(vocabulario, buscadas: list[set[str]]) -> list[set[str]] | None:
+    """Lo buscado con las palabras pegadas partidas: "cocacola" es "coca cola" y
+    "mccain", "mc cain". El corte es el que tiene mas productos con las dos
+    partes, y hacen falta varios para creerle. None si no hay nada que partir."""
+    _, por_palabra = vocabulario
+    nuevas: list[set[str]] = []
+    cambio = False
+    for variantes in buscadas:
+        palabra = max(variantes, key=len)
+        juntas, corte = 0, None
+        if len(palabra) >= 5:
+            for i in range(2, len(palabra) - 1):
+                a, b = palabra[:i], palabra[i:]
+                if a in por_palabra and b in por_palabra:
+                    n = len(set(por_palabra[a]) & set(por_palabra[b]))
+                    if n > juntas:
+                        juntas, corte = n, (a, b)
+        if corte and juntas >= 5:
+            nuevas += [_variantes(corte[0]), _variantes(corte[1])]
+            cambio = True
+        else:
+            nuevas.append(variantes)
+    return nuevas if cambio else None
+
+
+def casi_todas(vocabulario, buscadas: list[set[str]]) -> dict[str, int]:
+    """Lo que tiene todas las palabras menos una (o menos dos, si sin una no hay
+    nada), con un orden: primero lo que perdio la palabra que menos dice, que es
+    un tamano o la que esta en mas productos; la primera, que suele ser el
+    producto, se cuida mas. "tapas de tarta la salteña" trae
+    las tapas de La Salteña, y no cualquier tapa de tarta."""
+    if len(buscadas) < 2:
+        return {}
+    con_cada = [_con_prefijo(vocabulario, v) for v in buscadas]
+    es_tamano = [any(c.isdigit() for c in min(v)) for v in buscadas]
+
+    def dice(i):
+        # Una palabra que no existe no dice nada: es la primera que sobra.
+        return 0 if not con_cada[i] else 1 if es_tamano[i] else 2 + 1 / len(con_cada[i]) + (1 if i == 0 else 0)
+
+    for afuera in range(1, len(buscadas)):
+        encontradas: dict[str, int] = {}
+        grupos = sorted(itertools.combinations(range(len(buscadas)), afuera), key=lambda g: sum(dice(i) for i in g))
+        for orden, grupo in enumerate(grupos):
+            quedan = [con_cada[i] for i in range(len(buscadas)) if i not in grupo]
+            for clave in set.intersection(*quedan):
+                encontradas.setdefault(clave, orden)
+        if encontradas:
+            return encontradas
+    return {}
 
 
 def con_todas(vocabulario, buscadas: list[set[str]]) -> set:
@@ -555,8 +676,23 @@ def nombra_categoria(indice: dict, consulta: str) -> bool:
 _ULTIMAS_CATEGORIAS = None
 
 
-def buscar(indice: dict, consulta: str, limite: int = 20) -> list[dict]:
+# Con menos resultados que estos se suman los parecidos.
+POCOS_RESULTADOS = 12
+MAXIMO_PARECIDOS = 24
+PALABRAS_QUE_SE_BUSCAN = 8
+
+
+def buscar(indice: dict, consulta: str, limite: int = 20, corregir: bool = False, parecidos: bool = False,
+           para_basicos: bool = False) -> list[dict]:
     """Productos que tienen TODAS las palabras buscadas, en cualquier orden.
+
+    Con corregir, si no hay ninguno se prueba con lo mal escrito corregido. Con
+    parecidos, si hay pocos se suman al final los que tienen casi todas, marcados
+    con "parecido": la pagina los muestra aparte. Anotar lo dictado no usa ninguno
+    de los dos: ahi es mejor decir "No encontramos" que elegir otra cosa.
+
+    Con para_basicos manda el nombre escrito igual, con su "de", y no que empiece
+    con lo buscado: asi los productos por defecto no cambian con el buscador.
 
     Cada palabra buscada tiene que ser el comienzo de una palabra del producto
     (su nombre en cualquier cadena, su marca o su tamaño): "gall" encuentra
@@ -571,7 +707,18 @@ def buscar(indice: dict, consulta: str, limite: int = 20) -> list[dict]:
       4. mas cadenas, y la descripcion mas corta.
     """
     buscadas, claves = _claves_buscadas(indice, consulta)
-    if not claves:
+    vocabulario = _vocabulario(indice)
+    if corregir and len(claves) < POCOS_RESULTADOS:
+        partidas = separadas(vocabulario, buscadas[:PALABRAS_QUE_SE_BUSCAN])
+        con_partidas = con_todas(vocabulario, partidas) if partidas else set()
+        if len(con_partidas) > len(claves):
+            buscadas, claves = partidas, claves | con_partidas
+    if not claves and corregir:
+        arregladas = corregidas(vocabulario, buscadas[:PALABRAS_QUE_SE_BUSCAN])
+        if arregladas:
+            buscadas, claves = arregladas, con_todas(vocabulario, arregladas)
+    casi = casi_todas(vocabulario, buscadas[:PALABRAS_QUE_SE_BUSCAN]) if parecidos and len(claves) < POCOS_RESULTADOS else {}
+    if not claves and not casi:
         return []
 
     def nivel_categoria(p):
@@ -581,14 +728,25 @@ def buscar(indice: dict, consulta: str, limite: int = 20) -> list[dict]:
         tocadas = [w for w in nombradas if any(_variantes(w) & v for v in buscadas)]
         return 2 if not tocadas else 0 if len(tocadas) == len(nombradas) else 1
 
+    unen = [w for w in PALABRA.findall(fonetizar(normalizar(consulta))) if w in _SOLO_UNEN] if para_basicos else []
+
     def orden(p):
         categoria = nivel_categoria(p)
         visible = all(_empieza_alguna(p["_palabras_visibles"], v) for v in buscadas)
         enteras = all(_es_alguna(p["_palabras_visibles"], v) for v in buscadas)
-        return (categoria, not visible, not enteras, -p["cadenas"], len(p["descripcion"]), p["descripcion"])
+        # Lo buscado no es ninguna categoria: antes lo que empieza asi. "manzanas"
+        # ponia una Gatorade de manzana primero.
+        primero = all(_es_alguna(p["_palabras_visibles"], {w}) for w in unen) if para_basicos else categoria < 2 or len(buscadas) > 1 or bool(
+            {fonetizar(normalizar(p["descripcion"].split(" ", 1)[0]))} & set().union(*(_plurales(v) for v in buscadas)))
+        return (categoria, not visible, not enteras, not primero, -p["cadenas"], len(p["descripcion"]), p["descripcion"])
 
-    encontrados = sorted((indice[c] for c in claves), key=orden)
-    return [_resumen(p) for p in encontrados[:limite]]
+    def cuantas_tiene(p):
+        visibles = p["_palabras_visibles"]
+        return (-sum(_empieza_alguna(visibles, v) for v in buscadas), -sum(_es_alguna(visibles, v) for v in buscadas))
+
+    encontrados = [_resumen(p) for p in sorted((indice[c] for c in claves), key=orden)[:limite]]
+    cerca = sorted((c for c in casi if c not in claves), key=lambda c: (casi[c], cuantas_tiene(indice[c]), orden(indice[c])))
+    return encontrados + [{**_resumen(indice[c]), "parecido": True} for c in cerca[: min(MAXIMO_PARECIDOS, max(0, limite - len(encontrados)))]]
 
 
 def detalle(indice: dict, id_producto: str) -> dict | None:
@@ -675,7 +833,7 @@ def basicos(indice: dict) -> list[dict]:
     Una busqueda sin resultados se saltea."""
     resultado = []
     for grupo, nombre, consulta in BASICOS:
-        encontrados = buscar(indice, consulta, limite=1)
+        encontrados = buscar(indice, consulta, limite=1, para_basicos=True)
         if encontrados:
             resultado.append({"grupo": grupo, "nombre": nombre, "producto": encontrados[0]})
     return resultado
@@ -797,7 +955,7 @@ def _tramos_dictados(indice: dict, tramo: str) -> list[str]:
         if actual is None:
             items.append(([palabra], [palabra]))
             continue
-        buscadas = [w for w in actual[1] if normalizar(w) not in _UNIDADES]
+        buscadas = [w for w in actual[1] if normalizar(w) not in _UNIDADES and not _es_tamano(normalizar(w))]
         if not buscadas:
             actual[0].append(palabra)
             actual[1].append(palabra)
@@ -807,8 +965,11 @@ def _tramos_dictados(indice: dict, tramo: str) -> list[str]:
         encuentra = hay_resultados(indice, " ".join(buscadas))
         repetida = clave in {normalizar(w) for w in buscadas}
         dos_categorias = nombra_categoria(indice, " ".join(buscadas)) and nombra_categoria(indice, palabra)
+        # "tapas de tarta": el "de" las une, aunque la tapa diga "PASCUALINA" y la
+        # tarta este en el nombre de otra cadena.
+        unida = normalizar(actual[0][-1]) in {"de", "del", "para", "en", "sin"}
         if (encuentra and not repetida and not dos_categorias
-                and hay_resultados(indice, " ".join(buscadas + [palabra]), enteras=True)):
+                and hay_resultados(indice, " ".join(buscadas + [palabra]), enteras=not unida)):
             actual[0].append(palabra)
             actual[1].append(palabra)
         elif encuentra or hay_resultados(indice, palabra):
@@ -819,9 +980,21 @@ def _tramos_dictados(indice: dict, tramo: str) -> list[str]:
     return [" ".join(p) for p, buscadas in items if buscadas]
 
 
+_FRACCIONES_DICHAS = tuple((re.compile(rf"\b(?:{dicho})\b", re.IGNORECASE), escrito) for dicho, escrito in (
+    (r"(?:un )?kilo y medio", "1,5 kg"),
+    (r"(?:un )?litro y medio", "1,5 l"),
+    (r"medio kilo", "500 g"),
+    (r"(?:un )?cuarto (?:de )?kilo", "250 g"),
+    (r"medio litro", "500 ml"),
+))
+
+
 def frases_dictadas(indice: dict, texto: str) -> list[str]:
     """Los items de un texto dictado, con los mismos topes que el pegado."""
     texto = (texto or "")[:MAXIMO_CARACTERES_PEGADOS]
+    # Antes de cortar: "medio" no es un producto, y "litro y medio" no son dos.
+    for dicho, escrito in _FRACCIONES_DICHAS:
+        texto = dicho.sub(escrito, texto)
     items: list[str] = []
     for tramo in _SEPARADOR_DICTADO.split(texto):
         if tramo and tramo.strip():
@@ -848,6 +1021,10 @@ def interpretar_renglon(renglon: str) -> tuple[str, int]:
     return consulta.strip(" ,.-"), max(1, min(cantidad, MAXIMO_UNIDADES_POR_PRODUCTO))
 
 
+_TAMANO_DICHO = re.compile(
+    r"\b(?:\d+(?:[.,]\d+)?|medio|cuarto)\s*(?:de\s+)?(?:kg|kilos?|g|gr|grs|gramos?|lts?|l|litros?|ml|cc)\b", re.IGNORECASE)
+
+
 def interpretar(indice: dict, texto: str, basicos_resueltos: list[dict], dictado: bool = False) -> list[dict]:
     """Un resultado por renglon: el texto original, la cantidad y hasta
     CANDIDATOS_POR_RENGLON productos, el primero el elegido.
@@ -869,6 +1046,9 @@ def interpretar(indice: dict, texto: str, basicos_resueltos: list[dict], dictado
             for p in buscar(indice, consulta, limite=CANDIDATOS_POR_RENGLON + 1):
                 if all(p["id_producto"] != c["id_producto"] for c in candidatos):
                     candidatos.append(p)
+            if not candidatos and _TAMANO_DICHO.search(consulta):
+                # "un kilo de pan lactal": si no hay de ese tamano, el producto igual.
+                candidatos = buscar(indice, _TAMANO_DICHO.sub(" ", consulta), limite=CANDIDATOS_POR_RENGLON)
         resultado.append({
             "texto": renglon,
             "busqueda": consulta,

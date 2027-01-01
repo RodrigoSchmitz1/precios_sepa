@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { etiquetaFechaPrecio, textoCadenasDeOtroDia } from "./cadenasDeOtroDia";
+import { ausentesDeLaZona, textoDeAusente, etiquetaFechaPrecio, textoCadenasDeOtroDia } from "./cadenasDeOtroDia";
 import { fechaCorta } from "./formato";
 
 describe("fechaCorta", () => {
@@ -53,6 +53,19 @@ describe("textoCadenasDeOtroDia", () => {
       ])
     );
     expect(texto).toBe("Sin Coto y Dia en la comparación. Último precio en SEPA: Coto el 19/12 y Dia el 18/12.");
+  });
+});
+
+describe("ausentesDeLaZona", () => {
+  const d = { fecha_datos: "2026-12-30", cadenas: [], ausentes: [{ cadena: "Coto", ultimo_precio: "2026-12-19" }] };
+  it("solo las que tienen sucursal en la zona", () => {
+    expect(ausentesDeLaZona(d, ["Dia", "Coto"])).toHaveLength(1);
+    expect(ausentesDeLaZona(d, ["Dia"])).toHaveLength(0);
+    expect(ausentesDeLaZona(d, null)).toHaveLength(0);
+    expect(ausentesDeLaZona(null, ["Coto"])).toHaveLength(0);
+  });
+  it("dice desde cuándo", () => {
+    expect(textoDeAusente(d.ausentes[0])).toBe("Coto no publica sus precios desde el 19/12. Cuando vuelva a publicarlos, los ves acá.");
   });
 });
 

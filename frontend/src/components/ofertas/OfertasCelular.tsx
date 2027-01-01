@@ -13,6 +13,7 @@ import FichaDeOferta from "./FichaDeOferta";
 import { useOfertas } from "./useOfertas";
 import { obtenerOfertasDeSucursales, type PedidoDeOfertas } from "../../api/client";
 import { useLista } from "../../contexto/lista";
+import { useAusentesDeLaZona } from "../../contexto/useCadenasAusentes";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
 import { useHoja } from "../../contexto/useHoja";
 import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
@@ -20,6 +21,7 @@ import { useVidriera } from "../../contexto/useVidriera";
 import { useZona } from "../../contexto/zona";
 import type { Oferta, SucursalConOfertas } from "../../types";
 import { aclaracionesDeCompra } from "../../utils/aclaracionesDePromo";
+import { textoDeAusente } from "../../utils/cadenasDeOtroDia";
 import { compraHabitual } from "../../utils/compraHabitual";
 import { formatearNumero, formatearPesos } from "../../utils/formato";
 import { hoyEnArgentina, leerGastos } from "../../utils/gastos";
@@ -153,6 +155,8 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
   const [ultimos, setUltimos] = useState(datos);
   if (datos && datos !== ultimos) setUltimos(datos);
   const supers = useMemo(() => ultimos?.supers ?? [], [ultimos]);
+  const ausentes = useAusentesDeLaZona().filter((a) => !supers.some((s) => slugRubro(s.cadena) === slugRubro(nombreCadena(a.cadena))));
+  const ausente = ausentes.find((a) => slugRubro(nombreCadena(a.cadena)) === superSlug);
   const sucursales = useMemo(() => ultimos?.sucursales ?? [], [ultimos]);
 
   const porCodigo = useMemo(() => new Map(sucursales.map((s) => [s.sucursal, s])), [sucursales]);
@@ -379,7 +383,7 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
   useLayoutEffect(() => {
     const boton = tira.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (boton) setRaya({ x: boton.offsetLeft, ancho: boton.offsetWidth });
-  }, [superSlug, supers, cadenaActual]);
+  }, [superSlug, supers, cadenaActual, ausentes.length]);
 
   const total = datos?.total ?? 0;
   const sinNinguno = !!datos && datos.supers.length === 0;
@@ -402,9 +406,9 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
 
         {supers.length > 0 && (
           <div ref={tira} role="group" aria-label="Supermercados" className="relative flex gap-[22px] overflow-x-auto px-5 [scrollbar-width:none] max-[385px]:gap-4">
-            {[...(conTodos ? [{ cadena: "" }] : []), ...supers].map((s) => {
+            {[...(conTodos ? [{ cadena: "" }] : []), ...supers, ...ausentes.map((a) => ({ cadena: nombreCadena(a.cadena) }))].map((s) => {
               const slug = s.cadena ? slugRubro(s.cadena) : "";
-              const puesto = s.cadena ? s.cadena === cadenaActual : !cadenaActual;
+              const puesto = ausente ? slug === superSlug : s.cadena ? s.cadena === cadenaActual : !cadenaActual;
               return (
                 <button
                   key={s.cadena || "todos"}
@@ -507,7 +511,9 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
 
       {noEsta && (
         <p role="status" className="mx-5 mt-4 text-sm font-semibold text-tinta-media">
-          {enFlojas
+          {ausente
+            ? `${textoDeAusente(ausente)} Mientras, te mostramos las ofertas de los demás.`
+            : enFlojas
             ? `${nombreCadena(enFlojas)} casi no informa ofertas. Te mostramos las demás.`
             : `No encontramos ofertas de ${rubroDesdeSlug(superSlug)} cerca. Te mostramos las demás.`}
         </p>

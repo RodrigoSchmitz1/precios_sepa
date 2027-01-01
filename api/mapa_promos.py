@@ -12,7 +12,7 @@ from collections import Counter
 from functools import lru_cache
 from itertools import groupby, islice, repeat
 
-from mismo_producto import con_todas, nombre_para_mostrar, normalizar, palabras_de_producto, variantes_buscadas
+from mismo_producto import con_todas, corregidas, nombre_para_mostrar, normalizar, palabras_de_producto, variantes_buscadas
 
 CAMPOS_SUCURSAL = (
     "cadena",
@@ -181,7 +181,13 @@ def _posiciones_de(indice: IndiceMapa, busqueda: str) -> list[int]:
     """Las promos que tienen todas las palabras buscadas, de mayor a menor
     descuento. Mismas reglas que Mismo producto: palabras y no pedazos."""
     buscadas = variantes_buscadas(busqueda)
-    return sorted(con_todas(indice.vocabulario, buscadas)) if buscadas else []
+    if not buscadas:
+        return []
+    encontradas = con_todas(indice.vocabulario, buscadas)
+    if not encontradas:
+        arregladas = corregidas(indice.vocabulario, buscadas)
+        encontradas = con_todas(indice.vocabulario, arregladas) if arregladas else set()
+    return sorted(encontradas)
 
 
 def _fila(indice: IndiceMapa, pos: int, sucs: list[int]) -> dict:

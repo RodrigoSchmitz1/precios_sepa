@@ -1684,9 +1684,10 @@ puntos.proveedor_indice = _indice_mismo_producto
 @api.get("/mismo-producto/buscar")
 def buscar_mismo_producto(
     q: str = Query(..., min_length=2, max_length=80, description="Palabras de la descripcion o la marca"),
-    limite: int = Query(20, ge=1, le=50),
+    limite: int = Query(20, ge=1, le=150),
+    parecidos: bool = Query(False, description="Con pocos resultados, sumar los que tienen casi todas las palabras"),
 ):
-    return mismo_producto.buscar(_indice_mismo_producto(), q, limite)
+    return mismo_producto.buscar(_indice_mismo_producto(), q, limite, corregir=True, parecidos=parecidos)
 
 
 class ListaDeProductos(BaseModel):

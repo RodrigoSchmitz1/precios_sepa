@@ -1,10 +1,10 @@
-import { startTransition, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { Fragment, startTransition, useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Plus } from "lucide-react";
 import { buscarProductos, cotizarLista } from "../../api/client";
 import { useLista } from "../../contexto/lista";
 import { useZona } from "../../contexto/zona";
-import type { ItemLista, ProductoComparado, ResultadoLista } from "../../types";
+import type { ItemLista, ProductoComparado } from "../../types";
 import { formatearPesos, tamanoQueFalta } from "../../utils/formato";
 import { gondolaDe, GONDOLAS, type Gondola } from "../../utils/gondolas";
 import { MAXIMO_UNIDADES } from "../../utils/lista";
@@ -19,14 +19,21 @@ import type { Plan } from "./usePlan";
   Buscar, dentro de Mi compra (openspec mi-compra-con-buscar): a pantalla
   completa, con el precio mas bajo de la zona y sumando sin salir.
 */
-type Fila = { item: ItemLista; detalle: string };
+type Fila = { item: ItemLista; detalle: string; parecido?: boolean };
+
+/** Lo que se pide de una vez, y de a cuantos se muestran: cada tanda es una cotizacion. */
+const MAXIMO_RESULTADOS = 150;
+const POR_TANDA = 30;
 
 function filaDe(p: ProductoComparado): Fila {
   return {
     item: { id_producto: p.id_producto, nombre: nombreParaLista(p), cantidad: 1, categoria: p.categoria ?? undefined },
     detalle: tamanoQueFalta(p.descripcion, p.cantidad_normalizada, p.unidad_normalizada) ?? "",
+    parecido: p.parecido,
   };
 }
+
+type Precio = { categoria?: string | null; pais?: number; zona?: { precio: number; cadena: string } };
 
 export default function Buscar({
   texto,
@@ -71,7 +78,7 @@ export default function Buscar({
     if (!buscando) return;
     let cancelado = false;
     const espera = setTimeout(() => {
-      buscarProductos(consulta)
+      buscarProductos(consulta, { limite: MAXIMO_RESULTADOS, parecidos: true })
         .then((productos) => !cancelado && setBusqueda({ consulta, productos }))
         .catch(() => !cancelado && setBusqueda({ consulta, error: true }));
     }, 300);
@@ -84,37 +91,56 @@ export default function Buscar({
   const vigente = buscando && busqueda?.consulta === consulta ? busqueda : null;
   const filas = buscando ? (vigente?.productos ?? []).map(filaDe) : sugeridos.map((item): Fila => ({ item, detalle: "" }));
 
-  // El precio mas bajo de la zona de lo que se ve: una cotizacion de a una unidad.
-  const clave = filas.length > 0 ? JSON.stringify([filas.slice(0, 50).map((f) => f.item.id_producto), zona?.cadenas ?? []]) : "";
-  const [precios, setPrecios] = useState<{ clave: string; r: ResultadoLista } | null>(null);
+  const [precios, setPrecios] = useState<{ zona: string; porId: Map<string, Precio> }>({ zona: "", porId: new Map() });
+  const categoria = (f: Fila) => f.item.categoria ?? precios.porId.get(f.item.id_producto)?.categoria;
+  const gondolas = GONDOLAS.filter((g) => filas.some((f) => gondolaDe(categoria(f)) === g));
+  const activa = gondola && gondolas.includes(gondola) ? gondola : null;
+  const todas = activa ? filas.filter((f) => gondolaDe(categoria(f)) === activa) : filas;
+  const vistaClave = `${consulta}|${activa ?? ""}`;
+  const [tandas, setTandas] = useState({ clave: "", cuantas: 1 });
+  const cuantas = tandas.clave === vistaClave ? tandas.cuantas : 1;
+  const visibles = todas.slice(0, cuantas * POR_TANDA);
+  const verMas = useCallback(() => setTandas({ clave: vistaClave, cuantas: cuantas + 1 }), [vistaClave, cuantas]);
+
+  // El precio mas bajo de la zona de lo que se ve: una cotizacion de a una unidad por tanda.
+  const tanda = visibles.slice((cuantas - 1) * POR_TANDA);
+  const clave = tanda.length > 0 ? JSON.stringify([tanda.map((f) => f.item.id_producto), zona?.cadenas ?? []]) : "";
+  const zonaClave = JSON.stringify(zona?.cadenas ?? []);
   useEffect(() => {
     if (!clave) return;
     let cancelado = false;
     const [ids, cadenas] = JSON.parse(clave) as [string[], string[]];
     cotizarLista(ids.map((id_producto) => ({ id_producto, cantidad: 1 })), cadenas)
-      .then((r) => !cancelado && startTransition(() => setPrecios({ clave, r })))
+      .then((r) => {
+        if (cancelado) return;
+        const porId = new Map(r.productos.map((p) => [p.id_producto, p]));
+        const nuevos = ids.map((id): [string, Precio] => [id, { pais: porId.get(id)?.precio_mas_bajo, zona: r.zona?.mas_barato[id], categoria: porId.get(id)?.categoria }]);
+        startTransition(() => setPrecios((antes) => ({ zona: JSON.stringify(cadenas), porId: new Map([...(antes.zona === JSON.stringify(cadenas) ? antes.porId : []), ...nuevos]) })));
+      })
       .catch(() => undefined);
     return () => {
       cancelado = true;
     };
   }, [clave]);
-  const r = precios?.clave === clave ? precios.r : null;
-  const porId = new Map((r?.productos ?? []).map((p) => [p.id_producto, p]));
-
-  const categoria = (f: Fila) => f.item.categoria ?? porId.get(f.item.id_producto)?.categoria;
-  const gondolas = GONDOLAS.filter((g) => filas.some((f) => gondolaDe(categoria(f)) === g));
-  const activa = gondola && gondolas.includes(gondola) ? gondola : null;
-  const visibles = activa ? filas.filter((f) => gondolaDe(categoria(f)) === activa) : filas;
 
   const textoPrecio = (id: string) => {
-    if (!r) return "";
-    if (zona) {
-      const barato = r.zona?.mas_barato[id];
-      return barato ? `${formatearPesos(barato.precio)} en ${barato.cadena}` : "Sin precio cerca";
-    }
-    const p = porId.get(id);
-    return p ? `desde ${formatearPesos(p.precio_mas_bajo)}` : "";
+    const p = precios.zona === zonaClave ? precios.porId.get(id) : undefined;
+    if (!p) return "";
+    if (zona) return p.zona ? `${formatearPesos(p.zona.precio)} en ${p.zona.cadena}` : "Sin precio cerca";
+    return p.pais !== undefined ? `desde ${formatearPesos(p.pais)}` : "";
   };
+
+  // Al llegar al final aparece la tanda que sigue; el boton queda para quien no desliza.
+  const final = useRef<HTMLButtonElement>(null);
+  const hayMas = visibles.length < todas.length;
+  useEffect(() => {
+    const boton = final.current;
+    if (!hayMas || !boton || typeof IntersectionObserver !== "function") return;
+    const mira = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && verMas(), { rootMargin: "300px" });
+    mira.observe(boton);
+    return () => mira.disconnect();
+  }, [hayMas, verMas]);
+  const primerParecido = visibles.find((f) => f.parecido)?.item.id_producto;
 
   const anotar = async () => {
     if (await onAnotar(texto)) onVolver();
@@ -186,10 +212,14 @@ export default function Buscar({
           <p className="py-6 font-semibold text-tinta-media">No encontramos eso. Probá con la marca o una palabra más corta.</p>
         )}
         <ul>
-          {visibles.map(({ item, detalle }) => {
+          {visibles.map(({ item, detalle }, i) => {
             const enLista = lista.find((i) => i.id_producto === item.id_producto);
             return (
-              <li key={item.id_producto} className="ren">
+              <Fragment key={item.id_producto}>
+              {item.id_producto === primerParecido && (
+                <li className="pt-5 pb-1 font-extrabold">{i === 0 ? "No hay uno igual. Lo más parecido:" : "Parecidos"}</li>
+              )}
+              <li className="ren">
                 <button type="button" className="prod" onClick={() => onFicha(item.id_producto)}>
                   <span className="mini" aria-hidden="true">
                     <FotoProducto idProducto={item.id_producto} tam={52} />
@@ -212,9 +242,15 @@ export default function Buscar({
                   {enLista ? enLista.cantidad : <Icono de={Plus} />}
                 </button>
               </li>
+              </Fragment>
             );
           })}
         </ul>
+        {hayMas && (
+          <button ref={final} type="button" className="boton suave mt-3" onClick={verMas}>
+            Ver más
+          </button>
+        )}
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-linea px-5 pt-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] font-bold leading-tight">
         <span className="min-w-0">

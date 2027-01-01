@@ -22,7 +22,8 @@ import Icono from "./Icono";
 */
 
 const SUGERIDOS = 8;
-const DE_LA_BUSQUEDA = 12;
+// Hasta 50 entran en una cotizacion.
+const DE_LA_BUSQUEDA = 40;
 const ESPERA_AL_ESCRIBIR_MS = 300;
 
 type Buscado = { consulta: string; ids?: string[]; error?: boolean };
@@ -93,7 +94,7 @@ export default function CambiarProducto({
     if (!buscando) return;
     let cancelado = false;
     const espera = setTimeout(() => {
-      buscarProductos(consulta)
+      buscarProductos(consulta, { limite: DE_LA_BUSQUEDA + 1, parecidos: true })
         .then((r) => !cancelado && setBuscado({ consulta, ids: r.map((p) => p.id_producto).filter((id) => id !== item.id_producto).slice(0, DE_LA_BUSQUEDA) }))
         .catch(() => !cancelado && setBuscado({ consulta, error: true }));
     }, ESPERA_AL_ESCRIBIR_MS);

@@ -4,10 +4,12 @@ import { useLista } from "../../contexto/lista";
 import { useZona } from "../../contexto/zona";
 import { useCadenasTiendaOnline } from "../../contexto/useCadenasTiendaOnline";
 import { usePromosBancarias } from "../../contexto/usePromosBancarias";
+import { useAusentesDeLaZona } from "../../contexto/useCadenasAusentes";
 import { useTopeRestante } from "../../contexto/useTopeRestante";
 import type { PromosDeLista, TotalCadenaLista } from "../../types";
-import { fechaEnPalabras, formatearPesos } from "../../utils/formato";
+import { fechaCorta, fechaEnPalabras, formatearPesos } from "../../utils/formato";
 import { hoyEnArgentina } from "../../utils/gastos";
+import { nombreCadena } from "../../utils/nombres";
 import { TEXTO_TIENDA_ONLINE } from "../../utils/origenPrecio";
 import { conCadenasDePantalla, diaDeLaSemana, opcionesDelDia, promosDelDia } from "../../utils/promosBancarias";
 import { lineaPromosDeLista } from "../../utils/promosDeLista";
@@ -28,6 +30,7 @@ export default function DondeComprar({ plan, onCerrar }: { plan: Plan; onCerrar:
   const { lista } = useLista();
   const [enDos, setEnDos] = useState(Boolean(plan.dos));
   const tiendaOnline = useCadenasTiendaOnline();
+  const ausentes = useAusentesDeLaZona();
   const porId = new Map(lista.map((i) => [i.id_producto, i]));
   const orden = plan.cifra?.orden ?? [];
   const conviene = orden[0];
@@ -75,6 +78,14 @@ export default function DondeComprar({ plan, onCerrar }: { plan: Plan; onCerrar:
                 </button>
               );
             })}
+            {ausentes.map((a) => (
+              <div key={a.cadena} className="tira text-tinta-media">
+                <span>
+                  {nombreCadena(a.cadena)}
+                  <small>No publica sus precios desde el {fechaCorta(a.ultimo_precio)}</small>
+                </span>
+              </div>
+            ))}
           </>
         ) : (
           <>

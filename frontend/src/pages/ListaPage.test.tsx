@@ -35,6 +35,7 @@ vi.mock("../api/client", () => ({
   cotizarLista: vi.fn(),
   interpretarLista: vi.fn(),
   obtenerBasicos: vi.fn(),
+  obtenerCadenasDeOtroDia: vi.fn(() => Promise.resolve({ fecha_datos: "2026-11-26", cadenas: [], ausentes: [{ cadena: "Coto", ultimo_precio: "2026-11-15" }] })),
   obtenerProducto: vi.fn(),
   obtenerSugeridos: vi.fn(() => Promise.resolve({})),
   obtenerPromosBancarias: vi.fn(),
@@ -463,7 +464,38 @@ describe("compartir", () => {
   });
 });
 
+describe("un súper que no publica sus precios", () => {
+  it("si está en la zona se lo nombra y dice desde cuándo; si no, no", async () => {
+    guardar([YERBA]);
+    await mostrar("/lista", { ...PALERMO, cadenas: [...PALERMO.cadenas, "Coto"] });
+    await tocar("Te conviene Día");
+    expect(texto()).toContain("CotoNo publica sus precios desde el 15/11");
+  });
+
+  it("fuera de la zona no aparece", async () => {
+    guardar([YERBA]);
+    await mostrar();
+    await tocar("Te conviene Día");
+    expect(texto()).not.toContain("Coto");
+  });
+});
+
 describe("buscar", () => {
+  it("muestra de a 30 y «Ver más» trae el resto; los parecidos van aparte", async () => {
+    vi.mocked(buscarProductos).mockResolvedValue([
+      ...Array.from({ length: 34 }, (_, i) => producto(`a${i}`, `TAPA ${i}`)),
+      { ...producto("p", "TAPA PARECIDA"), parecido: true },
+    ]);
+    await mostrar("/lista?buscar=tapas");
+    await esperar();
+    expect(document.querySelectorAll(".ren")).toHaveLength(30);
+    expect(texto()).not.toContain("Parecidos");
+    await tocar("Ver más");
+    expect(document.querySelectorAll(".ren")).toHaveLength(35);
+    expect(texto()).toContain("Parecidos");
+    expect(boton("Ver más")).toBeUndefined();
+  });
+
   it("lo de atrás queda fuera del teclado y del lector, y vuelve al cerrar", async () => {
     await mostrar("/lista?buscar=");
     const app = document.getElementById("root")!;

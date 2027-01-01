@@ -3878,3 +3878,20 @@ precios por súper quedan debajo.
   ofrecía acondicionadores y protectores diarios. La categoría queda para lo que se sumó sin pedirlo.
 - Si se buscó y lo elegido es de otra categoría, lo pedido pasa a ser lo buscado: si no, la
   Sprite quedaba bajo el rótulo "Spray".
+
+## 2027-01-01 — El buscador entiende cómo busca la gente, y Coto se ve aunque no publique
+
+Uso real, parado en un Coto: "tapas de empanada la salteña" daba cero y el súper no estaba en
+ninguna fila.
+
+- El buscador exigía cada palabra, hasta el "de" que la etiqueta no dice. Ahora las que solo unen
+  no se exigen, una letra de más o de menos se perdona, "cocacola" se separa y "dentífrico" es
+  crema dental. Si hay pocos, al final van los que tienen casi todas las palabras, con título propio.
+- La pantalla pedía 20 y cortaba ahí. Ahora pide hasta 150 y muestra de a 30, que es también de a
+  cuánto cotiza. El resto de los usos sigue con 20.
+- Dictar y pegar una lista NO usan parecidos ni correcciones: ahí se elige solo, y es mejor decir
+  "no encontramos" que anotar otra cosa. "Medio kilo de queso" dictado ya no se parte en dos.
+- Los productos por defecto del dictado se compararon antes y después sobre los precios del 30/12:
+  cambia uno de la lista (jabón en polvo).
+- Un súper de la zona que dejó de publicar aparece igual, al final de las filas y en "¿Dónde la
+  comprás?", diciendo desde cuándo. No se muestran sus precios viejos: el tope sigue en 7 días.

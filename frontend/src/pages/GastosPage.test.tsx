@@ -65,6 +65,13 @@ const texto = (el: Element) => (el.textContent ?? "").replace(/\u00a0/g, " ");
 let contenedor: HTMLDivElement;
 let raiz: Root;
 
+// Un dia fijo: el mes dice el anio cuando no es el de hoy, y estas pruebas son de 2026.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-29T15:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
+
 beforeEach(() => {
   window.localStorage.clear();
   // La hoja se dibuja fuera de la raiz: las consultas miran todo el documento.

@@ -1,4 +1,5 @@
 import { fechaCorta } from "./formato";
+import { nombreCadena } from "./nombres";
 import { listarConY } from "./texto";
 
 /*
@@ -19,6 +20,17 @@ export type CadenasDeOtroDia = {
   cadenas: CadenaDeOtroDia[];
   ausentes?: CadenaAusente[];
 };
+
+/** Las ausentes que tienen sucursal en la zona. Sin zona, ninguna. */
+export function ausentesDeLaZona(datos: CadenasDeOtroDia | null | undefined, cadenas: string[] | null): CadenaAusente[] {
+  const enZona = new Set((cadenas ?? []).map(nombreCadena));
+  return (datos?.ausentes ?? []).filter((a) => enZona.has(nombreCadena(a.cadena)));
+}
+
+/** Parado en un Coto, no encontrarlo sin explicacion parece una falla (uso real, 2027-01-01). */
+export function textoDeAusente(a: CadenaAusente): string {
+  return `${nombreCadena(a.cadena)} no publica sus precios desde el ${fechaCorta(a.ultimo_precio)}. Cuando vuelva a publicarlos, los ves acá.`;
+}
 
 /** El texto del aviso, o null si ninguna cadena quedo afuera. */
 export function textoCadenasDeOtroDia(datos: CadenasDeOtroDia | null | undefined): string | null {
