@@ -3,15 +3,15 @@
   barra del celular (los mismos botones) y la hoja "Mas" leen de aca (openspec
   mis-gastos-y-barra-nueva).
 
-  La barra del celular (openspec terminar-la-compra): Inicio, Gastos, Mi compra
-  en el centro, Fitness y Escanear. Sin lectura de fotos el ultimo lugar es
-  Tarjetas; con Comunidad visible, Comunidad, y escanear queda en Gastos.
+  La barra del celular (2027-01-01): Inicio, Mi compra, Ticket en el centro,
+  Gastos y Fitness. Tarjetas esta solo adentro de Gastos, como su otra pestaña.
+  Comunidad, cuando este visible, se abre desde "Mas".
   Buscar vive adentro de Mi compra (openspec mi-compra-con-buscar). Ver
   docs/DECISIONES.md.
 */
 
 import {
-  CalendarDays, ChartColumn, CreditCard, Handshake, House, Info, Lock, Salad, ScanLine, ShoppingCart, Tag, Wallet,
+  CalendarDays, ChartColumn, Handshake, House, Info, Lock, ReceiptText, Salad, ShoppingCart, Tag, Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -23,16 +23,13 @@ const FITNESS: Seccion = { ruta: "/fitness", nombre: "Fitness", corto: "Fitness"
 const MI_COMPRA: Seccion = { ruta: "/lista", nombre: "Mi compra", corto: "Mi compra", icono: ShoppingCart };
 const COMUNIDAD: Seccion = { ruta: "/comunidad", nombre: "Comunidad", corto: "Comunidad", icono: Handshake };
 
-/** Adonde lleva "Escanear": cargar un gasto en Mis gastos. */
+/** Adonde lleva "Ticket": cargar un gasto en Mis gastos. */
 export const RUTA_CARGAR_TICKET = "/gastos?cargar=1";
 
-const ESCANEAR: Seccion = { ruta: RUTA_CARGAR_TICKET, nombre: "Escanear", corto: "Escanear", icono: ScanLine };
-const TARJETAS: Seccion = { ruta: "/tarjeta", nombre: "Tarjetas", corto: "Tarjetas", icono: CreditCard };
+const TICKET: Seccion = { ruta: RUTA_CARGAR_TICKET, nombre: "Ticket", corto: "Ticket", icono: ReceiptText };
 
-/** La barra de abajo y el menu de la computadora: el tercero, al centro, es Mi compra. */
-export function barraCelular(conComunidad: boolean, conFotos: boolean): Seccion[] {
-  return [INICIO, GASTOS, MI_COMPRA, FITNESS, conComunidad ? COMUNIDAD : conFotos ? ESCANEAR : TARJETAS];
-}
+/** La barra de abajo y el menu de la computadora: el tercero, al centro, es Ticket. */
+export const BARRA: Seccion[] = [INICIO, MI_COMPRA, TICKET, GASTOS, FITNESS];
 
 /*
   Pantallas que se abren desde una seccion de la barra y la dejan marcada:
@@ -43,25 +40,23 @@ const PARTE_DE: Record<string, string> = { "/ofertas": "/", "/tarjeta": "/gastos
 /** Las direcciones que en el celular muestran la pantalla de Ofertas. */
 export const esOfertas = (pathname: string): boolean => pathname === "/ofertas" || pathname.startsWith("/promos/");
 
-/** Si la pantalla abierta es parte de `ruta` y no tiene un lugar propio en la barra. */
-export const esParteDe = (pathname: string, ruta: string, barra: Seccion[] = []): boolean =>
-  (PARTE_DE[pathname.startsWith("/promos/") ? "/ofertas" : pathname] ?? (pathname.startsWith("/especial/") ? "/gastos" : undefined)) === ruta &&
-  !barra.some((s) => s.ruta === pathname);
+/** Si la pantalla abierta es parte de `ruta`. */
+export const esParteDe = (pathname: string, ruta: string): boolean =>
+  (PARTE_DE[pathname.startsWith("/promos/") ? "/ofertas" : pathname] ?? (pathname.startsWith("/especial/") ? "/gastos" : undefined)) === ruta;
 
 /** Lo que abre "Mas" en el celular. */
-export function menuMas(): Seccion[] {
+export function menuMas(conComunidad: boolean): Seccion[] {
   return [
     { ruta: "/mes", nombre: "Tu mes", corto: "Tu mes", icono: CalendarDays },
-    TARJETAS,
+    ...(conComunidad ? [COMUNIDAD] : []),
     { ruta: "/quien-gana", nombre: "Más barato", corto: "Barato", icono: Tag },
     { ruta: "/inflacion", nombre: "Inflación", corto: "Inflación", icono: ChartColumn },
     { ruta: "/como-se-calcula", nombre: "Cómo se calcula", corto: "Cómo se calcula", icono: Info },
     { ruta: "/privacidad", nombre: "Privacidad", corto: "Privacidad", icono: Lock },
   ];
 }
-export const MENU_MAS = menuMas();
 
-/** "Mas" queda marcado cuando la pagina abierta es una de las suyas. Tarjetas no: ahi se marca Gastos. */
+/** "Mas" queda marcado cuando la pagina abierta es una de las suyas. */
 export function rutaDeMas(pathname: string): boolean {
-  return MENU_MAS.some((s) => s.ruta !== "/tarjeta" && (pathname === s.ruta || pathname.startsWith(s.ruta + "/")));
+  return menuMas(true).some((s) => pathname === s.ruta || pathname.startsWith(s.ruta + "/"));
 }

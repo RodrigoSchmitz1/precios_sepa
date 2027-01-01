@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import Titular from "../components/Titular";
 import { COMUNIDAD_VISIBLE } from "../utils/comunidad";
 import { CONTACTO } from "../utils/contacto";
 import { estadoDePuntos } from "../api/puntos";
+import { activarPrueba } from "../api/cuentas";
 import { useCuenta } from "../contexto/cuenta";
 import { consultarActivos } from "../utils/especial";
 import { useEstadoDeAvisos } from "../contexto/useAvisoDePromo";
@@ -217,6 +218,14 @@ function PrivacidadPage() {
       vigente = false;
     };
   }, []);
+  // Cinco toques en el titulo de la cuenta ofrecen la prueba en este telefono (ver activarPrueba).
+  const toques = useRef(0);
+  const tocarTitulo = () => {
+    toques.current += 1;
+    if (toques.current !== 5) return;
+    activarPrueba();
+    window.location.assign("/gastos#cuenta");
+  };
   const { hash } = useLocation();
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: "start" });
@@ -230,7 +239,9 @@ function PrivacidadPage() {
       <div className="space-y-6">
         {secciones(activo === true, !especiales, puntos, avisos?.activo === true).map((s) => (
           <section key={s.titulo} id={s.id} className="tarjeta p-5 sm:p-6 scroll-mt-24">
-            <h2 className="text-lg font-bold text-tinta mb-2">{s.titulo}</h2>
+            <h2 className="text-lg font-bold text-tinta mb-2 touch-manipulation" onClick={s.id === "cuenta" && activo === false ? tocarTitulo : undefined}>
+              {s.titulo}
+            </h2>
             <div className="space-y-2 text-base text-tinta-media leading-relaxed">
               {s.parrafos.map((p, i) => (
                 <p key={i}>{p}</p>

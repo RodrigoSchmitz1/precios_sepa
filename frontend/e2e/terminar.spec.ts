@@ -80,8 +80,8 @@ async function vozFalsa(page: Page, negada: boolean) {
 }
 
 async function mantenerApretado(page: Page) {
-  const centro = page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: /^Mi compra/ })
-  const caja = (await centro.boundingBox())!
+  const compra = page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: /^Mi compra/ })
+  const caja = (await compra.boundingBox())!
   await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2)
   await page.mouse.down()
   await page.waitForTimeout(700)
@@ -89,7 +89,7 @@ async function mantenerApretado(page: Page) {
 }
 
 for (const negada of [false, true]) {
-  test(`mantener apretado el centro dicta sin irse de la pantalla${negada ? "; con el permiso negado lo dice" : ""}`, async ({ page }) => {
+  test(`mantener apretado Mi compra dicta sin irse de la pantalla${negada ? "; con el permiso negado lo dice" : ""}`, async ({ page }) => {
     await vozFalsa(page, negada)
     await page.goto("/gastos")
     await mantenerApretado(page)

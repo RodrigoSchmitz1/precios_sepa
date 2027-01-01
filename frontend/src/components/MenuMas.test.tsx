@@ -4,10 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContextoCuenta, CUENTA_APAGADA, type EstadoDeLaCuenta } from "../contexto/cuenta";
-import TarjetaPage from "../pages/TarjetaPage";
 import TuMesPage from "../pages/TuMesPage";
 import { gastoAMano, guardarGastos } from "../utils/gastos";
-import { CLAVE_TARJETA } from "../utils/tarjetaCredito";
 import BotonMas from "./MenuMas";
 
 /* El menu "Mas" (openspec tu-mes-con-calendario). Hoy es viernes 25 de diciembre de 2026. */
@@ -88,13 +86,6 @@ const todoCargado = () => {
   guardarGastos([
     { ...gastoAMano("Coto", "2026-12-18", 100000, 1), pago: { entidad: "Galicia", tipo: "descuento" as const, porcentaje: 20, ahorro: 41850 } },
   ]);
-  window.localStorage.setItem(
-    CLAVE_TARJETA,
-    JSON.stringify({
-      tarjetas: [{ id: "v", nombre: "Visa", cierre: 28 }],
-      consumos: [{ id: "c", tarjeta: "v", fecha: "2026-12-10", comercio: "Tienda", moneda: "ARS", total: 148000, cuotas: 1, primera_cuota: "2027-01", creado: 1, actualizado: 1 }],
-    }),
-  );
 };
 
 describe("el menú Más", () => {
@@ -104,7 +95,7 @@ describe("el menú Más", () => {
     await montar(<BotonMas />, CON_CUENTAS);
     const texto = await abrir();
     expect(texto).toContain("Tu mesAhorraste$ 41.850");
-    expect(texto).toContain("TarjetasVisa cierra el lunes$ 148.000");
+    expect(texto).not.toContain("Tarjetas");
     expect(texto).toContain("Tu hogarSMCon Sofía y Martín");
     expect(bloqueHogar().getAttribute("href")).toBe("/gastos/hogar");
     expect(texto).toContain("Más baratoLa marca que menos sale de cada cosa");
@@ -131,7 +122,6 @@ describe("el menú Más", () => {
     await montar(<BotonMas />, { ...CON_CUENTAS, cuenta: null });
     const texto = await abrir();
     expect(texto).toContain("Mirá cuánto ahorrás con cada ticket");
-    expect(texto).toContain("Sumá la tuya");
     expect(texto).toContain("Compartí la compra y los gastos");
     expect(texto).not.toContain("$ 0");
   });
@@ -153,17 +143,14 @@ describe("el menú Más", () => {
     expect(cuenta.getAttribute("href")).toBe("/gastos#cuenta");
   });
 
-  it("dice lo mismo que Tu mes y que Tarjetas", async () => {
+  it("dice lo mismo que Tu mes", async () => {
     todoCargado();
     await montar(<BotonMas />);
     await abrir();
-    const [ahorro, monto] = ["$ 41.850", "$ 148.000"];
+    const ahorro = "$ 41.850";
     expect(limpio(hoja()!.textContent)).toContain(ahorro);
-    expect(limpio(hoja()!.textContent)).toContain(monto);
     await montar(<TuMesPage />);
     expect(limpio(document.querySelector('[aria-label="Lo que ahorraste"]')!.textContent)).toContain(ahorro);
-    await montar(<TarjetaPage />);
-    expect(limpio(contenedor.textContent)).toContain(monto);
   });
 
   it.each([

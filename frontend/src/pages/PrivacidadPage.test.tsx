@@ -156,6 +156,25 @@ it("con Comunidad apagada dice que todavía no está activa", async () => {
   vi.doUnmock("../utils/comunidad");
 });
 
+it("cinco toques en el título de la cuenta ofrecen la prueba en este teléfono, sin salir del ícono", () => {
+  window.localStorage.clear();
+  const ir = vi.fn();
+  vi.stubGlobal("location", { ...window.location, hash: "", assign: ir });
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  document.body.appendChild(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const titulo = contenedor.querySelector<HTMLElement>("#cuenta h2")!;
+  act(() => { for (let i = 0; i < 4; i++) titulo.click(); });
+  expect(ir).not.toHaveBeenCalled();
+  act(() => titulo.click());
+  expect(ir).toHaveBeenCalledWith("/gastos#cuenta");
+  expect(Object.keys(window.localStorage)).toHaveLength(1);
+  act(() => raiz.unmount());
+  contenedor.remove();
+  vi.unstubAllGlobals();
+});
+
 it("dice qué se guarda del aviso de promo bancaria y que todavía no está activo (openspec aviso-de-promo-bancaria)", () => {
   const contenedor = document.createElement("div");
   const raiz = createRoot(contenedor);

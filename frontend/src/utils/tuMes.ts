@@ -320,16 +320,6 @@ export function detalleDelRenglon(r: Renglon, hoy: string): string | undefined {
   return r.detalle ? `${repite}. ${r.detalle}` : repite;
 }
 
-/** El proximo cierre o vencimiento de cualquier tarjeta, para el menu. */
-export function proximoDeTarjetas(d: DatosDeTarjetas, hoy: string): Evento | null {
-  // Dos meses alcanzan: toda tarjeta cierra una vez por mes.
-  for (let i = 0; i < 62 && d.tarjetas.length > 0; i++) {
-    const [evento] = tarjetasDeLaFecha(d, sumarDias(hoy, i));
-    if (evento) return evento;
-  }
-  return null;
-}
-
 /* --- Mes completo -------------------------------------------------------- */
 
 export function leerSemanasCompletas(): string[] {
