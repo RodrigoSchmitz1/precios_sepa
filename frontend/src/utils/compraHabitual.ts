@@ -100,11 +100,17 @@ export function haceCuanto(dias: number): string {
   return `hace ${Math.round(dias / 30)} meses`;
 }
 
-/** Con menos productos reconocidos no se ofrece repetir. */
+/** De un ticket leido, con menos reconocidos no se ofrece repetir: seria un pedazo de la compra. */
 export const MINIMO_PARA_REPETIR = 5;
+/** Las hechas desde la app traen todo lo que se llevo: alcanza con dos. */
+const MINIMO_COMPLETA = 2;
 
 /** Los productos de la ultima compra de super con suficientes reconocidos, o null. */
 export function ultimaCompra(gastos: Gasto[]): { id_producto: string; descripcion: string; cantidad: number }[] | null {
+  return ultimaConFecha(gastos)?.items ?? null;
+}
+
+export function ultimaConFecha(gastos: Gasto[]): { fecha: string; items: { id_producto: string; descripcion: string; cantidad: number }[] } | null {
   const orden = [...gastos].filter((g) => esDelSuper(g) && conProductos(g)).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado ?? 0) - (a.creado ?? 0));
   for (const g of orden) {
     const porId = new Map<string, { id_producto: string; descripcion: string; cantidad: number }>();
@@ -114,7 +120,7 @@ export function ultimaCompra(gastos: Gasto[]): { id_producto: string; descripcio
       p.cantidad += Math.max(1, Math.round(l.cantidad));
       porId.set(l.id_producto, p);
     }
-    if (porId.size >= MINIMO_PARA_REPETIR) return [...porId.values()];
+    if (porId.size >= (g.origen === "foto" ? MINIMO_PARA_REPETIR : MINIMO_COMPLETA)) return { fecha: g.fecha, items: [...porId.values()] };
   }
   return null;
 }

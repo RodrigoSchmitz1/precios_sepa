@@ -3,6 +3,7 @@ import { Camera } from "lucide-react";
 import Icono from "../Icono";
 import { leerTablaDelEnvase } from "../../api/client";
 import { achicarFoto } from "../../utils/fotos";
+import { confirmarMayor, esMayor } from "../../utils/mayorDeEdad";
 import type { TablaNutricional, UmbralesTabla } from "../../types";
 import { aCada100, leerDecimal, validarTabla } from "../../utils/comidas";
 import { nuevoId, type ProductoPropio } from "../../utils/comidasGuardadas";
@@ -123,6 +124,7 @@ export default function FormularioProducto({ umbrales, inicial, onGuardar, onCan
     onGuardar({ id: nuevoId(), nombre: nombre.trim(), codigo: codigoValido(codigo) ?? undefined, tabla: cada100 });
   };
 
+  const mayor = esMayor();
   return (
     <form onSubmit={guardar} noValidate aria-label="Cargar un producto" aria-busy={leyendo} className="space-y-3">
       <p className="text-sm font-bold text-tinta">Copiá la tabla del envase</p>
@@ -138,7 +140,10 @@ export default function FormularioProducto({ umbrales, inicial, onGuardar, onCan
       <button
         type="button"
         disabled={leyendo}
-        onClick={() => entrada.current?.click()}
+        onClick={() => {
+          confirmarMayor();
+          entrada.current?.click();
+        }}
         className="w-full rounded-xl border border-linea-fuerte text-sm font-bold text-tinta px-4 py-2.5 min-h-11 disabled:opacity-60"
       >
         {leyendo ? (
@@ -146,10 +151,11 @@ export default function FormularioProducto({ umbrales, inicial, onGuardar, onCan
         ) : (
           <span className="inline-flex items-center gap-2">
             <Icono de={Camera} tam={20} />
-            Sacar foto de la tabla
+            {mayor ? "Sacar foto de la tabla" : "Soy mayor de 18: sacar foto de la tabla"}
           </span>
         )}
       </button>
+      <p className="text-xs text-tinta-suave">La foto la lee Google. Changuito no la guarda; Google puede conservarla hasta 55 días.</p>
       {aviso && (
         <p role="status" className="text-sm text-tinta-suave">
           {aviso}

@@ -59,7 +59,9 @@ describe("Repetir la última compra", () => {
   });
 
   it("sin ninguna así, no hay nada para repetir", () => {
-    expect(ultimaCompra([gasto("2026-11-20", ["1", "2"])])).toBeNull();
+    expect(ultimaCompra([{ ...gasto("2026-11-20", ["1", "2"]), origen: "foto" }])).toBeNull();
+    expect(ultimaCompra([{ ...gasto("2026-11-20", ["1", "2"]), origen: "mano" }])).toHaveLength(2);
+    expect(ultimaCompra([{ ...gasto("2026-11-20", ["1"]), origen: "mano" }])).toBeNull();
   });
 });
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ContextoLista, type EstadoLista } from "../contexto/lista";
 import { olvidarEleccion } from "../utils/compraElegida";
 import { limpiarLoViejo } from "../utils/limpiezaVieja";
+import { recordarCompra } from "../utils/ultimaLista";
 import { agregarALista, cambiarEnLista, CLAVE_LISTA, devolverSacados, guardarLista, leerLista, MAXIMO_PRODUCTOS, sacarTachados, sumarListas, tacharEnLista } from "../utils/lista";
 import { conOrden, EVENTO_LISTA_LOCAL, EVENTO_LISTA_REMOTA, leerCuenta, marcarPendientes, pendientesDeLista } from "../utils/sincronizar";
 import type { ItemLista } from "../types";
@@ -111,7 +112,15 @@ function ProveedorLista({ children }: { children: ReactNode }) {
   const tachar = useCallback((idProducto: string) => cambiar((previa) => tacharEnLista(previa, idProducto)), [cambiar]);
   const terminarCompra = useCallback(
     (alDeshacer?: () => void) => {
-      setParaDeshacer({ de: "compra", lista: listaActual.current, ademas: alDeshacer });
+      const olvidarCompra = recordarCompra(listaActual.current);
+      setParaDeshacer({
+        de: "compra",
+        lista: listaActual.current,
+        ademas: () => {
+          olvidarCompra();
+          alDeshacer?.();
+        },
+      });
       olvidarEleccion();
       cambiar(sacarTachados);
     },

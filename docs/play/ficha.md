@@ -28,6 +28,15 @@ ejemplo, el hogar compartido, que necesita cuenta).
 - Contacto: el mismo mail que figura en la página de privacidad.
 - Ícono de 512 px: `frontend/public/icon-512.png`.
 
+## Público
+
+- Público objetivo: 18 años o más. Los términos de la API de Gemini no permiten
+  usarla en una app "dirigida a menores de 18 o que es probable que usen"
+  (ai.google.dev/gemini-api/terms, vigentes desde el 23/3/2026). La app lo
+  confirma la primera vez que se manda una foto o un texto.
+- Retención: 55 días (ai.google.dev/gemini-api/docs/usage-policies). Vale para
+  la API paga; con la gratis Google además puede usar lo que se manda.
+
 ## Seguridad de los datos (formulario, borrador)
 
 Revisar contra lo que esté encendido el día de publicar.
@@ -35,8 +44,9 @@ Revisar contra lo que esté encendido el día de publicar.
 | Dato | Se junta | Para qué |
 |---|---|---|
 | Ubicación | No sale del teléfono como posición exacta: se usa para elegir la zona. Confirmar qué manda la API de promos. | Zona |
-| Fotos de tickets | Solo si la lectura está encendida: se mandan a Google Gemini y no se guardan | Cargar el gasto |
-| Foto de la tabla | Solo si la lectura está encendida: se manda a Google Gemini y no se guarda | Cargar el producto |
+| Fotos de tickets | Solo si la lectura está encendida: se mandan a Google Gemini. Changuito no las guarda; Google puede conservarlas hasta 55 días para detectar abusos | Cargar el gasto |
+| Foto de la tabla | Solo si la lectura está encendida: se manda a Google Gemini. Changuito no la guarda; Google puede conservarla hasta 55 días para detectar abusos | Cargar el producto |
+| Lo que se cuenta con palabras (Fitness) | Solo si la lectura está encendida: el texto se manda a Google Gemini, con la misma retención | Anotar la comida |
 | Cuenta, mail, nombre | No en la primera versión (sin inicio de sesión) | - |
 | Publicidad y analítica de terceros | No hay | - |
 

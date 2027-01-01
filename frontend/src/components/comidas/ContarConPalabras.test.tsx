@@ -59,7 +59,7 @@ const campoTexto = () => caja.querySelector('input[aria-label="Contalo con palab
 
 async function contar(texto = "milanesa con puré") {
   await escribir(campoTexto(), texto);
-  await clic(boton("Ver las partes"));
+  await clic(boton("Soy mayor de 18: ver las partes"));
 }
 
 async function montar() {
@@ -251,7 +251,7 @@ describe("ContarConPalabras", () => {
         partes: [{ clave: "fresco:banana", nombre: "Banana", estado: "crudo", gramos: 118, confianza: "alta" }],
       });
       await montar();
-      expect(boton("Ver las partes").disabled).toBe(true);
+      expect(boton("Soy mayor de 18: ver las partes").disabled).toBe(true);
       expect(caja.querySelector("input[type=file]")).toBeNull();
       await contar("  una banana ");
       expect(leerPlato).toHaveBeenCalledWith("una banana");

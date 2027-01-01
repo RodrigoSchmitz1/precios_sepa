@@ -16,6 +16,7 @@ import {
   rindeDe,
 } from "../../utils/comidas";
 import { fechaLocal, guardarPorciones, leerComidasGuardadas, leerDias, leerPorciones, nuevoId, type Anotacion, type ComidaGuardada, type Dias, type EstadoCorte, type ProductoPropio } from "../../utils/comidasGuardadas";
+import { confirmarMayor, esMayor } from "../../utils/mayorDeEdad";
 import { normalizar } from "../../utils/texto";
 import { formatearValor } from "../../utils/nutricion";
 
@@ -352,11 +353,12 @@ export default function ContarConPalabras({ cortes, umbrales, frescos, propios, 
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            confirmarMayor();
             void leer();
           }}
           className="space-y-3"
         >
-          <p className="text-sm text-tinta">Contá qué comiste y te proponemos las partes y los gramos. Vos revisás antes de anotar. Lo que escribas se manda a Google para leerlo y no se guarda.</p>
+          <p className="text-sm text-tinta">Contá qué comiste y te proponemos las partes y los gramos. Vos revisás antes de anotar. Lo que escribas lo lee Google, que puede conservarlo hasta 55 días. Changuito no lo guarda.</p>
           <label className="block">
             <span className="block text-xs text-tinta-suave mb-1">Contalo con palabras</span>
             <input
@@ -375,7 +377,7 @@ export default function ContarConPalabras({ cortes, umbrales, frescos, propios, 
           )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={fase === "leyendo" || !texto.trim()} className={`${BOTON} disabled:opacity-60`}>
-              {fase === "leyendo" ? "Leyendo…" : "Ver las partes"}
+              {fase === "leyendo" ? "Leyendo…" : esMayor() ? "Ver las partes" : "Soy mayor de 18: ver las partes"}
             </button>
             <button type="button" onClick={onVolver} className={BOTON}>
               Buscar a mano

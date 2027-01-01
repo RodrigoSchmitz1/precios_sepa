@@ -168,7 +168,7 @@ describe("Mis gastos", () => {
     expect(texto(contenedor)).toContain("Google Gemini");
     expect(texto(contenedor)).toContain("Estados Unidos");
     expect(click).not.toHaveBeenCalled();
-    await tocar("Acepto y saco la foto");
+    await tocar("Soy mayor de 18 y acepto");
     expect(click).toHaveBeenCalledTimes(1);
     await tocar("Sacar foto del ticket");
     expect(click).toHaveBeenCalledTimes(2);
@@ -179,7 +179,7 @@ describe("Mis gastos", () => {
     await mostrar();
     vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     await tocar("Sacar foto del ticket");
-    await tocar("Acepto y saco la foto");
+    await tocar("Soy mayor de 18 y acepto");
     await elegirFoto();
     expect(leerTicket).toHaveBeenCalledWith(["Zm90bw=="]);
     expect(texto(contenedor)).toContain("Revisá el ticket");
@@ -195,7 +195,7 @@ describe("Mis gastos", () => {
 
   it("un ticket ya cargado pide confirmación antes de duplicarlo", async () => {
     guardarGastos([{ id: "a", origen: "foto", cadena: "COTO", cadenas_sepa: ["Coto"], sucursal: null, fecha: "2026-11-20", comprobante: "2068-1", total: 43900, lineas: [], descuentos: [], creado: 0 }]);
-    window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+    window.localStorage.setItem("changuito.gastos.aviso.v2", "1");
     await mostrar();
     vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     await tocar("Sacar foto del ticket");
@@ -208,7 +208,7 @@ describe("Mis gastos", () => {
   });
 
   it("foto ilegible ofrece otra foto o anotar el monto", async () => {
-    window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+    window.localStorage.setItem("changuito.gastos.aviso.v2", "1");
     vi.mocked(leerTicket).mockResolvedValue({ legible: false });
     await mostrar();
     vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
@@ -220,7 +220,7 @@ describe("Mis gastos", () => {
   });
 
   it("límite de pedidos: muestra el mensaje y deja reintentar con las mismas fotos", async () => {
-    window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+    window.localStorage.setItem("changuito.gastos.aviso.v2", "1");
     vi.mocked(leerTicket).mockRejectedValueOnce(new Error("Hay muchos tickets leyéndose al mismo tiempo. Probá de nuevo en un minuto."));
     await mostrar();
     vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
@@ -946,7 +946,7 @@ describe("con otra cara", () => {
   describe("ticket leído", () => {
     const VEINTE = Array.from({ length: 20 }, (_, i) => linea(`PRODUCTO ${i}`, 1000, i < 15 ? String(i + 1) : null));
     async function guardarTicket() {
-      window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+      window.localStorage.setItem("changuito.gastos.aviso.v2", "1");
       vi.mocked(leerTicket).mockResolvedValue({
         legible: true, tipo: "super", ticket: { ...TICKET, total: 20000, lineas: VEINTE, descuentos: [] },
         constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 },
@@ -1010,7 +1010,7 @@ describe("con otra cara", () => {
 
     beforeEach(() => {
       vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-      window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+      window.localStorage.setItem("changuito.gastos.aviso.v2", "1");
       vi.mocked(leerTicket).mockResolvedValue({
         legible: true, tipo: "super", ticket: { ...TICKET, cuit_comercio: "30-54808315-6", cae: "76123456789012" },
         constantes: { maximo_fotos: 3, cobertura_minima_comparacion: 0.6 },
@@ -1302,7 +1302,7 @@ describe("ticket de otro comercio", () => {
   const kiosco = comercio({ tipo_comercio: "kiosco", nombre: "Kiosco Lalo" });
 
   async function cargar(leido: ComercioLeido) {
-    window.localStorage.setItem("changuito.gastos.aviso.v1", "1");
+    window.localStorage.setItem("changuito.gastos.aviso.v2", "1");
     vi.mocked(leerTicket).mockResolvedValue({ legible: true, tipo: "comercio", comercio: leido });
     if (!contenedor.querySelector("input[type=file]")) await mostrar();
     vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});

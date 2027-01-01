@@ -3895,3 +3895,14 @@ ninguna fila.
   cambia uno de la lista (jabón en polvo).
 - Un súper de la zona que dejó de publicar aparece igual, al final de las filas y en "¿Dónde la
   comprás?", diciendo desde cuándo. No se muestran sus precios viejos: el tope sigue en 7 días.
+
+## 2027-01-01 — 55 días, mayores de 18 y repetir la compra sin ticket
+
+- La web decía que Google conserva la foto "un tiempo limitado" y la ficha de Play, que "no se
+  guarda". Son hasta 55 días (página de abuso de la API de Gemini), y se dice igual en los dos lados.
+- Los términos de la API (23/3/2026) piden que la app no esté dirigida a menores de 18 ni sea
+  probable que la usen. Se confirma en el mismo botón que manda la foto o el texto, una vez por
+  teléfono, sin pantalla aparte. En Play el público va en 18 o más.
+- "Repetir la última compra" salía solo de Gastos: terminar sin guardar o ir a escanear el ticket
+  no dejaba nada que repetir. Ahora la app recuerda lo tachado en la última, en el teléfono. De un
+  ticket leído se siguen pidiendo 5 reconocidos; de una terminada desde la app alcanza con 2.

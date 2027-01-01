@@ -915,6 +915,29 @@ describe("repetir y bajar el total", () => {
     expect(leerLista()).toEqual([]);
   });
 
+  it("repite la que se terminó sin guardar en Gastos ni escanear el ticket", async () => {
+    guardar([{ ...YERBA, tachado: true }, { ...LECHE, tachado: true }, AZUCAR]);
+    await mostrar("/lista?super=1");
+    await tocar("Terminar la compra");
+    await tocar("Terminar sin guardar");
+    expect(leerLista().map((i) => i.id_producto)).toEqual(["3"]);
+    // Con algo en la lista no se ofrece; al vaciarla, si.
+    expect(boton("Repetir la última compra")).toBeUndefined();
+    await tocar("Vaciar la lista");
+    await tocar("Repetir la última compra · 2 productos");
+    expect(leerLista().map((i) => [i.id_producto, i.cantidad])).toEqual([["1", 1], ["2", 2]]);
+  });
+
+  it("deshacer la compra también la olvida", async () => {
+    guardar([{ ...YERBA, tachado: true }, { ...LECHE, tachado: true }]);
+    await mostrar("/lista?super=1");
+    await tocar("Terminar la compra");
+    await tocar("Terminar sin guardar");
+    expect(window.localStorage.getItem("changuito.ultima-compra.v1")).not.toBeNull();
+    await tocar("Deshacer");
+    expect(window.localStorage.getItem("changuito.ultima-compra.v1")).toBeNull();
+  });
+
   it("sin compras guardadas no lo ofrece", async () => {
     await mostrar();
     expect(boton("Repetir la última compra")).toBeUndefined();

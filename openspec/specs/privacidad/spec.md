@@ -13,11 +13,11 @@ El sitio SHALL tener una página `/privacidad` que diga quién es el responsable
 - **THEN** ve el nombre del responsable, el mail de contacto, las secciones de teléfono, fotos, datos anónimos, registros del servidor y derechos, y la leyenda de la AAIP
 
 ### Requirement: Lo que la página dice de la foto del ticket
-La sección de fotos SHALL decir que las lee Google Gemini en Estados Unidos, que Changuito no las guarda, que Google puede conservarlas un tiempo limitado solo para detectar abusos y que los datos personales se descartan.
+La sección de fotos SHALL decir que las lee Google Gemini en Estados Unidos, que Changuito no las guarda, que Google puede conservarlas hasta 55 días solo para detectar abusos, que es solo para mayores de 18 y que los datos personales se descartan.
 
 #### Scenario: Lo que pasa con la foto
 - **WHEN** alguien lee la sección de fotos
-- **THEN** lee que Changuito no guarda la foto y que Google puede conservarla un tiempo para detectar abusos, sin la frase "no se guarda en ningún lado"
+- **THEN** lee que Changuito no guarda la foto y que Google puede conservarla hasta 55 días para detectar abusos, sin la frase "no se guarda en ningún lado"
 
 ### Requirement: Se llega desde todo el sitio
 La página SHALL estar enlazada desde el pie de página y desde el menú Más del celular.

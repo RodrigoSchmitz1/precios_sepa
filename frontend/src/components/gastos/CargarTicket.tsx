@@ -9,6 +9,7 @@ import { achicarFoto } from "../../utils/fotos";
 import { aceptarAviso, avisoAceptado, gastoNoSuper, guardarConstantes, hoyEnArgentina } from "../../utils/gastos";
 import { memoriaDeGastos } from "../../utils/memoriaDeGastos";
 import { rubroPropuesto, type RubroNoSuper } from "../../utils/rubrosNoSuper";
+import { confirmarMayor } from "../../utils/mayorDeEdad";
 import TicketDeComercio from "./TicketDeComercio";
 import RevisarTicket from "./RevisarTicket";
 
@@ -20,7 +21,7 @@ export function TextoAviso() {
       <li>
         La foto la lee <strong className="text-tinta">Google Gemini</strong>, en servidores de{" "}
         <strong className="text-tinta">Estados Unidos</strong>. <strong className="text-tinta">Changuito no la guarda</strong>; Google puede
-        conservarla un tiempo limitado solo para detectar abusos.
+        conservarla hasta 55 días, solo para detectar abusos.
       </li>
       <li>El DNI, la tarjeta y el nombre que figuren en el ticket se descartan. De un comprobante de pago, tampoco se guardan tu CVU, CBU ni alias.</li>
       <li>Tus gastos quedan <strong className="text-tinta">solo en este teléfono</strong>: no hace falta cuenta.</li>
@@ -200,11 +201,12 @@ export default function CargarTicket({
               className="fondo-marca text-white font-bold rounded-2xl min-h-12 px-5"
               onClick={() => {
                 aceptarAviso();
+                confirmarMayor();
                 setEstado({ paso: "inicio" });
                 entrada.current?.click();
               }}
             >
-              Acepto y saco la foto
+              Soy mayor de 18 y acepto
             </button>
             <button type="button" className="text-tinta-media font-semibold min-h-12 px-3" onClick={() => setEstado({ paso: "inicio" })}>
               Ahora no

@@ -8,7 +8,7 @@ import type { Gasto, LineaGasto, TicketLeido } from "../types";
 import { RUBROS_NO_SUPER, iconoRubroNoSuper, nombreRubroNoSuper, normalizarNombre } from "./rubrosNoSuper";
 
 const CLAVE = "changuito.gastos.v1";
-const CLAVE_AVISO = "changuito.gastos.aviso.v1";
+const CLAVE_AVISO = "changuito.gastos.aviso.v2";
 /** Unos 3 KB por ticket: 500 son ~1,5 MB, lejos del limite de ~5 MB del navegador. */
 export const MAXIMO_GASTOS = 500;
 export const CATEGORIA_SIN_DETALLE = "Sin detalle";

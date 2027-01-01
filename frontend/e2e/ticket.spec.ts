@@ -22,7 +22,7 @@ test("cargar una foto de ticket, revisarla y guardarla", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Antes de la primera foto" })).toBeVisible()
   await revisarPantalla(vigia, "Aviso antes de la primera foto")
   const eleccion = page.waitForEvent("filechooser")
-  await page.getByRole("button", { name: "Acepto y saco la foto" }).click()
+  await page.getByRole("button", { name: "Soy mayor de 18 y acepto" }).click()
   const lectura = page.waitForResponse("**/gastos/leer-ticket")
   await (await eleccion).setFiles(foto)
   // Reconocido es la linea que quedo vinculada a un producto de SEPA.
@@ -50,7 +50,7 @@ test("cargar una foto de ticket, revisarla y guardarla", async ({ page }) => {
 test("corregir un renglón y correr los nombres antes de guardar", async ({ page }) => {
   const vigia = new Vigia(page)
   // El aviso de la primera foto ya lo recorre la prueba de arriba.
-  await page.addInitScript(() => window.localStorage.setItem("changuito.gastos.aviso.v1", "1"))
+  await page.addInitScript(() => window.localStorage.setItem("changuito.gastos.aviso.v2", "1"))
   await page.goto("/gastos")
   const foto = { name: "ticket.png", mimeType: "image/png", buffer: await page.screenshot() }
   const eleccion = page.waitForEvent("filechooser")
@@ -82,7 +82,7 @@ test("corregir un renglón y correr los nombres antes de guardar", async ({ page
 
 test("al guardar dice cuánto ahorraste y Tu mes lo suma", async ({ page }) => {
   const vigia = new Vigia(page)
-  await page.addInitScript(() => window.localStorage.setItem("changuito.gastos.aviso.v1", "1"))
+  await page.addInitScript(() => window.localStorage.setItem("changuito.gastos.aviso.v2", "1"))
   // Precios fijos para la comparación: con los del día, los tres productos del ticket
   // no siempre están en dos cadenas de la zona, y entonces (bien) no se compara.
   await page.route("**/mismo-producto/lista", (ruta) => {

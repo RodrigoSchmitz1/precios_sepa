@@ -152,7 +152,7 @@ function ListaPage() {
                   className="boton suave mt-3"
                   onClick={() => sumarDeSiempre(deSiempre.ultima!, `Sumamos ${deSiempre.ultima!.length} productos.`)}
                 >
-                  Repetir la última compra
+                  Repetir la última compra · {deSiempre.ultima.length} productos
                 </button>
               )}
 

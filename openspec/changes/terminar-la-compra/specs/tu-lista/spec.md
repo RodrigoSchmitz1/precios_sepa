@@ -34,7 +34,7 @@ En "La retiro" y "Me la traen" SHALL ofrecerse solo súper con carrito de la zon
 - **THEN** ve el total de Día con su envío y los productos que Día no tiene
 
 ### Requirement: Repetir la última compra
-Con la lista vacía, Mi compra SHALL ofrecer "Repetir la última compra" si hay una compra de súper guardada con al menos 5 productos reconocidos. SHALL sumar esos productos con sus cantidades y poder deshacerse. En un hogar SHALL ser la última de cualquiera de la casa.
+Con la lista vacía, Mi compra SHALL ofrecer "Repetir la última compra" si hay una compra terminada desde la app con al menos 2 productos, aunque no se haya guardado en Gastos, o un ticket con al menos 5 reconocidos. SHALL decir cuántos productos son. SHALL sumar esos productos con sus cantidades y poder deshacerse. En un hogar SHALL ser la última de cualquiera de la casa.
 
 #### Scenario: Repetir
 - **GIVEN** la lista está vacía y la última compra tuvo 12 productos
