@@ -3906,3 +3906,14 @@ ninguna fila.
 - "Repetir la última compra" salía solo de Gastos: terminar sin guardar o ir a escanear el ticket
   no dejaba nada que repetir. Ahora la app recuerda lo tachado en la última, en el teléfono. De un
   ticket leído se siguen pidiendo 5 reconocidos; de una terminada desde la app alcanza con 2.
+
+## 2027-01-01 — La barra con Ticket al medio
+
+Pedido de Rodrigo, que la usa a diario en el iPhone. La barra pasa a Inicio, Mi compra, Ticket, Gastos y Fitness.
+
+- **Tarjetas** estaba tres veces: pestaña de Gastos, barra y Más. Queda solo la pestaña. Su próximo cierre se sigue viendo en Tu mes.
+- **Ticket** está aunque la lectura de fotos siga apagada (decisión de Rodrigo: se prende esta semana). Hasta entonces abre la carga a mano, que dice que la foto llega pronto.
+- **Dictar** sigue en el centro al estar en Mi compra. Desde otra pantalla, se mantiene apretado "Mi compra".
+- **Comunidad**, cuando se prenda, se abre desde Más, con su punto de novedades también en ese botón.
+- **Inicio y Mi compra** no se juntan: una contesta qué conviene hoy y la otra es la lista que se usa en el súper.
+- **La prueba de cuentas desde el ícono:** el ícono del iPhone guarda aparte de Safari, y agregarlo de nuevo perdía lo cargado. Cinco toques en "Tu cuenta y tu hogar", en Privacidad, la ofrecen ahí mismo. Entrar sigue limitado en la API a las cuentas permitidas.

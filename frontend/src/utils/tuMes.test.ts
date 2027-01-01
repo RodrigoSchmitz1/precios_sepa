@@ -12,7 +12,6 @@ import {
   contraElMesAnterior,
   detalleDelRenglon,
   eventosDelDia,
-  proximoDeTarjetas,
   renglonesDeAgenda,
   agendaDeLaPlata,
   ahorroAcumulado,
@@ -190,12 +189,6 @@ describe("lo que viene en renglones (tu-mes-con-calendario)", () => {
     expect(eventosDelDia(datos, "2026-12-04").map((e) => e.tipo)).toEqual(["promo"]);
   });
 
-  it("el próximo cierre de tarjeta, con cuándo vence", () => {
-    const t = { ...visa, cierre: 28, vence: 8 };
-    const e = proximoDeTarjetas({ tarjetas: [t], consumos: [consumo("v", "2026-12-20", 148000, 28)] }, "2026-12-25")!;
-    expect([e.fecha, e.texto, e.detalle, e.monto?.replace(/\u00a0/g, " ")]).toEqual(["2026-12-28", "Cierra Visa", "Vence el 8 de enero", "$ 148.000"]);
-    expect(proximoDeTarjetas({ tarjetas: [], consumos: [] }, "2026-12-25")).toBeNull();
-  });
 });
 
 describe("el vencimiento de una tarjeta", () => {

@@ -9,18 +9,19 @@ import { vibrar } from "../utils/app/vibrar";
 export const MS_TOQUE_LARGO = 450;
 
 /*
-  El boton del centro de la barra (openspec terminar-la-compra). Fuera de Mi
-  compra la abre; adentro dicta, o abre el campo si el telefono no puede.
-  Mantenerlo apretado dicta desde cualquier pantalla, sin irse de ella.
+  Mi compra en la barra: el boton del centro cuando se esta en ella y su lugar
+  propio (`lugar`) desde cualquier pantalla. El del centro es Ticket afuera; en Mi
+  compra dicta, o abre el campo si el telefono no puede. Mantener apretado
+  cualquiera de los dos dicta sin irse de la pantalla.
 */
-export function useBotonCentral() {
+export function useBotonCentral(lugar = false) {
   const { pathname } = useLocation();
   const navegar = useNavigate();
   const { dictar } = useAnotador();
   const { lista } = useLista();
   const puede = constructorDeVoz() !== null;
   const enCompra = pathname === "/lista";
-  const modo = !enCompra ? ("compra" as const) : puede ? ("dictar" as const) : ("anotar" as const);
+  const modo = lugar || !enCompra ? ("compra" as const) : puede ? ("dictar" as const) : ("anotar" as const);
   const cuantos = lista.length;
   const productos = cuantos === 1 ? "1 producto" : `${cuantos} productos`;
   const nombre = modo === "compra" ? "Mi compra" : modo === "dictar" ? "Dictar" : "Anotar";

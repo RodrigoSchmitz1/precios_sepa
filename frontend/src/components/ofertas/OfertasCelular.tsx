@@ -69,7 +69,7 @@ const ofertasDe = (n: number) => `${formatearNumero(n)} ${n === 1 ? "oferta" : "
 
 /* El producto salta al changuito de la barra, sin frenar otro toque. */
 function saltarALaCompra(foto: Element) {
-  const destino = document.querySelector('nav[aria-label="Secciones"] a[href="/lista"] .fondo-marca');
+  const destino = document.querySelector("[data-changuito]");
   if (!destino || typeof (foto as HTMLElement).animate !== "function") return;
   const a = foto.getBoundingClientRect();
   const c = destino.getBoundingClientRect();

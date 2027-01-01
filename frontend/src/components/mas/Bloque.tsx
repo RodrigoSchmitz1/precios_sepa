@@ -19,5 +19,4 @@ export default function Bloque({ a, nombre, clase, elegir, children }: { a: stri
 }
 
 export const CLASE_MES = "col-span-2 min-h-[132px] bg-lima text-sobre-lima focus-visible:!outline-sobre-lima";
-export const CLASE_TARJETAS = "min-h-[124px] bg-panel text-white";
-export const CLASE_HOGAR = "min-h-[124px] bg-[#ff9ed2] text-[#14122b] focus-visible:!outline-[#14122b]";
+export const CLASE_HOGAR = "col-span-2 min-h-[124px] bg-[#ff9ed2] text-[#14122b] focus-visible:!outline-[#14122b]";

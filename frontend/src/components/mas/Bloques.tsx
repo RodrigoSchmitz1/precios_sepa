@@ -2,15 +2,12 @@ import { useCuenta } from "../../contexto/cuenta";
 import CifraGrande from "../CifraGrande";
 import "../mes/mes.css";
 import { ahorroDelTicket } from "../../utils/ahorroDelMes";
-import { formatearPesos, mesEnPalabras } from "../../utils/formato";
+import { formatearPesos } from "../../utils/formato";
 import { hoyEnArgentina, leerGastos } from "../../utils/gastos";
 import { leerFijos } from "../../utils/gastosFijos";
-import { diaDeLaSemana, nombreDia } from "../../utils/promosBancarias";
 import { mesDe } from "../../utils/resumenGastos";
-import { leerTarjeta } from "../../utils/tarjetaCredito";
-import { sumarDias } from "../../utils/topes";
-import { ahorroDeUnMes, gastosConFijos, proximoDeTarjetas } from "../../utils/tuMes";
-import Bloque, { CLASE_HOGAR, CLASE_MES, CLASE_TARJETAS, type AlElegir } from "./Bloque";
+import { ahorroDeUnMes, gastosConFijos } from "../../utils/tuMes";
+import Bloque, { CLASE_HOGAR, CLASE_MES, type AlElegir } from "./Bloque";
 
 /*
   Los bloques del menu "Mas" (openspec tu-mes-con-calendario): dicen lo mismo que
@@ -18,13 +15,6 @@ import Bloque, { CLASE_HOGAR, CLASE_MES, CLASE_TARJETAS, type AlElegir } from ".
   al abrir el menu. Sin el dato, una frase de para que sirve.
 */
 const BARRAS = 9;
-
-function cuandoEs(fecha: string, hoy: string): string {
-  if (fecha === hoy) return "hoy";
-  if (fecha === sumarDias(hoy, 1)) return "mañana";
-  if (fecha < sumarDias(hoy, 7)) return `el ${nombreDia(diaDeLaSemana(fecha))}`;
-  return `el ${Number(fecha.slice(8, 10))} de ${mesEnPalabras(fecha)}`;
-}
 
 /** "Con Sofía y Martín"; con más, "Con Sofía, Martín y 2 más". */
 function conQuienes(nombres: string[]): string {
@@ -47,8 +37,6 @@ export default function Bloques({ elegir }: { elegir: AlElegir }) {
     .filter((n) => n > 0)
     .slice(-BARRAS);
   const mayor = Math.max(1, ...porCompra);
-  const credito = leerTarjeta();
-  const proximo = proximoDeTarjetas(credito, hoy);
   const otros = cuenta?.hogar?.miembros.filter((m) => !m.ex && m.uid !== cuenta.uid).map((m) => m.nombre.split(" ")[0]) ?? [];
   const cifra = formatearPesos(ahorrado);
 
@@ -72,24 +60,6 @@ export default function Bloques({ elegir }: { elegir: AlElegir }) {
           </>
         ) : (
           <span className={`${DATO} max-w-[20ch]`}>Mirá cuánto ahorrás con cada ticket</span>
-        )}
-      </Bloque>
-      <Bloque a="/tarjeta" nombre="Tarjetas" clase={`${CLASE_TARJETAS} ${activo ? "" : "col-span-2"}`} elegir={elegir}>
-        {proximo ? (
-          <>
-            <span className={DATO}>
-              {proximo.tarjeta} {proximo.tipo === "cierre" ? "cierra" : "vence"} {cuandoEs(proximo.fecha, hoy)}
-            </span>
-            {proximo.monto && (
-              <span className="mt-0.5 block">
-                <CifraGrande texto={proximo.monto} maximo={34}>
-                  {proximo.monto}
-                </CifraGrande>
-              </span>
-            )}
-          </>
-        ) : (
-          <span className={DATO}>{credito.tarjetas.length > 0 ? "Tus cuotas, mes por mes" : "Sumá la tuya"}</span>
         )}
       </Bloque>
       {/* Con hogar, a su pantalla; sin hogar, a la tarjeta para armarlo, en Mis gastos. */}

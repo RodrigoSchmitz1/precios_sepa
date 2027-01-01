@@ -11,7 +11,7 @@ import { ContextoAnotador } from "../contexto/anotador";
 import BarraCelular from "./BarraCelular";
 import BotonMas from "./MenuMas";
 import { CLAVE_LISTA } from "../utils/lista";
-import { barraCelular, menuMas } from "../utils/secciones";
+import { menuMas } from "../utils/secciones";
 
 /* La barra del celular y el menu Mas (openspec app-para-el-usuario). */
 
@@ -21,7 +21,7 @@ vi.mock("../api/client", () => ({
   enviarSenales: vi.fn(),
 }));
 
-// Como en produccion: sin Comunidad, Mi compra va en la barra. Con Comunidad se prueba con las funciones.
+// Como en produccion: sin Comunidad. Con Comunidad se prueba con las funciones.
 vi.mock("../utils/comunidad", () => ({ COMUNIDAD_VISIBLE: false, COMUNIDAD_DEMO: false }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -71,27 +71,26 @@ const etiquetas = () =>
 
 describe("BarraCelular", () => {
   const central = () => contenedor.querySelectorAll<HTMLElement>('nav[aria-label="Secciones"] li')[2].firstElementChild as HTMLElement;
+  const compra = () => contenedor.querySelector<HTMLElement>('nav[aria-label="Secciones"] a[href="/lista"]')!;
 
-  it("sin lectura de fotos el último lugar es Tarjetas", async () => {
+  it.each([false, true])("el centro es Ticket, con la lectura de fotos en %s, y Tarjetas no está", async (fotos) => {
+    vi.mocked(obtenerEstadoGastos).mockResolvedValueOnce({ fotos });
     mostrar("/");
     await act(async () => {});
-    expect(etiquetas()).toEqual(["Inicio", "Gastos", "Mi compra", "Fitness", "Tarjetas"]);
+    expect(etiquetas()).toEqual(["Inicio", "Mi compra", "Ticket", "Gastos", "Fitness"]);
+    expect(central().getAttribute("href")).toBe("/gastos?cargar=1");
+    expect(compra().getAttribute("aria-current")).toBeNull();
   });
 
-  it("con la lectura de fotos prendida el último es Escanear y el centro, Mi compra", async () => {
-    vi.mocked(obtenerEstadoGastos).mockResolvedValueOnce({ fotos: true });
-    mostrar("/");
-    await act(async () => {});
-    expect(etiquetas()).toEqual(["Inicio", "Gastos", "Mi compra", "Fitness", "Escanear"]);
-    const boton = [...contenedor.querySelectorAll<HTMLAnchorElement>("nav a")].find((a) => a.textContent === "Escanear")!;
-    expect(boton.getAttribute("href")).toBe("/gastos?cargar=1");
-    expect(central().getAttribute("href")).toBe("/lista");
-  });
-
-  it("en /tarjeta, con Tarjetas en la barra, se marca ese lugar y no Gastos", () => {
-    mostrar("/tarjeta");
-    expect(contenedor.querySelector('nav a[href="/tarjeta"]')!.className).toContain("text-marca");
-    expect(contenedor.querySelector('nav a[href="/gastos"]')!.className).not.toContain("text-marca");
+  it("en Mi compra su lugar queda marcado y tocarlo no dicta", async () => {
+    vi.stubGlobal("SpeechRecognition", class {});
+    const dictar = vi.fn();
+    mostrar("/lista?buscar=yerba", dictar);
+    expect(compra().getAttribute("aria-current")).toBe("page");
+    await act(async () => compra().click());
+    expect(dictar).not.toHaveBeenCalled();
+    expect(contenedor.querySelector("[data-testid=ruta]")?.textContent).toBe("/lista");
+    vi.unstubAllGlobals();
   });
 
   it("en Mi compra sin dictado el centro dice Anotar y abre el campo", async () => {
@@ -119,7 +118,7 @@ describe("BarraCelular", () => {
     vi.stubGlobal("SpeechRecognition", class {});
     const dictar = vi.fn();
     mostrar("/gastos", dictar);
-    const boton = central();
+    const boton = compra();
     act(() => {
       boton.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
       vi.advanceTimersByTime(500);
@@ -139,7 +138,7 @@ describe("BarraCelular", () => {
     vi.useFakeTimers();
     mostrar("/gastos");
     act(() => {
-      central().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+      compra().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
       vi.advanceTimersByTime(500);
     });
     expect(contenedor.querySelector("[data-testid=ruta]")?.textContent).toBe("/lista");
@@ -158,8 +157,7 @@ describe("BarraCelular", () => {
       { id_producto: "2", nombre: "b", cantidad: 1 },
     ]));
     mostrar("/");
-    expect(central().textContent).toContain("2");
-    expect(central().textContent).toBe("Mi compra, 2 productos");
+    expect(compra().textContent).toBe("Mi compra, 2 productos");
   });
 
   it("Más abre la hoja y Más barato navega y deja Más marcado", () => {
@@ -174,17 +172,15 @@ describe("BarraCelular", () => {
     expect(mas.getAttribute("aria-current")).toBe("page");
   });
 
-  it("con Escanear en la barra, /tarjeta marca Gastos y no Más", async () => {
-    vi.mocked(obtenerEstadoGastos).mockResolvedValueOnce({ fotos: true });
+  it("/tarjeta marca Gastos y no Más", () => {
     mostrar("/tarjeta");
-    await act(async () => {});
     expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
     expect(contenedor.querySelector('nav[aria-label="Secciones"] a[href="/gastos"]')!.className).toContain("text-marca");
   });
 
   it("con el detalle de un producto queda marcado Mi compra, no Más", () => {
     mostrar("/mismo-producto");
-    expect(central().className).toContain("text-marca");
+    expect(compra().className).toContain("text-marca");
     expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
   });
 
@@ -192,7 +188,7 @@ describe("BarraCelular", () => {
     mostrar("/gastos");
     act(() => contenedor.querySelector<HTMLButtonElement>("button[aria-controls='hoja-mas']")!.click());
     const items = [...contenedor.querySelectorAll("#hoja-mas a")].map((a) => a.getAttribute("href"));
-    expect(items).toEqual(["/mes", "/tarjeta", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
+    expect(items).toEqual(["/mes", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
   });
 
   it.each([["/gastos", "Gastos"], ["/fitness", "Fitness"], ["/ofertas", "Inicio"]])("en %s marca %s y no Más", (ruta, nombre) => {
@@ -202,9 +198,8 @@ describe("BarraCelular", () => {
     expect(contenedor.querySelector("button[aria-controls='hoja-mas']")?.getAttribute("aria-current")).toBeNull();
   });
 
-  it("con Comunidad visible, Comunidad va al final y escanear queda en Gastos", () => {
-    expect(barraCelular(true, true).map((x) => x.corto)).toEqual(["Inicio", "Gastos", "Mi compra", "Fitness", "Comunidad"]);
-    expect(menuMas().map((x) => x.ruta)).toEqual(["/mes", "/tarjeta", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
+  it("con Comunidad visible, se abre desde Más", () => {
+    expect(menuMas(true).map((x) => x.ruta)).toEqual(["/mes", "/comunidad", "/quien-gana", "/inflacion", "/como-se-calcula", "/privacidad"]);
   });
 });
 

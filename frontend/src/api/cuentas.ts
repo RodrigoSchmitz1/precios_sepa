@@ -114,6 +114,15 @@ export function quierePrueba(hash = window.location.hash): boolean {
 }
 
 /**
+ * Lo mismo que abrir el link con #probar-cuentas, desde adentro del icono del
+ * iPhone: agregarlo de nuevo perderia lo que ya guardo. Entrar sigue siendo solo
+ * para las cuentas permitidas por la API.
+ */
+export function activarPrueba(): void {
+  quierePrueba("#probar-cuentas");
+}
+
+/**
  * El icono de la pantalla de inicio del iPhone guarda aparte de Safari: sin esto
  * arranca sin saber que ese telefono prueba las cuentas. Con la prueba prendida,
  * el icono que se agregue abre con #probar-cuentas. Se llama al arrancar.
