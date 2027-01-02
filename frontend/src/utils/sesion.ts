@@ -2,18 +2,23 @@
   Iniciar sesion con Google o con Apple (openspec gastos-compartidos, decision 1).
 
   Firebase Authentication se carga con import() recien cuando hace falta: con
-  las cuentas apagadas, el SDK no se descarga. Siempre con ventana emergente,
-  tambien en el celular: la redireccion necesita el almacenamiento de terceros
-  de firebaseapp.com, que Safari y Chrome bloquean (es una de las salidas que da
-  la guia de Firebase "signInWithRedirect en navegadores que bloquean el acceso
-  al almacenamiento de terceros"). Cancelar no es un error: la app sigue sin cuenta.
+  las cuentas apagadas, el SDK no se descarga. Con ventana emergente, tambien en
+  el celular: la redireccion con firebaseapp.com necesita almacenamiento de
+  terceros, que Safari y Chrome bloquean. Cancelar no es un error: la app sigue
+  sin cuenta.
+
+  La excepcion es el icono del iPhone: ahi la ventana se abre pero nunca
+  contesta, y se entra con redireccion. Para eso authDomain es nuestro dominio y
+  la API reenvia /__/auth/ a firebaseapp.com (api/reenvio_firebase.py; opcion 3
+  de la guia de Firebase "signInWithRedirect best practices"). Cada dominio del
+  sitio tiene que estar como URI de redireccion: https://<dominio>/__/auth/handler.
 
   Para el recorrido local (tarea 4.10) hay un proveedor de prueba
   (VITE_CUENTAS_PRUEBA=1) que arma tokens "prueba:<uid>:<nombre>", los que la
   API acepta solo con el almacen en memoria.
 */
 
-import { esApp } from "./plataforma";
+import { esApp, esIconoDeIOS } from "./plataforma";
 
 export type Proveedor = "google" | "apple";
 
@@ -22,6 +27,8 @@ export type Usuario = { uid: string; nombre: string };
 export interface Sesion {
   /** Inicia sesion. null si la persona cancelo. */
   iniciar(proveedor: Proveedor): Promise<Usuario | null>;
+  /** Lo que dejo una redireccion (ver hayVuelta). null si no se termino de entrar. */
+  volver?(): Promise<Usuario | null>;
   cerrar(): Promise<void>;
   /** El token vigente; forzar=true lo renueva (despues de un 401). null sin sesion. */
   token(forzar?: boolean): Promise<string | null>;
@@ -37,7 +44,9 @@ export function configuracionFirebase() {
   if (!apiKey) return null;
   return {
     apiKey,
-    authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ?? "proyecto-precios-504221.firebaseapp.com",
+    authDomain: esIconoDeIOS()
+      ? window.location.host
+      : ((env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ?? "proyecto-precios-504221.firebaseapp.com"),
     projectId: (env.VITE_FIREBASE_PROJECT_ID as string | undefined) ?? "proyecto-precios-504221",
     appId: env.VITE_FIREBASE_APP_ID as string | undefined,
   };
@@ -65,6 +74,73 @@ export function esVentanaBloqueada(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === "auth/popup-blocked";
 }
 
+/* La marca de "me fui a entrar", para reconocer la vuelta. En localStorage: el
+   iPhone puede cerrar la app mientras la persona esta en Google. */
+const CLAVE_VUELTA = "changuito.entrando.v1";
+const VIDA_DE_LA_MARCA_MS = 10 * 60_000;
+/** Cuanto se espera antes de destrabar el boton si la pagina sigue aca. */
+export const ESPERA_DE_IDA_MS = 15_000;
+export const ESPERA_DE_VUELTA_MS = 30_000;
+
+export function hayVuelta(ahora = Date.now()): boolean {
+  try {
+    const desde = Number(window.localStorage.getItem(CLAVE_VUELTA) ?? 0);
+    return desde > 0 && ahora - desde < VIDA_DE_LA_MARCA_MS;
+  } catch {
+    return false;
+  }
+}
+
+function marcarIda(si: boolean): void {
+  try {
+    if (si) window.localStorage.setItem(CLAVE_VUELTA, String(Date.now()));
+    else window.localStorage.removeItem(CLAVE_VUELTA);
+  } catch {
+    /* sin almacenamiento: se entra igual, sin volver solo a Mis gastos */
+  }
+}
+
+/** No se pudo entrar, sin un codigo de Firebase que lo explique. */
+export class NoSeEntro extends Error {
+  code = "changuito/no-se-entro";
+}
+
+/** Corta una promesa que no contesta. */
+export function conLimite<T>(promesa: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolver, rechazar) => {
+    const reloj = setTimeout(() => rechazar(new NoSeEntro("sin respuesta")), ms);
+    promesa.then(resolver, rechazar).finally(() => clearTimeout(reloj));
+  });
+}
+
+/*
+  La ida a Google. Si sale bien la pagina se descarga y esto no termina nunca.
+  Si la pagina sigue o vuelve tal como estaba (atras, o se cerro la hoja que abre
+  iOS), hay que destrabar el boton.
+*/
+function irConRedireccion(ida: () => Promise<unknown>): Promise<never> {
+  return new Promise((_, rechazar) => {
+    const terminar = (error: unknown) => {
+      clearTimeout(reloj);
+      window.removeEventListener("pageshow", alVolver);
+      rechazar(error);
+    };
+    // persisted: el navegador mostro de nuevo la pagina guardada, o sea que se volvio sin entrar.
+    const alVolver = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      marcarIda(false);
+      terminar(new NoSeEntro("se volvio sin entrar"));
+    };
+    // Por tiempo, la marca queda: la persona puede seguir en Google.
+    const reloj = setTimeout(() => terminar(new NoSeEntro("sin respuesta")), ESPERA_DE_IDA_MS);
+    window.addEventListener("pageshow", alVolver);
+    ida().catch((error) => {
+      marcarIda(false);
+      terminar(error);
+    });
+  });
+}
+
 type Auth = typeof import("firebase/auth");
 
 /** El SDK real. `cargar` se puede reemplazar en los tests por un modulo simulado. */
@@ -90,12 +166,33 @@ export function sesionFirebase(cargar: () => Promise<{ auth: Auth; app: typeof i
         (p as import("firebase/auth").OAuthProvider).addScope("email");
         (p as import("firebase/auth").OAuthProvider).addScope("name");
       }
+      if (esIconoDeIOS()) {
+        marcarIda(true);
+        return irConRedireccion(() => sdk.signInWithRedirect(instancia, p));
+      }
       try {
         const r = await sdk.signInWithPopup(instancia, p);
         return usuarioDe(r.user);
       } catch (error) {
         if (esCancelacion(error)) return null;
         throw error;
+      }
+    },
+    async volver() {
+      try {
+        return await conLimite(
+          preparar().then(async ({ sdk, instancia }) => {
+            const r = await sdk.getRedirectResult(instancia);
+            await instancia.authStateReady();
+            return usuarioDe(r?.user ?? instancia.currentUser);
+          }),
+          ESPERA_DE_VUELTA_MS,
+        );
+      } catch (error) {
+        if (esCancelacion(error)) return null;
+        throw error;
+      } finally {
+        marcarIda(false);
       }
     },
     async cerrar() {

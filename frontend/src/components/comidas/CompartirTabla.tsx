@@ -11,7 +11,7 @@ import { appleListo, type Proveedor } from "../../utils/sesion";
 type Paso = "listo" | "aviso" | "sesion" | "mandando" | "compartida";
 
 export default function CompartirTabla({ producto }: { producto: ProductoPropio }) {
-  const { activo, cuenta, consultar, iniciar, ocupado } = useCuenta();
+  const { activo, cuenta, consultar, iniciar, ocupado, aviso } = useCuenta();
   const [paso, setPaso] = useState<Paso>("listo");
   const [error, setError] = useState<string | null>(null);
 
@@ -81,9 +81,9 @@ export default function CompartirTabla({ producto }: { producto: ProductoPropio 
           {paso === "mandando" ? "Compartiendo…" : "Compartir la tabla"}
         </button>
       )}
-      {error && (
+      {(error || (!cuenta && aviso)) && (
         <p role="alert" className="text-sm text-alerta">
-          {error}
+          {error || aviso}
         </p>
       )}
     </div>

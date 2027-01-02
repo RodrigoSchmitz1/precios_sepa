@@ -13,7 +13,8 @@ async function armarLista(page: Page) {
   await page.goto("/")
   await page.getByRole("region", { name: "Bienvenida a Changuito" }).getByRole("button", { name: "Saltar" }).click()
   await elegirZona(page)
-  await page.goto("/lista")
+  // Se entra por la barra y no con goto: el inicio reescribe su direccion mientras carga y cortaria la navegacion.
+  await page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: /^Mi compra/ }).click()
   // La zona, al cargar, reescribe la direccion: hasta entonces no se escribe en el buscador.
   await expect(page).toHaveURL(/zona=/)
   await page.getByRole("button", { name: /Yerba, leche, jabón/ }).click()

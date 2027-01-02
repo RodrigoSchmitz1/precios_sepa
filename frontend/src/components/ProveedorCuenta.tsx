@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ContextoCuenta, type EstadoDeLaCuenta } from "../contexto/cuenta";
 import * as api from "../api/cuentas";
-import { esVentanaBloqueada, hayInicioDeSesion, sesion, type Proveedor, type Usuario } from "../utils/sesion";
+import { useNavigate } from "react-router";
+import { conLimite, esVentanaBloqueada, hayInicioDeSesion, hayVuelta, sesion, type Proveedor, type Usuario } from "../utils/sesion";
 import { aplicarResumen, decidirSubida, guardarCuenta, leerCuenta, olvidarCuenta } from "../utils/sincronizar";
 import { leerGastos } from "../utils/gastos";
 
@@ -11,13 +12,20 @@ import { leerGastos } from "../utils/gastos";
   telefono o al tocar "Continuar con...".
   Nada bloquea la app: sin cuenta, todo funciona como antes.
 */
+const NO_ENTRO = "No se pudo iniciar sesión. Probá de nuevo.";
+const ESPERA_DE_LA_API_MS = 30_000;
+
 export default function ProveedorCuenta({ children }: { children: ReactNode }) {
-  const [consultado, setConsultado] = useState(() => leerCuenta() !== null);
-  const [activo, setActivo] = useState<boolean | null>(null);
+  const navegar = useNavigate();
+  // Volviendo de entrar con redireccion (el icono del iPhone). Quien toco el boton
+  // tenia las cuentas activas: no hace falta preguntarlo de nuevo.
+  const [volviendo] = useState(() => hayVuelta() && hayInicioDeSesion());
+  const [consultado, setConsultado] = useState(() => volviendo || leerCuenta() !== null);
+  const [activo, setActivo] = useState<boolean | null>(volviendo ? true : null);
   const [escuchar, setEscuchar] = useState(consultado);
   // La copia guardada mientras el SDK confirma la sesion: sin red, se sigue con ella.
   const [cuenta, setCuenta] = useState(leerCuenta);
-  const [ocupado, setOcupado] = useState(false);
+  const [ocupado, setOcupado] = useState(volviendo);
   const [preguntaSubida, setPreguntaSubida] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -48,7 +56,8 @@ export default function ProveedorCuenta({ children }: { children: ReactNode }) {
       entradoPara.current = usuario.uid;
       setOcupado(true);
       try {
-        const r = await api.entrar();
+        // Con limite: sin el, una API que no contesta dejaba los botones en gris.
+        const r = await conLimite(api.entrar(), ESPERA_DE_LA_API_MS);
         if ("borrando" in r) {
           // Una cuenta que se estaba borrando: el inicio de sesion termino el borrado.
           setAviso(r.mensaje);
@@ -93,6 +102,25 @@ export default function ProveedorCuenta({ children }: { children: ReactNode }) {
     });
   }, [activo, escuchar, alEntrar]);
 
+  // La vuelta: a Mis gastos, y el mismo camino que con la ventana.
+  const yaVolvio = useRef(false);
+  useEffect(() => {
+    if (!volviendo || yaVolvio.current) return;
+    yaVolvio.current = true;
+    void navegar("/gastos#cuenta", { replace: true });
+    void (async () => {
+      try {
+        const usuario = (await sesion().volver?.()) ?? null;
+        if (usuario) await alEntrar(usuario);
+        else setAviso("No terminaste de entrar. Probá de nuevo.");
+      } catch {
+        setAviso(NO_ENTRO);
+      } finally {
+        setOcupado(false);
+      }
+    })();
+  }, [volviendo, navegar, alEntrar]);
+
   const iniciar = useCallback(
     async (proveedor: Proveedor) => {
       setEscuchar(true);
@@ -105,7 +133,7 @@ export default function ProveedorCuenta({ children }: { children: ReactNode }) {
         setAviso(
           esVentanaBloqueada(error)
             ? "El navegador no dejó abrir la ventana para entrar. Abrí Changuito en Safari o Chrome y probá de nuevo."
-            : "No se pudo iniciar sesión. Probá de nuevo.",
+            : NO_ENTRO,
         );
       } finally {
         setOcupado(false);
