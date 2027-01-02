@@ -13,9 +13,11 @@ precios viejos se van solos.
 """
 
 from mismo_producto import (
+    BASICOS,
     _resumen,
     armar_indice,
     armar_vocabulario,
+    buscar,
     cadenas_de_otro_dia,
     con_todas,
     nombre_para_mostrar,
@@ -24,9 +26,14 @@ from mismo_producto import (
 )
 
 # Cuantos productos a precio de lista lleva la pantalla del super, despues de
-# sus ofertas: los que mas cadenas venden.
+# sus ofertas: primero los basicos y despues los que mas cadenas venden.
 PRODUCTOS_COMUNES = 48
 MAXIMO_RESULTADOS = 60
+# Lo que se ve primero, tambien en Inicio, que muestra pocos. El resto de
+# BASICOS sigue en su orden.
+PRIMEROS_BASICOS = ("Leche", "Yerba", "Aceite", "Fideos", "Arroz", "Azúcar", "Pan lactal")
+# Cuantos resultados de cada basico se miran hasta dar con uno que el super vendia.
+CANDIDATOS_POR_BASICO = 20
 
 
 class Viejos:
@@ -41,6 +48,8 @@ class Viejos:
         self.vocabulario = armar_vocabulario(productos)
         self._vigentes = None
         self._solo = None
+        # {cadena: (indice, [id de sus basicos])}
+        self._basicos: dict = {}
 
 
 def armar(filas_precios, filas_promos) -> Viejos:
@@ -135,6 +144,31 @@ def solo_de(viejos: Viejos, indice: dict, cadenas) -> tuple[dict, tuple]:
     solo = (productos, armar_vocabulario(productos))
     viejos._solo = (indice, cadenas, solo)
     return solo
+
+
+def basicos_de(viejos: Viejos, indice: dict, cadena: str) -> list[str]:
+    """Un producto por cada basico entre los que ese super vendia, en el orden en
+    que se muestran. El mismo buscador que elige los basicos de Mi compra, con el
+    primer resultado que el tenga. Son decenas de busquedas: se guardan hasta que
+    cambie el indice."""
+    guardado = viejos._basicos.get(cadena)
+    if guardado and guardado[0] is indice:
+        return guardado[1]
+
+    def lugar(basico):
+        nombre = basico[1]
+        return PRIMEROS_BASICOS.index(nombre) if nombre in PRIMEROS_BASICOS else len(PRIMEROS_BASICOS)
+
+    ids: list[str] = []
+    # sorted es estable: los que no estan en PRIMEROS_BASICOS quedan como en BASICOS.
+    for _, _, consulta in sorted(BASICOS, key=lugar):
+        for hallado in buscar(indice, consulta, limite=CANDIDATOS_POR_BASICO, para_basicos=True):
+            clave = hallado["id_producto"]
+            if clave not in ids and precios_de(viejos, {cadena}, clave):
+                ids.append(clave)
+                break
+    viejos._basicos[cadena] = (indice, ids)
+    return ids
 
 
 def detalle(viejos: Viejos, cadenas, id_producto: str) -> dict | None:
@@ -282,9 +316,11 @@ def pantalla_del_super(viejos: Viejos, indice: dict, sucursales: list[dict], cad
         return respuesta
 
     respuesta["ofertas"] = ofertas
-    candidatos = sorted(
+    primeros = [i for i in basicos_de(viejos, indice, cadena) if i not in mejores]
+    ya = set(primeros)
+    candidatos = primeros + sorted(
         (i for i, p in viejos.productos.items()
-         if i not in mejores and any(x["cadena"] == cadena for x in p["precios_viejos"])),
+         if i not in mejores and i not in ya and any(x["cadena"] == cadena for x in p["precios_viejos"])),
         key=comun)
     respuesta["a_precio_de_lista"] = a_precio_de_lista(candidatos[:PRODUCTOS_COMUNES])
     return respuesta

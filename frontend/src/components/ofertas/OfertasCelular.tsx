@@ -327,6 +327,12 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
     cerrar();
     window.scrollTo(0, 0);
   }
+  /** La misma eleccion, desde la pantalla y sin pasar por el mapa. */
+  function verSucursal(s: SucursalConOfertas) {
+    recordarSucursal(zonaClave, slugRubro(s.cadena), s.sucursal);
+    setEleccion((n) => n + 1);
+    window.scrollTo(0, 0);
+  }
   const pendiente = useRef<string | null>(null);
   useEffect(() => {
     if (hoja !== null || pendiente.current === null) return;
@@ -409,6 +415,10 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
   const total = (conPrecios ? suyo.datos?.total : datos?.total) ?? 0;
   const sinNinguno = !conPrecios && !!datos && datos.supers.length === 0;
   const hayPantalla = conPrecios ? !!suyo.datos : !!datos && !sinNinguno;
+  // La sucursal de un super que falta que no informo ofertas: se dice, y se
+  // ofrece la mas cercana que si (vienen ordenadas por distancia).
+  const sinOfertasPropias = conPrecios && !!suyo.datos && total === 0;
+  const conOfertas = sinOfertasPropias ? sucursales.find((s) => s.cantidad > 0) : undefined;
 
   return (
     <div className="ofertas bg-papel pb-6">
@@ -461,8 +471,12 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
                 {mostrada ? `A ${textoDistancia(mostrada.distancia_km)}. Cambiar de sucursal` : `${elegidas.length} súper cerca`}
               </small>
             </span>
-            <b className="cifra text-4xl text-lima">{formatearNumero(total)}</b>
-            <span className="text-[13px]">{total === 1 ? "oferta" : "ofertas"}</span>
+            {!sinOfertasPropias && (
+              <>
+                <b className="cifra text-4xl text-lima">{formatearNumero(total)}</b>
+                <span className="text-[13px]">{total === 1 ? "oferta" : "ofertas"}</span>
+              </>
+            )}
           </button>
         )}
 
@@ -530,6 +544,18 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
       )}
 
       {conPrecios && <AvisoPreciosViejos cadena={ausente!.cadena} fecha={ausente!.ultimo_precio} className="mx-5 mt-4" />}
+      {sinOfertasPropias && !busqueda && (
+        <div className="mx-5 mt-4">
+          <p role="status" className="text-lg font-bold">
+            Este {nombreCorto(cadenaActual!)} no informó ofertas
+          </p>
+          {conOfertas && (
+            <button type="button" onClick={() => verSucursal(conOfertas)} className="mt-2.5 min-h-[54px] w-full rounded-2xl fondo-marca px-4 py-2 font-extrabold text-balance text-white">
+              Ver {formatearNumero(conOfertas.cantidad)} en {direccionSucursal(conOfertas)}, a {textoDistancia(conOfertas.distancia_km)}
+            </button>
+          )}
+        </div>
+      )}
       {conPrecios && !suyo.datos && !suyo.error && (
         <p role="status" className="px-5 pt-8 text-sm text-tinta-media">
           Cargando ofertas…

@@ -186,5 +186,39 @@ class Pantalla(Base):
         self.assertEqual(self.pedir().status_code, 404)
 
 
+class OrdenAPrecioDeLista(unittest.TestCase):
+    """Lo primero que se ve de un super que falta son productos de todos los dias."""
+
+    def setUp(self):
+        def de(i, descripcion, categoria, cadenas):
+            return [{**f, "categoria": categoria, "marca": "X"}
+                    for f in filas(i, {c: 100.0 for c in cadenas}, descripcion)]
+
+        tres = ("Dia", "Vea", "Jumbo")
+        self.indice = mismo_producto.armar_indice(
+            de("algodon", "ALGODON ESTRELLA 75 G", "Algodón", tres)
+            + de("arroz", "ARROZ LARGO FINO 1 KG", "Arroz", ("Dia", "Vea"))
+            + de("yerba", "YERBA PLAYADITO 1 KG", "Yerba mate", ("Dia", "Vea"))
+            + de("leche_sin_coto", "LECHE ENTERA ALFA 1 LITRO", "Leche fluida", tres)
+            + de("leche", "LECHE ENTERA BETA 1 LITRO", "Leche fluida", ("Dia", "Vea")))
+        suyos = (("algodon", "ALGODON ESTRELLA 75 G"), ("arroz", "ARROZ LARGO FINO 1 KG"),
+                 ("yerba", "YERBA PLAYADITO 1 KG"), ("leche", "LECHE ENTERA BETA 1 LITRO"))
+        self.viejos = precios_viejos.armar([vieja(i, 100.0, d) for i, d in suyos], [])
+        self.sucursales = [{"sucursal": "12-1", "distancia_km": 0.1}]
+
+    def pantalla(self):
+        return precios_viejos.pantalla_del_super(
+            self.viejos, self.indice, self.sucursales, "Coto", "2027-01-01")
+
+    def test_primero_los_basicos_que_el_super_vendia_y_despues_el_resto(self):
+        ids = [o["id_producto"] for o in self.pantalla()["a_precio_de_lista"]]
+        self.assertEqual(ids, ["leche", "yerba", "arroz", "algodon"])
+
+    def test_da_lo_mismo_cada_vez_y_no_vuelve_a_buscar(self):
+        primero = self.pantalla()
+        with mock.patch.object(precios_viejos, "buscar", side_effect=AssertionError("busco de nuevo")):
+            self.assertEqual(self.pantalla(), primero)
+
+
 if __name__ == "__main__":
     unittest.main()
