@@ -237,7 +237,6 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
           <button
             type="button"
             onClick={abrirBusqueda}
-            aria-label="Buscar un producto"
             className="flex h-[52px] w-full items-center gap-2.5 rounded-[14px] bg-papel-hundido px-3.5 text-left text-tinta"
           >
             <Icono de={Search} />
