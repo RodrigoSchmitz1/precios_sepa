@@ -177,8 +177,21 @@ gcloud scheduler jobs create http avisos-promo-diario --project proyecto-precios
 gcloud scheduler jobs pause avisos-promo-diario --project proyecto-precios-504221 --location us-central1
 ```
 
-Se reanuda (`jobs resume`) recién cuando la prueba en el iPhone salió bien. Un
-envío a mano es `jobs run`, y avisa solo si la promo elegida cae ese día.
+Queda pausada hasta que la prueba en el iPhone salga bien. Pausada no se puede
+disparar: para un envío a mano se reanuda, se corre y se vuelve a pausar, lejos de
+las 9:00 y 9:30. Avisa solo si la promo elegida cae ese día.
+
+```powershell
+gcloud scheduler jobs resume avisos-promo-diario --project proyecto-precios-504221 --location us-central1
+```
+
+```powershell
+gcloud scheduler jobs run avisos-promo-diario --project proyecto-precios-504221 --location us-central1
+```
+
+```powershell
+gcloud scheduler jobs pause avisos-promo-diario --project proyecto-precios-504221 --location us-central1
+```
 
 ### Las variables de Cloud Run
 
