@@ -10,6 +10,7 @@ import type { PromoCerca, ResultadoLista } from "../../types";
 import { textoDeAusente } from "../../utils/cadenasDeOtroDia";
 import { claseCambio, textoCambioLista } from "../../utils/cambioPrecio";
 import { formatearPesos } from "../../utils/formato";
+import { iconoDeGondola } from "../../utils/iconoDeGondola";
 import { nombreParaLista } from "../../utils/nombreParaLista";
 import { promosQueConvienen } from "../../utils/promosCerca";
 import { urlFoto } from "../../utils/urlFoto";
@@ -57,6 +58,7 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
   const solo = r?.solo_viejos?.find((p) => p.id_producto === id);
   const nombre = item?.nombre ?? (producto ? nombreParaLista(producto) : solo ? nombreParaLista(solo) : "Producto");
   const enZona = zona ? cadenasVisibles(zona) : null;
+  const dibujo = iconoDeGondola(item?.categoria ?? producto?.categoria ?? solo?.categoria);
   const precios = Object.entries(producto?.precios ?? {})
     .filter(([cadena]) => !enZona || enZona.has(cadena))
     .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
@@ -119,7 +121,13 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
       <Hoja titulo={nombre} onCerrar={onCerrar}>
         <div className="compra min-h-[78dvh]">
           <div className="mb-3 flex items-center gap-3">
-            {!sinFoto && <img src={urlFoto(id, 480)} alt="" onError={() => setSinFoto(true)} className="size-16 flex-none rounded-xl bg-white object-contain p-1" />}
+            {sinFoto ? (
+              <span className="grid size-16 flex-none place-items-center rounded-xl bg-papel-hundido text-tinta-suave">
+                <Icono de={dibujo} tam={32} />
+              </span>
+            ) : (
+              <img src={urlFoto(id, 480)} alt="" onError={() => setSinFoto(true)} className="size-16 flex-none rounded-xl bg-white object-contain p-1" />
+            )}
             <p className="min-w-0 flex-1 text-sm font-semibold text-tinta-media">{item.pedido ? `Pediste “${item.pedido}”` : ""}</p>
             {!sinCantidad && <MasMenos item={item} />}
           </div>
@@ -142,11 +150,13 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
 
   return (
     <Hoja titulo={nombre} onCerrar={onCerrar}>
-      {!sinFoto && (
-        <div className="mb-4 grid h-48 place-items-center rounded-2xl bg-[#ffc62e]">
+      <div className="mb-4 grid h-48 place-items-center rounded-2xl bg-[#ffc62e]">
+        {sinFoto ? (
+          <Icono de={dibujo} tam={84} className="text-sobre-lima/40" />
+        ) : (
           <img src={urlFoto(id, 480)} alt="" onError={() => setSinFoto(true)} className="max-h-40 max-w-52 rounded-xl bg-white object-contain p-2" />
-        </div>
-      )}
+        )}
+      </div>
       {losPrecios}
       <div className="compra mt-4 flex gap-2.5">
         <button

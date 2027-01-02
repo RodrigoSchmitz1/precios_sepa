@@ -113,7 +113,7 @@ function Fila({ item, plan, onTachar }: { item: ItemLista; plan: Plan; onTachar:
         <Icono de={Check} tam={22} />
       </span>
       <span className="mini" aria-hidden="true">
-        <FotoProducto idProducto={item.id_producto} tam={52} />
+        <FotoProducto idProducto={item.id_producto} categoria={plan.categoriaDe(item)} tam={52} />
       </span>
       <span className="txt">
         <span className="nombre">{item.nombre}</span>

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Link, type LinkProps } from "react-router";
-import { Store } from "lucide-react";
 import type { PromoMapa } from "../../types";
 import { formatearPesos } from "../../utils/formato";
+import { iconoDeGondola } from "../../utils/iconoDeGondola";
 import { nombreLegible } from "../../utils/texto";
 import { urlFoto } from "../../utils/urlFoto";
 import Icono from "../Icono";
@@ -14,7 +14,7 @@ import Icono from "../Icono";
   igual, sin parecer un boton.
 */
 type Props = {
-  promo: Pick<PromoMapa, "id_producto" | "nombre" | "descripcion" | "marca" | "precio_promo" | "precio_lista" | "descuento_pct">;
+  promo: Pick<PromoMapa, "id_producto" | "nombre" | "descripcion" | "marca" | "categoria" | "precio_promo" | "precio_lista" | "descuento_pct">;
   aclaraciones: string[];
   /** A donde lleva tocarla. */
   enlace?: Pick<LinkProps, "to" | "state" | "onClick" | "preventScrollReset">;
@@ -48,7 +48,7 @@ export default function PromoDeInicio({ promo, aclaraciones, enlace, flexible, p
             className="size-[136px] max-h-[82%] max-w-[82%] object-contain mix-blend-multiply"
           />
         ) : (
-          <Icono de={Store} tam={56} className="text-sobre-lima/40" />
+          <Icono de={iconoDeGondola(promo.categoria)} tam={56} className="text-sobre-lima/40" />
         )}
         <span className="cifra absolute left-0 top-3.5 rounded-r-lg bg-lima text-sobre-lima text-[28px] pt-[7px] pr-[11px] pb-[5px] pl-2.5">
           −{Math.round(promo.descuento_pct)}%

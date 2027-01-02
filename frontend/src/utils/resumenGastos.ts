@@ -283,6 +283,8 @@ export type ProductoDelMes = {
   total: number;
   cadenas: string[];
   rubro: string;
+  /** La de SEPA, si la linea esta vinculada: elige el icono cuando no hay foto. */
+  categoria?: string | null;
   /** Un gasto entero de la carniceria o la verduleria, no un producto. */
   comercio?: boolean;
 };
@@ -308,6 +310,7 @@ export function productosDelMes(gastos: Gasto[], rubros: MapaRubros): ProductoDe
         total: 0,
         cadenas: [],
         rubro: rubroDe(l.categoria, rubros),
+        categoria: l.categoria,
       };
       p.cantidad += l.cantidad;
       p.total += l.importe * factor;

@@ -229,6 +229,13 @@ la lista (hoy, `CUENTAS_ACTIVAS` y `CUENTAS_UIDS_PERMITIDOS`).
 Sin la variable, la función queda apagada. Para prender una sin tocar las
 demás se usa `--update-env-vars` (`--set-env-vars` **reemplaza todas**).
 
+- `FOTOS_APAGADAS`: al revés que las demás, **apaga** algo. Deja de usar las
+  fotos de producto de una cadena, por ejemplo si la cadena lo pide (openspec
+  fotos-sin-fallas). Valores: `carrefour`, `cencosud` (Jumbo) y `dia`. No
+  cambia el carrito del súper. La copia que ya tiene un teléfono dura hasta 7
+  días. Para varias, gcloud necesita otro separador:
+  `--update-env-vars "^;^FOTOS_APAGADAS=carrefour,dia"`. Para volver atrás,
+  `--remove-env-vars FOTOS_APAGADAS`.
 - `FOTOS_DE_TICKETS=1`: Mis gastos lee fotos de tickets con Gemini. Prender
   solo con Gemini pago: con la API gratis Google puede usar las fotos, y el
   aviso de Mis gastos promete que no se guardan.

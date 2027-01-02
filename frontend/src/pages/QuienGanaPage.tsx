@@ -234,7 +234,7 @@ function QuienGanaPage() {
                         categoriaElegida === g.categoria ? "ring-2 ring-marca" : ""
                       }`}
                     >
-                      <FotoProducto idProducto={ejemplos[g.categoria] ?? null} tam={56} />
+                      <FotoProducto idProducto={ejemplos[g.categoria] ?? null} categoria={g.categoria} tam={56} />
                       <span className="text-sm font-bold text-tinta">{nombreCategoria(g.categoria)}</span>
                       <span className="flex flex-wrap gap-1">
                         {g.cadenas.map((cadena) => (
