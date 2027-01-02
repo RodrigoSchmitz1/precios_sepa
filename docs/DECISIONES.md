@@ -4028,3 +4028,10 @@ Reemplaza a "El botón central dice Anotar mientras no se lean fotos" (`arreglos
 - **El dictado de Mi compra** pasa a un micrófono en la fila de "¿Qué más falta?", al lado del de
   escanear. Si el teléfono no puede dictar, no se muestra.
 - **Mantener apretado "Mi compra"** en la barra sigue dictando desde cualquier pantalla.
+
+## 2027-01-02 — El buscador de Inicio abre la búsqueda, no es un campo
+
+- En el teléfono el campo de Inicio no mostraba nada hasta apretar "buscar" en el teclado y parecía roto,
+  al lado del de cada súper, que filtra mientras se escribe.
+- Ahora es un botón que abre la búsqueda de Mi compra. `flushSync` para que el campo tome el foco en el
+  mismo toque (en iPhone es lo que abre el teclado); requiere `RouterProvider` de `react-router/dom`.

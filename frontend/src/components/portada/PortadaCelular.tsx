@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronRight, Search } from "lucide-react";
@@ -110,7 +110,6 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
   const tiendaOnline = useCadenasTiendaOnline();
   const navegar = useNavigate();
   const { hoja, abrir, cerrar } = useHoja();
-  const [texto, setTexto] = useState("");
   const [elegida, setElegida] = useState(superElegido);
   const ausentes = useAusentesDeLaZona();
   const aviso = useAvisoDePromo();
@@ -178,10 +177,10 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
     setElegida(cadena);
   }
 
-  function buscar(e: FormEvent) {
-    e.preventDefault();
-    const consulta = texto.trim();
-    if (consulta.length >= 2) navegar(`/lista?buscar=${encodeURIComponent(consulta)}`);
+  /* Un toque abre la busqueda de Mi compra, que muestra resultados mientras se escribe. flushSync:
+     el campo de alla toma el foco dentro del mismo toque, y en el iPhone se abre el teclado. */
+  function abrirBusqueda() {
+    void navegar("/lista?buscar=", { flushSync: true });
   }
 
   /* La bienvenida se retira y se descuenta su alto en el mismo cuadro, para que nada salte. */
@@ -234,22 +233,17 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
         <LineaDeAviso datos={aviso} />
         {deAbajo && <BancoDeHoy cadena={deAbajo.cadena} alTocar={() => abrir("banco")} omitir={deHoyEnLaLinea} />}
 
-        <form
-          role="search"
-          onSubmit={buscar}
-          className="mx-5 my-3.5 flex h-[52px] items-center gap-2.5 rounded-[14px] bg-papel-hundido px-3.5 text-tinta focus-within:outline-3 focus-within:outline-marca"
-        >
-          <Icono de={Search} />
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder="Buscá yerba, aceite, leche…"
+        <div role="search" className="mx-5 my-3.5">
+          <button
+            type="button"
+            onClick={abrirBusqueda}
             aria-label="Buscar un producto"
-            className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold placeholder:text-tinta-media focus:outline-none"
-          />
-        </form>
+            className="flex h-[52px] w-full items-center gap-2.5 rounded-[14px] bg-papel-hundido px-3.5 text-left text-tinta"
+          >
+            <Icono de={Search} />
+            <span className="min-w-0 flex-1 truncate text-base font-semibold text-tinta-media">Buscá yerba, aceite, leche…</span>
+          </button>
+        </div>
 
         {actual?.ausente?.con_precios && zona && (
           <SuperAusenteEnInicio cadena={actual.cadena} latitud={zona.latitud} longitud={zona.longitud} hoja={hoja} abrir={abrir} cerrar={cerrar} />

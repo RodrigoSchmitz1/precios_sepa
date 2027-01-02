@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { obtenerPromosBancarias } from "../../api/client";
 import { reiniciarPromosBancariasParaTests } from "../../contexto/usePromosBancarias";
@@ -55,6 +55,15 @@ const vidriera = {
   ],
 } as unknown as Vidriera;
 
+let ubicacion = "";
+function Ubicacion() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    ubicacion = pathname + search;
+  }, [pathname, search]);
+  return null;
+}
+
 function pintar({ v = vidriera, error = null, zona = {} }: { v?: Vidriera | null; error?: string | null; zona?: Partial<EstadoZona> } = {}) {
   act(() =>
     raiz.render(
@@ -62,6 +71,7 @@ function pintar({ v = vidriera, error = null, zona = {} }: { v?: Vidriera | null
         <ContextoZona.Provider value={{ zona: null, lista: true, ...zona } as unknown as EstadoZona}>
           <ProveedorLista>
             <PortadaCelular vidriera={v} error={error} />
+            <Ubicacion />
           </ProveedorLista>
         </ContextoZona.Provider>
       </MemoryRouter>,
@@ -217,6 +227,15 @@ describe("Inicio: las tarjetas de abajo", () => {
     pintar({ v: conDestacadas([promo("Coto", "77001")], [promo("Coto", "77001")]) });
     expect(texto()).not.toContain("Más promos");
     expect(contenedor.querySelector('a[href="/promos/super/coto"]')).not.toBeNull();
+  });
+});
+
+describe("Inicio: el buscador", () => {
+  it("un toque abre la búsqueda de Mi compra, sin tener que escribir ni confirmar antes", () => {
+    pintar();
+    expect(contenedor.querySelector('input[type="search"]')).toBeNull();
+    act(() => contenedor.querySelector<HTMLButtonElement>('[role="search"] button')!.click());
+    expect(ubicacion).toBe("/lista?buscar=");
   });
 });
 
