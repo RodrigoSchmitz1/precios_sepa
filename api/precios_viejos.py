@@ -230,6 +230,33 @@ def sumar_a_la_lista(respuesta: dict, items: list[dict], viejos: Viejos, indice:
     return {**respuesta, **({"solo_viejos": solo} if solo else {}), **({"viejos": filas} if filas else {})}
 
 
+def _es_lo_buscado(producto: dict, buscadas: list[set[str]]) -> bool:
+    """Si la categoria empieza con algo de lo buscado: "leche" es Leche fluida y
+    no Dulce de leche; "pan" es Pan lactal y no Manteca. Depende de la categoria
+    del dato: un jabon en pan cargado en Pan sigue entrando como pan."""
+    primera = (producto.get("categoria") or "").split(" ", 1)[0]
+    return any(forma & v for forma in variantes_buscadas(primera) for v in buscadas)
+
+
+def orden_de_busqueda(viejos: Viejos, indice: dict, cadena: str, busqueda: str, con_oferta) -> list[str]:
+    """Los productos de un super que falta que responden a la busqueda: primero
+    lo que ES lo buscado, despues lo que solo lo nombra; en cada grupo, las
+    ofertas antes, y despues el orden del buscador del sitio."""
+    buscadas = variantes_buscadas(busqueda)
+    if not buscadas:
+        return []
+    # otros: solo lo que no esta en el indice; lo demas saldria dos veces.
+    del_sitio = buscar(indice, busqueda, limite=len(indice) + len(viejos.productos),
+                       otros=solo_de(viejos, indice, frozenset({cadena})))
+    puesto = {p["id_producto"]: n for n, p in enumerate(del_sitio)}
+    # Con el nombre que le da este super tambien se encuentra: van al final.
+    hallados = (set(puesto) | con_todas(viejos.vocabulario, buscadas)) & viejos.productos.keys()
+    suyos = [i for i in hallados if i in con_oferta or precios_de(viejos, {cadena}, i)]
+    return sorted(suyos, key=lambda i: (
+        not _es_lo_buscado(viejos.productos[i], buscadas), i not in con_oferta,
+        puesto.get(i, len(puesto)), viejos.productos[i]["descripcion"], i))
+
+
 def _fila_de_oferta(producto: dict, cadena: str, sucursal: str, fecha: str, lista: float, promo: float,
                     descuento: float = 0, leyenda=None, nivel="sin_verificar", hasta=None, multiple=False) -> dict:
     return {
@@ -307,12 +334,9 @@ def pantalla_del_super(viejos: Viejos, indice: dict, sucursales: list[dict], cad
         "sucursales": [{**s, "cantidad": len(por_sucursal.get(s["sucursal"], ()))} for s in sucursales],
     }
     if busqueda and busqueda.strip():
-        buscadas = variantes_buscadas(busqueda)
-        hallados = con_todas(viejos.vocabulario, buscadas) if buscadas else set()
-        con_oferta = [o for o in ofertas if o["id_producto"] in hallados]
-        resto = sorted(
-            (i for i in hallados if i not in mejores and precios_de(viejos, {cadena}, i)), key=comun)
-        respuesta["resultados"] = (con_oferta + a_precio_de_lista(resto[:MAXIMO_RESULTADOS]))[:MAXIMO_RESULTADOS]
+        de_oferta = {o["id_producto"]: o for o in ofertas}
+        ids = orden_de_busqueda(viejos, indice, cadena, busqueda, de_oferta)[:MAXIMO_RESULTADOS]
+        respuesta["resultados"] = [de_oferta[i] if i in de_oferta else a_precio_de_lista([i])[0] for i in ids]
         return respuesta
 
     respuesta["ofertas"] = ofertas

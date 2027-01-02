@@ -220,5 +220,49 @@ class OrdenAPrecioDeLista(unittest.TestCase):
             self.assertEqual(self.pantalla(), primero)
 
 
+class OrdenDeLaBusqueda(unittest.TestCase):
+    """Primero lo que es lo buscado, despues lo que solo lo nombra."""
+
+    PRODUCTOS = (
+        # id, descripcion, categoria, cadenas que lo venden hoy
+        ("dulce", "DULCE DE LECHE ALFA 400 G", "Dulce de leche", ("Dia", "Vea", "Jumbo")),
+        ("choco", "LECHE CHOCOLATADA ALFA 1 LITRO", "Leche chocolatada", ("Dia",)),
+        ("leche", "LECHE ENTERA BETA 1 LITRO", "Leche fluida", ("Dia", "Vea")),
+        ("jabon", "JABON PAN ALFA 150 G", "Jabón en pan", ("Dia", "Vea", "Jumbo")),
+        ("pan", "PAN LACTAL BETA 400 G", "Pan lactal", ("Dia",)),
+    )
+
+    def setUp(self):
+        self.indice = mismo_producto.armar_indice(
+            [{**f, "categoria": categoria, "marca": "X"}
+             for i, descripcion, categoria, cadenas in self.PRODUCTOS
+             for f in filas(i, {c: 100.0 for c in cadenas}, descripcion)])
+        self.viejos = precios_viejos.armar(
+            [{**vieja(i, 100.0, descripcion), "categoria": categoria}
+             for i, descripcion, categoria, _ in self.PRODUCTOS]
+            + [{**vieja("solo_coto", 90.0, "LECHE DESCREMADA COTO 1 LITRO"), "categoria": "Leche fluida"}],
+            [promo("dulce", date(2027, 1, 2))],
+        )
+
+    def buscar(self, texto):
+        respuesta = precios_viejos.pantalla_del_super(
+            self.viejos, self.indice, [{"sucursal": "12-1", "distancia_km": 0.1}], "Coto", "2027-01-01", None, texto)
+        return [o["id_producto"] for o in respuesta["resultados"]]
+
+    def test_la_leche_antes_que_el_dulce_aunque_este_en_oferta(self):
+        ids = self.buscar("leche")
+        # La que mas super venden, despues la que menos y la que solo tiene Coto.
+        self.assertEqual(ids, ["leche", "choco", "solo_coto", "dulce"])
+
+    def test_el_pan_antes_que_el_jabon_en_pan(self):
+        self.assertEqual(self.buscar("pan"), ["pan", "jabon"])
+
+    def test_si_se_busca_el_dulce_la_oferta_va_primera(self):
+        self.assertEqual(self.buscar("dulce de leche"), ["dulce"])
+
+    def test_lo_que_no_hay_no_trae_nada(self):
+        self.assertEqual(self.buscar("xilofono"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
