@@ -3967,3 +3967,17 @@ fotos-sin-fallas).
 - Medido en la notebook (Windows, memoria en uso del proceso, 200 envíos simulados): unos 92 MB
   antes del primer envío y 106 MB después, 14 MB más. Falta medirlo en Cloud Run con la función
   prendida, antes de abrirla a todos.
+
+## 2027-01-01 — Aviso de promo bancaria: la regla y la prueba en el iPhone
+
+- **Qué se avisa:** entre las promos de los próximos 7 días de los bancos y súper marcados, la de mayor
+  porcentaje; a igual porcentaje, la de mayor tope (sin tope informado cuenta como el mayor) y después
+  la que llega antes. Quedan afuera las que valen solo online, solo en algunos rubros o para un
+  segmento que no se marcó.
+- **Como mucho uno cada 6 días**, y el día de la promo a las 9 (hora argentina), con otra pasada a las 9:30.
+- **31 días:** una promo revisada hace más que eso no se avisa.
+- **Publicado en modo prueba** (`AVISOS_PROMOS=prueba`, rev 00204-huv). La tarea de Cloud Scheduler
+  nació pausada; pausada no se puede disparar a mano.
+- **Prueba en el iPhone (iOS, desde el ícono):** un envío a mano llegó y al tocarlo abrió la promo.
+- **Memoria en Cloud Run:** 563 MB de 1 GiB (55 %) antes y después de ese envío, sin avisos de
+  "Memory limit". Es un solo envío: mirarla de nuevo antes de abrirlo a todos.

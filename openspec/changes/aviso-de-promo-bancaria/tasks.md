@@ -37,4 +37,4 @@
 - [x] 6.2 Mirar todos los casos en WebKit y Chromium a 320, 390 y 414 px, claro y oscuro, al lado de la maqueta, con letra agrandada, lector de pantalla y "Reducir movimiento". Verificar: capturas mostradas a Rodrigo.
 - [x] 6.3 Correr todas las pruebas del frontend y de la API, `tsc`, `eslint` y la compilación. Verificar: todo pasa.
 - [ ] 6.4 En el iPhone de Rodrigo, desde el ícono: activar, recibir un envío a mano con la app cerrada, tocarlo y apagarlo. Verificar: llega una vez, abre la promo y en el servidor no queda nada.
-- [ ] 6.5 Anotar lo decidido y lo medido en `docs/DECISIONES.md`. Verificar: están la regla, los seis días, los 31 días y la memoria.
+- [x] 6.5 Anotar lo decidido y lo medido en `docs/DECISIONES.md`. Verificar: están la regla, los seis días, los 31 días y la memoria.
