@@ -37,6 +37,7 @@ import espacio
 import fotos
 import indices_guardados
 import mismo_producto
+import precios_viejos
 import parecidos
 import nutricion
 import nutricion_cortes
@@ -743,6 +744,41 @@ def obtener_ofertas_de_sucursales(req: OfertasDeSucursalesRequest):
     )
 
 
+class SuperAusenteRequest(BaseModel):
+    latitud: float = Field(..., ge=-90, le=90)
+    longitud: float = Field(..., ge=-180, le=180)
+    cadena: str = Field(..., max_length=80)
+    elegidas: list[str] = Field(default_factory=list, max_length=mapa_promos.MAXIMO_SUCURSALES_ELEGIDAS)
+    busqueda: Optional[str] = Field(None, max_length=80)
+
+
+@api.post("/promos/ausente")
+def obtener_super_ausente(req: SuperAusenteRequest):
+    """Lo de un super que dejo de publicar, para Inicio y Ofertas: sus ofertas
+    que siguen vigentes hoy y productos a precio de lista, con la fecha. Va por
+    POST como /promos/sucursales. 404 si no falta, no hay precios o no tiene
+    sucursal cerca. No consulta BigQuery."""
+    indice = _indice_mismo_producto()
+    viejos, ausentes = _precios_viejos(indice)
+    cadena = next((c for c in ausentes if mapa_promos.slug_rubro(c) == mapa_promos.slug_rubro(req.cadena)), None)
+    sucursales = []
+    if cadena:
+        mapa = _indice_mapa()
+        cerca = mapa_promos.sucursales_a(mapa, req.latitud, req.longitud, mapa_promos.RADIO_CERCA_KM)
+        sucursales = [
+            {"sucursal": mapa.claves_sucursal[i], **mapa.sucursales[i], "distancia_km": round(km, 2)}
+            for i, km in sorted(cerca.items(), key=lambda kv: kv[1])
+            if mapa.sucursales[i]["cadena"] == cadena
+        ]
+    if not sucursales:
+        return JSONResponse(status_code=404, content={"detail": "No hay precios de ese súper cerca."})
+    return JSONResponse({
+        "radio_km": mapa_promos.RADIO_CERCA_KM,
+        **precios_viejos.pantalla_del_super(
+            viejos, indice, sucursales, cadena, _hoy_en_argentina(), req.elegidas, req.busqueda),
+    })
+
+
 @api.get("/promos/productos")
 def obtener_promos_de_productos(
     ids: str = Query(..., min_length=1, max_length=2000, description="id_producto separados por coma"),
@@ -970,6 +1006,9 @@ def renovar_indices():
         if fechas and fechas != _fechas_en_memoria.get(nombre):
             _cache.pop((cargador, (), ()), None)
             indice()
+    # Quien falta y sus precios viejos cambian con la corrida, sin esperar las 6 h.
+    _cache.pop(("_cargar_cadenas_ausentes", (), ()), None)
+    _cache.pop(("_cargar_precios_viejos", (), ()), None)
     return {"al_dia": True}
 
 
@@ -993,7 +1032,52 @@ def _cadenas_ausentes() -> list:
 def obtener_cadenas_de_otro_dia():
     """Las cadenas que hoy se muestran con precios de otro dia y las que pasaron
     el tope y no estan en la comparacion (estas son las que avisa el sitio)."""
-    return mismo_producto.cadenas_de_otro_dia(_indice_mismo_producto(), _cadenas_ausentes())
+    indice, ausentes = _indice_mismo_producto(), _cadenas_ausentes()
+    respuesta = mismo_producto.cadenas_de_otro_dia(indice, ausentes)
+    if respuesta["ausentes"]:
+        _, cadenas = _precios_viejos(indice, ausentes)
+        for a in respuesta["ausentes"]:
+            if a["cadena"] in cadenas:
+                a["con_precios"] = True
+    return respuesta
+
+
+# ---------------------------------------------------------------------------
+# Los ultimos precios de un super que falta (openspec
+# ultimo-precio-de-un-super-ausente). Aparte del indice: ver precios_viejos.py.
+# Se leen solo si falta alguien, con leer_tabla: ningun pedido consulta BigQuery.
+# ---------------------------------------------------------------------------
+@cachear
+def _cargar_precios_viejos():
+    return precios_viejos.armar(
+        leer_tabla(f"{PROYECTO}.dbt_precios.ultimos_precios_de_ausentes"),
+        leer_tabla(f"{PROYECTO}.dbt_precios.ultimas_promos_de_ausentes"),
+    )
+
+
+_candado_viejos = threading.Lock()
+
+
+def _precios_viejos(indice=None, ausentes=None):
+    """(precios viejos, cadenas de las que hoy se pueden mostrar). Sin las
+    tablas no hay precios viejos y queda el cartel; la falla no se cachea."""
+    ausentes = _cadenas_ausentes() if ausentes is None else ausentes
+    if not ausentes:
+        return precios_viejos.VACIO, frozenset()
+    indice = _indice_mismo_producto() if indice is None else indice
+    try:
+        with _candado_viejos:
+            viejos = _cargar_precios_viejos()
+    except Exception as error:  # noqa: BLE001
+        print(f"Sin precios de los super ausentes ({error!r})")
+        return precios_viejos.VACIO, frozenset()
+    return viejos, precios_viejos.vigentes(viejos, indice, ausentes)
+
+
+def _viejos_de(pedidas, indice):
+    """Los precios viejos de las cadenas pedidas (las de la zona)."""
+    viejos, vigentes = _precios_viejos(indice)
+    return viejos, vigentes & {c.strip() for c in pedidas or ()}
 
 
 # /canasta y /canasta/detalle se retiraron el 2026-10-08 junto con la seccion
@@ -1689,8 +1773,13 @@ def buscar_mismo_producto(
     q: str = Query(..., min_length=2, max_length=80, description="Palabras de la descripcion o la marca"),
     limite: int = Query(20, ge=1, le=150),
     parecidos: bool = Query(False, description="Con pocos resultados, sumar los que tienen casi todas las palabras"),
+    cadenas: Optional[str] = Query(None, max_length=1500, description="Las de la zona, separadas por coma"),
 ):
-    return mismo_producto.buscar(_indice_mismo_producto(), q, limite, corregir=True, parecidos=parecidos)
+    indice = _indice_mismo_producto()
+    viejos, ausentes = _viejos_de((cadenas or "").split(","), indice) if cadenas else (precios_viejos.VACIO, frozenset())
+    otros = precios_viejos.solo_de(viejos, indice, ausentes) if ausentes else None
+    respuesta = mismo_producto.buscar(indice, q, limite, corregir=True, parecidos=parecidos, otros=otros)
+    return precios_viejos.con_precios(respuesta, viejos, ausentes)
 
 
 class ListaDeProductos(BaseModel):
@@ -1713,7 +1802,12 @@ def cotizar_lista_de_productos(datos: ListaDeProductos):
     if not datos.items:
         return JSONResponse(status_code=422, content={"detail": "La lista está vacía."})
     items = [i for i in datos.items if isinstance(i, dict)]
-    return mismo_producto.cotizar_lista(_indice_mismo_producto(), items, datos.cadenas, datos.mayoristas)
+    indice = _indice_mismo_producto()
+    respuesta = mismo_producto.cotizar_lista(indice, items, datos.cadenas, datos.mayoristas)
+    if not datos.cadenas:
+        return respuesta
+    viejos, ausentes = _viejos_de(datos.cadenas, indice)
+    return precios_viejos.sumar_a_la_lista(respuesta, items, viejos, indice, ausentes)
 
 
 class PedidoDeParecidos(BaseModel):
@@ -2342,7 +2436,15 @@ def pedir_desafio(req: PedidoDeMarca, request: Request):
 
 @api.get("/mismo-producto/{id_producto}")
 def obtener_mismo_producto(id_producto: str):
-    resultado = mismo_producto.detalle(_indice_mismo_producto(), id_producto)
+    indice = _indice_mismo_producto()
+    resultado = mismo_producto.detalle(indice, id_producto)
+    viejos, ausentes = _precios_viejos(indice)
+    if resultado is not None:
+        suyos = precios_viejos.precios_de(viejos, ausentes, id_producto)
+        if suyos:
+            resultado["precios_viejos"] = suyos
+    else:
+        resultado = precios_viejos.detalle(viejos, ausentes, id_producto)
     if resultado is None:
         return JSONResponse(
             status_code=404,

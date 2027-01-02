@@ -16,6 +16,7 @@ import { useDeSiempre, type Sugerido } from "../components/compra/useDeSiempre";
 import { useConfirmarPago } from "../components/compra/useConfirmarPago";
 import YaPagaste from "../components/compra/YaPagaste";
 import { usePlan, type Plan } from "../components/compra/usePlan";
+import { delDia } from "../utils/cadenasDeOtroDia";
 import BotonCompartir from "../components/BotonCompartir";
 import BotonEscanear from "../components/BotonEscanear";
 import AtribucionFotos from "../components/AtribucionFotos";
@@ -270,11 +271,19 @@ function ListaPage() {
 function Notas({ plan }: { plan: Plan }) {
   const { lista } = useLista();
   const afuera = plan.vista?.noEnZona ?? [];
-  const sinPrecio = plan.alDia ? (plan.r?.no_encontrados.length ?? 0) : 0;
+  // Lo que solo tiene un super que dejo de publicar se dice aparte, con su fecha.
+  const soloViejos = plan.r?.solo_viejos ?? [];
+  const sinPrecio = plan.alDia ? (plan.r?.no_encontrados.filter((id) => !soloViejos.some((s) => s.id_producto === id)).length ?? 0) : 0;
   const nombres = lista.filter((i) => afuera.includes(i.id_producto)).map((i) => i.nombre);
   return (
     <>
       {nombres.length > 0 && <p className="py-2 text-sm text-aviso">No se consigue en tu zona: {nombres.join(", ")}. No entra en la comparación.</p>}
+      {soloViejos.map((s) => (
+        <p key={s.id_producto} className="py-2 text-sm text-aviso">
+          {lista.find((i) => i.id_producto === s.id_producto)?.nombre ?? s.nombre ?? s.descripcion}: solo {s.precios_viejos?.[0].cadena} tiene precio,{" "}
+          {formatearPesos(s.precios_viejos?.[0].precio_mediano ?? 0)} {delDia(s.precios_viejos?.[0].fecha_precio ?? "")}. No entra en la comparación.
+        </p>
+      ))}
       {sinPrecio > 0 && (
         <p className="py-2 text-sm text-aviso">
           {sinPrecio === 1 ? "Un producto de tu lista ya no tiene precio" : `${sinPrecio} productos de tu lista ya no tienen precio`} en dos o más cadenas.

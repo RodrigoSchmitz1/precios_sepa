@@ -7,6 +7,8 @@ import AtribucionFotos from "../AtribucionFotos";
 import Hoja from "../Hoja";
 import PreguntaZona from "../PreguntaZona";
 import PromosBancariasHoy from "../PromosBancariasHoy";
+import AvisoPreciosViejos from "../preciosViejos/AvisoPreciosViejos";
+import { useSuperAusente } from "../preciosViejos/useSuperAusente";
 import BancoDeHoy from "./BancoDeHoy";
 import Estantes from "./Estantes";
 import FichaDeOferta from "./FichaDeOferta";
@@ -26,6 +28,7 @@ import { compraHabitual } from "../../utils/compraHabitual";
 import { formatearNumero, formatearPesos } from "../../utils/formato";
 import { hoyEnArgentina, leerGastos } from "../../utils/gastos";
 import { nombreCadena } from "../../utils/nombres";
+import { aclaracionesDeOfertaVieja, lineaDeOfertaVieja } from "../../utils/preciosViejos";
 import { direccionSucursal, nombreCorto, nombreDeOferta, recordarSucursal, sucursalElegida, textoDistancia } from "../../utils/ofertas";
 import { textoPocoInforman } from "../../utils/promosDeLista";
 import { rubroDesdeSlug, slugRubro } from "../../utils/rubros";
@@ -62,7 +65,7 @@ const DIBUJOS: Record<string, string> = {
 // Siempre el mismo objeto: las posiciones de las gondolas dependen de el.
 const NINGUNA_ABIERTA: Record<string, Oferta[] | "cargando"> = {};
 
-type Seccion = { clave: string; nombre: string; titulo: string; cantidad: number; ofertas: Oferta[] };
+type Seccion = { clave: string; nombre: string; titulo: string; cantidad: number; ofertas: Oferta[]; sinCuenta?: boolean };
 type EstadoDePantalla = { super?: string; mapa?: boolean; busqueda?: string; hoja?: string };
 
 const ofertasDe = (n: number) => `${formatearNumero(n)} ${n === 1 ? "oferta" : "ofertas"}`;
@@ -157,27 +160,41 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
   const supers = useMemo(() => ultimos?.supers ?? [], [ultimos]);
   const ausentes = useAusentesDeLaZona().filter((a) => !supers.some((s) => slugRubro(s.cadena) === slugRubro(nombreCadena(a.cadena))));
   const ausente = ausentes.find((a) => slugRubro(nombreCadena(a.cadena)) === superSlug);
-  const sucursales = useMemo(() => ultimos?.sucursales ?? [], [ultimos]);
+  // Un super que falta y del que quedaron precios: la pantalla muestra lo suyo, con su fecha.
+  const conPrecios = !!ausente?.con_precios;
+  const pedidoSuyo = conPrecios && lugar ? { latitud: lugar.latitud, longitud: lugar.longitud, cadena: superSlug, ...(elegida ? { elegidas: [elegida] } : {}) } : null;
+  const suyo = useSuperAusente(pedidoSuyo ? JSON.stringify(pedidoSuyo) : "");
+  const suHallazgo = useSuperAusente(pedidoSuyo && busqueda ? JSON.stringify({ ...pedidoSuyo, busqueda }) : "", 250);
+  const sucursales = useMemo(() => (conPrecios ? (suyo.datos?.sucursales ?? []) : (ultimos?.sucursales ?? [])), [conPrecios, suyo.datos, ultimos]);
 
   const porCodigo = useMemo(() => new Map(sucursales.map((s) => [s.sucursal, s])), [sucursales]);
   const unico = supers.length === 1 ? supers[0].cadena : null;
-  const cadenaActual = datos?.cadena ?? (datos && unico ? unico : null);
-  const mostrada = cadenaActual ? porCodigo.get(datos?.elegidas[0] ?? "") : undefined;
+  const cadenaActual = conPrecios ? nombreCadena(ausente!.cadena) : (datos?.cadena ?? (datos && unico ? unico : null));
+  const elegidas = (conPrecios ? suyo.datos?.elegidas : datos?.elegidas) ?? [];
+  const mostrada = cadenaActual ? porCodigo.get(elegidas[0] ?? "") : undefined;
   const conTodos = supers.filter((s) => !s.mayorista).length > 0 && supers.length > 1;
-  const noEsta = !!superSlug && !!datos && datos.cadena === null;
+  const noEsta = !conPrecios && !!superSlug && !!datos && datos.cadena === null;
   const enFlojas = datos?.poco_informan.find((c) => slugRubro(nombreCadena(c)) === superSlug);
 
   /* ---- las gondolas ---- */
   const [abiertas, setAbiertas] = useState<{ clave: string; ofertas: Record<string, Oferta[] | "cargando"> }>({ clave: "", ofertas: {} });
   const enteras = abiertas.clave === clave ? abiertas.ofertas : NINGUNA_ABIERTA;
   const secciones = useMemo<Seccion[]>(() => {
+    if (conPrecios) {
+      const ofertas = suyo.datos?.ofertas ?? [];
+      const comunes = suyo.datos?.a_precio_de_lista ?? [];
+      return [
+        { clave: "vigentes", nombre: "Ofertas", titulo: "Siguen vigentes", cantidad: ofertas.length, ofertas },
+        { clave: "lista", nombre: "Precio de lista", titulo: "A precio de lista", cantidad: comunes.length, ofertas: comunes, sinCuenta: true },
+      ].filter((s) => s.cantidad > 0);
+    }
     if (!datos?.gondolas) return [];
     const habituales = datos.habituales ?? [];
     return [
       ...(habituales.length ? [{ clave: "tuyo", nombre: "Lo tuyo", titulo: "Lo que comprás", cantidad: habituales.length, ofertas: habituales }] : []),
       ...datos.gondolas.map((g) => ({ clave: g.gondola, nombre: g.nombre, titulo: g.nombre, cantidad: g.cantidad, ofertas: g.ofertas })),
     ];
-  }, [datos]);
+  }, [datos, conPrecios, suyo.datos]);
   const { montadas, completar } = useDeAUna(clave, secciones.length);
 
   async function verTodas(gondola: string) {
@@ -358,6 +375,7 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
   const enTodos = !cadenaActual;
   const linea = useCallback(
     (o: Oferta) => {
+      if (o.fecha_precio) return lineaDeOfertaVieja(o);
       if (!o.sucursal) return nombreCorto(o.cadena);
       const s = porCodigo.get(o.sucursal);
       if (enTodos) return s ? `${nombreCorto(o.cadena)}, a ${textoDistancia(s.distancia_km)}` : nombreCorto(o.cadena);
@@ -366,7 +384,10 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
     [enTodos, porCodigo],
   );
   const aclaraciones = useCallback(
-    (o: Oferta) => aclaracionesDeCompra({ ...o, mayorista: o.unidades_bulto !== undefined }, tiendaOnline).join(" · "),
+    (o: Oferta) =>
+      o.fecha_precio
+        ? aclaracionesDeOfertaVieja(o, tiendaOnline)
+        : aclaracionesDeCompra({ ...o, mayorista: o.unidades_bulto !== undefined }, tiendaOnline).join(" · "),
     [tiendaOnline],
   );
   const estantes = (ofertas: Oferta[]) => (
@@ -385,8 +406,9 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
     if (boton) setRaya({ x: boton.offsetLeft, ancho: boton.offsetWidth });
   }, [superSlug, supers, cadenaActual, ausentes.length]);
 
-  const total = datos?.total ?? 0;
-  const sinNinguno = !!datos && datos.supers.length === 0;
+  const total = (conPrecios ? suyo.datos?.total : datos?.total) ?? 0;
+  const sinNinguno = !conPrecios && !!datos && datos.supers.length === 0;
+  const hayPantalla = conPrecios ? !!suyo.datos : !!datos && !sinNinguno;
 
   return (
     <div className="ofertas bg-papel pb-6">
@@ -404,7 +426,7 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
           )}
         </div>
 
-        {supers.length > 0 && (
+        {supers.length + ausentes.length > 0 && (
           <div ref={tira} role="group" aria-label="Supermercados" className="relative flex gap-[22px] overflow-x-auto px-5 [scrollbar-width:none] max-[385px]:gap-4">
             {[...(conTodos ? [{ cadena: "" }] : []), ...supers, ...ausentes.map((a) => ({ cadena: nombreCadena(a.cadena) }))].map((s) => {
               const slug = s.cadena ? slugRubro(s.cadena) : "";
@@ -430,13 +452,13 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
           </div>
         )}
 
-        {datos && !sinNinguno && lugar && (
+        {hayPantalla && lugar && (
           <button type="button" onClick={() => abrir("mapa")} className="mx-5 mt-1 mb-2.5 flex min-h-12 w-[calc(100%-2.5rem)] items-center gap-2 text-left text-[15px] font-bold leading-tight">
             <Icono de={MapPin} />
             <span className="flex-1">
               {mostrada ? direccionSucursal(mostrada) : rotuloZona(lugar)}
               <small className="block text-[13px] font-semibold">
-                {mostrada ? `A ${textoDistancia(mostrada.distancia_km)}. Cambiar de sucursal` : `${datos.elegidas.length} súper cerca`}
+                {mostrada ? `A ${textoDistancia(mostrada.distancia_km)}. Cambiar de sucursal` : `${elegidas.length} súper cerca`}
               </small>
             </span>
             <b className="cifra text-4xl text-lima">{formatearNumero(total)}</b>
@@ -444,7 +466,7 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
           </button>
         )}
 
-        {secciones.length > 0 && !busqueda && (
+        {!conPrecios && secciones.length > 0 && !busqueda && (
           <nav aria-label="Góndolas" className="flex gap-1 overflow-x-auto px-3.5 [scrollbar-width:none]">
             {secciones.map((s) => (
               <button key={s.clave} type="button" onClick={() => irA(s.clave)} className="grid w-[82px] shrink-0 justify-items-center gap-0.5 rounded-[14px] pt-1 pb-1.5 text-[13px] font-bold transition-[scale] duration-[140ms] ease-[var(--sale)] active:scale-95">
@@ -507,6 +529,21 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
         </label>
       )}
 
+      {conPrecios && <AvisoPreciosViejos cadena={ausente!.cadena} fecha={ausente!.ultimo_precio} className="mx-5 mt-4" />}
+      {conPrecios && !suyo.datos && !suyo.error && (
+        <p role="status" className="px-5 pt-8 text-sm text-tinta-media">
+          Cargando ofertas…
+        </p>
+      )}
+      {conPrecios && suyo.error && (
+        <div className="px-5 pt-8">
+          <p role="alert" className="text-sm text-alerta">No pudimos traer sus precios: {suyo.error}</p>
+          <button type="button" onClick={suyo.reintentar} className="mt-3 min-h-12 w-full rounded-2xl fondo-marca font-extrabold text-white">
+            Reintentar
+          </button>
+        </div>
+      )}
+
       {cadenaActual && <BancoDeHoy cadena={cadenaActual} alTocar={() => abrir("banco")} />}
 
       {noEsta && (
@@ -551,12 +588,13 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
       {busqueda && lugar ? (
         <Resultados
           busqueda={busqueda}
-          resultados={hallazgo.datos?.resultados}
-          error={hallazgo.error}
-          reintentar={hallazgo.reintentar}
+          resultados={conPrecios ? suHallazgo.datos?.resultados : hallazgo.datos?.resultados}
+          error={conPrecios ? suHallazgo.error : hallazgo.error}
+          reintentar={conPrecios ? suHallazgo.reintentar : hallazgo.reintentar}
           donde={cadenaActual ? `en ${nombreCorto(cadenaActual)}` : "cerca"}
           alBuscarEnTodos={cadenaActual && conTodos ? () => elegirSuper("") : null}
           estantes={estantes}
+          conPrecios={conPrecios}
         />
       ) : (
         <div ref={contenido}>
@@ -569,7 +607,7 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
                   <h2 tabIndex={-1} className="cifra text-[42px] whitespace-normal uppercase text-[var(--marca-texto)] outline-none">
                     {s.titulo}
                   </h2>
-                  <span className="shrink-0 pb-px text-sm font-semibold text-tinta-media">{ofertasDe(s.cantidad)}</span>
+                  {!s.sinCuenta && <span className="shrink-0 pb-px text-sm font-semibold text-tinta-media">{ofertasDe(s.cantidad)}</span>}
                 </div>
                 {estantes(ofertas)}
                 {ofertas.length < s.cantidad && (
@@ -588,7 +626,7 @@ export default function OfertasCelular({ superInicial, gondolaInicial }: Props) 
         </div>
       )}
 
-      {datos && !sinNinguno && (
+      {!conPrecios && datos && !sinNinguno && (
         <div className="px-5 pt-6 text-xs text-tinta-media">
           {datos.poco_informan.length > 0 && <p className="mb-2">{textoPocoInforman(datos.poco_informan.map(nombreCadena), true)}</p>}
           <p>Precios y ofertas informados por los súper a SEPA; el local puede tener otra cosa.</p>
@@ -636,7 +674,9 @@ function Resultados({
   donde,
   alBuscarEnTodos,
   estantes,
+  conPrecios,
 }: {
+  conPrecios: boolean;
   busqueda: string;
   resultados: Oferta[] | undefined;
   error: string | null;
@@ -660,7 +700,7 @@ function Resultados({
     return (
       <div className="px-5 pt-8">
         <h2 className="mb-4 text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-balance">
-          Hoy no hay ofertas de “{busqueda}” {donde}
+          {conPrecios ? "No encontramos" : "Hoy no hay ofertas de"} “{busqueda}” {donde}
         </h2>
         {alBuscarEnTodos && (
           <button type="button" onClick={alBuscarEnTodos} className="mt-2.5 min-h-[54px] w-full rounded-2xl fondo-marca font-extrabold text-white">
@@ -677,7 +717,7 @@ function Resultados({
     <section className="pt-6">
       <div className="flex items-end justify-between gap-3 px-5 pb-2.5">
         <h2 className="text-[22px] font-extrabold break-all text-[var(--marca-texto)]">“{busqueda}”</h2>
-        <span className="shrink-0 text-sm font-semibold text-tinta-media">{ofertasDe(resultados.length)}</span>
+        {!conPrecios && <span className="shrink-0 text-sm font-semibold text-tinta-media">{ofertasDe(resultados.length)}</span>}
       </div>
       {estantes(resultados)}
     </section>

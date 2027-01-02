@@ -4,7 +4,8 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { buscarProductos, cotizarLista } from "../../api/client";
 import { useLista } from "../../contexto/lista";
 import { useZona } from "../../contexto/zona";
-import type { ItemLista, ProductoComparado } from "../../types";
+import type { ItemLista, PrecioViejo, ProductoComparado } from "../../types";
+import { delDia } from "../../utils/cadenasDeOtroDia";
 import { formatearPesos, tamanoQueFalta } from "../../utils/formato";
 import { gondolaDe, GONDOLAS, type Gondola } from "../../utils/gondolas";
 import { MAXIMO_UNIDADES } from "../../utils/lista";
@@ -19,7 +20,7 @@ import type { Plan } from "./usePlan";
   Buscar, dentro de Mi compra (openspec mi-compra-con-buscar): a pantalla
   completa, con el precio mas bajo de la zona y sumando sin salir.
 */
-type Fila = { item: ItemLista; detalle: string; parecido?: boolean };
+type Fila = { item: ItemLista; detalle: string; parecido?: boolean; viejo?: PrecioViejo };
 
 /** Lo que se pide de una vez, y de a cuantos se muestran: cada tanda es una cotizacion. */
 const MAXIMO_RESULTADOS = 150;
@@ -30,6 +31,7 @@ function filaDe(p: ProductoComparado): Fila {
     item: { id_producto: p.id_producto, nombre: nombreParaLista(p), cantidad: 1, categoria: p.categoria ?? undefined },
     detalle: tamanoQueFalta(p.descripcion, p.cantidad_normalizada, p.unidad_normalizada) ?? "",
     parecido: p.parecido,
+    viejo: p.precios_viejos?.[0],
   };
 }
 
@@ -59,6 +61,8 @@ export default function Buscar({
   const buscando = consulta.length >= 2 && !esUnaLista(consulta);
   const [busqueda, setBusqueda] = useState<{ consulta: string; productos?: ProductoComparado[]; error?: boolean } | null>(null);
   const [intento, setIntento] = useState(0);
+  // Con la zona, la busqueda suma lo de los super de ahi que dejaron de publicar.
+  const zonaClave = JSON.stringify(zona?.cadenas ?? []);
   const [gondola, setGondola] = useState<Gondola | null>(null);
   const campo = useRef<HTMLInputElement>(null);
 
@@ -78,7 +82,7 @@ export default function Buscar({
     if (!buscando) return;
     let cancelado = false;
     const espera = setTimeout(() => {
-      buscarProductos(consulta, { limite: MAXIMO_RESULTADOS, parecidos: true })
+      buscarProductos(consulta, { limite: MAXIMO_RESULTADOS, parecidos: true, cadenas: JSON.parse(zonaClave) as string[] })
         .then((productos) => !cancelado && setBusqueda({ consulta, productos }))
         .catch(() => !cancelado && setBusqueda({ consulta, error: true }));
     }, 300);
@@ -86,7 +90,7 @@ export default function Buscar({
       cancelado = true;
       clearTimeout(espera);
     };
-  }, [consulta, buscando, intento]);
+  }, [consulta, buscando, intento, zonaClave]);
 
   const vigente = buscando && busqueda?.consulta === consulta ? busqueda : null;
   const filas = buscando ? (vigente?.productos ?? []).map(filaDe) : sugeridos.map((item): Fila => ({ item, detalle: "" }));
@@ -105,7 +109,6 @@ export default function Buscar({
   // El precio mas bajo de la zona de lo que se ve: una cotizacion de a una unidad por tanda.
   const tanda = visibles.slice((cuantas - 1) * POR_TANDA);
   const clave = tanda.length > 0 ? JSON.stringify([tanda.map((f) => f.item.id_producto), zona?.cadenas ?? []]) : "";
-  const zonaClave = JSON.stringify(zona?.cadenas ?? []);
   useEffect(() => {
     if (!clave) return;
     let cancelado = false;
@@ -123,9 +126,11 @@ export default function Buscar({
     };
   }, [clave]);
 
-  const textoPrecio = (id: string) => {
-    const p = precios.zona === zonaClave ? precios.porId.get(id) : undefined;
+  const textoPrecio = ({ item, viejo }: Fila) => {
+    const p = precios.zona === zonaClave ? precios.porId.get(item.id_producto) : undefined;
     if (!p) return "";
+    // Sin precio de hoy cerca: el del super que falta, con su fecha y sin llamarlo el mas bajo.
+    if (zona && !p.zona && viejo) return `${formatearPesos(viejo.precio_mediano)} en ${viejo.cadena}, ${delDia(viejo.fecha_precio)}`;
     if (zona) return p.zona ? `${formatearPesos(p.zona.precio)} en ${p.zona.cadena}` : "Sin precio cerca";
     return p.pais !== undefined ? `desde ${formatearPesos(p.pais)}` : "";
   };
@@ -212,7 +217,8 @@ export default function Buscar({
           <p className="py-6 font-semibold text-tinta-media">No encontramos eso. Probá con la marca o una palabra más corta.</p>
         )}
         <ul>
-          {visibles.map(({ item, detalle }, i) => {
+          {visibles.map((fila, i) => {
+            const { item, detalle } = fila;
             const enLista = lista.find((i) => i.id_producto === item.id_producto);
             return (
               <Fragment key={item.id_producto}>
@@ -226,7 +232,7 @@ export default function Buscar({
                   </span>
                   <span className="datos">
                     <b>{item.nombre}</b>
-                    <small>{[detalle, textoPrecio(item.id_producto)].filter(Boolean).join(" · ")}</small>
+                    <small>{[detalle, textoPrecio(fila)].filter(Boolean).join(" · ")}</small>
                   </span>
                 </button>
                 <button
@@ -260,6 +266,7 @@ export default function Buscar({
             <>
               {cuantosProductos(lista.length)}
               {plan.nombre && `, en ${plan.nombre}`}
+              {plan.viejo && `, precios ${delDia(plan.viejo.fecha_precio)}`}
               {plan.total !== null && <span className="cifra block text-3xl">{formatearPesos(plan.total)}</span>}
             </>
           )}

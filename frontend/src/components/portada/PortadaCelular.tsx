@@ -7,6 +7,7 @@ import BloqueAvisos from "../BloqueAvisos";
 import Hoja from "../Hoja";
 import Icono from "../Icono";
 import PromosBancariasHoy from "../PromosBancariasHoy";
+import SuperAusenteEnInicio from "../preciosViejos/SuperAusenteEnInicio";
 import BancoDeHoy from "../ofertas/BancoDeHoy";
 import LineaDeAviso from "../avisos/LineaDeAviso";
 import Apertura from "./Apertura";
@@ -205,7 +206,13 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
             {error ? <p role="alert">No se pudieron cargar las promos: {error}</p> : <p>No encontramos promos vigentes. Probá con otra zona.</p>}
           </div>
         )}
-        {actual && (
+        {actual?.ausente?.con_precios && (
+          <section aria-label="Promos por supermercado" className="bg-campo pt-1 pb-4 text-white">
+            <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={elegir} />
+            <p role="status" className="mt-3 px-5 text-xl font-extrabold leading-tight tracking-[-0.02em] text-balance">{textoDeAusente(actual.ausente)}</p>
+          </section>
+        )}
+        {actual && !actual.ausente?.con_precios && (
           <section aria-label="Promos por supermercado" className={ESCENA}>
             <SupersEnFila cadenas={cadenas.map((c) => c.cadena)} actual={actual.cadena} alElegir={elegir} />
             {actual.ausente ? (
@@ -243,6 +250,10 @@ export default function PortadaCelular({ vidriera, error, bienvenida = false, al
             className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold placeholder:text-tinta-media focus:outline-none"
           />
         </form>
+
+        {actual?.ausente?.con_precios && zona && (
+          <SuperAusenteEnInicio cadena={actual.cadena} latitud={zona.latitud} longitud={zona.longitud} hoja={hoja} abrir={abrir} cerrar={cerrar} />
+        )}
 
         <FraseDeAhorro />
         {/* El ahorro y las promos se comparan sin la cadena que falta: se dice al lado. */}

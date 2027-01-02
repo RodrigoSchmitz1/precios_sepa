@@ -10,6 +10,7 @@ import { gastoAMano, hoyEnArgentina } from "../../utils/gastos";
 import { RUTA_CARGAR_TICKET } from "../../utils/secciones";
 import { quitarGastos, sumarGastoDesdeAfuera } from "../../utils/sumarGasto";
 import Hoja from "../Hoja";
+import AvisoPreciosViejos from "../preciosViejos/AvisoPreciosViejos";
 import type { Plan } from "./usePlan";
 
 /*
@@ -96,6 +97,7 @@ export default function Terminar({ plan, onCerrar, onTerminado }: { plan: Plan; 
   return (
     <Hoja titulo="¿Cuánto pagaste?" onCerrar={onCerrar}>
       <form onSubmit={guardar} className="compra">
+        {plan.viejo && <AvisoPreciosViejos cadena={plan.viejo.cadena} fecha={plan.viejo.fecha_precio} className="mb-3" />}
         {partes.map((p, i) => (
           <label key={p.cadena} className="mb-3 block">
             {partes.length > 1 && <span className="mb-1 block font-bold">{p.cadena}</span>}

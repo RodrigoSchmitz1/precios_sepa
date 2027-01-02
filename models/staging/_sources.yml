@@ -31,6 +31,10 @@ sources:
           - {name: cadena_online, data_type: string}
           - {name: descargado_en, data_type: timestamp}
           - {name: fecha_datos, data_type: date}
+      # El ultimo archivo de un super que falta (openspec
+      # ultimo-precio-de-un-super-ausente). La llena ultimos_de_ausentes.py y la
+      # crea vacia la macro crear_productos_de_ausentes.
+      - name: productos_de_ausentes
       - name: sucursales
       - name: comercio
       - name: producto_categoria

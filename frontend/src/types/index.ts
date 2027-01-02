@@ -279,6 +279,18 @@ export type ProductoComparado = {
    *  la diferencia puede depender de un precio mal cargado: se muestra, pero no
    *  se destaca. */
   extremos_respaldados: boolean;
+  /** En super de la zona que dejaron de publicar: su ultimo precio, que no
+   *  entra en ninguna comparacion (openspec ultimo-precio-de-un-super-ausente). */
+  precios_viejos?: PrecioViejo[];
+};
+
+export type PrecioViejo = {
+  cadena: string;
+  precio_mediano: number;
+  precio_minimo: number;
+  precio_maximo: number;
+  sucursales: number;
+  fecha_precio: string;
 };
 
 /** El ultimo cambio de precio de un producto en una cadena, si es reciente y
@@ -488,6 +500,10 @@ export type ResultadoLista = {
     no_en_zona: string[];
     mas_barato: Record<string, { cadena: string; precio: number; cambio?: CambioDePrecio | null }>;
   };
+  /** Con super de la zona que no publican: cuanto sale la lista con sus
+   *  ultimos precios, y lo que solo se consigue ahi. Aparte de los totales. */
+  viejos?: (TotalCadenaLista & { fecha_precio: string; precios: Record<string, number> })[];
+  solo_viejos?: (ProductoComparado & { cantidad: number })[];
   /** Solo si se cotizo con mayoristas cerca (openspec sumar-mayoristas): por
    *  cada uno, cuantos productos tiene y cuanto suman por unidad comprando el
    *  bulto. No entran en ningun total. */
@@ -948,6 +964,23 @@ export type Oferta = {
   requiere_compra_multiple: boolean;
   condicion?: string;
   unidades_bulto?: number;
+  /** De un super que dejo de publicar: el dia de sus precios. */
+  fecha_precio?: string;
+};
+
+/** Lo de un super que dejo de publicar (POST /promos/ausente). */
+export type SuperAusente = {
+  radio_km: number;
+  cadena: string;
+  fecha_precio: string;
+  elegidas: string[];
+  total: number;
+  sucursales: SucursalConOfertas[];
+  /** Sin busqueda. */
+  ofertas?: Oferta[];
+  a_precio_de_lista?: Oferta[];
+  /** Con busqueda. */
+  resultados?: Oferta[];
 };
 
 export type SucursalConOfertas = SucursalMapa & { sucursal: string; distancia_km: number; cantidad: number };

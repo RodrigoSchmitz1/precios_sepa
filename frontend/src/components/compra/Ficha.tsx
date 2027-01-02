@@ -18,6 +18,8 @@ import CambiarProducto from "../CambiarProducto";
 import Hoja from "../Hoja";
 import Icono from "../Icono";
 import PromoCercana from "../PromoCercana";
+import PreciosViejos from "../preciosViejos/PreciosViejos";
+import { preciosViejosDeLaZona } from "../../utils/preciosViejos";
 import { MasMenos } from "./Listado";
 
 /*
@@ -52,11 +54,13 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
   }, [id, zona]);
 
   const producto = r?.productos.find((p) => p.id_producto === id);
-  const nombre = item?.nombre ?? (producto ? nombreParaLista(producto) : "Producto");
+  const solo = r?.solo_viejos?.find((p) => p.id_producto === id);
+  const nombre = item?.nombre ?? (producto ? nombreParaLista(producto) : solo ? nombreParaLista(solo) : "Producto");
   const enZona = zona ? cadenasVisibles(zona) : null;
   const precios = Object.entries(producto?.precios ?? {})
     .filter(([cadena]) => !enZona || enZona.has(cadena))
     .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+  const viejos = preciosViejosDeLaZona((producto ?? solo)?.precios_viejos, enZona);
   const masBarato = r?.zona?.mas_barato[id];
   const convienen = masBarato ? promosQueConvienen(promos, masBarato.precio) : [];
 
@@ -64,7 +68,7 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
     <>
       {!producto && !fallo && !r && <p className="text-tinta-media">Buscando precios…</p>}
       {fallo && <p className="text-alerta">No pudimos traer los precios. Probá de nuevo.</p>}
-      {r && !producto && <p className="text-tinta-media">Este producto ya no tiene precio en dos o más cadenas.</p>}
+      {r && !producto && !solo && <p className="text-tinta-media">Este producto ya no tiene precio en dos o más cadenas.</p>}
       {masBarato?.cambio && <p className={`mb-3 text-sm font-semibold ${claseCambio(masBarato.cambio)}`}>{textoCambioLista(masBarato.cambio, masBarato.cadena)}</p>}
       {convienen.length > 0 && (
         <div className="mb-3 space-y-3 rounded-2xl border-2 border-ahorro p-3">
@@ -87,9 +91,16 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
               </li>
             ))}
           </ul>
-          {ausentes.map((a) => (
-            <p key={a.cadena} className="mt-2 text-sm font-semibold text-tinta-media">{textoDeAusente(a)}</p>
-          ))}
+        </>
+      )}
+      <PreciosViejos precios={viejos} />
+      {(precios.length > 0 || viejos.length > 0) && (
+        <>
+          {ausentes
+            .filter((a) => !a.con_precios)
+            .map((a) => (
+              <p key={a.cadena} className="mt-2 text-sm font-semibold text-tinta-media">{textoDeAusente(a)}</p>
+            ))}
           <p className="mt-2 text-xs text-tinta-suave">Cada precio es el de la cadena en todo el país. En tu sucursal puede variar.</p>
         </>
       )}
@@ -141,8 +152,8 @@ export default function Ficha({ id, onCerrar, sinCantidad = false }: { id: strin
         <button
           type="button"
           className="boton"
-          disabled={!producto}
-          onClick={() => producto && agregar({ id_producto: id, nombre, cantidad: 1, categoria: producto.categoria ?? undefined })}
+          disabled={!producto && !solo}
+          onClick={() => agregar({ id_producto: id, nombre, cantidad: 1, categoria: (producto ?? solo)?.categoria ?? undefined })}
         >
           <Icono de={Plus} /> Sumar a mi compra
         </button>

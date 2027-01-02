@@ -25,7 +25,8 @@ export default function BajaElTotal({ plan }: { plan: Plan }) {
   const [sin, setSin] = useState<Set<string>>(new Set());
 
   const donde = new Set(lista.map((i) => plan.superDe(i.id_producto)));
-  const cadenas = zona ? zona.cadenas.filter((c) => donde.has(nombreCadena(c))) : [];
+  // Comprando en un super que falta no hay precios de hoy contra que comparar.
+  const cadenas = zona && !plan.viejo ? zona.cadenas.filter((c) => donde.has(nombreCadena(c))) : [];
   const clave = cadenas.length > 0 ? JSON.stringify([lista.map((i) => i.id_producto), cadenas]) : "";
   const [datos, setDatos] = useState<{ clave: string; productos: ProductoConParecidos[] } | null>(null);
   useEffect(() => {

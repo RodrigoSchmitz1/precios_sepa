@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { obtenerPromosDeLista } from "../../api/client";
 import { useLista } from "../../contexto/lista";
 import { useZona } from "../../contexto/zona";
@@ -18,6 +18,8 @@ import { listarConY } from "../../utils/texto";
 import Hoja from "../Hoja";
 import MayoristasDeTuLista from "../MayoristasDeTuLista";
 import MisTarjetas from "../MisTarjetas";
+import AvisoPreciosViejos from "../preciosViejos/AvisoPreciosViejos";
+import { delDia } from "../../utils/cadenasDeOtroDia";
 import OtrasOpcionesHoy from "../OtrasOpcionesHoy";
 import { nombreCorto } from "./nombres";
 import type { Plan } from "./usePlan";
@@ -56,7 +58,7 @@ export default function DondeComprar({ plan, onCerrar }: { plan: Plan; onCerrar:
           <>
             {orden.map((o) => {
               const nombre = o.cadena.cadena;
-              const elegida = !plan.dos && plan.opcion?.cadena.cadena === nombre;
+              const elegida = !plan.dos && !plan.viejo && plan.opcion?.cadena.cadena === nombre;
               const mas = o !== conviene && o.faltan.length === 0 && conviene.faltan.length === 0 ? o.costo - conviene.costo : 0;
               return (
                 <button
@@ -78,14 +80,45 @@ export default function DondeComprar({ plan, onCerrar }: { plan: Plan; onCerrar:
                 </button>
               );
             })}
-            {ausentes.map((a) => (
-              <div key={a.cadena} className="tira text-tinta-media">
-                <span>
-                  {nombreCadena(a.cadena)}
-                  <small>No publica sus precios desde el {fechaCorta(a.ultimo_precio)}</small>
-                </span>
-              </div>
-            ))}
+            {/* Despues de los que estan al dia: el que falta, con su total viejo si hay. */}
+            {ausentes.map((a) => {
+              const nombre = nombreCadena(a.cadena);
+              const viejo = plan.viejos.find((v) => v.cadena === nombre);
+              if (!viejo) {
+                return (
+                  <div key={a.cadena} className="tira text-tinta-media">
+                    <span>
+                      {nombre}
+                      <small>{a.con_precios ? "No tiene nada de tu lista" : `No publica sus precios desde el ${fechaCorta(a.ultimo_precio)}`}</small>
+                    </span>
+                  </div>
+                );
+              }
+              // Lo que solo tiene este no esta en los totales de arriba: sin decirlo, parece mas caro.
+              const demas = (plan.r?.solo_viejos ?? []).map((s) => s.id_producto).filter((id) => viejo.precios[id] !== undefined);
+              return (
+                <Fragment key={a.cadena}>
+                  <AvisoPreciosViejos cadena={nombre} fecha={viejo.fecha_precio} className="mt-3 mb-2" />
+                  <button
+                    type="button"
+                    className="tira"
+                    aria-pressed={plan.viejo?.cadena === nombre}
+                    onClick={() => {
+                      plan.elegir([nombre]);
+                      onCerrar();
+                    }}
+                  >
+                    <span>
+                      {nombre}
+                      <small>precios {delDia(viejo.fecha_precio)}</small>
+                      {viejo.faltan.length > 0 && <small>{sin(viejo.faltan)}</small>}
+                      {demas.length > 0 && <small>Incluye {demas.length > 2 ? `${demas.length} productos` : listarConY(demas.map((id) => nombreCorto(porId.get(id))))}, que los demás no informan</small>}
+                    </span>
+                    <span className="cifra">{formatearPesos(viejo.total)}</span>
+                  </button>
+                </Fragment>
+              );
+            })}
           </>
         ) : (
           <>

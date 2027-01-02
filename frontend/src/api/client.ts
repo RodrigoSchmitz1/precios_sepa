@@ -23,7 +23,7 @@ import type {
   ResultadoLista,
   ResultadoOptimizacion, PromosDeLista, Basico, RespuestaLecturaTicket, ResultadoDondeComprar, Vidriera, Nutriente, RankingNutricional, NutricionProducto, CortesRespuesta, FrescosRespuesta, AlimentoFresco, LecturaDePlato, ParteParaCorregir, TablaDeUsuarios, InfoDeProducto } from "../types";
 import { conNombresDeCadena } from "../utils/nombres";
-import type { OfertasDeSucursales } from "../types";
+import type { OfertasDeSucursales, SuperAusente } from "../types";
 import type { CadenasDeOtroDia } from "../utils/cadenasDeOtroDia";
 import type { PreciosDeReferencia } from "../utils/ayudante/precios";
 
@@ -165,6 +165,19 @@ export type PedidoDeOfertas = {
   productos?: string[];
 };
 
+export type PedidoDeSuperAusente = { latitud: number; longitud: number; cadena: string; elegidas?: string[]; busqueda?: string };
+
+/** Lo de un super que dejo de publicar (openspec ultimo-precio-de-un-super-ausente). */
+export async function obtenerSuperAusente(pedido: PedidoDeSuperAusente): Promise<SuperAusente> {
+  const respuesta = await fetch(`${API_BASE}/promos/ausente`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pedido),
+  });
+  if (!respuesta.ok) await fallar(respuesta, "Error al traer sus precios");
+  return leerJson(respuesta);
+}
+
 /** Las ofertas de una sucursal, por gondola (openspec ofertas-en-una-pantalla).
  *  Por POST: los productos de la persona no viajan en la direccion. */
 export async function obtenerOfertasDeSucursales(pedido: PedidoDeOfertas): Promise<OfertasDeSucursales> {
@@ -304,8 +317,11 @@ export async function obtenerCategoriasCanasta(): Promise<CategoriaCanasta[]> {
 }
 
 /** Con `parecidos`, si hay pocos suma al final los que tienen casi todas las palabras. */
-export async function buscarProductos(consulta: string, { limite, parecidos }: { limite?: number; parecidos?: boolean } = {}): Promise<ProductoComparado[]> {
-  const params = new URLSearchParams({ q: consulta.trim(), ...(limite ? { limite: String(limite) } : {}), ...(parecidos ? { parecidos: "true" } : {}) });
+export async function buscarProductos(
+  consulta: string,
+  { limite, parecidos, cadenas }: { limite?: number; parecidos?: boolean; cadenas?: string[] } = {},
+): Promise<ProductoComparado[]> {
+  const params = new URLSearchParams({ q: consulta.trim(), ...(limite ? { limite: String(limite) } : {}), ...(parecidos ? { parecidos: "true" } : {}), ...(cadenas?.length ? { cadenas: cadenas.join(",") } : {}) });
   const respuesta = await fetch(`${API_BASE}/mismo-producto/buscar?${params.toString()}`);
   if (!respuesta.ok) await fallar(respuesta, "Error al buscar productos");
   return leerJson(respuesta);

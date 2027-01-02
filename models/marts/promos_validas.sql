@@ -14,11 +14,4 @@
 
 SELECT *
 FROM {{ ref("mart_promos_evidencia") }}
-WHERE descuento_pct >= 10
-    AND CASE nivel_evidencia
-        WHEN "leyenda" THEN TRUE
-        WHEN "mercado" THEN cociente_mercado >= {{ var("promos_piso_cociente_mercado") }}
-            AND descuento_pct <= {{ var("promos_descuento_maximo_mercado") }}
-        WHEN "sin_verificar" THEN descuento_pct <= {{ var("promos_techo_descuento_sin_verificar") }}
-        ELSE FALSE
-    END
+WHERE {{ promo_valida() }}

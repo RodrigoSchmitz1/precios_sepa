@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useLista } from "../../contexto/lista";
 import { useZona } from "../../contexto/zona";
+import { textoDePreciosViejos } from "../../utils/cadenasDeOtroDia";
 import { formatearPesos } from "../../utils/formato";
 import Icono from "../Icono";
 import NumeroQueGira from "../portada/NumeroQueGira";
@@ -13,7 +14,8 @@ import { contraLaSiguiente, type Plan } from "./usePlan";
 */
 function Pastilla({ plan }: { plan: Plan }) {
   const { lista } = useLista();
-  const { cifra, opcion, conTarjeta, dos, eleccion } = plan;
+  const { cifra, opcion, conTarjeta, dos, eleccion, viejo } = plan;
+  if (viejo) return <span className="pastilla lisa !whitespace-normal">{textoDePreciosViejos(viejo.cadena, viejo.fecha_precio)}</span>;
   if (!cifra || !opcion) return null;
   const conviene = cifra.orden[0];
   const nombreDe = (id: string) => nombreCorto(lista.find((i) => i.id_producto === id));
@@ -83,7 +85,7 @@ export default function Respuesta({ plan, onDonde }: { plan: Plan; onDonde: () =
       </div>
     );
   }
-  if (plan.cifra && plan.total !== null) {
+  if ((plan.cifra || plan.viejo) && plan.total !== null) {
     const frase = fraseDeRespuesta(plan.nombre, Boolean(plan.eleccion));
     return (
       <>

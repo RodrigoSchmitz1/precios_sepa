@@ -57,7 +57,7 @@ unit_tests:
     description: >
       Al 27-12, Coto tuvo precios por ultima vez el 19 (8 dias): pasa el tope de
       7. Dia, el 20 (7 dias), sigue dentro. Makro es mayorista, Monarca no es
-      de SEPA y Toledo falta hace mas de 30 dias: ninguna se anuncia.
+      de SEPA y Toledo falta hace mas de 60 dias: ninguna se anuncia.
     model: historico_cadenas_ausentes
     overrides:
       macros:
@@ -72,7 +72,7 @@ unit_tests:
           - {fecha_datos: "2026-12-20", cadena: Dia}
           - {fecha_datos: "2026-12-19", cadena: Makro}
           - {fecha_datos: "2026-12-19", cadena: Monarca}
-          - {fecha_datos: "2026-11-25", cadena: Toledo}
+          - {fecha_datos: "2026-10-25", cadena: Toledo}
       - input: ref('mapeo_cadenas')
         rows:
           - {nombre_comercial: Coto, formato: supermercado, informe_diario: true, origen: sepa}

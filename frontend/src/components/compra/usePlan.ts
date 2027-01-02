@@ -18,6 +18,8 @@ import { cadenasVisibles, rotuloZona } from "../../utils/zona";
   cotizacion, el super que conviene, el que la persona eligio y los precios que
   se muestran. Las tres vistas (anotar, donde comprar y en el super) leen de aca.
 */
+type TotalViejo = NonNullable<ResultadoLista["viejos"]>[number];
+
 type Estado = { clave: string; resultado?: ResultadoLista; error?: boolean };
 
 export type Plan = {
@@ -41,6 +43,11 @@ export type Plan = {
   dos: CompraEnDos | null;
   /** La compra en dos que se puede ofrecer. */
   dosPosible: CompraEnDos | null;
+  /** Los super de la zona que no publican, con lo que sale la lista en sus
+   *  ultimos precios. Nunca compiten por "Te conviene". */
+  viejos: TotalViejo[];
+  /** El elegido de esos, si la persona arma la compra ahi. */
+  viejo: TotalViejo | null;
   /** "Maxi" o "Maxi y Coto"; vacio sin zona. */
   nombre: string;
   total: number | null;
@@ -145,6 +152,20 @@ export function usePlan(lista: ItemLista[]): Plan {
     }
   }
 
+  const viejos = useMemo(() => {
+    const enZonaVisibles = zona ? cadenasVisibles(zona) : null;
+    return enZonaVisibles ? (r?.viejos ?? []).filter((v) => enZonaVisibles.has(v.cadena)) : [];
+  }, [r, zona]);
+  // Elegido a mano un super que falta: su total sale de sus ultimos precios.
+  let viejo: TotalViejo | null = null;
+  if (!eleccion && guardada?.cadenas.length === 1) {
+    viejo = viejos.find((v) => v.cadena === guardada.cadenas[0]) ?? null;
+    if (viejo) {
+      opcion = { cadena: viejo, faltan: viejo.faltan, relleno: 0, costo: viejo.total, fuera: false };
+      eleccion = guardada;
+    }
+  }
+
   // Con tus tarjetas: la mejor promo bancaria de hoy, entre las cadenas que compiten.
   const estadoPromos = usePromosBancarias();
   const tarjetas = useTarjetas();
@@ -160,13 +181,16 @@ export function usePlan(lista: ItemLista[]): Plan {
   }
 
   const porId = useMemo(() => new Map((r?.productos ?? []).map((p) => [p.id_producto, p])), [r]);
+  const soloViejos = useMemo(() => new Map((r?.solo_viejos ?? []).map((p) => [p.id_producto, p])), [r]);
   const superDe = (id: string) => {
+    if (viejo) return viejo.cadena;
     if (!cifra) return null;
     if (dos) return (dos.partes.find((p) => p.ids.includes(id)) ?? dos.partes[0]).cadena;
     return opcion?.cadena.cadena ?? null;
   };
   const precioDe = (id: string) => {
     const s = superDe(id);
+    if (viejo) return viejo.precios[id];
     return s ? porId.get(id)?.precios?.[s] : undefined;
   };
   const promoDe = (id: string) => {
@@ -196,12 +220,14 @@ export function usePlan(lista: ItemLista[]): Plan {
     opcion,
     dos,
     dosPosible,
+    viejos,
+    viejo,
     nombre: dos ? dos.partes.map((p) => p.cadena).join(" y ") : (opcion?.cadena.cadena ?? ""),
     total: dos ? dos.total : conTarjeta ? conTarjeta.mejor.final : (opcion?.cadena.total ?? null),
     superDe,
     precioDe,
-    categoriaDe: (item) => porId.get(item.id_producto)?.categoria ?? item.categoria ?? null,
-    envaseDe: (id) => porId.get(id)?.cantidad_normalizada ?? null,
+    categoriaDe: (item) => porId.get(item.id_producto)?.categoria ?? soloViejos.get(item.id_producto)?.categoria ?? item.categoria ?? null,
+    envaseDe: (id) => porId.get(id)?.cantidad_normalizada ?? soloViejos.get(id)?.cantidad_normalizada ?? null,
     promoDe,
   };
 }

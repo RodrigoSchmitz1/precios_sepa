@@ -11,6 +11,7 @@ import NumeroQueGira from "../portada/NumeroQueGira";
 import Changuito from "./Changuito";
 import Terminar from "./Terminar";
 import type { Plan } from "./usePlan";
+import AvisoPreciosViejos from "../preciosViejos/AvisoPreciosViejos";
 
 /*
   "Estoy en el super" (openspec mi-compra-con-buscar): filas enteras para tachar
@@ -50,6 +51,7 @@ export default function EnElSuper({
           </button>
           <h1 className="text-lg font-extrabold">{plan.nombre || "En el súper"}</h1>
         </div>
+        {plan.viejo && <AvisoPreciosViejos cadena={plan.viejo.cadena} fecha={plan.viejo.fecha_precio} className="mx-5 mt-1" />}
         <div className="llevas" aria-live="polite">
           <span>
             Llevás

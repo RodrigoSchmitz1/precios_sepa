@@ -983,3 +983,42 @@ describe("llegar desde la promo del aviso (openspec aviso-de-promo-bancaria)", (
     expect(texto()).toContain("$ 7.800");
   });
 });
+
+describe("un súper que falta y tiene sus últimos precios", () => {
+  const CON_COTO: Zona = { ...PALERMO, cadenas: ["Dia", "Carrefour", "Coto"] };
+  /** Coto saldría más barato que todos, con precios viejos. */
+  const conViejos = (items: { id_producto: string; cantidad: number }[]) => ({
+    ...cotizar(items),
+    viejos: [{ cadena: "Coto", fecha_precio: "2026-11-15", total: 100, productos_con_precio: items.length, completa: true, faltan: [], precios: { "1": 100 } }],
+  });
+
+  it("no le conviene aunque sea el más barato, y se puede armar la compra ahí", async () => {
+    guardar([YERBA]);
+    vi.mocked(cotizarLista).mockImplementation(async (i) => conViejos(i) as ResultadoLista);
+    await mostrar("/lista", CON_COTO);
+    expect(texto()).toContain("Te conviene Día");
+
+    await act(async () => document.querySelector<HTMLButtonElement>("button.donde")!.click());
+    await hasta(() => expect(texto()).toContain("Precios del 15/11. Coto no los actualiza"));
+    const tiras = [...document.querySelectorAll("button.tira")].map((b) => b.textContent ?? "");
+    expect(tiras.at(-1)).toContain("Coto");
+    expect(tiras.at(-1)).toContain("del 15/11");
+
+    await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button.tira")].at(-1)!.click());
+    await hasta(() => expect(texto()).toContain("Comprás en Coto"));
+    expect(texto()).toContain("pueden haber cambiado");
+    expect(texto()).not.toContain("Te conviene");
+  });
+
+  it("lo que solo tiene ahí se dice aparte, sin entrar en la comparación", async () => {
+    guardar([YERBA]);
+    vi.mocked(cotizarLista).mockImplementation(async () => ({
+      ...cotizar([]),
+      no_encontrados: ["1"],
+      solo_viejos: [{ ...producto("1", "YERBA"), cantidad: 1, precios_viejos: [{ cadena: "Coto", precio_mediano: 3200, precio_minimo: 3200, precio_maximo: 3200, sucursales: 5, fecha_precio: "2026-11-15" }] }],
+    }) as ResultadoLista);
+    await mostrar("/lista", CON_COTO);
+    expect(texto()).toContain("solo Coto tiene precio, $ 3.200 del 15/11");
+    expect(texto()).not.toContain("ya no tiene precio");
+  });
+});
