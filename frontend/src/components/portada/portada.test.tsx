@@ -201,7 +201,7 @@ describe("Inicio: las tarjetas de abajo", () => {
     pintar({ v: conDestacadas([promo("Coto", "77001")], [promo("Coto", "77001"), ...seis("Coto", 1), promo("Coto", "77900")]) });
     expect(tarjetas()).toHaveLength(6);
     expect(texto()).toContain("Más promos de Coto");
-    expect(tarjetas()[0].querySelector("img")?.getAttribute("src")).toMatch(/\/fotos\/771000000$/);
+    expect(tarjetas()[0].querySelector("img")?.getAttribute("src")).toMatch(/\/fotos\/771000000\?v=\d+$/);
     expect(tarjetas()[0].textContent!.replace(/\s/g, " ")).toContain("−30%");
     expect(tarjetas()[0].querySelector('a[href="/?ver=771000000"]')).not.toBeNull();
   });
