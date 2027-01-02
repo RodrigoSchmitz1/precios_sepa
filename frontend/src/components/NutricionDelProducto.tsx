@@ -105,7 +105,7 @@ function NutricionDelProducto({ idProducto, cadenas, onElegir }: Props) {
               const tamano = formatearTamano(a.cantidad_normalizada, a.unidad_normalizada);
               return (
                 <button key={a.tipo} type="button" className="otra" onClick={() => onElegir(a.id_producto)}>
-                  <FotoProducto idProducto={a.id_producto} tam={64} />
+                  <FotoProducto idProducto={a.id_producto} categoria={a.categoria} tam={64} />
                   <span>
                     {entradaAlternativa(a, datos.precio_por_kilo!)}: {nombreLegible(a.nombre ?? a.descripcion, a.marca)}, con{" "}
                     {compararValores(a.tipo, a.valor, a.valor_actual)}

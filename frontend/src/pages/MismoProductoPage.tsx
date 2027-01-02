@@ -117,7 +117,7 @@ function VistaProducto({ p, onElegir }: { p: ProductoDetalle; onElegir: (id: str
                   })
             }
           />
-          <Pieza id={p.id_producto} nombre={nombre} detalle={detalle} referencia={foto} />
+          <Pieza id={p.id_producto} nombre={nombre} detalle={detalle} categoria={p.categoria} referencia={foto} />
         </div>
         {esperando ? (
           <div className="respuesta cargando" role="status">
@@ -187,7 +187,7 @@ function VistaSoloViejos({ p }: { p: ProductoDetalle }) {
       <div className="izquierda">
         <div className="cara">
           <Arriba />
-          <Pieza id={p.id_producto} nombre={nombre} detalle={detalle} referencia={foto} />
+          <Pieza id={p.id_producto} nombre={nombre} detalle={detalle} categoria={p.categoria} referencia={foto} />
         </div>
         {esperando ? (
           <div className="respuesta cargando" role="status">

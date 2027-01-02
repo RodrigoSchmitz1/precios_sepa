@@ -49,3 +49,39 @@ describe("FotoProducto", () => {
     expect(contenedor.textContent).toBe("🥩");
   });
 });
+
+/* openspec fotos-sin-fallas: sin foto, el icono de la gondola. */
+describe("FotoProducto sin foto", () => {
+  const dibujo = (categoria?: string | null) => {
+    act(() => raiz.render(<FotoProducto idProducto={null} categoria={categoria} />));
+    return contenedor.querySelector("svg")!.getAttribute("class")!;
+  };
+
+  it.each([
+    ["Arroz", "lucide-wheat"],
+    ["Gaseosas", "lucide-cup-soda"],
+    ["Lavanderia", "lucide-spray-can"],
+    ["Perfumeria", "lucide-bath"],
+    ["Alimento para mascotas", "lucide-paw-print"],
+    ["Verduras", "lucide-carrot"],
+    ["Quesos", "lucide-refrigerator"],
+  ])("%s tiene el de su góndola", (categoria, clase) => {
+    expect(dibujo(categoria)).toContain(clase);
+  });
+
+  it("sin categoría o con una desconocida, un paquete", () => {
+    for (const categoria of [undefined, null, "Otra cosa"]) expect(dibujo(categoria)).toContain("lucide-package");
+  });
+
+  it("si la foto falla, el de la góndola", () => {
+    act(() => raiz.render(<FotoProducto idProducto="2509467000007" categoria="Verduras" />));
+    act(() => contenedor.querySelector("img")!.dispatchEvent(new Event("error")));
+    expect(contenedor.querySelector("svg")!.getAttribute("class")).toContain("lucide-carrot");
+  });
+
+  it("el ícono propio gana sobre la góndola", () => {
+    act(() => raiz.render(<FotoProducto idProducto={null} categoria="Quesos" icono="🥩" />));
+    expect(contenedor.textContent).toBe("🥩");
+    expect(contenedor.querySelector("svg")).toBeNull();
+  });
+});

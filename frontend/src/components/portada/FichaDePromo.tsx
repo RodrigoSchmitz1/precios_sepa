@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AnimatePresence, LazyMotion, domAnimation, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
-import { ArrowLeft, Check, Plus, Store } from "lucide-react";
+import { ArrowLeft, Check, Plus } from "lucide-react";
 import { obtenerProducto } from "../../api/client";
 import { useLista } from "../../contexto/lista";
 import { useMovimientoReducido } from "../../contexto/useMovimientoReducido";
@@ -11,6 +11,7 @@ import { useZona } from "../../contexto/zona";
 import type { PrecioEnCadena, PromoVidriera } from "../../types";
 import { EVIDENCIA } from "../../utils/evidencia";
 import { fechaCorta, formatearPesos } from "../../utils/formato";
+import { iconoDeGondola } from "../../utils/iconoDeGondola";
 import { nombreLegible } from "../../utils/texto";
 import { urlFoto } from "../../utils/urlFoto";
 import { cadenasVisibles } from "../../utils/zona";
@@ -166,7 +167,7 @@ function Capa({ promo, aclaraciones, crece }: { promo: PromoVidriera; aclaracion
           transition={vaYVuelve}
         >
           {sinFoto ? (
-            <Icono de={Store} tam={84} className="text-sobre-lima/40" />
+            <Icono de={iconoDeGondola(promo.categoria)} tam={84} className="text-sobre-lima/40" />
           ) : (
             <img src={urlFoto(id)} alt="" width={LADO_FOTO} height={LADO_FOTO} onError={() => setSinFoto(true)} className="size-[204px] object-contain" />
           )}

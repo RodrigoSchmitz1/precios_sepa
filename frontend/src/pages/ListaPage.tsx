@@ -185,7 +185,7 @@ function ListaPage() {
                     {faltanDeSiempre.map((i) => (
                       <button key={i.id_producto} type="button" className="suelto relative" onClick={() => sumarDeSiempre([i], `Sumamos ${i.nombre}.`)}>
                         <span className="marco" aria-hidden="true">
-                          <FotoProducto idProducto={i.id_producto} tam={72} />
+                          <FotoProducto idProducto={i.id_producto} categoria={i.categoria} tam={72} />
                           <span className="mas">
                             <Icono de={Plus} tam={18} />
                           </span>

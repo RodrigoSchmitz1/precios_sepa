@@ -15,7 +15,7 @@ export default function LoQueMasCompraste({ productos }: { productos: ProductoDe
       <ul className="divide-y divide-linea">
         {productos.slice(0, 4).map((p) => (
           <li key={p.clave} className="flex items-center gap-3 py-2">
-            <FotoProducto idProducto={p.clave.startsWith("d:") ? null : p.clave} tam={44} />
+            <FotoProducto idProducto={p.clave.startsWith("d:") ? null : p.clave} categoria={p.categoria} tam={44} />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-semibold text-tinta truncate">{nombreLegible(p.nombre, null)}</span>
               <span className="block text-xs text-tinta-suave">

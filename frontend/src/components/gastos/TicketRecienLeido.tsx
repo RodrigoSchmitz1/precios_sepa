@@ -268,7 +268,7 @@ export default function TicketRecienLeido({
             className="aparece flex items-center gap-2.5 h-[42px] border-b border-dashed border-[#d8d6e2]"
             style={{ animationDelay: `${Math.min(i, LINEAS_ANIMADAS) * pasoDeLectura(lineas.length)}ms` }}
           >
-            {l.vinculo !== "ninguno" ? <FotoProducto idProducto={l.id_producto} tam={32} /> : <span aria-hidden="true" className="w-8 shrink-0" />}
+            {l.vinculo !== "ninguno" ? <FotoProducto idProducto={l.id_producto} categoria={l.categoria} tam={32} /> : <span aria-hidden="true" className="w-8 shrink-0" />}
             <span className="flex-1 min-w-0 truncate text-sm font-semibold">{l.nombre ?? l.descripcion}</span>
             <span className="shrink-0 cifra text-[21px]">{formatearPesos(l.importe)}</span>
             <span className="w-[18px] shrink-0 text-boleta-si">
