@@ -4009,6 +4009,16 @@ enlace y la promesa nunca termina. Reemplaza el "Siempre con ventana emergente" 
   productos que se pesan, 468 reciben foto. Son nombres de Mismo producto, no de todo el índice: lo que
   solo está en las promos no se revisó.
 
+## 2027-01-01 — La pantalla del súper que falta: sucursal sin ofertas y qué se ve primero
+
+- En Palermo la Coto más cercana no informó ofertas y la de al lado tenía 130. Se sigue abriendo la más
+  cercana; en lugar de "0 ofertas" se dice y se ofrece la más cercana que sí tiene.
+- "A precio de lista" empezaba por algodón y desmaquillante. Ahora van primero los básicos de Mi compra
+  (leche, yerba, aceite, fideos, arroz, azúcar y pan adelante), uno por cada uno.
+- La búsqueda dentro de ese súper ordenaba por cantidad de súper y nombre: "leche" mostraba dulce de
+  leche primero. Ahora va primero lo que es lo buscado (la categoría empieza con la palabra), las
+  ofertas adelantan dentro de cada grupo y el resto sigue el orden del buscador del sitio.
+
 ## 2027-01-02 — El botón del medio es siempre Ticket
 
 Reemplaza a "El botón central dice Anotar mientras no se lean fotos" (`arreglos-del-consejo`).

@@ -13,9 +13,11 @@ precios viejos se van solos.
 """
 
 from mismo_producto import (
+    BASICOS,
     _resumen,
     armar_indice,
     armar_vocabulario,
+    buscar,
     cadenas_de_otro_dia,
     con_todas,
     nombre_para_mostrar,
@@ -24,9 +26,14 @@ from mismo_producto import (
 )
 
 # Cuantos productos a precio de lista lleva la pantalla del super, despues de
-# sus ofertas: los que mas cadenas venden.
+# sus ofertas: primero los basicos y despues los que mas cadenas venden.
 PRODUCTOS_COMUNES = 48
 MAXIMO_RESULTADOS = 60
+# Lo que se ve primero, tambien en Inicio, que muestra pocos. El resto de
+# BASICOS sigue en su orden.
+PRIMEROS_BASICOS = ("Leche", "Yerba", "Aceite", "Fideos", "Arroz", "Azúcar", "Pan lactal")
+# Cuantos resultados de cada basico se miran hasta dar con uno que el super vendia.
+CANDIDATOS_POR_BASICO = 20
 
 
 class Viejos:
@@ -41,6 +48,8 @@ class Viejos:
         self.vocabulario = armar_vocabulario(productos)
         self._vigentes = None
         self._solo = None
+        # {cadena: (indice, [id de sus basicos])}
+        self._basicos: dict = {}
 
 
 def armar(filas_precios, filas_promos) -> Viejos:
@@ -137,6 +146,31 @@ def solo_de(viejos: Viejos, indice: dict, cadenas) -> tuple[dict, tuple]:
     return solo
 
 
+def basicos_de(viejos: Viejos, indice: dict, cadena: str) -> list[str]:
+    """Un producto por cada basico entre los que ese super vendia, en el orden en
+    que se muestran. El mismo buscador que elige los basicos de Mi compra, con el
+    primer resultado que el tenga. Son decenas de busquedas: se guardan hasta que
+    cambie el indice."""
+    guardado = viejos._basicos.get(cadena)
+    if guardado and guardado[0] is indice:
+        return guardado[1]
+
+    def lugar(basico):
+        nombre = basico[1]
+        return PRIMEROS_BASICOS.index(nombre) if nombre in PRIMEROS_BASICOS else len(PRIMEROS_BASICOS)
+
+    ids: list[str] = []
+    # sorted es estable: los que no estan en PRIMEROS_BASICOS quedan como en BASICOS.
+    for _, _, consulta in sorted(BASICOS, key=lugar):
+        for hallado in buscar(indice, consulta, limite=CANDIDATOS_POR_BASICO, para_basicos=True):
+            clave = hallado["id_producto"]
+            if clave not in ids and precios_de(viejos, {cadena}, clave):
+                ids.append(clave)
+                break
+    viejos._basicos[cadena] = (indice, ids)
+    return ids
+
+
 def detalle(viejos: Viejos, cadenas, id_producto: str) -> dict | None:
     """El detalle de un producto que solo tiene precios viejos."""
     suyos = precios_de(viejos, cadenas, id_producto)
@@ -194,6 +228,33 @@ def sumar_a_la_lista(respuesta: dict, items: list[dict], viejos: Viejos, indice:
             })
     filas.sort(key=lambda f: (-f["productos_con_precio"], f["total"], f["cadena"]))
     return {**respuesta, **({"solo_viejos": solo} if solo else {}), **({"viejos": filas} if filas else {})}
+
+
+def _es_lo_buscado(producto: dict, buscadas: list[set[str]]) -> bool:
+    """Si la categoria empieza con algo de lo buscado: "leche" es Leche fluida y
+    no Dulce de leche; "pan" es Pan lactal y no Manteca. Depende de la categoria
+    del dato: un jabon en pan cargado en Pan sigue entrando como pan."""
+    primera = (producto.get("categoria") or "").split(" ", 1)[0]
+    return any(forma & v for forma in variantes_buscadas(primera) for v in buscadas)
+
+
+def orden_de_busqueda(viejos: Viejos, indice: dict, cadena: str, busqueda: str, con_oferta) -> list[str]:
+    """Los productos de un super que falta que responden a la busqueda: primero
+    lo que ES lo buscado, despues lo que solo lo nombra; en cada grupo, las
+    ofertas antes, y despues el orden del buscador del sitio."""
+    buscadas = variantes_buscadas(busqueda)
+    if not buscadas:
+        return []
+    # otros: solo lo que no esta en el indice; lo demas saldria dos veces.
+    del_sitio = buscar(indice, busqueda, limite=len(indice) + len(viejos.productos),
+                       otros=solo_de(viejos, indice, frozenset({cadena})))
+    puesto = {p["id_producto"]: n for n, p in enumerate(del_sitio)}
+    # Con el nombre que le da este super tambien se encuentra: van al final.
+    hallados = (set(puesto) | con_todas(viejos.vocabulario, buscadas)) & viejos.productos.keys()
+    suyos = [i for i in hallados if i in con_oferta or precios_de(viejos, {cadena}, i)]
+    return sorted(suyos, key=lambda i: (
+        not _es_lo_buscado(viejos.productos[i], buscadas), i not in con_oferta,
+        puesto.get(i, len(puesto)), viejos.productos[i]["descripcion"], i))
 
 
 def _fila_de_oferta(producto: dict, cadena: str, sucursal: str, fecha: str, lista: float, promo: float,
@@ -273,18 +334,17 @@ def pantalla_del_super(viejos: Viejos, indice: dict, sucursales: list[dict], cad
         "sucursales": [{**s, "cantidad": len(por_sucursal.get(s["sucursal"], ()))} for s in sucursales],
     }
     if busqueda and busqueda.strip():
-        buscadas = variantes_buscadas(busqueda)
-        hallados = con_todas(viejos.vocabulario, buscadas) if buscadas else set()
-        con_oferta = [o for o in ofertas if o["id_producto"] in hallados]
-        resto = sorted(
-            (i for i in hallados if i not in mejores and precios_de(viejos, {cadena}, i)), key=comun)
-        respuesta["resultados"] = (con_oferta + a_precio_de_lista(resto[:MAXIMO_RESULTADOS]))[:MAXIMO_RESULTADOS]
+        de_oferta = {o["id_producto"]: o for o in ofertas}
+        ids = orden_de_busqueda(viejos, indice, cadena, busqueda, de_oferta)[:MAXIMO_RESULTADOS]
+        respuesta["resultados"] = [de_oferta[i] if i in de_oferta else a_precio_de_lista([i])[0] for i in ids]
         return respuesta
 
     respuesta["ofertas"] = ofertas
-    candidatos = sorted(
+    primeros = [i for i in basicos_de(viejos, indice, cadena) if i not in mejores]
+    ya = set(primeros)
+    candidatos = primeros + sorted(
         (i for i, p in viejos.productos.items()
-         if i not in mejores and any(x["cadena"] == cadena for x in p["precios_viejos"])),
+         if i not in mejores and i not in ya and any(x["cadena"] == cadena for x in p["precios_viejos"])),
         key=comun)
     respuesta["a_precio_de_lista"] = a_precio_de_lista(candidatos[:PRODUCTOS_COMUNES])
     return respuesta
