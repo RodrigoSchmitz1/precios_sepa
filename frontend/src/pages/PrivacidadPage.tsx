@@ -7,6 +7,7 @@ import { estadoDePuntos } from "../api/puntos";
 import { activarPrueba } from "../api/cuentas";
 import { useCuenta } from "../contexto/cuenta";
 import { consultarActivos } from "../utils/especial";
+import { useEstadoDeAvisos } from "../contexto/useAvisoDePromo";
 
 /*
   Privacidad (openspec pagina-de-privacidad): la informacion que pide la Ley
@@ -17,11 +18,11 @@ import { consultarActivos } from "../utils/especial";
 */
 
 const RESPONSABLE = "Rodrigo Schmitz";
-const ACTUALIZADA = "26 de diciembre de 2026";
+const ACTUALIZADA = "1 de enero de 2027";
 const NO_ACTIVA = "Esta función todavía no está activa.";
 
 /** Las secciones, con lo que dicen de la cuenta segun este prendida o no (gastos-compartidos). */
-const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosActivos = false): { id?: string; titulo: string; parrafos: ReactNode[] }[] => [
+const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosActivos = false, avisosActivos = false): { id?: string; titulo: string; parrafos: ReactNode[] }[] => [
   {
     titulo: "Quién es el responsable",
     parrafos: [
@@ -37,9 +38,20 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosAc
   {
     titulo: "Lo que queda solo en tu teléfono",
     parrafos: [
-      "Sin cuenta, tu zona, Mi compra, Mis gastos, tus avisos de oferta y tu presupuesto se guardan en el navegador de tu teléfono y no se mandan a ningún servidor para guardarse. Buscar precios, las promos y cargar gastos en el teléfono no necesitan cuenta.",
+      "Sin cuenta, tu zona, Mi compra, Mis gastos, tus avisos de oferta y tu presupuesto se guardan en el navegador de tu teléfono y no se mandan a ningún servidor para guardarse (salvo tus bancos y los súper de tu zona si activás el aviso de promo bancaria). Buscar precios, las promos y cargar gastos en el teléfono no necesitan cuenta.",
       "Para mostrarte precios y promos cerca, la app le pide a nuestro servidor los datos de tu zona (el centro del barrio o la localidad que elegiste, no tu ubicación exacta) o los productos de tu lista, y el servidor contesta sin guardarlos en ninguna base.",
       "Podés borrar todo esto cuando quieras: en Mis gastos con \"Borrar todos mis gastos\", o borrando los datos del sitio en tu navegador.",
+    ],
+  },
+  {
+    // openspec aviso-de-promo-bancaria.
+    id: "aviso-de-promo",
+    titulo: "El aviso de promo bancaria",
+    parrafos: [
+      "Si activás el aviso, para saber qué avisarte guardamos en el servidor de Changuito: tus bancos y billeteras, los segmentos que hayas marcado (por ejemplo, jubilados), los súper de tu zona, el día que elegiste, las fechas del último aviso y de la última vez que abriste la app, y el código para avisarle a ese teléfono. No guardamos tu nombre, tu dirección, tu zona ni tus compras, y no hace falta cuenta.",
+      "Se guarda en Firestore de Google, en Estados Unidos. El aviso llega cifrado por el servicio de avisos de tu teléfono (Apple, Google, Mozilla o Microsoft).",
+      "Se borra al tocar \"Apagar el aviso y borrar lo guardado\", en la campana de Inicio. También si tu teléfono deja de aceptar avisos o si pasan 180 días sin abrir la app.",
+      ...(avisosActivos ? [] : [NO_ACTIVA]),
     ],
   },
   {
@@ -188,6 +200,7 @@ const secciones = (cuentasActivas: boolean, especialesNoActivos = true, puntosAc
 
 function PrivacidadPage() {
   const { activo, consultar } = useCuenta();
+  const avisos = useEstadoDeAvisos();
   useEffect(() => consultar(), [consultar]);
   const [especiales, setEspeciales] = useState(false);
   const [puntos, setPuntos] = useState(false);
@@ -224,7 +237,7 @@ function PrivacidadPage() {
       </Titular>
       <p className="text-sm text-tinta-suave mb-6">Actualizada el {ACTUALIZADA}.</p>
       <div className="space-y-6">
-        {secciones(activo === true, !especiales, puntos).map((s) => (
+        {secciones(activo === true, !especiales, puntos, avisos?.activo === true).map((s) => (
           <section key={s.titulo} id={s.id} className="tarjeta p-5 sm:p-6 scroll-mt-24">
             <h2 className="text-lg font-bold text-tinta mb-2 touch-manipulation" onClick={s.id === "cuenta" && activo === false ? tocarTitulo : undefined}>
               {s.titulo}

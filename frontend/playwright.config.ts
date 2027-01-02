@@ -50,6 +50,11 @@ export default defineConfig({
             CUENTAS_TOKENS_DE_PRUEBA: "1",
             FOTOS_DE_TICKETS: "1",
             TICKETS_FALSOS: "1",
+            // En prueba: solo lo ve el recorrido que entra con #probar-cuentas.
+            AVISOS_PROMOS: "prueba",
+            AVISOS_VAPID_PUBLICA: "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8",
+            AVISOS_IDENTIDAD: "tarea@prueba.iam.gserviceaccount.com",
+            AVISOS_AUDIENCIA: `${API_LOCAL}/api/avisos/enviar`,
             ORIGENES_PERMITIDOS: BASE_LOCAL,
           },
         },

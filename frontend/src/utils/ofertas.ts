@@ -51,6 +51,14 @@ export function recordarSucursal(zona: string, super_: string, sucursal: string)
   }
 }
 
+/** La promo que se dice como "con que pagar hoy" en un super. */
+export function promoDelBanco(promos: PromoBancaria[], hoy: string, cadena: string, tarjetas: Tarjetas): PromoBancaria | null {
+  const usables = promosDelDia(promos, diaDeLaSemana(hoy), [cadena], tarjetas, true).filter(
+    (p) => !p.segmento || tarjetas.segmentos.includes(p.segmento),
+  );
+  return usables.find((p) => p.canal !== "online" && !p.rubros?.length) ?? usables[0] ?? null;
+}
+
 /**
  * "Hoy 20% con MODO, hasta $ 20.000": la mejor promo bancaria de hoy en la
  * cadena, de las tarjetas marcadas si hay alguna y sin las de un segmento que no
@@ -64,10 +72,7 @@ export function bancoDeHoy(
   cadena: string,
   tarjetas: Tarjetas,
 ): { principal: string; resto: string; detalle: string } | null {
-  const usables = promosDelDia(promos, diaDeLaSemana(hoy), [cadena], tarjetas, true).filter(
-    (p) => !p.segmento || tarjetas.segmentos.includes(p.segmento),
-  );
-  const mejor = usables.find((p) => p.canal !== "online" && !p.rubros?.length) ?? usables[0];
+  const mejor = promoDelBanco(promos, hoy, cadena, tarjetas);
   if (!mejor) return null;
   const detalle = [
     mejor.canal === "online" && "solo online",

@@ -40,6 +40,15 @@ class TestServirFrontend(unittest.TestCase):
             self.assertIn("text/html", r.headers["content-type"])
             self.assertEqual(r.headers["cache-control"], "no-cache")
 
+    def test_el_service_worker_se_sirve_de_la_raiz_y_se_revalida(self):
+        # Con cache larga, un arreglo del aviso no llegaria al telefono (aviso-de-promo-bancaria).
+        with open(os.path.join(paginas.ESTATICOS, "sw-avisos.js"), "w") as f:
+            f.write("self.addEventListener('push', () => {})")
+        r = self.cliente.get("/sw-avisos.js")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("javascript", r.headers["content-type"])
+        self.assertEqual(r.headers["cache-control"], "no-cache")
+
     def test_un_asset_con_hash_se_guarda_para_siempre(self):
         r = self.cliente.get("/assets/index-abc123.js")
         self.assertEqual(r.status_code, 200)

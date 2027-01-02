@@ -72,6 +72,10 @@ def responder(ruta: str, request: Request, buscar_producto=None) -> Response:
         # siempre. El resto (favicon, etc.) queda con la heuristica del navegador.
         if ruta.startswith("assets/"):
             return FileResponse(archivo, headers={"Cache-Control": CACHE_INMUTABLE})
+        # El service worker de los avisos (openspec aviso-de-promo-bancaria): su
+        # nombre no cambia, asi que se pregunta cada vez si hay uno nuevo.
+        if ruta == "sw-avisos.js":
+            return FileResponse(archivo, headers={"Cache-Control": "no-cache"})
         return FileResponse(archivo)
 
     # Un asset que no existe es un 404, no la pagina. Antes caia en el fallback

@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal, Optional
 from interpretar_canasta import CATEGORIAS, interpretar_descripcion
 from calcular_canasta import calcular_costo_canasta
+import avisos_promos
 import compartir
 import mapa_promos
 import marcas
@@ -84,6 +85,8 @@ api.include_router(cuenta.router)
 api.include_router(espacio.router)
 api.include_router(puntos.router)
 api.include_router(especial.router)
+# El aviso de promo bancaria (openspec aviso-de-promo-bancaria), detras de AVISOS_PROMOS.
+api.include_router(avisos_promos.router)
 # Mis comidas (openspec registro-de-comidas): los cortes y las tablas compartidas,
 # estas detras de TABLAS_DE_USUARIOS_ACTIVAS.
 api.include_router(nutricion_cortes.router)

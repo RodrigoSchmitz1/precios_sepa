@@ -6,6 +6,7 @@ import Presentacion from "../components/Presentacion";
 import { FilasDeVidriera, PromosDelDia } from "../components/VidrieraPromos";
 import PromosBancariasHoy from "../components/PromosBancariasHoy";
 import PortadaCelular from "../components/portada/PortadaCelular";
+import PromoDelAviso from "../components/avisos/PromoDelAviso";
 import { useEsCelular } from "../contexto/useEsCelular";
 import { aperturaVista } from "../utils/apertura";
 import { useVidriera } from "../contexto/useVidriera";
@@ -92,6 +93,7 @@ function Portada({ completa }: { completa: boolean }) {
       tarjetas por fila.
     */
     <div className="max-w-6xl mx-auto">
+      {!conMapa && <PromoDelAviso />}
       {celular && <PortadaCelular {...vidriera} bienvenida={!sinApertura} alPasarBienvenida={() => setSinApertura(true)} />}
       {!celular && (
         <Presentacion

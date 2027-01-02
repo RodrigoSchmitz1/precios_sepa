@@ -125,3 +125,65 @@ revés o si la fecha de revisión está en el futuro.
   día y solo compara; el robots.txt de los cuatro sitios no prohíbe esas páginas
   (13-12-2026). Falta leer los términos de cada sitio y consultarlo legalmente.
 - Cuánto tope te queda este mes, usando Mis gastos (con qué pagaste cada ticket).
+
+## El aviso de promo bancaria en Google Cloud
+
+Creado el 01-01-2027 (openspec `aviso-de-promo-bancaria`). Todo en
+`proyecto-precios-504221`. Con un solo proyecto en la cuenta de facturación, entra
+en lo gratis: 1 de 3 tareas de Cloud Scheduler y 2 de 6 versiones de secretos.
+
+Antes de crear algo, contar de nuevo:
+
+```powershell
+gcloud scheduler jobs list --location us-central1 --project proyecto-precios-504221
+```
+
+```powershell
+gcloud secrets list --project proyecto-precios-504221
+```
+
+### Las claves (una sola vez)
+
+La privada va directo a Secret Manager, sin pantalla ni archivos. Si se cambia,
+todos tienen que activar de nuevo.
+
+```powershell
+api\venv\Scripts\python.exe orquestacion\scripts\crear_claves_de_aviso.py
+```
+
+La cuenta de Cloud Run lee ese secreto y ningún otro permiso nuevo:
+
+```powershell
+gcloud secrets add-iam-policy-binding avisos-vapid-privada --project proyecto-precios-504221 --member="serviceAccount:dbt-788@proyecto-precios-504221.iam.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+```
+
+### La identidad y la tarea
+
+La identidad no tiene ningún rol: solo sirve para que la API reconozca a la tarea.
+
+```powershell
+gcloud iam service-accounts create avisos-disparo --project proyecto-precios-504221 --display-name="Disparo del aviso de promo (sin permisos)"
+```
+
+```powershell
+gcloud services enable cloudscheduler.googleapis.com --project proyecto-precios-504221
+```
+
+```powershell
+gcloud scheduler jobs create http avisos-promo-diario --project proyecto-precios-504221 --location us-central1 --schedule "0,30 9 * * *" --time-zone "America/Argentina/Buenos_Aires" --uri "https://precios-sepa-api-ibeev6okbq-uc.a.run.app/api/avisos/enviar" --http-method POST --oidc-service-account-email avisos-disparo@proyecto-precios-504221.iam.gserviceaccount.com --oidc-token-audience "https://precios-sepa-api-ibeev6okbq-uc.a.run.app"
+```
+
+```powershell
+gcloud scheduler jobs pause avisos-promo-diario --project proyecto-precios-504221 --location us-central1
+```
+
+Se reanuda (`jobs resume`) recién cuando la prueba en el iPhone salió bien. Un
+envío a mano es `jobs run`, y avisa solo si la promo elegida cae ese día.
+
+### Las variables de Cloud Run
+
+Siempre con `--update-env-vars` y `--update-secrets`: `--set-*` borra las otras.
+
+```powershell
+gcloud run deploy precios-sepa-api --source . --project proyecto-precios-504221 --region us-central1 --no-traffic --tag avisos --update-env-vars "AVISOS_PROMOS=prueba,AVISOS_VAPID_PUBLICA=BLyb8csYRsrWrFeU3kKjuB4e6UXfmJAwiobDzELc9rkzfu9I_yFaoipH1MKV6w-kKlCGP7dpv9K7dMZOFylYcBE,AVISOS_VAPID_SUB=https://precios-sepa-api-ibeev6okbq-uc.a.run.app,AVISOS_IDENTIDAD=avisos-disparo@proyecto-precios-504221.iam.gserviceaccount.com,AVISOS_AUDIENCIA=https://precios-sepa-api-ibeev6okbq-uc.a.run.app" --update-secrets "AVISOS_VAPID_PRIVADA=avisos-vapid-privada:latest"
+```

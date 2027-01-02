@@ -1,0 +1,1459 @@
+{
+ "nota": "La regla del aviso de promo bancaria (openspec aviso-de-promo-bancaria). La leen las pruebas de la app (utils/avisoDePromo.test.ts) y las del servidor (test_avisos_promos.py).",
+ "nombres": {
+  "Dia": "Día",
+  "Coto": "Coto",
+  "Carrefour": "Carrefour",
+  "Market (Carrefour)": "Market (Carrefour)",
+  "Changomas": "Changomás",
+  "La Anonima": "La Anónima",
+  "Comodin": "Comodín"
+ },
+ "casos": [
+  {
+   "nombre": "un lunes en Palermo: la de mayor porcentaje de los proximos siete dias",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "coto-martes-25",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 25,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "dia-lunes-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Dia"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "coto-martes-25",
+    "fecha": "2027-01-05",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "vence antes de ese dia",
+   "hoy": "2027-03-29",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "miercoles-25",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "miercoles"
+     ],
+     "porcentaje": 25,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-03-30",
+     "revisada": "2027-03-20"
+    },
+    {
+     "id": "jueves-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "jueves"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-03-20"
+    }
+   ],
+   "esperado": {
+    "id": "jueves-10",
+    "fecha": "2027-04-01",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "todavia no empezo a valer ese dia",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "desde-el-jueves-25",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 25,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2027-01-07",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "lunes-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "lunes-10",
+    "fecha": "2027-01-04",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "empieza a valer dentro de la semana",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "desde-el-jueves-25",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "viernes"
+     ],
+     "porcentaje": 25,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2027-01-07",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "lunes-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "desde-el-jueves-25",
+    "fecha": "2027-01-08",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "revisada hace 32 dias ese dia no cuenta",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "vieja-25",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 25,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2026-12-04"
+    },
+    {
+     "id": "lunes-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "lunes-10",
+    "fecha": "2027-01-04",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "revisada hace 31 dias ese dia cuenta",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "justa-25",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 25,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2026-12-05"
+    },
+    {
+     "id": "lunes-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "justa-25",
+    "fecha": "2027-01-05",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "solo online no se elige",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "online-40",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 40,
+     "canal": "online",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "ambos-15",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "jueves"
+     ],
+     "porcentaje": 15,
+     "canal": "ambos",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "ambos-15",
+    "fecha": "2027-01-07",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "solo en algunos rubros no se elige",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "rubros-40",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 40,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": [
+      "limpieza"
+     ],
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "jueves-15",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "jueves"
+     ],
+     "porcentaje": 15,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": [],
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "jueves-15",
+    "fecha": "2027-01-07",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "solo para jubilados y no lo marco",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "jubilados-40",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 40,
+     "canal": "sucursal",
+     "segmento": "jubilados",
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "jueves-15",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "jueves"
+     ],
+     "porcentaje": 15,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "jueves-15",
+    "fecha": "2027-01-07",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "solo para jubilados y lo marco",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [
+     "jubilados"
+    ],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "jubilados-40",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 40,
+     "canal": "sucursal",
+     "segmento": "jubilados",
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "jueves-15",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "jueves"
+     ],
+     "porcentaje": 15,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "jubilados-40",
+    "fecha": "2027-01-05",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "igual porcentaje: gana sin tope",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "z-martes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": 5000,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "a-viernes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "viernes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "a-viernes-20",
+    "fecha": "2027-01-08",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "igual porcentaje: gana el tope mayor",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "z-martes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": 5000,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "a-viernes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "viernes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": 8000,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "a-viernes-20",
+    "fecha": "2027-01-08",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "igual porcentaje y tope: la que llega antes",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "a-viernes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "viernes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": 5000,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "z-martes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": 5000,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "z-martes-20",
+    "fecha": "2027-01-05",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "la misma promo en varios dias: el primero",
+   "hoy": "2027-01-06",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "martes-y-jueves-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes",
+      "jueves"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "martes-y-jueves-20",
+    "fecha": "2027-01-07",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "empate total el mismo dia: por id",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "b-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "a-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "a-20",
+    "fecha": "2027-01-05",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "dia fijo: la mejor de ese dia aunque otro devuelva mas",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": "sabado"
+   },
+   "promos": [
+    {
+     "id": "martes-40",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 40,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "sabado-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "sabado"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "sabado-15",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "sabado"
+     ],
+     "porcentaje": 15,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "sabado-15",
+    "fecha": "2027-01-09",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "dia fijo sin promos ese dia",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": "sabado"
+   },
+   "promos": [
+    {
+     "id": "martes-40",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 40,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": null
+  },
+  {
+   "nombre": "sin promos cargadas",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [],
+   "esperado": null
+  },
+  {
+   "nombre": "sin bancos marcados",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "z-martes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": null
+  },
+  {
+   "nombre": "de un banco que no marco",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "z-martes-20",
+     "entidad": "Cuenta DNI",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": null
+  },
+  {
+   "nombre": "en un super que no elegio",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "z-martes-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Jumbo"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": null
+  },
+  {
+   "nombre": "el super es el primero de la promo que eligio",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Market (Carrefour)"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "carrefour-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Carrefour",
+      "Market (Carrefour)"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "carrefour-20",
+    "fecha": "2027-01-05",
+    "cadena": "Market (Carrefour)"
+   }
+  },
+  {
+   "nombre": "como se escribe Dia",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "dia-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Dia"
+     ],
+     "dias": [
+      "martes"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "dia-20",
+    "fecha": "2027-01-05",
+    "cadena": "Dia"
+   }
+  },
+  {
+   "nombre": "seis dias desde el ultimo aviso: la ventana se corre",
+   "hoy": "2027-01-06",
+   "ultimo_aviso": "2027-01-05",
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "miercoles-40",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "miercoles"
+     ],
+     "porcentaje": 40,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-01-10",
+     "revisada": "2027-01-02"
+    },
+    {
+     "id": "lunes-15",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 15,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "lunes-15",
+    "fecha": "2027-01-11",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "el dia del aviso no hay otro hoy",
+   "hoy": "2027-01-05",
+   "ultimo_aviso": "2027-01-05",
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "todos-20",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes",
+      "martes",
+      "miercoles",
+      "jueves",
+      "viernes",
+      "sabado",
+      "domingo"
+     ],
+     "porcentaje": 20,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "todos-20",
+    "fecha": "2027-01-11",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "un aviso viejo no corre la ventana",
+   "hoy": "2027-01-04",
+   "ultimo_aviso": "2026-12-22",
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "lunes-15",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 15,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-06-30",
+     "revisada": "2027-01-02"
+    }
+   ],
+   "esperado": {
+    "id": "lunes-15",
+    "fecha": "2027-01-04",
+    "cadena": "Coto"
+   }
+  },
+  {
+   "nombre": "cambio de mes",
+   "hoy": "2027-01-29",
+   "ultimo_aviso": null,
+   "preferencias": {
+    "bancos": [
+     "MODO"
+    ],
+    "segmentos": [],
+    "cadenas": [
+     "Coto",
+     "Dia",
+     "Carrefour"
+    ],
+    "dia": null
+   },
+   "promos": [
+    {
+     "id": "enero-10",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "sabado"
+     ],
+     "porcentaje": 10,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-01-31",
+     "revisada": "2027-01-20"
+    },
+    {
+     "id": "febrero-25",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 25,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2027-02-01",
+     "vigente_hasta": "2027-02-28",
+     "revisada": "2027-01-28"
+    },
+    {
+     "id": "enero-40-lunes",
+     "entidad": "MODO",
+     "cadenas": [
+      "Coto"
+     ],
+     "dias": [
+      "lunes"
+     ],
+     "porcentaje": 40,
+     "canal": "sucursal",
+     "segmento": null,
+     "rubros": null,
+     "tope": null,
+     "vigente_desde": "2026-12-01",
+     "vigente_hasta": "2027-01-31",
+     "revisada": "2027-01-20"
+    }
+   ],
+   "esperado": {
+    "id": "febrero-25",
+    "fecha": "2027-02-01",
+    "cadena": "Coto"
+   }
+  }
+ ]
+}

@@ -17,7 +17,7 @@ import os
 import re
 import threading
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 RUTA = Path(__file__).parent / "datos" / "promos_bancarias.json"
@@ -165,19 +165,32 @@ def _revisada(promo: dict, fechas: dict, hoy: date) -> str:
     return promo["revisada"]
 
 
+def con_revision(promos: list[dict], fechas: dict, hoy: date) -> list[dict]:
+    """Las promos con la revision confirmada, este o no vigente cada una."""
+    return [
+        {**p, "acumula": p.get("acumula", "no_se_sabe"), "revisada": _revisada(p, fechas, hoy)}
+        for p in promos
+    ]
+
+
+# La linea del aviso elige entre los proximos dias (openspec
+# aviso-de-promo-bancaria): la ventana puede terminar a 13 dias de hoy.
+DIAS_PROXIMAS = 13
+
+
 def vigentes(promos: list[dict], hoy: date, fechas: dict | None = None) -> dict:
     """Las promos vigentes hoy, la revision mas vieja entre ellas y hace cuantos
     dias fue. hoy es la fecha de la Argentina."""
     hoy_texto = hoy.isoformat()
-    lista = [
-        {**p, "acumula": p.get("acumula", "no_se_sabe"), "revisada": _revisada(p, fechas or {}, hoy)}
-        for p in promos
-        if p["vigente_desde"] <= hoy_texto <= p["vigente_hasta"]
-    ]
+    todas = con_revision(promos, fechas or {}, hoy)
+    lista = [p for p in todas if p["vigente_desde"] <= hoy_texto <= p["vigente_hasta"]]
+    hasta = (hoy + timedelta(days=DIAS_PROXIMAS)).isoformat()
     revisadas_hasta = min((p["revisada"] for p in lista), default=None)
     dias = (hoy - date.fromisoformat(revisadas_hasta)).days if revisadas_hasta else None
     return {
         "promos": lista,
+        # Las que todavia no empezaron: aparte, para que nadie las muestre como de hoy.
+        "proximas": [p for p in todas if hoy_texto < p["vigente_desde"] <= hasta],
         "revisadas_hasta": revisadas_hasta,
         "dias_desde_revision": dias,
         "revision_vieja": dias is not None and dias > DIAS_REVISION_VIEJA,

@@ -1,7 +1,8 @@
 /*
   "Mis tarjetas" (openspec promos-bancarias): los bancos y billeteras que el
-  usuario marca. Se guardan solo en el telefono, como Mis gastos y los avisos,
-  y no viajan al servidor: el filtro se hace en el navegador.
+  usuario marca. Se guardan en el telefono y el filtro se hace en el navegador.
+  Solo viajan al servidor con el aviso de promo bancaria prendido (openspec
+  aviso-de-promo-bancaria).
 */
 import { useSyncExternalStore } from "react";
 import type { Tarjetas } from "./promosBancarias";

@@ -3959,3 +3959,11 @@ fotos-sin-fallas).
   307 con foto de catálogo (98 %) y 6 con ícono. De 11 que usaban Open Food Facts, 10 tienen ahora
   la de catálogo. En las 307 no hay manos ni mesas.
 - El permiso de las fotos de catálogo sigue pendiente, con el abogado.
+
+## 2027-01-01 — Aviso de promo bancaria: pywebpush y memoria
+
+- El envío usa `pywebpush==2.5.0` (cifrado y firma de Web Push). Se importa recién al mandar: el
+  arranque de la API no lo carga.
+- Medido en la notebook (Windows, memoria en uso del proceso, 200 envíos simulados): unos 92 MB
+  antes del primer envío y 106 MB después, 14 MB más. Falta medirlo en Cloud Run con la función
+  prendida, antes de abrirla a todos.

@@ -966,6 +966,24 @@ describe("repetir y bajar el total", () => {
   });
 });
 
+describe("llegar desde la promo del aviso (openspec aviso-de-promo-bancaria)", () => {
+  it("/lista?cadena= muestra ese súper primero, con el mismo total, y saca el parámetro", async () => {
+    guardar([YERBA, LECHE, AZUCAR]);
+    await mostrar("/lista?cadena=Carrefour");
+    await hasta(() => expect(ubicacion).toBe("/lista"));
+    expect(texto()).toContain("$ 8.700");
+    expect(filas().find((f) => f.includes("Azúcar"))).toContain("$ 1.100");
+  });
+
+  it("una cadena que no compite no cambia nada", async () => {
+    guardar([YERBA, LECHE, AZUCAR]);
+    await mostrar("/lista?cadena=Inventada");
+    await hasta(() => expect(ubicacion).toBe("/lista"));
+    expect(texto()).toContain("Te conviene Día");
+    expect(texto()).toContain("$ 7.800");
+  });
+});
+
 describe("un súper que falta y tiene sus últimos precios", () => {
   const CON_COTO: Zona = { ...PALERMO, cadenas: ["Dia", "Carrefour", "Coto"] };
   /** Coto saldría más barato que todos, con precios viejos. */

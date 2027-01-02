@@ -174,3 +174,12 @@ it("cinco toques en el título de la cuenta ofrecen la prueba en este teléfono,
   contenedor.remove();
   vi.unstubAllGlobals();
 });
+
+it("dice qué se guarda del aviso de promo bancaria y que todavía no está activo (openspec aviso-de-promo-bancaria)", () => {
+  const contenedor = document.createElement("div");
+  const raiz = createRoot(contenedor);
+  act(() => raiz.render(<MemoryRouter><PrivacidadPage /></MemoryRouter>));
+  const aviso = (contenedor.querySelector("#aviso-de-promo")?.textContent ?? "").replace(/\s+/g, " ");
+  for (const parte of ["bancos", "súper", "Estados Unidos", "180 días", "cifrado", "todavía no está activ"]) expect(aviso).toContain(parte);
+  act(() => raiz.unmount());
+});
