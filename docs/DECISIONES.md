@@ -4008,3 +4008,13 @@ enlace y la promesa nunca termina. Reemplaza el "Siempre con ventana emergente" 
 - **Cobertura:** revisados a mano los nombres que devuelve el buscador para cada alimento; de 1.028
   productos que se pesan, 468 reciben foto. Son nombres de Mismo producto, no de todo el índice: lo que
   solo está en las promos no se revisó.
+
+## 2027-01-02 — El botón del medio es siempre Ticket
+
+Reemplaza a "El botón central dice Anotar mientras no se lean fotos" (`arreglos-del-consejo`).
+
+- **En todas las pantallas**, también en Mi compra, el botón del medio dice "Ticket" y abre la carga
+  del ticket, en el celular y en la computadora.
+- **El dictado de Mi compra** pasa a un micrófono en la fila de "¿Qué más falta?", al lado del de
+  escanear. Si el teléfono no puede dictar, no se muestra.
+- **Mantener apretado "Mi compra"** en la barra sigue dictando desde cualquier pantalla.

@@ -93,23 +93,14 @@ describe("BarraCelular", () => {
     vi.unstubAllGlobals();
   });
 
-  it("en Mi compra sin dictado el centro dice Anotar y abre el campo", async () => {
-    window.localStorage.setItem(CLAVE_LISTA, JSON.stringify([{ id_producto: "1", nombre: "a", cantidad: 1 }]));
-    mostrar("/lista");
-    expect(central().textContent).toBe("Anotar");
-    expect(central().getAttribute("aria-label")).toContain("Anotar");
-    expect(central().getAttribute("aria-label")).toBe("Anotar lo que falta, 1 producto en tu lista");
-    await act(async () => central().click());
-    expect(contenedor.querySelector("[data-testid=ruta]")?.textContent).toBe("/lista?buscar=");
-  });
-
-  it("en Mi compra con dictado dice Dictar y empieza a escuchar", async () => {
-    vi.stubGlobal("SpeechRecognition", class {});
+  it.each([false, true])("en Mi compra el centro sigue siendo Ticket y lleva a cargarlo, con dictado en %s", async (conVoz) => {
+    if (conVoz) vi.stubGlobal("SpeechRecognition", class {});
     const dictar = vi.fn();
     mostrar("/lista", dictar);
-    expect(central().textContent).toBe("Dictar");
+    expect(central().textContent).toBe("Ticket");
     await act(async () => central().click());
-    expect(dictar).toHaveBeenCalledOnce();
+    expect(dictar).not.toHaveBeenCalled();
+    expect(contenedor.querySelector("[data-testid=ruta]")?.textContent).toBe("/gastos?cargar=1");
     vi.unstubAllGlobals();
   });
 

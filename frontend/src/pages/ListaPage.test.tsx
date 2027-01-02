@@ -17,7 +17,6 @@ import {
 import AvisoDeshacer from "../components/AvisoDeshacer";
 import ProveedorAnotador from "../components/ProveedorAnotador";
 import ProveedorLista from "../components/ProveedorLista";
-import { useAnotador } from "../contexto/anotador";
 import { ContextoZona, type EstadoZona } from "../contexto/zona";
 import { reiniciarPromosBancariasParaTests } from "../contexto/usePromosBancarias";
 import type { ItemLista, ProductoComparado, PromoBancaria, PromoCerca, RenglonInterpretado, ResultadoLista } from "../types";
@@ -149,12 +148,6 @@ const escribir = (input: HTMLInputElement, valor: string) =>
 const filas = () => [...document.querySelectorAll<HTMLElement>("li.ren")].map((li) => (li.textContent ?? "").replace(/[\u00a0\u202f]/g, " "));
 const guardar = (lista: ItemLista[]) => window.localStorage.setItem("changuito.lista.v1", JSON.stringify(lista));
 
-/** El dictado se pide desde el boton del centro de la barra (BarraCelular.test). */
-function DictarDesdeLaBarra() {
-  const { dictar } = useAnotador();
-  return <button type="button" aria-label="Centro de la barra" onClick={dictar} />;
-}
-
 async function mostrar(ruta = "/lista", zona: Zona | null = PALERMO, cuenta: EstadoCuenta | null = null) {
   await act(async () =>
     raiz.render(
@@ -164,7 +157,6 @@ async function mostrar(ruta = "/lista", zona: Zona | null = PALERMO, cuenta: Est
             <ProveedorLista>
               <ProveedorAnotador>
                 <ListaPage />
-                <DictarDesdeLaBarra />
                 <AvisoDeshacer />
                 <Direccion />
               </ProveedorAnotador>
@@ -564,7 +556,7 @@ describe("buscar", () => {
 });
 
 describe("dictar", () => {
-  it("el micrófono ya no está al lado del campo: es el botón del centro", async () => {
+  it("sin reconocimiento de voz no hay micrófono", async () => {
     await mostrar();
     expect(boton("Dictar lo que falta")).toBeUndefined();
   });
@@ -591,7 +583,7 @@ describe("dictar", () => {
     (window as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = VozFalsa;
     vi.mocked(interpretarLista).mockResolvedValue([{ texto: "dos leches", busqueda: "leches", cantidad: 2, candidatos: [producto("2", "LECHE 1L", "Leche")] }]);
     await mostrar();
-    await tocar("Centro de la barra");
+    await tocar("Dictar lo que falta");
     await act(async () => voz.actual!.onresult?.({ results: [{ isFinal: true, 0: { transcript: "dos leches" }, length: 1 }] }));
     expect(texto()).toContain("dos leches");
     await tocar("Listo");

@@ -8,7 +8,7 @@ en el menu Mas, sin pesar en la primera carga.
 ## Requirements
 
 ### Requirement: Barra del celular con botón de ticket
-En el celular, la barra de abajo SHALL tener, en este orden: "Inicio" (la portada), "Gastos" (`/gastos`), el botón central "Escanear", "Fitness" (`/fitness`) y "Mi compra" (`/lista`, con la cantidad de productos de la lista). Con Comunidad visible, "Comunidad" SHALL ocupar el lugar de "Mi compra", que pasa a "Más". El botón central SHALL destacarse del resto y llevar a cargar un ticket en Mis gastos.
+En el celular, la barra de abajo SHALL tener, en este orden: "Inicio" (la portada), "Mi compra" (`/lista`, con la cantidad de productos de la lista), el botón central "Ticket", "Gastos" (`/gastos`) y "Fitness" (`/fitness`). El menú de la computadora SHALL tener los mismos botones en el mismo orden. Con Comunidad visible, "Comunidad" SHALL abrirse desde "Más". El botón central SHALL destacarse del resto y llevar a cargar un ticket en Mis gastos.
 
 #### Scenario: Ir a la lista desde cualquier página
 - **GIVEN** el usuario tiene 5 productos en su lista y está en Gastos, en el celular
@@ -17,24 +17,34 @@ En el celular, la barra de abajo SHALL tener, en este orden: "Inicio" (la portad
 
 #### Scenario: Cargar un gasto con la lectura de fotos apagada
 - **GIVEN** la lectura de fotos está apagada
-- **WHEN** el usuario mira la barra
-- **THEN** ve las cuatro secciones repartidas en el ancho, sin botón central, y anota el monto a mano desde Gastos
+- **WHEN** el usuario toca "Ticket"
+- **THEN** llega a Mis gastos, a cargar el gasto, y anota el monto a mano
 
-#### Scenario: Tarjeta en lugar de Buscar
+#### Scenario: Sin Tarjetas ni Buscar en la barra
 - **WHEN** el usuario mira la barra en el celular
-- **THEN** no ve "Tarjeta" ni "Buscar", y encuentra las dos en "Más"
+- **THEN** no ve "Tarjetas" ni "Buscar": Tarjetas está dentro de Gastos y Buscar dentro de Mi compra
 
 #### Scenario: En Ofertas
 - **WHEN** el usuario está en `/ofertas`
 - **THEN** "Inicio" se ve marcado
 
 ### Requirement: El botón central dice lo que hace
-Con la lectura de fotos prendida, el botón central SHALL llamarse "Escanear", con un icono de escanear. Con la lectura apagada SHALL NOT mostrarse, porque no hay nada que escanear.
+El botón central SHALL llamarse "Ticket", con un icono de ticket, en todas las pantallas, Mi compra incluida, y SHALL llevar a cargar un ticket, con la lectura de fotos prendida o apagada. El dictado SHALL NOT ocupar ese botón: en Mi compra tiene su micrófono junto al campo, y mantener apretado "Mi compra" en la barra dicta.
 
-#### Scenario: Con la lectura de fotos prendida
-- **GIVEN** la lectura de fotos está prendida
-- **WHEN** el usuario mira la barra
-- **THEN** el botón central dice "Escanear"
+#### Scenario: El botón central en Mi compra
+- **GIVEN** el usuario está en `/lista`
+- **WHEN** toca el botón central
+- **THEN** dice "Ticket" y llega a cargar el ticket
+
+#### Scenario: Dictar en Mi compra
+- **GIVEN** el teléfono puede dictar
+- **WHEN** el usuario toca el micrófono junto a "¿Qué más falta?"
+- **THEN** empieza el dictado
+
+#### Scenario: Teléfono sin dictado
+- **GIVEN** el teléfono no puede dictar
+- **WHEN** el usuario abre Mi compra
+- **THEN** no ve el micrófono
 
 ### Requirement: Menú Más arriba a la derecha
 En el celular, el encabezado SHALL tener arriba a la derecha un botón "Más", con el icono de una persona, que abre una hoja con Tu mes y Tu hogar en bloques; Más barato e Inflación en renglones; el interruptor de datos anónimos; y Tu cuenta, Cómo se calcula y Privacidad al pie. Buscar y Tarjetas SHALL NOT estar. Con una de esas secciones abierta, "Más" SHALL verse marcado. En Tarjetas SHALL marcarse "Gastos". Con el detalle de un producto SHALL marcarse "Mi compra".

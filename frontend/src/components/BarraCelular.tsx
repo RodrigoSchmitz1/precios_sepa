@@ -1,10 +1,9 @@
 import { NavLink, Link, useLocation } from "react-router";
 import { useBienvenida } from "../utils/bienvenida";
 import { BARRA, esOfertas, esParteDe, RUTA_CARGAR_TICKET, type Seccion as DatosSeccion } from "../utils/secciones";
-import { useBotonCentral } from "./useBotonCentral";
+import { useBotonMiCompra } from "./useBotonMiCompra";
 import LogoChango from "./LogoChango";
 import { vibrar } from "../utils/app/vibrar";
-import { Keyboard, Mic } from "lucide-react";
 import Icono from "./Icono";
 
 function Lugar({ activo, children }: { activo: boolean; children: React.ReactNode }) {
@@ -48,7 +47,7 @@ function Seccion({ seccion }: { seccion: DatosSeccion }) {
 /* Mi compra, con cuantos productos hay. Mantenerla apretada dicta. */
 function MiCompra() {
   const { pathname } = useLocation();
-  const { nombre, cuantos, toques } = useBotonCentral(true);
+  const { cuantos, toques } = useBotonMiCompra();
   const activo = pathname === "/lista" || esParteDe(pathname, "/lista");
   // El nombre se arma con lo que se ve ("Mi compra, 5 productos"), sin aria-label:
   // asi lo escrito siempre es parte del nombre. Va primero en el documento y debajo en la pantalla.
@@ -62,7 +61,7 @@ function MiCompra() {
         className={`${CLASE_BOTON} ${CLASE_APRETAR} ${activo ? "text-marca" : "text-tinta-media"}`}
         {...toques}
       >
-        <span className="order-last">{nombre}</span>
+        <span className="order-last">Mi compra</span>
         <span className="sr-only">, </span>
         <span data-changuito className="relative grid h-7 w-11 place-items-center">
           <LogoChango tam={24} />
@@ -80,30 +79,17 @@ function MiCompra() {
 
 const CLASE_CENTRO = "-mt-5 grid size-[58px] place-items-center rounded-[19px] fondo-marca text-white ring-[5px] ring-papel";
 
-/* El centro: cargar un ticket; en Mi compra, dictar o anotar lo que falta. */
+/* El centro: cargar un ticket, desde cualquier pantalla. */
 function Central({ ticket }: { ticket: DatosSeccion }) {
   const { pathname } = useLocation();
-  const { modo, nombre, lectura, toques } = useBotonCentral();
-  if (modo === "compra") {
-    return (
-      <li>
-        <Link to={ticket.ruta} viewTransition={conFundido(pathname)} onClick={() => void vibrar()} className={`${CLASE_BOTON} text-tinta`}>
-          <span className={CLASE_CENTRO}>
-            <Icono de={ticket.icono} tam={28} />
-          </span>
-          {ticket.corto}
-        </Link>
-      </li>
-    );
-  }
   return (
     <li>
-      <button type="button" aria-label={lectura} className={`${CLASE_BOTON} ${CLASE_APRETAR} text-marca`} {...toques}>
+      <Link to={ticket.ruta} viewTransition={conFundido(pathname)} onClick={() => void vibrar()} className={`${CLASE_BOTON} text-tinta`}>
         <span className={CLASE_CENTRO}>
-          <Icono de={modo === "dictar" ? Mic : Keyboard} tam={28} />
+          <Icono de={ticket.icono} tam={28} />
         </span>
-        <span aria-hidden="true">{nombre}</span>
-      </button>
+        {ticket.corto}
+      </Link>
     </li>
   );
 }

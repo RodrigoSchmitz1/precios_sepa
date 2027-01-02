@@ -1,6 +1,6 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Plus, ScanBarcode, Search, ShoppingCart } from "lucide-react";
+import { Mic, Plus, ScanBarcode, Search, ShoppingCart } from "lucide-react";
 import BajaElTotal from "../components/compra/BajaElTotal";
 import Buscar from "../components/compra/Buscar";
 import ComoTerminar from "../components/compra/ComoTerminar";
@@ -29,6 +29,7 @@ import "../components/compra/compra.css";
 import { useAnotador } from "../contexto/anotador";
 import { useCuenta } from "../contexto/cuenta";
 import { useLista } from "../contexto/lista";
+import { constructorDeVoz } from "../contexto/useDictado";
 import { useZona } from "../contexto/zona";
 import { origenPublico } from "../utils/plataforma";
 import { textoDelResultado } from "../utils/compartir";
@@ -62,7 +63,7 @@ function ListaPage() {
   }, [porPreguntar]);
   const [ficha, setFicha] = useState<string | null>(null);
   const [donde, setDonde] = useState(false);
-  const { anotar, avisar } = useAnotador();
+  const { anotar, avisar, dictar } = useAnotador();
 
   const enElSuper = parametros.get("super") === "1";
   const buscando = parametros.get("buscar");
@@ -156,6 +157,11 @@ function ListaPage() {
                   <Icono de={Search} />
                   {lista.length === 0 ? "Yerba, leche, jabón…" : "¿Qué más falta?"}
                 </button>
+                {constructorDeVoz() && (
+                  <button type="button" className="dictar" aria-label="Dictar lo que falta" onClick={dictar}>
+                    <Icono de={Mic} />
+                  </button>
+                )}
                 <BotonEscanear icono={<Icono de={ScanBarcode} />} onEncontrado={setFicha} />
               </div>
 

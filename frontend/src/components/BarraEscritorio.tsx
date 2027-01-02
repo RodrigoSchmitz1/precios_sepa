@@ -1,7 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router";
-import { Keyboard, Mic } from "lucide-react";
 import { BARRA, esParteDe, RUTA_CARGAR_TICKET, type Seccion } from "../utils/secciones";
-import { useBotonCentral } from "./useBotonCentral";
+import { useBotonMiCompra } from "./useBotonMiCompra";
 import LogoChango from "./LogoChango";
 import Icono from "./Icono";
 
@@ -38,14 +37,14 @@ function Boton({ seccion }: { seccion: Seccion }) {
 
 function MiCompra() {
   const { pathname } = useLocation();
-  const { nombre, cuantos, toques } = useBotonCentral(true);
+  const { cuantos, toques } = useBotonMiCompra();
   const activo = pathname === "/lista" || esParteDe(pathname, "/lista");
   return (
     <Link to="/lista" draggable={false} aria-current={pathname === "/lista" ? "page" : undefined} className={`${CLASE} select-none ${activo ? ACTIVO : QUIETO}`} {...toques}>
       <span className="hidden md:inline">
         <LogoChango tam={20} />
       </span>
-      {nombre}
+      Mi compra
       {cuantos > 0 && (
         <>
           <span className="sr-only">, </span>
@@ -58,18 +57,11 @@ function MiCompra() {
 }
 
 function Central({ ticket }: { ticket: Seccion }) {
-  const { modo, nombre, lectura, toques } = useBotonCentral();
-  const clase = `${CLASE} fondo-marca text-white select-none`;
-  return modo === "compra" ? (
-    <Link to={ticket.ruta} className={clase}>
+  return (
+    <Link to={ticket.ruta} className={`${CLASE} fondo-marca text-white select-none`}>
       <Icono de={ticket.icono} />
       {ticket.corto}
     </Link>
-  ) : (
-    <button type="button" aria-label={lectura} className={clase} {...toques}>
-      <Icono de={modo === "dictar" ? Mic : Keyboard} />
-      <span aria-hidden="true">{nombre}</span>
-    </button>
   );
 }
 

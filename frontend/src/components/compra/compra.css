@@ -190,6 +190,15 @@
   color: var(--color-tinta-media);
   font-size: 16px;
 }
+/* En 320 px, con el microfono al lado, la lupa no deja el texto en un renglon. */
+@media (max-width: 359px) {
+  .buscar:has(.dictar) > button.campo {
+    padding-inline: 12px;
+  }
+  .buscar:has(.dictar) > button.campo > svg {
+    display: none;
+  }
+}
 .titulo-compra {
   display: flex;
   align-items: center;

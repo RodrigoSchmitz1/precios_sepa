@@ -1,6 +1,6 @@
 /*
   Terminar la compra (openspec terminar-la-compra): los toques que cuesta y el
-  dictado con el boton del centro. El super se simula: lo que se prueba es la
+  dictado manteniendo apretado Mi compra. El super se simula: lo que se prueba es la
   app, y que un super cambie su sitio no tiene que hacer fallar esto.
 */
 import { expect, test, type Page } from "@playwright/test"
