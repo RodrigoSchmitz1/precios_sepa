@@ -53,7 +53,7 @@ export default function Listado({ plan, onFicha }: { plan: Plan; onFicha: (id: s
           <li key={id} className="ren">
             <button type="button" className="prod" onClick={() => onFicha(id)}>
               <span className="mini" aria-hidden="true">
-                <FotoProducto idProducto={id} tam={52} />
+                <FotoProducto idProducto={id} categoria={plan.categoriaDe(item)} tam={52} />
               </span>
               <span className="datos">
                 {item.pedido && <small>{item.pedido}</small>}

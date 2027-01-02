@@ -168,7 +168,7 @@ export default function CambiarProducto({
               <li key={o.producto.id_producto} className="ren">
                 <button type="button" className="prod" onClick={() => elegir(o)}>
                   <span className="mini" aria-hidden="true">
-                    <FotoProducto idProducto={o.producto.id_producto} tam={52} />
+                    <FotoProducto idProducto={o.producto.id_producto} categoria={o.producto.categoria} tam={52} />
                   </span>
                   <span className="datos">
                     <b>{nombreParaLista(o.producto)}</b>
@@ -188,7 +188,7 @@ export default function CambiarProducto({
             {lista.map((o) => (
               <button key={o.producto.id_producto} type="button" className="suelto" onClick={() => elegir(o)}>
                 <span className="marco" aria-hidden="true">
-                  <FotoProducto idProducto={o.producto.id_producto} tam={72} />
+                  <FotoProducto idProducto={o.producto.id_producto} categoria={o.producto.categoria} tam={72} />
                 </span>
                 <span className="nombre">{nombreParaLista(o.producto)}</span>
                 <span className="hace">{[precioDe(o), !o.donde.startsWith("En ") && o.donde].filter(Boolean).join(" · ")}</span>

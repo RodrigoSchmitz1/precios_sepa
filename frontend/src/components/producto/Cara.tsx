@@ -1,8 +1,9 @@
 import { useState, type Ref } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowLeft, Share, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Share } from "lucide-react";
 import type { DatosParaCompartir } from "../../utils/compartir";
 import { useFigurita } from "../../utils/figurita";
+import { iconoDeGondola } from "../../utils/iconoDeGondola";
 import BotonCompartir from "../BotonCompartir";
 import Icono from "../Icono";
 
@@ -38,15 +39,15 @@ export function Arriba({ compartir }: { compartir?: () => DatosParaCompartir }) 
   );
 }
 
-/* La foto recortada; si no se puede recortar, entera en un marco blanco; sin foto, un icono. */
-function Foto({ id, referencia }: { id: string; referencia?: Ref<HTMLImageElement> }) {
+/* La foto recortada; si no se puede recortar, entera en un marco blanco; sin foto, el de su gondola. */
+function Foto({ id, categoria, referencia }: { id: string; categoria?: string | null; referencia?: Ref<HTMLImageElement> }) {
   const figurita = useFigurita(id, true);
   const [fallo, setFallo] = useState<string | null>(null);
   if (figurita === undefined) return null;
   if (figurita === "sin-foto" || fallo === id) {
     return (
       <span className="sin-foto" aria-hidden="true">
-        <Icono de={ShoppingCart} tam={56} />
+        <Icono de={iconoDeGondola(categoria)} tam={56} />
       </span>
     );
   }
@@ -61,7 +62,9 @@ function Foto({ id, referencia }: { id: string; referencia?: Ref<HTMLImageElemen
   );
 }
 
-export function Pieza({ id, nombre, detalle, referencia }: { id: string; nombre: string; detalle: string; referencia?: Ref<HTMLImageElement> }) {
+type DatosDePieza = { id: string; nombre: string; detalle: string; categoria?: string | null; referencia?: Ref<HTMLImageElement> };
+
+export function Pieza({ id, nombre, detalle, categoria, referencia }: DatosDePieza) {
   // Un nombre largo se achica para que entre entero sin empujar el precio.
   // SEPA pega palabras con puntos ("x500g.suave"): ahi se puede cortar el renglon.
   const conCortes = nombre.replace(/([.&/])(?=\p{L}{2})/gu, "$1\u200b");
@@ -75,7 +78,7 @@ export function Pieza({ id, nombre, detalle, referencia }: { id: string; nombre:
         {detalle && <p>{detalle}</p>}
       </div>
       <div className="marco">
-        <Foto id={id} referencia={referencia} />
+        <Foto id={id} categoria={categoria} referencia={referencia} />
       </div>
     </div>
   );

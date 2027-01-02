@@ -29,7 +29,7 @@
 
 - [x] 5.1 Ver si hay tareas de Cloud Scheduler en la cuenta y mostrarle qué se va a crear y cuánto cuesta. Verificar: dio el OK antes de crear algo.
 - [x] 5.2 Crear claves, identidad sin permisos y tarea pausada, con los comandos en `docs/promos-bancarias.md`. Verificar: la clave privada no aparece en pantalla, en el repo ni en los registros.
-- [ ] 5.3 Publicar apagado y pasar a prueba. Verificar: otro teléfono ve Inicio igual que antes.
+- [x] 5.3 Publicar apagado y pasar a prueba. Verificar: otro teléfono ve Inicio igual que antes.
 
 ## 6. Revisión completa
 

@@ -69,6 +69,19 @@ class TestCarrito(unittest.TestCase):
     def setUp(self):
         carrito.vaciar_cache_para_tests()
 
+    def test_un_alfajor_con_ceros_de_relleno(self):
+        # openspec fotos-sin-fallas: el catalogo publica 77903792, SEPA 0000077903792.
+        def leer(url):
+            if url.rsplit(":", 1)[1] != "77903792":
+                return b"[]"
+            return json.dumps([{"items": [{"ean": "77903792", "itemId": "55", "sellers": [{"sellerId": "1"}]}]}]).encode()
+
+        self.assertEqual(carrito.sku_de(carrito.DIA, "0000077903792", leer), ("55", "1"))
+
+    def test_otro_codigo_no_se_agrega(self):
+        leer = lambda url: json.dumps([{"items": [{"ean": "77903785", "itemId": "55", "sellers": [{"sellerId": "1"}]}]}]).encode()
+        self.assertEqual(carrito.sku_de(carrito.DIA, "0000077903792", leer), carrito.NO_ESTA)
+
     def test_dia_arma_el_carrito_y_lo_abre_en_la_portada(self):
         # carrito-solo-carrefour-y-dia: la pagina de pago de Dia muestra "sesion expirada".
         checkout = Checkout()

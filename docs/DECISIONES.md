@@ -3945,6 +3945,21 @@ ultimo-precio-de-un-super-ausente).
   unitarias no lo detectan. Cada corrida de dbt vuelve a leer la tabla de origen, unos 0,17 GiB,
   aunque no haya nada nuevo.
 
+## 2027-01-01 — Fotos sin manos: ceros del código y fuera Open Food Facts
+
+Las fotos con la mano de alguien eran un error nuestro: SEPA rellena con ceros los códigos de 8
+dígitos y los catálogos los publican sin ellos, así que caíamos en Open Food Facts (openspec
+fotos-sin-fallas).
+
+- El código se busca sin los ceros y, si no está, como vino; se compara sin contarlos. Sirve para
+  las fotos y para el carrito. La forma de 12 dígitos no encontró ninguno de 54 y no se usa.
+- Open Food Facts deja de dar fotos (sigue en nutrición) y Vea, que repetía las de Jumbo.
+- `FOTOS_APAGADAS` apaga las fotos de una cadena sin tocar el código.
+- Medido con 330 productos reales: 17 se pesan (sin foto hasta las genéricas); de 313 envasados,
+  307 con foto de catálogo (98 %) y 6 con ícono. De 11 que usaban Open Food Facts, 10 tienen ahora
+  la de catálogo. En las 307 no hay manos ni mesas.
+- El permiso de las fotos de catálogo sigue pendiente, con el abogado.
+
 ## 2027-01-01 — Aviso de promo bancaria: pywebpush y memoria
 
 - El envío usa `pywebpush==2.5.0` (cifrado y firma de Web Push). Se importa recién al mandar: el

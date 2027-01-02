@@ -1,6 +1,6 @@
 """
 Fotos de producto (openspec diseno-v2, fotos-de-los-supers), sin red: los
-catalogos de los super y Open Food Facts se simulan.
+catalogos de los super se simulan.
 
     cd api && SIN_BIGQUERY=1 python -m unittest test_fotos -v
 """
@@ -21,6 +21,7 @@ JPEG = b"\xff\xd8\xff\xe0" + b"x" * 100
 OTRO_JPEG = b"\xff\xd8\xff\xe0" + b"y" * 100
 CARREFOUR = "www.carrefour.com.ar"
 JUMBO = "www.jumbo.com.ar"
+DIA = "diaonline.supermercadosdia.com.ar"
 
 
 def catalogo(codigo, host_imagen="carrefourar.vteximg.com.br", ean=None):
@@ -31,46 +32,33 @@ def catalogo(codigo, host_imagen="carrefourar.vteximg.com.br", ean=None):
 class Falsa:
     """Responde como las fuentes y cuenta los pedidos.
 
-    `catalogos` mapea host -> respuesta del catalogo (bytes) o "red" para fallar.
-    Sin entrada, el catalogo responde una lista vacia."""
+    `catalogos` mapea host -> respuesta del catalogo (bytes), "red" para fallar o
+    una funcion que recibe el codigo pedido. Sin entrada, el catalogo responde una
+    lista vacia. Las imagenes de vteximg son JPEG y las de vtexassets, OTRO_JPEG."""
 
-    def __init__(self, catalogos=None, off_con_foto=True, off_falla=False):
+    def __init__(self, catalogos=None):
         self.pedidos = []
         self.catalogos = catalogos or {}
-        self.off_con_foto = off_con_foto
-        self.off_falla = off_falla
 
     def __call__(self, url):
         self.pedidos.append(url)
         if "catalog_system" in url:
-            host = url.split("/")[2]
-            r = self.catalogos.get(host, b"[]")
+            r = self.catalogos.get(url.split("/")[2], b"[]")
             if r == "red":
                 raise urllib.error.URLError("sin red")
-            return r
-        if "vteximg" in url or "vtexassets" in url:
-            return JPEG
-        if "openfoodfacts.org/api" in url:
-            if self.off_falla:
-                raise urllib.error.URLError("sin red")
-            producto = {"image_front_small_url": "https://images.openfoodfacts.org/x.jpg"} if self.off_con_foto else {}
-            return json.dumps({"product": producto}).encode()
-        return OTRO_JPEG
+            return r(url.rsplit(":", 1)[1]) if callable(r) else r
+        return JPEG if "vteximg" in url else OTRO_JPEG
 
     def de(self, texto):
         return [p for p in self.pedidos if texto in p]
 
+    def codigos(self):
+        return [p.rsplit(":", 1)[1] for p in self.de("catalog_system")]
 
-class TestEspera(unittest.TestCase):
-    def test_solo_las_imagenes_de_open_food_facts_esperan_mas(self):
-        with mock.patch("urllib.request.urlopen") as abrir:
-            for url, espera in (
-                ("https://images.openfoodfacts.org/x.jpg", 10),
-                ("https://world.openfoodfacts.org/api/v2/product/1.json", 4),
-                (f"https://{CARREFOUR}/api/catalog_system/x", 4),
-            ):
-                fotos._leer(url)
-                self.assertEqual(abrir.call_args.kwargs["timeout"], espera, url)
+
+def solo(publicado, ean=None):
+    """Un catalogo que tiene un solo producto y lo encuentra unicamente por `publicado`."""
+    return lambda pedido: catalogo(publicado, ean=ean) if pedido == publicado else b"[]"
 
 
 class TestFotoMediana(unittest.TestCase):
@@ -93,11 +81,14 @@ class TestFotoMediana(unittest.TestCase):
         self.assertIn("914012-480-480/", imagenes[1])
 
     def test_el_dibujo_de_relleno_no_es_una_foto_y_sigue_la_cascada(self):
-        falsa = Falsa({JUMBO: catalogo(self.C, "jumboargentina.vteximg.com.br")})
+        falsa = Falsa({
+            JUMBO: catalogo(self.C, "jumboargentina.vteximg.com.br"),
+            DIA: catalogo(self.C, "diaargentina.vtexassets.com"),
+        })
         with mock.patch.object(fotos, "FOTOS_DE_RELLENO", {hashlib.sha256(JPEG).hexdigest()}):
             self.assertEqual(fotos.foto(self.C, falsa, lado=480), OTRO_JPEG)
             fotos.vaciar_cache_para_tests()
-            sin_nada = Falsa({JUMBO: catalogo(self.C, "jumboargentina.vteximg.com.br")}, off_con_foto=False)
+            sin_nada = Falsa({JUMBO: catalogo(self.C, "jumboargentina.vteximg.com.br")})
             self.assertEqual(fotos.foto(self.C, sin_nada), fotos.SIN_FOTO)
 
     def test_un_archivo_con_enie_se_pide_codificado(self):
@@ -117,7 +108,7 @@ class TestFotoMediana(unittest.TestCase):
         foto.assert_not_called()
 
     def test_no_tiene_vale_para_los_dos_lados(self):
-        falsa = Falsa(off_con_foto=False)
+        falsa = Falsa()
         self.assertEqual(fotos.foto(self.C, falsa, lado=480), fotos.SIN_FOTO)
         pedidos = len(falsa.pedidos)
         self.assertEqual(fotos.foto(self.C, falsa), fotos.SIN_FOTO)
@@ -131,7 +122,7 @@ class TestFotoMediana(unittest.TestCase):
 
     def test_las_medianas_tienen_su_tope(self):
         codigos = ["7790000000001", "7790000000002", "7790000000003"]
-        falsa = Falsa()
+        falsa = Falsa({CARREFOUR: catalogo})
         with mock.patch.object(fotos, "TOPE_MEDIANAS", 2):
             for c in codigos:
                 fotos.foto(c, falsa, lado=480)
@@ -171,22 +162,56 @@ class TestFotos(unittest.TestCase):
         falsa = Falsa({JUMBO: catalogo(c, "jumboargentina.vteximg.com.br")})
         self.assertEqual(fotos.foto(c, falsa), JPEG)
         self.assertEqual(len(falsa.de("catalog_system")), 2)
-        self.assertEqual(falsa.de("openfoodfacts"), [])
 
-    def test_ningun_catalogo_y_open_food_facts_si(self):
+    def test_solo_se_consultan_carrefour_jumbo_y_dia(self):
         falsa = Falsa()
-        self.assertEqual(fotos.foto("7790060023684", falsa), OTRO_JPEG)
-        self.assertEqual(len(falsa.de("catalog_system")), 4)
+        self.assertEqual(fotos.foto("7790060023684", falsa), fotos.SIN_FOTO)
+        self.assertEqual([p.split("/")[2] for p in falsa.pedidos], [CARREFOUR, JUMBO, DIA])
+        self.assertEqual(falsa.de("openfoodfacts"), [])
+        self.assertEqual(falsa.de("vea.com"), [])
+
+    def test_ocho_digitos_con_relleno_se_piden_sin_los_ceros(self):
+        falsa = Falsa({CARREFOUR: solo("77907943")})
+        self.assertEqual(fotos.foto("0000077907943", falsa), JPEG)
+        self.assertEqual(falsa.codigos(), ["77907943"])
+
+    def test_un_codigo_mas_corto_se_completa_a_ocho(self):
+        self.assertEqual(fotos.formas_de("0000000123457"), ["00123457", "0000000123457"])
+
+    def test_doce_digitos_se_comparan_sin_contar_los_ceros(self):
+        falsa = Falsa({CARREFOUR: lambda pedido: catalogo("012000001703")})
+        self.assertEqual(fotos.foto("0012000001703", falsa), JPEG)
+        self.assertEqual(falsa.codigos(), ["12000001703"])
+
+    def test_si_sin_ceros_no_esta_se_prueba_como_vino(self):
+        falsa = Falsa({CARREFOUR: solo("0000077907943")})
+        self.assertEqual(fotos.foto("0000077907943", falsa), JPEG)
+        self.assertEqual(falsa.codigos(), ["77907943", "0000077907943"])
+
+    def test_sin_ceros_adelante_es_un_solo_pedido_por_catalogo(self):
+        falsa = Falsa()
+        fotos.foto("7790070433114", falsa)
+        self.assertEqual(falsa.codigos(), ["7790070433114"] * 3)
+
+    def test_con_ceros_un_codigo_distinto_no_sirve(self):
+        falsa = Falsa({CARREFOUR: catalogo("77903792", ean="77903785")})
+        self.assertEqual(fotos.foto("0000077903792", falsa), fotos.SIN_FOTO)
+        self.assertEqual(falsa.de("arquivos"), [])
+
+    def test_solo_ceros_no_consulta(self):
+        falsa = Falsa()
+        self.assertEqual(fotos.foto("00000000", falsa), fotos.SIN_FOTO)
+        self.assertEqual(falsa.pedidos, [])
 
     def test_otro_ean_en_el_catalogo_se_descarta(self):
         c = "7790000000010"
-        falsa = Falsa({CARREFOUR: catalogo(c, ean="7790000000099")}, off_con_foto=False)
+        falsa = Falsa({CARREFOUR: catalogo(c, ean="7790000000099")})
         self.assertEqual(fotos.foto(c, falsa), fotos.SIN_FOTO)
         self.assertEqual(falsa.de("arquivos"), [])
 
     def test_host_que_no_es_vtex_se_descarta(self):
         c = "7790000000011"
-        falsa = Falsa({CARREFOUR: catalogo(c, "imagenes.ejemplo.com")}, off_con_foto=False)
+        falsa = Falsa({CARREFOUR: catalogo(c, "imagenes.ejemplo.com")})
         self.assertEqual(fotos.foto(c, falsa), fotos.SIN_FOTO)
         self.assertEqual(falsa.de("ejemplo.com/arquivos"), [])
 
@@ -207,7 +232,7 @@ class TestFotos(unittest.TestCase):
         self.assertEqual(falsa.pedidos, [])
 
     def test_sin_foto_en_ninguna_se_guarda(self):
-        falsa = Falsa(off_con_foto=False)
+        falsa = Falsa()
         self.assertEqual(fotos.foto("7790000000001", falsa), fotos.SIN_FOTO)
         n = len(falsa.pedidos)
         self.assertEqual(fotos.foto("7790000000001", falsa), fotos.SIN_FOTO)
@@ -216,7 +241,7 @@ class TestFotos(unittest.TestCase):
     def test_una_fuente_sin_red_y_las_demas_sin_foto_no_se_guarda(self):
         c = "7790000000002"
         with self.assertRaises(fotos.SinRed):
-            fotos.foto(c, Falsa({CARREFOUR: "red"}, off_con_foto=False))
+            fotos.foto(c, Falsa({CARREFOUR: "red"}))
         self.assertEqual(fotos.foto(c, Falsa({CARREFOUR: catalogo(c)})), JPEG)
 
     def test_una_fuente_sin_red_y_otra_con_foto_sirve_la_foto(self):
@@ -227,7 +252,7 @@ class TestFotos(unittest.TestCase):
     def test_respuesta_que_no_es_json_no_se_guarda(self):
         c = "7790000000005"
         with self.assertRaises(fotos.SinRed):
-            fotos.foto(c, Falsa({CARREFOUR: b"<html>bloqueado</html>"}, off_con_foto=False))
+            fotos.foto(c, Falsa({CARREFOUR: b"<html>bloqueado</html>"}))
 
     def test_404_es_sin_foto(self):
         def falla_404(url):
@@ -244,6 +269,48 @@ class TestFotos(unittest.TestCase):
             self.assertEqual(self.cliente.get("/api/fotos/7790000000001").status_code, 404)
         with mock.patch.object(fotos, "foto", side_effect=fotos.SinRed()):
             self.assertEqual(self.cliente.get("/api/fotos/7790000000002").status_code, 503)
+
+
+class TestFotosApagadas(unittest.TestCase):
+    """openspec fotos-sin-fallas: la variable FOTOS_APAGADAS."""
+
+    C = "7790070433114"
+
+    def setUp(self):
+        fotos.vaciar_cache_para_tests()
+
+    def falsa(self):
+        return Falsa({
+            CARREFOUR: catalogo(self.C),
+            JUMBO: catalogo(self.C, "jumboargentina.vteximg.com.br"),
+            DIA: catalogo(self.C, "diaargentina.vtexassets.com"),
+        })
+
+    def test_una_cadena(self):
+        falsa = Falsa({CARREFOUR: catalogo(self.C), DIA: catalogo(self.C, "diaargentina.vtexassets.com")})
+        with mock.patch.object(fotos, "FUENTES", fotos._fuentes("carrefour")):
+            self.assertEqual(fotos.foto(self.C, falsa), OTRO_JPEG)
+        self.assertEqual(falsa.de("carrefour"), [])
+
+    def test_todas(self):
+        falsa = self.falsa()
+        with mock.patch.object(fotos, "FUENTES", fotos._fuentes("carrefour, Cencosud,dia")):
+            self.assertEqual(fotos.foto(self.C, falsa), fotos.SIN_FOTO)
+        self.assertEqual(falsa.pedidos, [])
+
+    def test_un_nombre_desconocido_se_informa_y_no_frena(self):
+        with self.assertLogs(level="WARNING") as registro:
+            fuentes = fotos._fuentes("coto,dia")
+        self.assertEqual(len(fuentes), 2)
+        self.assertIn("coto", registro.output[0])
+
+    def test_sin_la_variable_estan_las_tres(self):
+        self.assertEqual(len(fotos._fuentes("")), 3)
+
+    def test_el_carrito_no_cambia(self):
+        falsa = self.falsa()
+        with mock.patch.object(fotos, "FUENTES", fotos._fuentes("carrefour,cencosud,dia")):
+            self.assertIsNotNone(fotos.item_en_catalogo(f"https://{CARREFOUR}", self.C, falsa))
 
 
 if __name__ == "__main__":

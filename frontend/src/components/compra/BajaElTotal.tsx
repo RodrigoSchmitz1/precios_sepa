@@ -47,6 +47,7 @@ export default function BajaElTotal({ plan }: { plan: Plan }) {
 
   const cambios = datos?.clave === clave ? cambiosPosibles(lista, datos.productos, plan.superDe, leerDestildados()) : [];
   const nombres = new Map(lista.map((i) => [i.id_producto, i.nombre]));
+  const categorias = new Map(lista.map((i) => [i.id_producto, plan.categoriaDe(i)]));
   const sumar = (c: Cambio[]) => c.reduce((s, x) => s + x.ahorro, 0);
   const marcados = (abierto ?? []).filter((c) => !sin.has(c.id_producto));
 
@@ -96,9 +97,9 @@ export default function BajaElTotal({ plan }: { plan: Plan }) {
               {abierto.map((c) => (
                 <li key={c.id_producto}>
                   <label className="cambio">
-                    <FotoProducto idProducto={c.id_producto} tam={52} />
+                    <FotoProducto idProducto={c.id_producto} categoria={categorias.get(c.id_producto)} tam={52} />
                     <span aria-hidden="true">→</span>
-                    <FotoProducto idProducto={c.por.id_producto} tam={52} />
+                    <FotoProducto idProducto={c.por.id_producto} categoria={c.por.categoria} tam={52} />
                     <span className="min-w-0">
                       <b>{formatearPesos(c.ahorro)} menos</b>
                       <small>

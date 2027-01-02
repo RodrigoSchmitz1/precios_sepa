@@ -228,7 +228,7 @@ export default function Buscar({
               <li className="ren">
                 <button type="button" className="prod" onClick={() => onFicha(item.id_producto)}>
                   <span className="mini" aria-hidden="true">
-                    <FotoProducto idProducto={item.id_producto} tam={52} />
+                    <FotoProducto idProducto={item.id_producto} categoria={categoria(fila)} tam={52} />
                   </span>
                   <span className="datos">
                     <b>{item.nombre}</b>

@@ -63,7 +63,7 @@ function MasComprado({ gastos, rubros }: { gastos: Gasto[]; rubros: MapaRubros }
       <ul aria-label="Lo que más compraste" className="flex gap-2">
         {conFoto.map((p) => (
           <li key={p.clave} title={nombreLegible(p.nombre, null)} className="relative min-w-0">
-            <FotoProducto idProducto={p.clave} tam={52} />
+            <FotoProducto idProducto={p.clave} categoria={p.categoria} tam={52} />
             <span className="sr-only">{nombreLegible(p.nombre, null)}</span>
             <span className="absolute -bottom-1 -right-1 min-w-[22px] rounded-lg bg-[#14122b] px-1 text-center text-[13px] font-extrabold leading-[22px] text-white">
               {Math.round(p.cantidad * 100) / 100}
