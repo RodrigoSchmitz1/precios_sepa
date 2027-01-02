@@ -25,8 +25,9 @@ function fechaYHora(iso: string | null | undefined): string | null {
 
 /** "Continuar con Google" y "Continuar con Apple", con la misma jerarquia. */
 /** `claro`: botones blancos, uno debajo del otro, sobre el fondo de noche de la invitacion. */
-export function BotonesInicio({ claro = false }: { claro?: boolean }) {
-  const { iniciar, ocupado } = useCuenta();
+/** `sinAviso`: cuando la pantalla ya muestra el aviso de la cuenta. */
+export function BotonesInicio({ claro = false, sinAviso = false }: { claro?: boolean; sinAviso?: boolean }) {
+  const { iniciar, ocupado, aviso } = useCuenta();
   // Sin logos por ahora: los oficiales de Google y Apple llegan con la app (otro change).
   const boton = (proveedor: Proveedor, texto: string) => (
     <button
@@ -42,6 +43,11 @@ export function BotonesInicio({ claro = false }: { claro?: boolean }) {
     <div className={claro ? "grid gap-2" : "flex flex-wrap gap-2"}>
       {boton("google", "Continuar con Google")}
       {appleListo() && boton("apple", "Continuar con Apple")}
+      {aviso && !sinAviso && (
+        <p role="alert" className="w-full rounded-2xl bg-alerta-tenue text-tinta text-sm p-3">
+          {aviso}
+        </p>
+      )}
     </div>
   );
 }
@@ -121,7 +127,12 @@ export default function SeccionCuenta() {
             Con una cuenta, tus gastos se guardan en la nube y los podés compartir con tu hogar. Buscar precios, las promos y cargar gastos en el
             teléfono no la necesitan.
           </p>
-          <BotonesInicio />
+          <BotonesInicio sinAviso />
+          {ocupado && (
+            <p role="status" className="mt-2 text-sm text-tinta-media">
+              Entrando…
+            </p>
+          )}
         </>
       ) : (
         <div className="grid gap-4">

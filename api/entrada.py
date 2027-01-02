@@ -33,7 +33,8 @@ import paginas
 import vidriera_guardada
 
 # Lo que en main.app no es el frontend: espera a que main este.
-_DE_LA_API = ("/api", "/docs", "/redoc", "/openapi.json")
+# "/__" es el inicio de sesion de Firebase (reenvio_firebase.py).
+_DE_LA_API = ("/api", "/__", "/docs", "/redoc", "/openapi.json")
 _VIDRIERA = "/api/promos/vidriera"
 
 

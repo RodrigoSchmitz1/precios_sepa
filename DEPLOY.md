@@ -224,6 +224,16 @@ El comando largo de arriba es para crear el servicio de cero. **No repetirlo en
 un servicio que ya existe:** `--set-env-vars` borra las variables que no estén en
 la lista (hoy, `CUENTAS_ACTIVAS` y `CUENTAS_UIDS_PERMITIDOS`).
 
+### Entrar desde el ícono del iPhone
+
+En Google Cloud, Credenciales, cliente OAuth web que creó Firebase, cada dominio del sitio va en
+"URI de redireccionamiento autorizados":
+
+- `https://precios-sepa-api-803135877045.us-central1.run.app/__/auth/handler`
+- `https://precios-sepa-api-ibeev6okbq-uc.a.run.app/__/auth/handler`
+
+Si el sitio suma otro dominio, agregarlo ahí y en los dominios autorizados de Firebase Authentication.
+
 ### Interruptores que se prenden con una variable
 
 Sin la variable, la función queda apagada. Para prender una sin tocar las

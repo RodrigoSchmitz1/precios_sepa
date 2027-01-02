@@ -3952,3 +3952,18 @@ ultimo-precio-de-un-super-ausente).
 - Medido en la notebook (Windows, memoria en uso del proceso, 200 envíos simulados): unos 92 MB
   antes del primer envío y 106 MB después, 14 MB más. Falta medirlo en Cloud Run con la función
   prendida, antes de abrirla a todos.
+
+## 2027-01-01 — Entrar desde el ícono del iPhone: redirección
+
+Desde el ícono, "Continuar con Google" quedaba en gris para siempre: Firebase abre la ventana con un
+enlace y la promesa nunca termina. Reemplaza el "Siempre con ventana emergente" de las cuentas.
+
+- Solo en iOS con la app abierta desde el ícono (`navigator.standalone`) se entra con
+  `signInWithRedirect`. En el resto sigue la ventana.
+- Ahí `authDomain` es nuestro dominio, y la API reenvía `/__/auth/*` y `/__/firebase/init.json` al
+  `firebaseapp.com` del proyecto (opción 3 de la guía de Firebase). Destino fijo, sin cookies ni
+  `Authorization`, con límite de tamaño y de tiempo.
+- Cada dominio del sitio tiene que figurar en el cliente OAuth web como URI de redireccionamiento:
+  `https://<dominio>/__/auth/handler`. Sin eso Google responde `redirect_uri_mismatch`.
+- `init.json` hoy da 404 en el origen (el proyecto no publicó nada en Firebase Hosting); la ventana
+  emergente anda igual así.

@@ -46,6 +46,7 @@ import paginas
 import promos_bancarias
 import precios_por_sucursal
 import puntos
+import reenvio_firebase
 import senales
 import foto_del_plato
 import tabla_del_envase
@@ -2541,6 +2542,10 @@ def _precargar_mismo_producto():
 def _producto_de_la_tarjeta(id_producto: str):
     indice = _indice_si_esta_cargado()
     return indice.get(str(id_producto)) if indice else None
+
+
+# Antes que el frontend: sin esto /__/auth/ devolvia la pagina de la app.
+app.include_router(reenvio_firebase.router)
 
 
 # async: asi la pagina y sus archivos no hacen cola detras de los pedidos que
