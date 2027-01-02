@@ -10,6 +10,9 @@ import { Arriba, Pieza } from "../components/producto/Cara";
 import Precio from "../components/producto/Precio";
 import Sumar from "../components/producto/Sumar";
 import { Lista, OtrasOfertas, Plegado, Resto } from "../components/producto/Supers";
+import PreciosViejos from "../components/preciosViejos/PreciosViejos";
+import { preciosViejosDeLaZona } from "../utils/preciosViejos";
+import { abrirSelectorDeZona } from "../utils/eventoZona";
 import { volarAlChanguito } from "../components/producto/volar";
 import { useCadenasTiendaOnline } from "../contexto/useCadenasTiendaOnline";
 import { usePromosCerca } from "../contexto/usePromosCerca";
@@ -151,6 +154,7 @@ function VistaProducto({ p, onElegir }: { p: ProductoDetalle; onElegir: (id: str
           <>
             <AvisoCadenasDeOtroDia className="mx-5 mt-6" />
             <Lista d={d} zona={rotulo} />
+            <PreciosViejos precios={preciosViejosDeLaZona(p.precios_viejos, zona ? cadenasDelDetalle(zona) : null)} className="mx-5" />
             <div className="plegados">
               <OtrasOfertas promos={d.otrasOfertas} />
               <Resto d={d} hayZona={!!zona} />
@@ -165,6 +169,46 @@ function VistaProducto({ p, onElegir }: { p: ProductoDetalle; onElegir: (id: str
             </p>
           </>
         )}
+      </div>
+    </article>
+  );
+}
+
+/* Solo lo vende un super que dejo de publicar: no hay nada que comparar ni un precio "mas bajo". */
+function VistaSoloViejos({ p }: { p: ProductoDetalle }) {
+  const { zona, lista: zonaLista, previa } = useZona();
+  const foto = useRef<HTMLImageElement>(null);
+  const { nombre, detalle, enLista } = comoSeLlama(p);
+  const precios = preciosViejosDeLaZona(p.precios_viejos, zona ? cadenasDelDetalle(zona) : null);
+  const esperando = !zonaLista && previa !== null;
+
+  return (
+    <article className="producto">
+      <div className="izquierda">
+        <div className="cara">
+          <Arriba />
+          <Pieza id={p.id_producto} nombre={nombre} detalle={detalle} referencia={foto} />
+        </div>
+        {esperando ? (
+          <div className="respuesta cargando" role="status">
+            <i />
+            <p>Buscando el precio en tu zona…</p>
+          </div>
+        ) : precios.length > 0 ? (
+          <PreciosViejos precios={precios} className="mx-5" />
+        ) : (
+          <div className="respuesta">
+            <p>{zona ? "Cerca tuyo ningún súper informa su precio" : "Elegí tu zona para ver si algún súper cerca lo tiene"}</p>
+            <button type="button" className="elegir" onClick={abrirSelectorDeZona}>
+              {zona ? "Cambiar de zona" : "Elegir mi zona"}
+            </button>
+          </div>
+        )}
+        <Sumar
+          item={{ id_producto: p.id_producto, nombre: enLista, cantidad: 1, categoria: p.categoria ?? undefined }}
+          aviso={{ id_producto: p.id_producto, descripcion: p.nombre ?? p.descripcion }}
+          onSumar={() => volarAlChanguito(foto.current)}
+        />
       </div>
     </article>
   );
@@ -254,6 +298,7 @@ function MismoProductoPage() {
 
   const actual = estado?.clave === clave ? estado : null;
   if (!actual?.producto) return <SinProducto problema={actual?.problema} onReintentar={() => setIntento((n) => n + 1)} />;
+  if (actual.producto.precios.length === 0) return <VistaSoloViejos key={id} p={actual.producto} />;
   return <VistaProducto key={id} p={actual.producto} onElegir={elegir} />;
 }
 

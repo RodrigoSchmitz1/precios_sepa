@@ -68,7 +68,10 @@ const Estante = memo(function Estante({ oferta, puesta, linea, aclaraciones, alA
             <span className="line-clamp-2 min-h-[2.56em] text-sm font-semibold leading-[1.28]">{nombre}</span>
             <span className="mt-2 flex items-end justify-between gap-1">
               <span className="ofertas-precio cifra text-[37px]">{formatearPesos(oferta.precio_promo)}</span>
-              <span className="ofertas-baja cifra rounded-[5px] bg-lima px-1.5 pt-1 pb-0.5 text-[21px] text-sobre-lima">−{Math.round(oferta.descuento_pct)}%</span>
+              {/* Un super ausente tambien muestra productos a precio de lista. */}
+              {oferta.descuento_pct > 0 && (
+                <span className="ofertas-baja cifra rounded-[5px] bg-lima px-1.5 pt-1 pb-0.5 text-[21px] text-sobre-lima">−{Math.round(oferta.descuento_pct)}%</span>
+              )}
             </span>
             <span className="mt-1.5 text-xs leading-4 text-tinta-media">{linea}</span>
             {aclaraciones && <span className="text-xs font-bold leading-4 text-tinta">{aclaraciones}</span>}

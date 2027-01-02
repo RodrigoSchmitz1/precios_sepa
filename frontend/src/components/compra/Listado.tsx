@@ -2,6 +2,7 @@ import { Minus, Plus, X } from "lucide-react";
 import { useCuenta } from "../../contexto/cuenta";
 import { useLista } from "../../contexto/lista";
 import type { ItemLista } from "../../types";
+import { delDia } from "../../utils/cadenasDeOtroDia";
 import { fechaCorta, formatearPesos } from "../../utils/formato";
 import { MAXIMO_UNIDADES } from "../../utils/lista";
 import FotoProducto from "../FotoProducto";
@@ -59,7 +60,7 @@ export default function Listado({ plan, onFicha }: { plan: Plan; onFicha: (id: s
                 <b>{item.nombre}</b>
                 {(donde || pidio(item.autor)) && (
                   <small>
-                    {[donde && (precio !== undefined ? formatearPesos(precio * item.cantidad) : `No está en ${donde}`), pidio(item.autor)].filter(Boolean).join(" · ")}
+                    {[donde && (precio !== undefined ? `${formatearPesos(precio * item.cantidad)}${plan.viejo ? ` ${delDia(plan.viejo.fecha_precio)}` : ""}` : `No está en ${donde}`), pidio(item.autor)].filter(Boolean).join(" · ")}
                   </small>
                 )}
                 {promo ? (

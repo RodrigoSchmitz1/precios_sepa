@@ -1,0 +1,59 @@
+unit_tests:
+  - name: ultimos_precios_de_ausentes_por_producto
+    description: >
+      openspec ultimo-precio-de-un-super-ausente. La mediana baja entre las
+      sucursales, el tamaño y el nombre con las mismas macros que los modelos de
+      siempre.
+    model: ultimos_precios_de_ausentes
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: source('sepa', 'productos_de_ausentes')
+        format: sql
+        rows: |
+          SELECT * FROM UNNEST([STRUCT<id_comercio STRING, id_bandera STRING, id_sucursal STRING, id_producto STRING,
+              productos_descripcion STRING, productos_cantidad_presentacion STRING,
+              productos_unidad_medida_presentacion STRING, productos_marca STRING, productos_precio_lista STRING,
+              productos_precio_unitario_promo1 STRING, productos_leyenda_promo1 STRING,
+              productos_precio_unitario_promo2 STRING, productos_leyenda_promo2 STRING,
+              cadena STRING, fecha_datos DATE>
+            ("12", "1", "1", "yerba", "YERBA PLAYADITO 500 GRM", "1", "UNI", "PLAYADITO", "3000", "", "", "", "", "Coto", "2026-12-19"),
+            ("12", "1", "2", "yerba", "YERBA PLAYADITO 500 GRM", "1", "UNI", "PLAYADITO", "3200", "", "", "", "", "Coto", "2026-12-19"),
+            ("12", "1", "1", "sin_precio", "NADA", "1", "UNI", "X", "0", "", "", "", "", "Coto", "2026-12-19")])
+      - input: ref('stg_categorias')
+        rows:
+          - {id_producto: "yerba", descripcion: "YERBA", marca: "PLAYA", categoria: "Yerba", rubro: "Infusiones"}
+    expect:
+      rows:
+        - {cadena: "Coto", fecha_precio: "2026-12-19", id_producto: "yerba", descripcion: "YERBA PLAYADITO 500 GRM", marca: "PLAYADITO", categoria: "Yerba", precio_mediano: 3000, precio_minimo: 3000, precio_maximo: 3200, sucursales: 2, cantidad_normalizada: 500, unidad_normalizada: g}
+
+  - name: ultimas_promos_de_ausentes_hasta_cuando_valen
+    description: >
+      vigente_hasta con la leyenda vigente, vencida, sin fecha y con otro
+      formato. La vencida queda en la tabla con su fecha: la filtra la API con la
+      de hoy. Una promo de mas de 50% sin porcentaje declarado no entra.
+    model: ultimas_promos_de_ausentes
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: source('sepa', 'productos_de_ausentes')
+        format: sql
+        rows: |
+          SELECT * FROM UNNEST([STRUCT<id_comercio STRING, id_bandera STRING, id_sucursal STRING, id_producto STRING,
+              productos_precio_lista STRING, productos_precio_unitario_promo1 STRING, productos_leyenda_promo1 STRING,
+              productos_precio_unitario_promo2 STRING, productos_leyenda_promo2 STRING,
+              cadena STRING, fecha_datos DATE>
+            ("12", "1", "1", "vigente", "1000", "800", "DEL 03/12/2026 AL 28/02/2027", "", "", "Coto", "2026-12-19"),
+            ("12", "1", "2", "vigente", "1000", "800", "DEL 03/12/2026 AL 28/02/2027", "", "", "Coto", "2026-12-19"),
+            ("12", "1", "1", "vencida", "1000", "800", "DEL 14/12/2026 AL 27/12/2026", "", "", "Coto", "2026-12-19"),
+            ("12", "1", "1", "sin_fecha", "1000", "800", "HASTA AGOTAR STOCK", "", "", "Coto", "2026-12-19"),
+            ("12", "1", "1", "otro_formato", "1000", "800", "Vigente hasta el 2027-01-20", "", "", "Coto", "2026-12-19"),
+            ("12", "1", "1", "imposible", "1000", "100", "DEL 03/12/2026 AL 28/02/2027", "", "", "Coto", "2026-12-19")])
+    expect:
+      rows:
+        - {id_producto: "vigente", vigente_hasta: "2027-02-28", descuento_pct: 20, nivel_evidencia: "sin_verificar"}
+        - {id_producto: "vencida", vigente_hasta: "2026-12-27", descuento_pct: 20, nivel_evidencia: "sin_verificar"}
+        - {id_producto: "sin_fecha", vigente_hasta: null, descuento_pct: 20, nivel_evidencia: "sin_verificar"}
+        - {id_producto: "otro_formato", vigente_hasta: "2027-01-20", descuento_pct: 20, nivel_evidencia: "sin_verificar"}

@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: ultimos_precios_de_ausentes
+    description: >
+      Ultimo precio de cada producto en un super que dejo de publicar. La API lo
+      sirve aparte, con su fecha, solo mientras la cadena esta en
+      historico_cadenas_ausentes.
+    columns:
+      - {name: cadena, data_tests: [not_null]}
+      - {name: fecha_precio, data_tests: [not_null]}
+      - {name: id_producto, data_tests: [not_null]}
+      - {name: precio_mediano, data_tests: [not_null]}
+  - name: ultimas_promos_de_ausentes
+    description: Las ofertas de ese ultimo archivo, con sus sucursales y vigente_hasta.
+    columns:
+      - {name: cadena, data_tests: [not_null]}
+      - {name: id_producto, data_tests: [not_null]}

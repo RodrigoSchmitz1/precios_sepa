@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ausentesDeLaZona, textoDeAusente, etiquetaFechaPrecio, textoCadenasDeOtroDia } from "./cadenasDeOtroDia";
+import { ausentesDeLaZona, textoDeAusente, textoDePreciosViejos, etiquetaFechaPrecio, textoCadenasDeOtroDia } from "./cadenasDeOtroDia";
 import { fechaCorta } from "./formato";
 
 describe("fechaCorta", () => {
@@ -66,6 +66,17 @@ describe("ausentesDeLaZona", () => {
   });
   it("dice desde cuándo", () => {
     expect(textoDeAusente(d.ausentes[0])).toBe("Coto no publica sus precios desde el 19/12. Cuando vuelva a publicarlos, los ves acá.");
+  });
+});
+
+describe("precios viejos", () => {
+  const coto = { cadena: "Coto", ultimo_precio: "2026-12-19", con_precios: true };
+  it("con precios, el cartel dice de qué día son", () => {
+    expect(textoDeAusente(coto)).toBe("Precios del 19/12. Coto no los actualiza desde ese día y pueden haber cambiado.");
+  });
+  it("dos súper que faltan dicen cada uno su fecha", () => {
+    expect(textoDeAusente({ ...coto, cadena: "Comodin", ultimo_precio: "2026-12-18" })).toContain("Precios del 18/12. Comodín");
+    expect(textoDePreciosViejos("Coto", "2026-12-19")).toContain("Precios del 19/12. Coto");
   });
 });
 

@@ -118,17 +118,8 @@ evidencia AS (
     SELECT
         p.*,
         ROUND((p.precio_lista - p.precio_promo) / p.precio_lista * 100, 1) AS descuento_pct,
-        -- El primer porcentaje de la leyenda: "50% de descuento. 2X1 TANG" -> 50.
-        SAFE_CAST(
-            REPLACE(REGEXP_EXTRACT(p.leyenda, r"(\d{1,2}(?:[.,]\d+)?)\s*%"), ",", ".")
-            AS FLOAT64
-        ) AS descuento_declarado,
-        -- Promos que solo valen comprando varias unidades: el precio es por
-        -- unidad, pero la condicion tiene que llegar al que lo lee.
-        REGEXP_CONTAINS(
-            LOWER(IFNULL(p.leyenda, "")),
-            r"llevando|\b\d\s*x\s*\d\b|\b\d\s*x\s*\$|\b\d\s*(?:da|do)\b[^%]*\bal\b"
-        ) AS requiere_compra_multiple,
+        {{ descuento_declarado("p.leyenda") }} AS descuento_declarado,
+        {{ requiere_compra_multiple("p.leyenda") }} AS requiere_compra_multiple,
         CASE
             WHEN d.top[SAFE_OFFSET(0)].id_comercio != p.id_comercio THEN d.top[SAFE_OFFSET(0)].lista_minima
             ELSE d.top[SAFE_OFFSET(1)].lista_minima
@@ -140,7 +131,7 @@ evidencia AS (
 SELECT
     *,
     CASE
-        WHEN descuento_declarado IS NOT NULL AND ABS(descuento_declarado - descuento_pct) <= 3 THEN "leyenda"
+        WHEN {{ leyenda_confirma() }} THEN "leyenda"
         WHEN lista_referencia_mercado IS NOT NULL THEN "mercado"
         ELSE "sin_verificar"
     END AS nivel_evidencia,

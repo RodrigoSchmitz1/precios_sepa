@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { delDia } from "../../utils/cadenasDeOtroDia";
 import { llevarAlSuper, type CarritoDelSuper } from "../../api/client";
 import { useLista } from "../../contexto/lista";
 import { useZona } from "../../contexto/zona";
@@ -129,7 +130,10 @@ export default function ComoTerminar({ plan, onVoy, onCerrar }: { plan: Plan; on
         <button type="button" className="como" onClick={voy}>
           <b>Voy yo</b>
           {plan.total !== null && <span className="cifra">{formatearPesos(plan.total)}</span>}
-          <small>{plan.nombre ? `a ${plan.nombre}` : "con la lista en la mano"}</small>
+          <small>
+            {plan.nombre ? `a ${plan.nombre}` : "con la lista en la mano"}
+            {plan.viejo && `, con precios ${delDia(plan.viejo.fecha_precio)}`}
+          </small>
         </button>
         {buscando && (
           <p role="status" className="sr-only">

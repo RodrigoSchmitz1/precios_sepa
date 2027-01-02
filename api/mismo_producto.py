@@ -487,13 +487,17 @@ def _vocabulario(indice: dict) -> tuple[list[str], dict[str, list[str]]]:
     global _ULTIMO_VOCABULARIO
     if _ULTIMO_VOCABULARIO is not None and _ULTIMO_VOCABULARIO[0] is indice:
         return _ULTIMO_VOCABULARIO[1]
+    vocabulario = armar_vocabulario(indice)
+    _ULTIMO_VOCABULARIO = (indice, vocabulario)
+    return vocabulario
+
+
+def armar_vocabulario(indice: dict) -> tuple[list[str], dict[str, list[str]]]:
     por_palabra: dict[str, list[str]] = {}
     for clave, producto in indice.items():
         for w in producto["_palabras"].split():
             por_palabra.setdefault(sys.intern(w), []).append(clave)
-    vocabulario = (sorted(por_palabra), por_palabra)
-    _ULTIMO_VOCABULARIO = (indice, vocabulario)
-    return vocabulario
+    return sorted(por_palabra), por_palabra
 
 
 _ULTIMO_VOCABULARIO = None
@@ -683,13 +687,17 @@ PALABRAS_QUE_SE_BUSCAN = 8
 
 
 def buscar(indice: dict, consulta: str, limite: int = 20, corregir: bool = False, parecidos: bool = False,
-           para_basicos: bool = False) -> list[dict]:
+           para_basicos: bool = False, otros: tuple | None = None) -> list[dict]:
     """Productos que tienen TODAS las palabras buscadas, en cualquier orden.
 
     Con corregir, si no hay ninguno se prueba con lo mal escrito corregido. Con
     parecidos, si hay pocos se suman al final los que tienen casi todas, marcados
     con "parecido": la pagina los muestra aparte. Anotar lo dictado no usa ninguno
     de los dos: ahi es mejor decir "No encontramos" que elegir otra cosa.
+
+    otros: (productos, vocabulario) fuera del indice que tambien se buscan, los
+    que solo tiene un super ausente (openspec ultimo-precio-de-un-super-ausente). Con las mismas
+    palabras y el mismo orden; sin "parecidos".
 
     Con para_basicos manda el nombre escrito igual, con su "de", y no que empiece
     con lo buscado: asi los productos por defecto no cambian con el buscador.
@@ -718,7 +726,8 @@ def buscar(indice: dict, consulta: str, limite: int = 20, corregir: bool = False
         if arregladas:
             buscadas, claves = arregladas, con_todas(vocabulario, arregladas)
     casi = casi_todas(vocabulario, buscadas[:PALABRAS_QUE_SE_BUSCAN]) if parecidos and len(claves) < POCOS_RESULTADOS else {}
-    if not claves and not casi:
+    claves_otros = con_todas(otros[1], buscadas) if otros and buscadas else set()
+    if not claves and not casi and not claves_otros:
         return []
 
     def nivel_categoria(p):
@@ -744,7 +753,8 @@ def buscar(indice: dict, consulta: str, limite: int = 20, corregir: bool = False
         visibles = p["_palabras_visibles"]
         return (-sum(_empieza_alguna(visibles, v) for v in buscadas), -sum(_es_alguna(visibles, v) for v in buscadas))
 
-    encontrados = [_resumen(p) for p in sorted((indice[c] for c in claves), key=orden)[:limite]]
+    hallados = itertools.chain((indice[c] for c in claves), (otros[0][c] for c in claves_otros))
+    encontrados = [_resumen(p) for p in sorted(hallados, key=orden)[:limite]]
     cerca = sorted((c for c in casi if c not in claves), key=lambda c: (casi[c], cuantas_tiene(indice[c]), orden(indice[c])))
     return encontrados + [{**_resumen(indice[c]), "parecido": True} for c in cerca[: min(MAXIMO_PARECIDOS, max(0, limite - len(encontrados)))]]
 
@@ -1102,6 +1112,18 @@ MAXIMO_PRODUCTOS_LISTA = 50
 MAXIMO_UNIDADES_POR_PRODUCTO = 99
 
 
+def pedidos_de(items: list[dict]) -> dict[str, int]:
+    """{id_producto: cantidad} de una lista, con sus topes."""
+    pedidos: dict[str, int] = {}
+    for item in items[:MAXIMO_PRODUCTOS_LISTA]:
+        clave = str(item.get("id_producto", ""))
+        cantidad = item.get("cantidad", 1)
+        if isinstance(cantidad, bool) or not isinstance(cantidad, int):
+            cantidad = 1
+        pedidos[clave] = max(1, min(cantidad, MAXIMO_UNIDADES_POR_PRODUCTO))
+    return pedidos
+
+
 def cotizar_lista(indice: dict, items: list[dict], cadenas: list[str] | None = None,
                   mayoristas: list[str] | None = None) -> dict:
     """Cuanto sale una lista de productos exactos (codigo de barras) en cada cadena.
@@ -1132,14 +1154,7 @@ def cotizar_lista(indice: dict, items: list[dict], cadenas: list[str] | None = N
     """
     from grupos import grupos_de  # aca adentro: grupos importa este modulo
 
-    pedidos: dict[str, int] = {}
-    for item in items[:MAXIMO_PRODUCTOS_LISTA]:
-        clave = str(item.get("id_producto", ""))
-        cantidad = item.get("cantidad", 1)
-        if isinstance(cantidad, bool) or not isinstance(cantidad, int):
-            cantidad = 1
-        pedidos[clave] = max(1, min(cantidad, MAXIMO_UNIDADES_POR_PRODUCTO))
-
+    pedidos = pedidos_de(items)
     productos, no_encontrados = [], []
     for clave, cantidad in pedidos.items():
         producto = indice.get(clave)

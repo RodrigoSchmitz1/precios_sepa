@@ -111,8 +111,10 @@ vars:
   # ventana con el mayor de los dos y no limita a los mayoristas dentro de ella.
   dias_maximos_arrastre_mayorista: 7
   # Una cadena que paso el tope se anuncia como ausente hasta estos dias sin
-  # precios (historico_cadenas_ausentes). Despues se deja de nombrar.
-  dias_maximos_aviso_ausente: 30
+  # precios (historico_cadenas_ausentes), y hasta entonces se muestran sus
+  # ultimos precios con su fecha (openspec ultimo-precio-de-un-super-ausente).
+  # Despues se deja de nombrar. Son los mismos dias que guarda el respaldo de ZIP.
+  dias_maximos_aviso_ausente: 60
   # Rubros en los que compite una farmacia en Mas barato y en la comparacion
   # por categoria (macro compite_en_rubro; openspec comercios-regionales-y-farmacity).
   rubros_farmacia: ["Higiene", "Bebes"]

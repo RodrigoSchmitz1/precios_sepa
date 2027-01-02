@@ -3917,3 +3917,30 @@ Pedido de Rodrigo, que la usa a diario en el iPhone. La barra pasa a Inicio, Mi 
 - **Comunidad**, cuando se prenda, se abre desde Más, con su punto de novedades también en ese botón.
 - **Inicio y Mi compra** no se juntan: una contesta qué conviene hoy y la otra es la lista que se usa en el súper.
 - **La prueba de cuentas desde el ícono:** el ícono del iPhone guarda aparte de Safari, y agregarlo de nuevo perdía lo cargado. Cinco toques en "Tu cuenta y tu hogar", en Privacidad, la ofrecen ahí mismo. Entrar sigue limitado en la API a las cuentas permitidas.
+
+## 2027-01-01 — Los últimos precios de un súper que falta
+
+Coto dejó de venir en SEPA el 20/12. Con el tope de 7 días salía del sitio entero; decir solo "no
+publica" no le sirve a quien está parado en un Coto. Reemplaza el "no se muestran sus precios
+viejos" de la entrada "El buscador entiende cómo busca la gente" (openspec
+ultimo-precio-de-un-super-ausente).
+
+- Sus últimos precios se ven hasta 60 días (`dias_maximos_aviso_ausente`, antes 30), siempre con la
+  fecha, solo si tiene sucursal en la zona, y se van solos cuando vuelve.
+- Un precio viejo no compite. Por eso no entra al índice de Mismo producto: vive aparte
+  (`api/precios_viejos.py`), así nada de lo que compara puede leerlo, ni por error. El diseño
+  proponía una clave dentro de cada producto; se cambió por esto.
+- El origen es el ZIP de respaldo: la ingesta sube una sola vez las filas de quien falta a
+  `sepa.productos_de_ausentes` (trabajo de carga, sin cuota) y dos modelos incrementales las
+  calculan con las reglas de siempre (macros compartidas).
+- De sus ofertas solo se muestran las que traen en la leyenda una fecha de fin que no pasó.
+- Costo en la API, medido el 01/01 con Coto (14.799 productos, 1.063 ofertas): 22 MB de memoria,
+  36 MB de pico y 1,1 s de armado, en el primer pedido que los necesita y solo mientras alguien
+  falta. El arranque sin ausentes no cambia. Ninguna visita consulta BigQuery. La medición arma los
+  datos en memoria desde el ZIP. Leer las dos tablas suma unos 5 s en ese primer pedido (Storage, sin
+  cuota).
+- Cargado el 01/01: 1.083.620 filas, 14.799 productos de 120 sucursales; precios mínimo, mediano y
+  máximo iguales al ZIP en los 14.799. Quedan 745 ofertas (314 no vencidas, en 30 sucursales).
+- Los modelos son `merge` sin clave (solo inserta): BigQuery no admite `append` y las pruebas
+  unitarias no lo detectan. Cada corrida de dbt vuelve a leer la tabla de origen, unos 0,17 GiB,
+  aunque no haya nada nuevo.

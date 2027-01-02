@@ -175,6 +175,12 @@ function ComoSeCalculaPage() {
               la carne y la verdura que se cotizan son las del súper.
             </p>
             <p>
+              Si una cadena deja de informar más de 7 días sale de todas las comparaciones, y sus últimos precios se
+              siguen viendo, con su fecha, hasta 60 días después, donde tiene sucursal en tu zona. Esos precios no
+              compiten: no son "el más bajo", no cambian qué súper te conviene y no entran en Más barato ni en
+              Inflación. De sus ofertas solo se muestran las que dicen seguir vigentes.
+            </p>
+            <p>
               Son los precios que informa cada cadena, no los de la góndola: pueden diferir. Cuando un precio se
               aparta mucho del resto del mercado, el sitio lo marca en vez de publicarlo como dato.
             </p>

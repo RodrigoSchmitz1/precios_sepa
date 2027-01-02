@@ -462,6 +462,23 @@ def resultado_de_la_carga(codigo, hay_mayoristas):
     return "error", "error" if hay_mayoristas else "sin_datos"
 
 
+# Lo que devuelve ultimos_de_ausentes.py cuando cargo algo (SALIDA_CARGO).
+SALIDA_CARGO_AUSENTES = 10
+
+
+def ultimos_precios_de_ausentes():
+    """Sube el ultimo archivo del super que falta (openspec
+    ultimo-precio-de-un-super-ausente). True si cargo algo. Una falla se dice en
+    el log y no toca la carga del dia."""
+    try:
+        codigo = correr_codigo("ultimos_de_ausentes.py")
+    except OSError as error:
+        codigo = error
+    if codigo not in (0, SALIDA_CARGO_AUSENTES):
+        print(f"  ATENCION: no se cargaron los ultimos precios de los super ausentes ({codigo})")
+    return codigo == SALIDA_CARGO_AUSENTES
+
+
 def procesar_fecha(fecha):
     """
     Descarga y carga una fecha, minoristas y mayoristas juntos.
@@ -554,8 +571,9 @@ def main():
         ajustar_retencion(cliente, fechas_en_riesgo(en_crudo, en_historico), hoy)
         # La tienda online se baja una vez por dia aunque SEPA no tenga nada nuevo.
         tiendas, _ = tiendas_online_del_dia(cliente, en_crudo, [])
-        if tiendas == "ok":
-            print("\nDisparando la transformacion para que entre Monarca...")
+        ausentes = ultimos_precios_de_ausentes()
+        if tiendas == "ok" or ausentes:
+            print("\nDisparando la transformacion para que entre lo cargado...")
             disparar_pipeline.disparar_si_hay_token()
         return 1 if tiendas == "error" else 0
 
@@ -597,6 +615,7 @@ def main():
 
     # Tiendas online al final y aparte: una falla no toca lo que ya entro de SEPA.
     tiendas, destino_tiendas = tiendas_online_del_dia(cliente, en_crudo, ok)
+    ausentes = ultimos_precios_de_ausentes()
 
     def listar(fechas):
         return [str(f) for f in fechas] or "ninguna"
@@ -616,7 +635,7 @@ def main():
         print("    abierto lo suficiente. Mientras SEPA las siga publicando se pueden")
         print("    reintentar; despues de eso, no.")
 
-    if ok or ok_mayoristas or tiendas == "ok":
+    if ok or ok_mayoristas or tiendas == "ok" or ausentes:
         # Aunque otras fechas hayan fallado: las que entraron conviene
         # transformarlas ya, antes de que la retencion corta las alcance.
         print("\nDisparando la transformacion para que estas fechas lleguen a los historicos...")
