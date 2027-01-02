@@ -35,6 +35,7 @@ import cuenta
 import especial
 import espacio
 import fotos
+import genericas
 import indices_guardados
 import mismo_producto
 import precios_viejos
@@ -627,11 +628,34 @@ def _promos_bancarias_del_archivo() -> list[dict]:
     return _promos_bancarias["promos"]
 
 
+def _foto_generica(id_producto: str, lado: int) -> bytes | None:
+    """La foto propia del producto, SIN_FOTO si no le corresponde ninguna, o
+    None si todavia no se sabe que producto es porque los indices no estan en
+    memoria (openspec fotos-sin-fallas). Los mira sin cargarlos ni renovarlos:
+    una foto no puede provocar el arranque."""
+    mismo = _cache.get(("_cargar_indice_mismo_producto", (), ()))
+    mapa = _cache.get(("_cargar_indice_mapa", (), ()))
+    producto = mismo[1].get(id_producto) if mismo else None
+    if producto is not None:
+        datos = producto["descripcion"], producto["categoria"], producto.get("rubro")
+    elif mapa and id_producto in mapa[1].por_producto:
+        indice = mapa[1]
+        pos = indice.por_producto[id_producto][0]
+        datos = indice.descripcion[pos], indice.categoria[pos], indice.rubro[pos]
+    elif mismo and mapa:
+        return fotos.SIN_FOTO
+    else:
+        return None
+    clave = genericas.elegir(*datos)
+    return genericas.imagen(clave, lado) if clave else fotos.SIN_FOTO
+
+
 @api.get("/fotos/{id_producto}")
 def obtener_foto(id_producto: str, lado: int = fotos.LADO_MINIATURA):
     """La foto chica (o, con lado=480, la mediana) de un producto, de los catalogos de los super,
-    pedida por la API y guardada (openspec diseno-v2, fotos-de-los-supers).
-    El celular no habla con terceros. No consulta BigQuery."""
+    pedida por la API y guardada (openspec diseno-v2, fotos-de-los-supers). Lo que se pesa,
+    y el envasado que ningun catalogo tiene, llevan una generica propia si hay una segura
+    (openspec fotos-sin-fallas). El celular no habla con terceros. No consulta BigQuery."""
     if not fotos.CODIGO.match(id_producto):
         return JSONResponse(status_code=422, content={"detail": "Codigo de barras invalido."})
     if lado not in (fotos.LADO_MINIATURA, fotos.LADO_MEDIANA):
@@ -640,6 +664,10 @@ def obtener_foto(id_producto: str, lado: int = fotos.LADO_MINIATURA):
         contenido = fotos.foto(id_producto, lado=lado)
     except fotos.SinRed:
         return JSONResponse(status_code=503, content={"detail": "No se pudo traer la foto ahora."})
+    if contenido == fotos.SIN_FOTO:
+        contenido = _foto_generica(id_producto, lado)
+        if contenido is None:
+            return JSONResponse(status_code=503, content={"detail": "La foto todavia no esta lista."})
     if contenido == fotos.SIN_FOTO:
         return Response(status_code=404, headers={"Cache-Control": "public, max-age=86400"})
     return Response(

@@ -24,7 +24,7 @@ su memoria y su tope. El "no tiene foto" vale para las dos.
 
 Los codigos de 13 digitos que empiezan con 2 son internos de cada cadena
 (lo que se pesa): no se buscan, porque el mismo numero puede ser otro
-producto en otra cadena.
+producto en otra cadena. Para eso estan las genericas (genericas.py).
 """
 
 from __future__ import annotations

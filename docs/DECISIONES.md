@@ -3996,3 +3996,15 @@ enlace y la promesa nunca termina. Reemplaza el "Siempre con ventana emergente" 
 - **Prueba en el iPhone (iOS, desde el ícono):** un envío a mano llegó y al tocarlo abrió la promo.
 - **Memoria en Cloud Run:** 563 MB de 1 GiB (55 %) antes y después de ese envío, sin avisos de
   "Memory limit". Es un solo envío: mirarla de nuevo antes de abrirlo a todos.
+
+## Fotos genéricas de lo que se vende suelto (01-01-2027, openspec fotos-sin-fallas)
+
+- **62 imágenes propias** (Google Flow, aprobadas por Rodrigo), en `api/datos/fotos_genericas/` a 160 y
+  480 px. Las prepara `scripts/preparar_fotos_genericas.cjs`, que recorta el margen blanco.
+- **Las reglas** están en `api/datos/fotos_genericas.json`. No se compara con la versión fonética del
+  buscador: dejaba afuera zanahoria y cebolla. Se compara la palabra entera del nombre que se muestra.
+- **Ante la duda, ícono:** uva negra, cebolla morada, manzana verde, tomate cherry y perita, lechuga
+  francesa o capuchina, bifes, lomo, peceto y los demás cortes sin imagen propia.
+- **Cobertura:** revisados a mano los nombres que devuelve el buscador para cada alimento; de 1.028
+  productos que se pesan, 468 reciben foto. Son nombres de Mismo producto, no de todo el índice: lo que
+  solo está en las promos no se revisó.

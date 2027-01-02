@@ -11,7 +11,9 @@ describe("AtribucionFotos", () => {
     const contenedor = document.createElement("div");
     const raiz = createRoot(contenedor);
     act(() => raiz.render(<AtribucionFotos />));
-    expect(contenedor.textContent).toBe("Fotos de productos: catálogos de los supermercados.");
+    expect(contenedor.textContent).toBe(
+      "Fotos de productos: catálogos de los supermercados. Las de lo que se vende suelto son ilustrativas.",
+    );
     expect(contenedor.querySelector("a")).toBeNull();
     act(() => raiz.unmount());
   });

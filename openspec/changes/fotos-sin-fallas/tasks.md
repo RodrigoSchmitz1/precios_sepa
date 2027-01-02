@@ -18,19 +18,19 @@ Antes de empezar: crear un worktree propio desde `main`, correr `npm ci` en `fro
 
 ## 3. Fotos genéricas
 
-- [ ] 3.1 Lista de las unas 60 imágenes: las 48 frutas y verduras, y las demás según cuántas cadenas las venden. Verificar que Rodrigo aprobó la lista
-- [ ] 3.2 Escribir el pedido único para Gemini y probarlo con zanahoria, lechuga, queso cremoso y carne picada. Verificar que Rodrigo aprobó las cuatro juntas en una hoja
-- [ ] 3.3 Con las imágenes que genere Rodrigo, script que las deja en 160 y 480 px sobre blanco y controla peso y fondo. Verificar que pesan hasta 10 y 40 KB, que todas tienen origen y licencia, y que Rodrigo aprobó la hoja completa
-- [ ] 3.4 `fotos_genericas.json` y la función que elige. Verificar con tests zanahoria, cebolla en escamas, cebolla de verdeo, batata y papa, puré, rubro de promos y empate
-- [ ] 3.5 Usarla en `GET /api/fotos/{id}` en los dos tamaños. Verificar con tests que se pesa, envasado sin foto, sin genérica, índices sin cargar (503, sin anotar y sin cargarlos) y que no se consulta a ningún catálogo por lo que se pesa
-- [ ] 3.6 Revisar a mano qué imagen recibe cada fresco del índice. Verificar que no queda ninguna equivocada y anotar la cobertura en `docs/DECISIONES.md`
-- [ ] 3.7 Aclarar en `AtribucionFotos` que las de lo suelto son ilustrativas. Verificar con su test
-- [ ] 3.8 Comprobar que marcas y destacadas de Inicio siguen sin elegir productos que se pesan. Verificar con sus tests
+- [x] 3.1 Lista de las unas 60 imágenes: las 48 frutas y verduras, y las demás según cuántas cadenas las venden. Verificar que Rodrigo aprobó la lista
+- [x] 3.2 Escribir el pedido único para Gemini y probarlo con zanahoria, lechuga, queso cremoso y carne picada. Verificar que Rodrigo aprobó las cuatro juntas en una hoja
+- [x] 3.3 Con las imágenes que genere Rodrigo, script que las deja en 160 y 480 px sobre blanco y controla peso y fondo. Verificar que pesan hasta 10 y 40 KB, que todas tienen origen y licencia, y que Rodrigo aprobó la hoja completa
+- [x] 3.4 `fotos_genericas.json` y la función que elige. Verificar con tests zanahoria, cebolla en escamas, cebolla de verdeo, batata y papa, puré, rubro de promos y empate
+- [x] 3.5 Usarla en `GET /api/fotos/{id}` en los dos tamaños. Verificar con tests que se pesa, envasado sin foto, sin genérica, índices sin cargar (503, sin anotar y sin cargarlos) y que no se consulta a ningún catálogo por lo que se pesa
+- [x] 3.6 Revisar a mano qué imagen recibe cada fresco del índice. Verificar que no queda ninguna equivocada y anotar la cobertura en `docs/DECISIONES.md`
+- [x] 3.7 Aclarar en `AtribucionFotos` que las de lo suelto son ilustrativas. Verificar con su test
+- [x] 3.8 Comprobar que marcas y destacadas de Inicio siguen sin elegir productos que se pesan. Verificar con sus tests
 
 ## 4. Cierre
 
 - [x] 4.1 Unir `main` y correr en paralelo `npm test`, `npm run lint`, `npm run build` y los tests de `api`. Verificar que terminan sin errores
-- [ ] 4.2 Recorrer a 375 px Inicio, Mi compra, Ofertas y Gastos buscando zanahoria, Lenguetazo y Flynn Paff. Verificar en el navegador que los tres tienen foto
+- [x] 4.2 Recorrer a 375 px Inicio, Mi compra, Ofertas y Gastos buscando zanahoria, Lenguetazo y Flynn Paff. Verificar en el navegador que los tres tienen foto
 
 ## Workflow follow-up
 

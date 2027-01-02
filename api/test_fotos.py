@@ -137,6 +137,12 @@ class TestFotos(unittest.TestCase):
     def setUp(self):
         fotos.vaciar_cache_para_tests()
         self.cliente = TestClient(main.app)
+        # Indices cargados y sin nada: sin foto de catalogo es 404, no 503.
+        vacio = mock.Mock(por_producto={})
+        cargados = {("_cargar_indice_mismo_producto", (), ()): (0, {}), ("_cargar_indice_mapa", (), ()): (0, vacio)}
+        parche = mock.patch.object(main, "_cache", cargados)
+        parche.start()
+        self.addCleanup(parche.stop)
 
     def test_codigo_invalido_no_consulta_a_nadie(self):
         falsa = Falsa()
